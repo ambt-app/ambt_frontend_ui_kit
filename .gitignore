@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build / cache
+coverage/
+dist/
+storybook-static/
+.rsbuild/
+*.tsbuildinfo
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Cursor: keep rules tracked; ignore local MCP config if added later
+.cursor/mcp.json
+
+# OS
+.DS_Store

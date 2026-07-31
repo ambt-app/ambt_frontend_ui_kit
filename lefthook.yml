@@ -1,0 +1,27 @@
+pre-commit:
+  parallel: false
+  jobs:
+    - name: biome
+      glob: "*.{js,ts,jsx,tsx,json,jsonc,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
+
+    - name: tests-related
+      glob: "*.{ts,tsx}"
+      exclude:
+        - "*.test.{ts,tsx}"
+        - "*.stories.{ts,tsx}"
+        - "*.d.ts"
+      run: pnpm exec vitest related --run --passWithNoTests {staged_files}
+
+    - name: tests-specs
+      glob: "*.test.{ts,tsx}"
+      run: pnpm exec vitest run {staged_files}
+
+    - name: tests-full-on-infra-change
+      glob: "{vitest.config.ts,test/**}"
+      run: pnpm test

@@ -1,0 +1,32 @@
+/* Дизайн-токены @ambt/ui-kit — единственный источник правды для приложений.
+ * Подключаются вместе с пакетом: `import '@ambt/ui-kit/styles.css'`. */
+
+:root {
+  --bg: #0e0e1a;
+  --surface: #141422;
+  --surface-raised: #1c1c2e;
+  --border: #252538;
+  --border-hover: #33334a;
+  --bg-subtle: #252538;
+  --bg-muted: #33334a;
+  --text: #f5f5f7;
+  --text-on-color: #ffffff;
+  --muted: #9e9eb0;
+  --accent: #635bff;
+  --danger: #ff6b6b;
+  --button-primary: #635bff;
+  --button-primary-hover: #7d77ff;
+  --button-primary-pressed: #5550b3;
+  --button-secondary: #1c1c2e;
+  --button-secondary-hover: #252538;
+  --button-ghost-hover: #1c1c2e;
+  --button-destructive: #ef4444;
+  --button-destructive-hover: #ff6b6b;
+  --button-disabled: #1c1c2e;
+  --button-disabled-text: #4a4a5e;
+  --button-icon-hover: rgb(99 91 255 / 6%);
+  --button-icon-active: rgb(99 91 255 / 10%);
+  --radius: 8px;
+  --radius-lg: 16px;
+  color-scheme: dark;
+}

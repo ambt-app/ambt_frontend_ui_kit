@@ -1,0 +1,311 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: normal;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  appearance: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--button-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &[aria-busy="true"],
+  &[aria-disabled="true"] {
+    cursor: default;
+    pointer-events: none;
+  }
+}
+
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 0.6s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.iconOnly .spinner {
+  width: 24px;
+  height: 24px;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  color: inherit;
+
+  :global(svg),
+  :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.label {
+  position: relative;
+}
+
+/* ——— Default / with-icon variants ——— */
+
+.primary {
+  background: var(--button-primary, #635bff);
+  color: var(--text-on-color, #ffffff);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-primary-hover, #7d77ff);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]),
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-primary-pressed, #5550b3);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-disabled, #1c1c2e);
+    color: var(--button-disabled-text, #4a4a5e);
+  }
+}
+
+.secondary {
+  background: var(--button-secondary, #1c1c2e);
+  border-color: var(--border, #252538);
+  color: var(--text, #f5f5f7);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-secondary-hover, #252538);
+    border-color: var(--border-hover, #33334a);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--button-secondary, #1c1c2e);
+    border-color: var(--border, #252538);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-secondary-hover, #252538);
+    border-color: var(--border, #252538);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-disabled, #1c1c2e);
+    border-color: var(--border, #252538);
+    color: var(--button-disabled-text, #4a4a5e);
+  }
+}
+
+.ghost {
+  background: transparent;
+  color: var(--muted, #9e9eb0);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-ghost-hover, #1c1c2e);
+    color: var(--text, #f5f5f7);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--bg-subtle, #252538);
+    color: var(--text, #f5f5f7);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--bg-muted, #33334a);
+    color: var(--text, #f5f5f7);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: transparent;
+    color: var(--button-disabled-text, #4a4a5e);
+  }
+}
+
+.error {
+  background: var(--button-destructive, #ef4444);
+  color: var(--text-on-color, #ffffff);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-destructive-hover, #ff6b6b);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--button-destructive, #ef4444);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-destructive-hover, #ff6b6b);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-disabled, #1c1c2e);
+    color: var(--button-disabled-text, #4a4a5e);
+  }
+}
+
+/* ——— Icon-only (48×48) ———
+ * Filled variants (primary/secondary/error) keep the same hover / pressed /
+ * selected colors as text buttons. Ghost uses a translucent primary tint for
+ * hover/selected (sidebar chrome). Disabled = Default @ 40%.
+ */
+
+.iconOnly {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  gap: 0;
+  border-radius: 12px;
+  border-color: transparent;
+
+  .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  &:hover,
+  &:active,
+  &[data-active="true"],
+  &:disabled,
+  &[aria-busy="true"] {
+    border-color: transparent;
+  }
+}
+
+.iconOnly.primary {
+  background: var(--button-primary, #635bff);
+  color: var(--text-on-color, #ffffff);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-primary-hover, #7d77ff);
+    color: var(--text-on-color, #ffffff);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]),
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-primary-pressed, #5550b3);
+    color: var(--text-on-color, #ffffff);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-primary, #635bff);
+    color: var(--text-on-color, #ffffff);
+    opacity: 0.4;
+  }
+}
+
+.iconOnly.secondary {
+  background: var(--button-secondary, #1c1c2e);
+  color: var(--text, #f5f5f7);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-secondary-hover, #252538);
+    color: var(--text, #f5f5f7);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--button-secondary, #1c1c2e);
+    color: var(--text, #f5f5f7);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-secondary-hover, #252538);
+    color: var(--text, #f5f5f7);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-secondary, #1c1c2e);
+    color: var(--text, #f5f5f7);
+    opacity: 0.4;
+  }
+}
+
+.iconOnly.ghost {
+  background: transparent;
+  color: var(--muted, #9e9eb0);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-icon-hover, rgb(99 91 255 / 6%));
+    color: var(--muted, #9e9eb0);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: transparent;
+    color: var(--muted, #9e9eb0);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-icon-active, rgb(99 91 255 / 10%));
+    color: var(--muted, #9e9eb0);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: transparent;
+    color: var(--muted, #9e9eb0);
+    opacity: 0.4;
+  }
+}
+
+.iconOnly.error {
+  background: var(--button-destructive, #ef4444);
+  color: var(--text-on-color, #ffffff);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--button-destructive-hover, #ff6b6b);
+    color: var(--text-on-color, #ffffff);
+  }
+
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--button-destructive, #ef4444);
+    color: var(--text-on-color, #ffffff);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: var(--button-destructive-hover, #ff6b6b);
+    color: var(--text-on-color, #ffffff);
+  }
+
+  &:disabled,
+  &[aria-busy="true"] {
+    background: var(--button-destructive, #ef4444);
+    color: var(--text-on-color, #ffffff);
+    opacity: 0.4;
+  }
+}

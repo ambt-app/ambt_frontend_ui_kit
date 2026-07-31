@@ -1,0 +1,15 @@
+# pnpm 11 project settings for this standalone package (not a multi-package workspace).
+# Versions are pinned deliberately (see docs/adr/001-stack.md); the default
+# release-age cooldown would otherwise rewrite this file with a per-package
+# exclude list on every install.
+minimumReleaseAge: 0
+shamefullyHoist: false
+strictPeerDependencies: false
+onlyBuiltDependencies:
+  - lefthook
+  - esbuild
+allowBuilds:
+  lefthook: true
+  '@parcel/watcher': false
+  # esbuild приезжает транзитивно со Storybook и ставит нативный бинарь в postinstall.
+  esbuild: true
