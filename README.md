@@ -5,8 +5,24 @@
 
 ## Установка
 
-Пакет публикуется в GitHub Packages, поэтому потребителю нужен `.npmrc` со
-скоупом `@ambt` и токен с правом `read:packages` в `NODE_AUTH_TOKEN`.
+Пакет публикуется в GitHub Packages. В project `.npmrc` достаточно скоупа:
+
+```ini
+@ambt:registry=https://npm.pkg.github.com
+```
+
+Токен (`read:packages`) — **не** в project `.npmrc`: pnpm ≥11.5.3 не
+раскрывает `${NODE_AUTH_TOKEN}` в credentials из репозиторного файла. Положите
+auth в user-level конфиг:
+
+```bash
+pnpm config set "//npm.pkg.github.com/:_authToken" "$NODE_AUTH_TOKEN"
+```
+
+В CI можно доверить project `.npmrc` через `PNPM_CONFIG_NPMRC_AUTH_FILE=.npmrc`
+([подробнее](https://pnpm.io/blog/2026/06/11/env-variables-in-repository-npmrc)).
+Релизный workflow опирается на `actions/setup-node` + `NODE_AUTH_TOKEN` /
+`GITHUB_TOKEN` и не менялся.
 
 ```bash
 pnpm add @ambt/ui-kit
