@@ -1,4 +1,4 @@
-# @ambt/ui-kit
+# @ambt-app/ui-kit
 
 Пакет общего UI для приложений AMBT: React-компоненты и дизайн-токены.
 Собирается [Rslib](https://rslib.rs), витрина — Storybook на Rsbuild.
@@ -8,7 +8,7 @@
 Пакет публикуется в GitHub Packages. В project `.npmrc` достаточно скоупа:
 
 ```ini
-@ambt:registry=https://npm.pkg.github.com
+@ambt-app:registry=https://npm.pkg.github.com
 ```
 
 Токен (`read:packages`) — **не** в project `.npmrc`: pnpm ≥11.5.3 не
@@ -25,12 +25,12 @@ pnpm config set "//npm.pkg.github.com/:_authToken" "$NODE_AUTH_TOKEN"
 `GITHUB_TOKEN` и не менялся.
 
 ```bash
-pnpm add @ambt/ui-kit
+pnpm add @ambt-app/ui-kit
 ```
 
 ```tsx
-import { Button } from '@ambt/ui-kit';
-import '@ambt/ui-kit/styles.css'; // токены + стили компонентов
+import { Button } from '@ambt-app/ui-kit';
+import '@ambt-app/ui-kit/styles.css'; // токены + стили компонентов
 ```
 
 `react`, `react-dom` и `react-router` — peer-зависимости: в бандл пакета они не
