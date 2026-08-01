@@ -1,26 +1,24 @@
 # syntax=docker/dockerfile:1
 
-# Build context is this package directory (./frontend/ambt_ui_kit).
+# Образ существует ровно для одной цели — поднять dev-Storybook пакета сервисом
+# `ui-kit-storybook` в docker-compose (профиль `ui`). Больше он ни для чего не нужен:
+# в MFE пакет ставится как обычная npm-библиотека из GitHub Packages, а публикует его
+# CI (workflow `release.yml` по пушу тега `v*`), не докер. Поэтому здесь нет ни стадии
+# сборки библиотеки, ни nginx/prod-стадии.
+#
+# Build-контекст — каталог самого пакета (./frontend/ambt_ui_kit).
 
-FROM node:22-alpine AS base
+FROM node:22-alpine AS dev
 WORKDIR /app
 ENV PNPM_HOME=/pnpm CI=true
 ENV PATH=$PNPM_HOME:$PATH
-# Manifests only: dependency layer stays cached while sources change.
+# Только манифесты: слой с зависимостями остаётся в кеше при правках исходников.
+# Сами исходники приезжают bind-mount'ом на /app, а node_modules из образа
+# сохраняет анонимный том (см. docker-compose.yml).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-# packageManager in package.json pins the pnpm version.
-# --ignore-scripts: lefthook prepare needs git, which alpine node image lacks;
-# hooks are for local checkouts, not the container runtime.
+# Версия pnpm зафиксирована полем packageManager в package.json.
+# --ignore-scripts: lefthook prepare требует git, которого нет в alpine-образе node;
+# хуки нужны локальным checkout'ам, а не рантайму контейнера.
 RUN corepack enable pnpm && corepack install && pnpm install --frozen-lockfile --ignore-scripts
-
-# Dev: Storybook dev-server, sources bind-mounted at /app.
-# node_modules come from this image via anonymous volumes (see docker-compose.yml).
-FROM base AS dev
 EXPOSE 6006
 CMD ["pnpm", "storybook"]
-
-# Library build: produces dist/ for publishing or for copying into another image.
-# The package is consumed from GitHub Packages, so there is no nginx/prod stage here.
-FROM base AS builder
-COPY . .
-RUN pnpm build

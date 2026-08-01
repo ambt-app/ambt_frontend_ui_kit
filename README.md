@@ -81,39 +81,36 @@ docker compose --profile ui up ui-kit-storybook
 # → https://ui.ambt.dev
 ```
 
-### Связка с host (link-override)
+Storybook смотрит в исходники сам — пересборка `dist/` для него не нужна.
 
-На время правок — не публиковать, а линковать. В `frontend/ambt_host/package.json`:
+### Проверка внутри host'а
 
-```json
-"pnpm": {
-  "overrides": {
-    "@ambt-app/ui-kit": "link:../ambt_ui_kit"
-  }
-}
-```
-
-```bash
-cd ../ambt_host && pnpm install   # в lockfile появится link: — не коммитить
-```
-
-Перед коммитом host: снять `pnpm.overrides`, снова `pnpm install`, проверить
-что в `pnpm-lock.yaml` снова tarball с GitHub Packages, не `link:`. Иначе
-CI/Docker упадут.
-
-### Цикл правок
+Манифесты потребителей (`package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`)
+содержат только опубликованные версии `@ambt-app/*`; `link:` в них отсекается
+pre-commit'ом. Чтобы увидеть незарелизенную правку в самом host'е, есть
+dev-alias уровня сборки — манифесты и lockfile он не трогает:
 
 ```bash
 # терминал 1 — ui-kit
-pnpm dev                # watch → пересобирает dist/
+pnpm dev                                  # rslib build --watch → dist/
 
-# терминал 2 — host (уже с link-override)
-pnpm dev                # или docker compose up frontend-host
+# терминал 2 — host
+AMBT_LOCAL_PKGS=ui-kit pnpm dev           # или =1 / =all / =ui-kit,icons
 ```
 
-Storybook смотрит в исходники сам. Host читает `dist/`: после изменения в
-ui-kit дождись пересборки watch, при необходимости обнови страницу; полный
-рестарт host — если HMR не подхватил CSS/экспорты.
+Две оговорки, обе следуют из того, что alias работает только на этапе
+бандлинга:
+
+- **`dist/` нужно предварительно собрать** — alias указывает на него, а не на
+  исходники. Без `pnpm build` (или watch выше) host покажет прошлую редакцию.
+- **Пакет всё равно должен стоять из registry**: `tsc --noEmit`, IDE и vitest
+  ходят в `node_modules` и про alias не знают.
+
+Ручной `link:` остаётся редким исключением — для случаев, которые alias не
+закрывает. В рабочей копии он допустим, в коммит его не пустит pre-commit.
+
+Полностью решение и его альтернативы — в ADR-002 platform-репо
+(`docs/adr/002-ui-kit.md`, решение 4).
 
 ## Релиз
 
