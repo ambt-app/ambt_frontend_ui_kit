@@ -60,7 +60,83 @@ src/
 Классы CSS-модулей собираются с префиксом `ambt-`, чтобы не пересекаться с
 классами приложения-потребителя.
 
+## Локальная разработка
+
+Пакет живёт в `frontend/ambt_ui_kit` рядом с platform-репо (см.
+`scripts/clone-services.sh`). Экспорты идут из `dist/` — без сборки host
+ничего не увидит.
+
+### Storybook
+
+```bash
+# в этом репо
+pnpm install
+pnpm storybook          # http://localhost:6006
+```
+
+Из корня platform-репо (нужны Traefik и запись `ui.ambt.dev` в `/etc/hosts`):
+
+```bash
+docker compose --profile ui up ui-kit-storybook
+# → https://ui.ambt.dev
+```
+
+### Связка с host (link-override)
+
+На время правок — не публиковать, а линковать. В `frontend/ambt_host/package.json`:
+
+```json
+"pnpm": {
+  "overrides": {
+    "@ambt-app/ui-kit": "link:../ambt_ui_kit"
+  }
+}
+```
+
+```bash
+cd ../ambt_host && pnpm install   # в lockfile появится link: — не коммитить
+```
+
+Перед коммитом host: снять `pnpm.overrides`, снова `pnpm install`, проверить
+что в `pnpm-lock.yaml` снова tarball с GitHub Packages, не `link:`. Иначе
+CI/Docker упадут.
+
+### Цикл правок
+
+```bash
+# терминал 1 — ui-kit
+pnpm dev                # watch → пересобирает dist/
+
+# терминал 2 — host (уже с link-override)
+pnpm dev                # или docker compose up frontend-host
+```
+
+Storybook смотрит в исходники сам. Host читает `dist/`: после изменения в
+ui-kit дождись пересборки watch, при необходимости обнови страницу; полный
+рестарт host — если HMR не подхватил CSS/экспорты.
+
 ## Релиз
 
-Публикацию делает workflow `release.yml` по тегу `v*`: `pnpm build` и
-`pnpm publish --no-git-checks` с `GITHUB_TOKEN`.
+Пакет: `@ambt-app/ui-kit` → GitHub Packages (`ambt-app/ambt_frontend_ui_kit`).
+Публикует Actions `release.yml` по пушу тега `v*`: `pnpm build` +
+`pnpm publish --no-git-checks` (`GITHUB_TOKEN`). Version в `package.json`
+должна совпадать с тегом (`0.2.0` ↔ `v0.2.0`).
+
+```bash
+# 1. bump version (semver)
+pnpm version 0.2.0 --no-git-tag-version   # или руками в package.json
+
+# 2. закоммитить
+git add package.json
+git commit -m "chore: release 0.2.0"
+
+# 3. тег = version с префиксом v
+git tag v0.2.0
+
+# 4. пуш коммита и тега — стартует release.yml
+git push origin HEAD
+git push origin v0.2.0
+```
+
+Статус: Actions → workflow **Release**. Потребители: `pnpm add @ambt-app/ui-kit@0.2.0`
+(с auth к `npm.pkg.github.com`, см. «Установка»).
