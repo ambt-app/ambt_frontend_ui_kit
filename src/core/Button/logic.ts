@@ -1,0 +1,63 @@
+import { buttonClassNames } from './classNames';
+import type { ButtonView, ButtonViewInput } from './model/types';
+
+const variantClass = {
+  primary: buttonClassNames.primary,
+  secondary: buttonClassNames.secondary,
+  ghost: buttonClassNames.ghost,
+  error: buttonClassNames.error,
+} as const;
+
+/**
+ * Инвариант проверяем только в dev-сборке приложения-потребителя.
+ * `import.meta.env` задаёт бандлер приложения, для библиотеки его нет, поэтому
+ * читаем `process.env.NODE_ENV`: значение не инлайнится при сборке пакета и
+ * подставляется бандлером потребителя. `typeof` — на случай окружения без `process`.
+ */
+const isDevBuild = (): boolean =>
+  typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production';
+
+export const assertButtonProps = ({ iconOnly, hasChildren }: ButtonViewInput): void => {
+  if (isDevBuild() && iconOnly && hasChildren) {
+    throw new Error('Button: iconOnly cannot be used together with children');
+  }
+};
+
+export const resolveButtonView = ({
+  variant = 'primary',
+  iconPosition = 'left',
+  iconOnly = false,
+  hasIcon = false,
+  hasChildren = false,
+  loading = false,
+  disabled = false,
+  active,
+  className,
+}: ButtonViewInput): ButtonView => {
+  const isIconOnly = iconOnly || (hasIcon && !hasChildren);
+  const isDisabled = disabled || loading;
+  const showIcon = hasIcon && !loading;
+
+  return {
+    className: [
+      buttonClassNames.root,
+      variantClass[variant],
+      isIconOnly ? buttonClassNames.iconOnly : null,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    isIconOnly,
+    isDisabled,
+    showSpinner: loading,
+    showLabel: !isIconOnly && hasChildren,
+    iconBefore: showIcon && (isIconOnly || iconPosition === 'left'),
+    iconAfter: showIcon && !isIconOnly && iconPosition === 'right',
+    dataActive: active ? 'true' : undefined,
+    ariaBusy: loading || undefined,
+    ariaPressed: active,
+    ariaCurrent: active ? 'page' : undefined,
+    ariaDisabled: isDisabled || undefined,
+    linkTabIndex: isDisabled ? -1 : undefined,
+  };
+};

@@ -23,14 +23,21 @@ export default defineConfig({
         '**/*.d.ts',
         '**/__tests__/**',
         '**/*.stories.tsx',
-        'src/index.ts',
+        'src/styles/index.ts',
         'src/**/index.ts',
         'src/**/index.tsx',
       ],
       // Только glob-пороги: верхнеуровневые thresholds Vitest применил бы ко всем
       // файлам разом, включая барели и стори.
       thresholds: {
-        'src/ui/**': {
+        // Ядро — чистые функции, с него спрос выше, чем с адаптеров.
+        'src/core/**': {
+          statements: 90,
+          branches: 85,
+          functions: 90,
+          lines: 90,
+        },
+        'src/react/**': {
           statements: 80,
           branches: 70,
           functions: 80,
