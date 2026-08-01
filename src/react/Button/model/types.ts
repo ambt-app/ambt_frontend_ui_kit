@@ -1,8 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonIconPosition, ButtonVariant } from '../../../core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error';
-
-export type ButtonIconPosition = 'left' | 'right';
+export type { ButtonIconPosition, ButtonVariant };
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children?: ReactNode;

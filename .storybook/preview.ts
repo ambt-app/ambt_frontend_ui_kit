@@ -1,5 +1,6 @@
 import type { Preview } from 'storybook-react-rsbuild';
-import '../src/styles/tokens.scss';
+// Тот же набор, что уезжает в dist/styles.css: компоненты стили сами не импортируют.
+import '../src/styles';
 
 const preview: Preview = {
   parameters: {

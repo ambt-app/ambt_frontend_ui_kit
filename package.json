@@ -1,6 +1,6 @@
 {
   "name": "@ambt-app/ui-kit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "files": [
@@ -11,10 +11,15 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
     },
-    "./styles.css": "./dist/index.css"
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

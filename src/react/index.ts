@@ -1,0 +1,5 @@
+// Публичный API React-входа пакета: `@ambt-app/ui-kit/react`.
+// Стили сюда не импортируются — их подключает потребитель одним
+// `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
+export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
+export { Button } from './Button';

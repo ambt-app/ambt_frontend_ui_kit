@@ -1,0 +1,17 @@
+/**
+ * Имена классов продублированы литералами, а не импортированы из CSS-модуля:
+ * импорт `*.module.scss` затянул бы стили в тот вход пакета, который его сделал,
+ * и каждый фреймворковый вход эмитил бы свою копию одного и того же CSS.
+ * Источник правды по самим правилам — `styles.scss` рядом; классы там ровно эти.
+ */
+export const buttonClassNames = {
+  root: 'ambt-button',
+  primary: 'ambt-button--primary',
+  secondary: 'ambt-button--secondary',
+  ghost: 'ambt-button--ghost',
+  error: 'ambt-button--error',
+  iconOnly: 'ambt-button--icon-only',
+  icon: 'ambt-button__icon',
+  label: 'ambt-button__label',
+  spinner: 'ambt-button__spinner',
+} as const;

@@ -1,4 +1,8 @@
-.button {
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -35,7 +39,7 @@
   }
 }
 
-.spinner {
+.ambt-button__spinner {
   display: inline-block;
   flex-shrink: 0;
   width: 16px;
@@ -43,21 +47,21 @@
   border: 2px solid currentcolor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: button-spin 0.6s linear infinite;
+  animation: ambt-button-spin 0.6s linear infinite;
 }
 
-@keyframes button-spin {
+@keyframes ambt-button-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.iconOnly .spinner {
+.ambt-button--icon-only .ambt-button__spinner {
   width: 24px;
   height: 24px;
 }
 
-.icon {
+.ambt-button__icon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -67,21 +71,21 @@
   overflow: hidden;
   color: inherit;
 
-  :global(svg),
-  :global(img) {
+  svg,
+  img {
     display: block;
     width: 100%;
     height: 100%;
   }
 }
 
-.label {
+.ambt-button__label {
   position: relative;
 }
 
 /* ——— Default / with-icon variants ——— */
 
-.primary {
+.ambt-button--primary {
   background: var(--button-primary, #635bff);
   color: var(--text-on-color, #ffffff);
 
@@ -101,7 +105,7 @@
   }
 }
 
-.secondary {
+.ambt-button--secondary {
   background: var(--button-secondary, #1c1c2e);
   border-color: var(--border, #252538);
   color: var(--text, #f5f5f7);
@@ -129,7 +133,7 @@
   }
 }
 
-.ghost {
+.ambt-button--ghost {
   background: transparent;
   color: var(--muted, #9e9eb0);
 
@@ -155,7 +159,7 @@
   }
 }
 
-.error {
+.ambt-button--error {
   background: var(--button-destructive, #ef4444);
   color: var(--text-on-color, #ffffff);
 
@@ -184,7 +188,7 @@
  * hover/selected (sidebar chrome). Disabled = Default @ 40%.
  */
 
-.iconOnly {
+.ambt-button--icon-only {
   width: 48px;
   height: 48px;
   padding: 0;
@@ -192,7 +196,7 @@
   border-radius: 12px;
   border-color: transparent;
 
-  .icon {
+  .ambt-button__icon {
     width: 24px;
     height: 24px;
   }
@@ -206,7 +210,7 @@
   }
 }
 
-.iconOnly.primary {
+.ambt-button--icon-only.ambt-button--primary {
   background: var(--button-primary, #635bff);
   color: var(--text-on-color, #ffffff);
 
@@ -229,7 +233,7 @@
   }
 }
 
-.iconOnly.secondary {
+.ambt-button--icon-only.ambt-button--secondary {
   background: var(--button-secondary, #1c1c2e);
   color: var(--text, #f5f5f7);
 
@@ -256,7 +260,7 @@
   }
 }
 
-.iconOnly.ghost {
+.ambt-button--icon-only.ambt-button--ghost {
   background: transparent;
   color: var(--muted, #9e9eb0);
 
@@ -283,7 +287,7 @@
   }
 }
 
-.iconOnly.error {
+.ambt-button--icon-only.ambt-button--error {
   background: var(--button-destructive, #ef4444);
   color: var(--text-on-color, #ffffff);
 
