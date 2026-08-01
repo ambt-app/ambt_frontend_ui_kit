@@ -1,4 +1,5 @@
 import { mergeRsbuildConfig } from '@rsbuild/core';
+import { pluginReact } from '@rsbuild/plugin-react';
 import { pluginSass } from '@rsbuild/plugin-sass';
 import type { StorybookConfig } from 'storybook-react-rsbuild';
 
@@ -15,7 +16,9 @@ const config: StorybookConfig = {
   },
   rsbuildFinal: (rsbuildConfig) =>
     mergeRsbuildConfig(rsbuildConfig, {
-      plugins: [pluginSass()],
+      // Без pluginReact SWC компилирует JSX в classic React.createElement,
+      // а в сторис React не импортирован (jsx: react-jsx) → ReferenceError.
+      plugins: [pluginReact(), pluginSass()],
       output: {
         // Те же имена классов, что и в собранном пакете, — стори не расходятся с dist.
         cssModules: {
