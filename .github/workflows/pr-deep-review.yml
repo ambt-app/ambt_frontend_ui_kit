@@ -5,6 +5,9 @@
 # - открыли / reopen / ready_for_review PR, у которого лейбл уже есть → иначе
 #   GitHub часто шлёт только opened без labeled, и ревью молчит
 # НЕ на synchronize/push — повторный push в помеченный PR не ревьюит.
+#
+# Security: script+prompt берутся с base.sha (не из head PR), diff — через API.
+# Secrets не должны исполнять код из ветки автора PR.
 name: PR deep review
 
 on:
@@ -15,18 +18,32 @@ permissions:
   contents: read
   pull-requests: write
 
+# labeled + opened (лейбл уже был) могут прийти почти одновременно —
+# один PR → один прогон, лишний Anthropic-вызов отменяется.
+concurrency:
+  group: deep-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   review:
     # labeled: сработал именно лейбл deep-review
     # opened/reopened/ready_for_review: лейбл уже был на PR в момент события
+    # Только same-repo PR: у fork GITHUB_TOKEN read-only на comments/reviews.
     if: >
-      (github.event.action == 'labeled' && github.event.label.name == 'deep-review') ||
-      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'deep-review'))
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'deep-review') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'deep-review'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
+      # Tooling с base, не с head: иначе PR может подменить deep-review.sh
+      # и утащить ANTHROPIC_API_KEY. Diff всё равно приходит из GitHub API.
+      - name: Checkout trusted review tooling
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
 
       - name: Deep review via Anthropic
         env:
@@ -40,6 +57,10 @@ jobs:
         run: |
           if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
             echo "Secret ANTHROPIC_API_KEY is not set — skip review."
+            exit 0
+          fi
+          if [ ! -f .github/scripts/deep-review.sh ] || [ ! -f "$PROMPT_FILE" ]; then
+            echo "deep-review tooling missing on base — skip (bootstrap PR; merge first)."
             exit 0
           fi
           chmod +x .github/scripts/deep-review.sh

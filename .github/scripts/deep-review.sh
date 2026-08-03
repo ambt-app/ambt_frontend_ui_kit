@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Deep PR review через Anthropic API (BYOK). Пишет PR review (REQUEST_CHANGES / APPROVE / COMMENT).
+# Deep PR review через Anthropic API (BYOK).
+# Пишет formal PR review: REQUEST_CHANGES (есть findings) или COMMENT.
+# APPROVE намеренно нет — выход модели / prompt injection не должен зеленеть review.
 set -euo pipefail
 
 MODEL="${ANTHROPIC_MODEL:-claude-sonnet-4-5}"
@@ -29,13 +31,26 @@ HEAD_SHA="$(python3 -c "import json; print(json.load(open('$WORK_DIR/pr.json'))[
 gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate \
   --jq '.[].filename' | head -n 400 >"$WORK_DIR/files.txt"
 
-# Полный diff PR; при превышении лимита обрезаем с явной пометкой.
-gh api "repos/${REPO}/pulls/${PR_NUMBER}" \
+# Полный diff PR. Fail closed: без патча ревью с вердиктом не публикуем.
+DIFF_HTTP="$(curl -sS -o "$WORK_DIR/diff.patch" -w "%{http_code}" \
   -H "Accept: application/vnd.github.v3.diff" \
-  >"$WORK_DIR/diff.patch" || true
+  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  "https://api.github.com/repos/${REPO}/pulls/${PR_NUMBER}")"
+
+if [[ "$DIFF_HTTP" != "200" ]]; then
+  echo "failed to fetch PR diff: HTTP ${DIFF_HTTP}" >&2
+  head -c 2000 "$WORK_DIR/diff.patch" >&2 || true
+  exit 1
+fi
+
+DIFF_SIZE="$(wc -c <"$WORK_DIR/diff.patch" | tr -d ' ')"
+if [[ "$DIFF_SIZE" -eq 0 ]]; then
+  echo "PR diff is empty — abort (fail closed)" >&2
+  exit 1
+fi
 
 DIFF_NOTE=""
-DIFF_SIZE="$(wc -c <"$WORK_DIR/diff.patch" | tr -d ' ')"
 if [[ "$DIFF_SIZE" -gt "$MAX_DIFF_CHARS" ]]; then
   head -c "$MAX_DIFF_CHARS" "$WORK_DIR/diff.patch" >"$WORK_DIR/diff.trunc"
   mv "$WORK_DIR/diff.trunc" "$WORK_DIR/diff.patch"
@@ -102,26 +117,15 @@ review = "\n".join(parts).strip()
 if not review:
     raise SystemExit("empty model response")
 
-# Парсим решение модели; fallback по тексту вердикта / findings.
-event = "COMMENT"
-m = re.search(
-    r"GITHUB_REVIEW_EVENT:\s*(REQUEST_CHANGES|APPROVE|COMMENT)\b",
-    review,
-    flags=re.IGNORECASE,
+# Решение только локальным парсером таблицы findings.
+# Выход модели (GITHUB_REVIEW_EVENT / «merge-ready») на event не влияет —
+# иначе prompt injection из title/body/diff может выдать ложный APPROVE.
+has_finding_rows = bool(
+    re.search(r"\|\s*(blocker|major|minor)\s*\|", review, flags=re.I)
 )
-if m:
-    event = m.group(1).upper()
-else:
-    lower = review.lower()
-    has_finding_rows = bool(
-        re.search(r"\|\s*(blocker|major|minor)\s*\|", lower, flags=re.I)
-    )
-    if has_finding_rows or "needs changes" in lower or "blocked" in lower:
-        event = "REQUEST_CHANGES"
-    elif "merge-ready" in lower or "no blockers" in lower:
-        event = "APPROVE"
+event = "REQUEST_CHANGES" if has_finding_rows else "COMMENT"
 
-# Убираем служебную строку из тела ревью (не нужна читателю).
+# Убираем служебную строку из тела (если модель всё же её написала).
 body_review = re.sub(
     r"(?m)^\s*`?GITHUB_REVIEW_EVENT:\s*(REQUEST_CHANGES|APPROVE|COMMENT)`?\s*$",
     "",
@@ -147,15 +151,14 @@ PY
 
 EVENT="$(tr -d '[:space:]' <"$WORK_DIR/review_event.txt")"
 case "$EVENT" in
-  REQUEST_CHANGES|APPROVE|COMMENT) ;;
+  REQUEST_CHANGES|COMMENT) ;;
   *)
     echo "invalid review event: $EVENT — fallback COMMENT" >&2
     EVENT=COMMENT
     ;;
 esac
 
-# PR Review API: REQUEST_CHANGES / APPROVE / COMMENT.
-# commit_id = head SHA, чтобы ревью привязалось к актуальному коммиту PR.
+# Formal review: только REQUEST_CHANGES или COMMENT (никогда APPROVE).
 gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
   -f commit_id="$HEAD_SHA" \
   -f event="$EVENT" \

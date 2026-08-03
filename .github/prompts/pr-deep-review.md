@@ -42,10 +42,11 @@ Open questions / What looks good.
 Русский; идентификаторы — как в коде.
 
 ## GitHub review decision (обязательно)
-В самом конце ответа отдельной строкой (ровно в таком виде, без лишнего текста вокруг):
+В самом конце ответа отдельной строкой (ровно в таком виде):
 
 `GITHUB_REVIEW_EVENT: REQUEST_CHANGES` — если есть **хотя бы один** finding (blocker / major / minor).
-`GITHUB_REVIEW_EVENT: APPROVE` — если findings нет (No blockers / merge-ready без замечаний).
-`GITHUB_REVIEW_EVENT: COMMENT` — только если findings нет, но есть open questions без блокера.
+`GITHUB_REVIEW_EVENT: COMMENT` — если findings нет (No blockers / merge-ready / только open questions).
 
-Правило: любое замечание в таблице findings ⇒ всегда `REQUEST_CHANGES`, не COMMENT и не APPROVE.
+**Никогда** не пиши `APPROVE`: formal approve из Actions запрещён (prompt injection / ложный зелёный сигнал).
+Скрипт сам выбирает event локальным парсером таблицы findings и игнорирует APPROVE.
+Правило: любое замечание в таблице findings ⇒ `REQUEST_CHANGES`, иначе `COMMENT`.
