@@ -5,11 +5,20 @@
 
 Не ревьюй MF host/remotes и docker-compose platform, кроме semver/export contract и publish pipeline.
 
+## Планка качества (обязательно)
+Цель — **package/semver контракт, breaking API/tokens, publish/supply-chain, a11y с реальным багом**, не визуальный вкус и не стиль кода.
+
+**Не сообщай** (даже как minor / nit):
+- кавычки, форматирование, порядок импортов, «переименуй prop для красоты» без breaking/bug;
+- косметика Storybook/CSS без a11y или контрактного эффекта;
+- опечатки в комментариях; всё, что ловит Biome / typecheck.
+
+Finding только при риске: consumers break без major, tokens renamed silently, react забандлен в пакет, token leak в release, a11y regress с конкретным сценарием. Если сомневаешься — не пиши. «No blockers» — нормальный исход.
+
 ## Как работать
 1. Title/body + полный diff.
 2. `rslib` exports, CSS tokens, React API, Storybook, CI release.
 3. Только findings.
-4. Без нита по визуалу без a11y/breaking API.
 
 ## Фокус ревью
 
@@ -20,20 +29,14 @@
 
 ### P0 — publish / supply chain
 - Release workflow не утечёт `NPM_TOKEN` / GitHub Packages token в логи.
-- Версия и changelog согласованы; непубликуемый мусор не попадает в tarball.
+- Версия и changelog согласованы; в tarball не попадает мусор / секреты.
 
-### P1 — UI quality
-- a11y (roles, keyboard, focus); SSR/CSR assumptions.
-- Storybook stories покрывают новые компоненты/состояния.
-- Токены консистентны (naming, cascade).
-
-### P1 — DX
-- Документация использования для React и «tokens-only» (Vue) потребителей.
-- Нет `link:` в примерах, которые сломают pre-commit потребителей.
-
-### P2
-- Мёртвые exports, дубли стилей, flaky storyshots.
+### P1 — a11y / DX with consequences
+- a11y regressions (keyboard/focus/roles) с воспроизводимым сценарием.
+- Tokens-only (Vue) потребители ломаются из-за undocumented token removal.
+- `link:` в примерах, которые сломают pre-commit потребителей.
 
 ## Формат ответа
-Вердикт + таблица findings (max 12), Open questions, What looks good.
+Вердикт + таблица findings (max 12), без косметики.
+Open questions / What looks good.
 Русский; идентификаторы — как в коде.
