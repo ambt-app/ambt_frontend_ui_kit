@@ -1,11 +1,15 @@
 # Deep PR review через Anthropic API (свой ключ), не через Cursor Automations.
-# Запуск только в момент назначения лейбла deep-review — не на push в уже
-# помеченный PR и не при добавлении любых других лейблов.
+#
+# Запуск:
+# - повесили лейбл deep-review на уже открытый PR → event labeled
+# - открыли / reopen / ready_for_review PR, у которого лейбл уже есть → иначе
+#   GitHub часто шлёт только opened без labeled, и ревью молчит
+# НЕ на synchronize/push — повторный push в помеченный PR не ревьюит.
 name: PR deep review
 
 on:
   pull_request:
-    types: [labeled]
+    types: [labeled, opened, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -13,7 +17,11 @@ permissions:
 
 jobs:
   review:
-    if: github.event.label.name == 'deep-review'
+    # labeled: сработал именно лейбл deep-review
+    # opened/reopened/ready_for_review: лейбл уже был на PR в момент события
+    if: >
+      (github.event.action == 'labeled' && github.event.label.name == 'deep-review') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'deep-review'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
