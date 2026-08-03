@@ -82,7 +82,8 @@ user = (work / "user.md").read_text(encoding="utf-8")
 
 payload = {
     "model": model,
-    "max_tokens": 8192,
+    # Лимит модели (Opus 5 / Sonnet 5): thinking + текст делят этот бюджет.
+    "max_tokens": 128000,
     "system": system,
     "messages": [{"role": "user", "content": user}],
 }
