@@ -62,17 +62,8 @@ const onLinkClick = (event: MouseEvent, navigate: (e?: MouseEvent) => void): voi
 </script>
 
 <template>
-  <RouterLink
-    v-if="to"
-    :to="to"
-    custom
-    v-slot="{ href, navigate }"
-  >
-    <a
-      v-bind="{ ...attrs, ...viewAttrs }"
-      :href="href"
-      @click="onLinkClick($event, navigate)"
-    >
+  <RouterLink v-if="to" :to="to" custom v-slot="{ href, navigate }">
+    <a v-bind="{ ...attrs, ...viewAttrs }" :href="href" @click="onLinkClick($event, navigate)">
       <span v-if="view.showSpinner" :class="buttonClassNames.spinner" aria-hidden="true" />
       <span v-if="view.iconBefore" :class="buttonClassNames.icon">
         <slot name="icon" />
