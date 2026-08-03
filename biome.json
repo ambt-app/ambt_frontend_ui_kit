@@ -36,6 +36,14 @@
       "trailingCommas": "all"
     }
   },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true,
+      "lineWidth": 100,
+      "selfCloseVoidElements": "always"
+    }
+  },
   "assist": {
     "enabled": true,
     "actions": {
@@ -59,9 +67,10 @@
       "includes": ["**/*.vue"],
       "linter": {
         "rules": {
+          "a11y": {
+            "useAnchorContent": "off"
+          },
           "correctness": {
-            "noUnusedVariables": "off",
-            "noUnusedImports": "off",
             "useHookAtTopLevel": "off"
           },
           "style": {
