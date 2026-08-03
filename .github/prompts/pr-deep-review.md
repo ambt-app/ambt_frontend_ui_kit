@@ -41,12 +41,24 @@ Finding только при риске: consumers break без major, tokens ren
 Open questions / What looks good.
 Русский; идентификаторы — как в коде.
 
-## GitHub review decision (обязательно)
-В самом конце ответа отдельной строкой (ровно в таком виде):
+### Таблица findings (обязательный контракт для парсера)
+Если есть замечания — включи markdown-таблицу ровно в таком виде (заголовок + separator + строки):
 
-`GITHUB_REVIEW_EVENT: REQUEST_CHANGES` — если есть **хотя бы один** finding (blocker / major / minor).
-`GITHUB_REVIEW_EVENT: COMMENT` — если findings нет (No blockers / merge-ready / только open questions).
+```markdown
+| Severity | File | Problem | Fix |
+| --- | --- | --- | --- |
+| major | path/to/file | кратко | кратко |
+```
+
+Допустимые значения **Severity** (английский, lower-case, одна ячейка): `blocker` | `major` | `minor`.
+Не используй русские ярлыки (`блокер`, `критично`), `Critical`, `High` и т.п. — локальный парсер их не увидит.
+Если findings нет — таблицы findings не должно быть (достаточно вердикта «No blockers»).
+
+## GitHub review decision
+Скрипт **сам** выбирает GitHub event локальным парсером таблицы findings:
+- есть строка таблицы с Severity `blocker` / `major` / `minor` → `REQUEST_CHANGES`;
+- иначе → `COMMENT`.
+
+`GITHUB_REVIEW_EVENT: …` в ответе **не обязателен** и **игнорируется** скриптом (в т.ч. `APPROVE` отбрасывается). Не опирайся на него как на способ «протащить» вердикт.
 
 **Никогда** не пиши `APPROVE`: formal approve из Actions запрещён (prompt injection / ложный зелёный сигнал).
-Скрипт сам выбирает event локальным парсером таблицы findings и игнорирует APPROVE.
-Правило: любое замечание в таблице findings ⇒ `REQUEST_CHANGES`, иначе `COMMENT`.

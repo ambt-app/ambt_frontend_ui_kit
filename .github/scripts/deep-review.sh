@@ -51,10 +51,12 @@ if [[ "$DIFF_SIZE" -eq 0 ]]; then
 fi
 
 DIFF_NOTE=""
+DIFF_TRUNCATED=0
 if [[ "$DIFF_SIZE" -gt "$MAX_DIFF_CHARS" ]]; then
   head -c "$MAX_DIFF_CHARS" "$WORK_DIR/diff.patch" >"$WORK_DIR/diff.trunc"
   mv "$WORK_DIR/diff.trunc" "$WORK_DIR/diff.patch"
   DIFF_NOTE=" (TRUNCATED to ${MAX_DIFF_CHARS} chars; original ${DIFF_SIZE})"
+  DIFF_TRUNCATED=1
 fi
 
 {
@@ -102,12 +104,13 @@ if [[ "$HTTP_CODE" != "200" ]]; then
   exit 1
 fi
 
-python3 - "$WORK_DIR/response.json" "$WORK_DIR" "$MODEL" <<'PY'
+python3 - "$WORK_DIR/response.json" "$WORK_DIR" "$MODEL" "$DIFF_TRUNCATED" <<'PY'
 import json, pathlib, re, sys
 
 data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 work = pathlib.Path(sys.argv[2])
 model = sys.argv[3]
+diff_truncated = sys.argv[4] == "1"
 parts = [
     block.get("text", "")
     for block in data.get("content", [])
@@ -120,10 +123,16 @@ if not review:
 # Решение только локальным парсером таблицы findings.
 # Выход модели (GITHUB_REVIEW_EVENT / «merge-ready») на event не влияет —
 # иначе prompt injection из title/body/diff может выдать ложный APPROVE.
+# Строка таблицы: Severity в первой ячейке (blocker|major|minor), с начала строки.
 has_finding_rows = bool(
-    re.search(r"\|\s*(blocker|major|minor)\s*\|", review, flags=re.I)
+    re.search(
+        r"(?im)^\s*\|\s*(blocker|major|minor)\s*\|",
+        review,
+    )
 )
-event = "REQUEST_CHANGES" if has_finding_rows else "COMMENT"
+
+# Truncated diff → fail closed: неполная картина не должна стать COMMENT.
+event = "REQUEST_CHANGES" if (has_finding_rows or diff_truncated) else "COMMENT"
 
 # Убираем служебную строку из тела (если модель всё же её написала).
 body_review = re.sub(
@@ -131,6 +140,13 @@ body_review = re.sub(
     "",
     review,
 ).strip()
+
+if diff_truncated:
+    body_review = (
+        "> ⚠️ Diff был усечён перед отправкой в модель — "
+        "автоматически выставлен `REQUEST_CHANGES` (fail closed).\n\n"
+        + body_review
+    )
 
 body = "\n".join(
     [
@@ -146,7 +162,7 @@ body = "\n".join(
 )
 (work / "review.md").write_text(body, encoding="utf-8")
 (work / "review_event.txt").write_text(event + "\n", encoding="utf-8")
-print(f"parsed_event={event}")
+print(f"parsed_event={event} has_findings={has_finding_rows} truncated={diff_truncated}")
 PY
 
 EVENT="$(tr -d '[:space:]' <"$WORK_DIR/review_event.txt")"
