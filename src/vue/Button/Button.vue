@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { computed, normalizeClass, useAttrs, useSlots } from 'vue';
+import { RouterLink } from 'vue-router';
 import { assertButtonProps, buttonClassNames, resolveButtonView } from '../../core';
 import type { ButtonProps } from './model/types';
 
@@ -15,9 +15,9 @@ const props = withDefaults(defineProps<ButtonProps>(), {
 });
 const slots = useSlots();
 const attrs = useAttrs();
-const router = useRouter();
 
 const view = computed(() => {
+  const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   const input = {
     variant: props.variant,
     iconPosition: props.iconPosition,
@@ -27,6 +27,9 @@ const view = computed(() => {
     loading: props.loading ?? false,
     disabled: props.disabled ?? false,
     active: props.active,
+    // Как в React: class потребителя мержится в resolveButtonView, иначе
+    // viewAttrs.class перетирает attrs.class при v-bind spread.
+    className: consumerClass || undefined,
   };
 
   assertButtonProps(input);
@@ -47,16 +50,14 @@ const viewAttrs = computed(() => {
   };
 });
 
-const onLinkClick = (event: MouseEvent): void => {
+const onLinkClick = (event: MouseEvent, navigate: (e?: MouseEvent) => void): void => {
   if (view.value.isDisabled) {
     event.preventDefault();
     return;
   }
-  // custom-слот RouterLink не навигирует сам — пушим через роутер.
-  if (props.to) {
-    event.preventDefault();
-    void router.push(props.to);
-  }
+  // RouterLink custom: navigate(event) сохраняет guardEvent (Ctrl/Cmd/Shift/Alt,
+  // middle-click, target=_blank) — как у нативного Link / vue-router.
+  navigate(event);
 };
 </script>
 
@@ -65,12 +66,12 @@ const onLinkClick = (event: MouseEvent): void => {
     v-if="to"
     :to="to"
     custom
-    v-slot="{ href }"
+    v-slot="{ href, navigate }"
   >
     <a
       v-bind="{ ...attrs, ...viewAttrs }"
       :href="href"
-      @click="onLinkClick"
+      @click="onLinkClick($event, navigate)"
     >
       <span v-if="view.showSpinner" :class="buttonClassNames.spinner" aria-hidden="true" />
       <span v-if="view.iconBefore" :class="buttonClassNames.icon">

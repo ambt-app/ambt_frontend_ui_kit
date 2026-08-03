@@ -98,6 +98,25 @@ describe('Button (vue)', () => {
     expect(wrapper.get('button').classes()).toContain('ambt-button--secondary');
   });
 
+  it('merges consumer class with ambt-button classes', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }],
+    });
+    await router.push('/');
+    await router.isReady();
+
+    const wrapper = mount(Button, {
+      attrs: { class: 'ml-2' },
+      slots: { default: () => 'Go' },
+      global: { plugins: [router] },
+    });
+
+    const classes = wrapper.get('button').classes();
+    expect(classes).toContain('ambt-button');
+    expect(classes).toContain('ml-2');
+  });
+
   it('swallows navigation on a disabled link', async () => {
     const { wrapper, router } = await mountWithRouter(
       { to: '/lobby', disabled: true },
@@ -116,6 +135,14 @@ describe('Button (vue)', () => {
     const push = vi.spyOn(router, 'push');
     await wrapper.get('a').trigger('click');
     expect(push).toHaveBeenCalledWith('/lobby');
+  });
+
+  it('does not SPA-navigate on Ctrl+click of a link button', async () => {
+    const { wrapper, router } = await mountWithRouter({ to: '/lobby' }, { default: () => 'Lobby' });
+
+    const push = vi.spyOn(router, 'push');
+    await wrapper.get('a').trigger('click', { ctrlKey: true, button: 0 });
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('throws when iconOnly is combined with children', () => {
