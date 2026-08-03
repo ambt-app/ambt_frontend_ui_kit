@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deep PR review через Anthropic API (BYOK). Пишет markdown-комментарий в PR.
+# Deep PR review через Anthropic API (BYOK). Пишет PR review (REQUEST_CHANGES / APPROVE / COMMENT).
 set -euo pipefail
 
 MODEL="${ANTHROPIC_MODEL:-claude-sonnet-4-5}"
@@ -21,8 +21,10 @@ fi
 cp "$PROMPT_FILE" "$WORK_DIR/system.md"
 
 gh api "repos/${REPO}/pulls/${PR_NUMBER}" \
-  --jq '{title, body, base: .base.ref, head: .head.ref, user: .user.login}' \
+  --jq '{title, body, base: .base.ref, head: .head.ref, user: .user.login, head_sha: .head.sha}' \
   >"$WORK_DIR/pr.json"
+
+HEAD_SHA="$(python3 -c "import json; print(json.load(open('$WORK_DIR/pr.json'))['head_sha'])")"
 
 gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate \
   --jq '.[].filename' | head -n 400 >"$WORK_DIR/files.txt"
@@ -54,7 +56,7 @@ fi
 } >"$WORK_DIR/user.md"
 
 python3 - "$WORK_DIR" "$MODEL" <<'PY'
-import json, pathlib, sys, urllib.request
+import json, pathlib, sys
 
 work = pathlib.Path(sys.argv[1])
 model = sys.argv[2]
@@ -85,11 +87,11 @@ if [[ "$HTTP_CODE" != "200" ]]; then
   exit 1
 fi
 
-python3 - "$WORK_DIR/response.json" "$WORK_DIR/review.md" "$MODEL" <<'PY'
-import json, pathlib, sys
+python3 - "$WORK_DIR/response.json" "$WORK_DIR" "$MODEL" <<'PY'
+import json, pathlib, re, sys
 
 data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-out = pathlib.Path(sys.argv[2])
+work = pathlib.Path(sys.argv[2])
 model = sys.argv[3]
 parts = [
     block.get("text", "")
@@ -99,34 +101,64 @@ parts = [
 review = "\n".join(parts).strip()
 if not review:
     raise SystemExit("empty model response")
-out.write_text(
-    "\n".join(
-        [
-            "## Deep PR review (Anthropic / BYOK)",
-            "",
-            f"_Автоматический ревьюер. Модель: `{model}`._",
-            "",
-            review,
-            "",
-        ]
-    ),
-    encoding="utf-8",
+
+# Парсим решение модели; fallback по тексту вердикта / findings.
+event = "COMMENT"
+m = re.search(
+    r"GITHUB_REVIEW_EVENT:\s*(REQUEST_CHANGES|APPROVE|COMMENT)\b",
+    review,
+    flags=re.IGNORECASE,
 )
+if m:
+    event = m.group(1).upper()
+else:
+    lower = review.lower()
+    has_finding_rows = bool(
+        re.search(r"\|\s*(blocker|major|minor)\s*\|", lower, flags=re.I)
+    )
+    if has_finding_rows or "needs changes" in lower or "blocked" in lower:
+        event = "REQUEST_CHANGES"
+    elif "merge-ready" in lower or "no blockers" in lower:
+        event = "APPROVE"
+
+# Убираем служебную строку из тела ревью (не нужна читателю).
+body_review = re.sub(
+    r"(?m)^\s*`?GITHUB_REVIEW_EVENT:\s*(REQUEST_CHANGES|APPROVE|COMMENT)`?\s*$",
+    "",
+    review,
+).strip()
+
+body = "\n".join(
+    [
+        "## Deep PR review (Anthropic / BYOK)",
+        "",
+        f"_Автоматический ревьюер. Модель: `{model}`._",
+        "",
+        body_review,
+        "",
+        "<!-- ambt-deep-review -->",
+        "",
+    ]
+)
+(work / "review.md").write_text(body, encoding="utf-8")
+(work / "review_event.txt").write_text(event + "\n", encoding="utf-8")
+print(f"parsed_event={event}")
 PY
 
-MARKER="<!-- ambt-deep-review -->"
-BODY="$(cat "$WORK_DIR/review.md"; echo "$MARKER")"
-printf '%s\n' "$BODY" >"$WORK_DIR/comment.md"
+EVENT="$(tr -d '[:space:]' <"$WORK_DIR/review_event.txt")"
+case "$EVENT" in
+  REQUEST_CHANGES|APPROVE|COMMENT) ;;
+  *)
+    echo "invalid review event: $EVENT — fallback COMMENT" >&2
+    EVENT=COMMENT
+    ;;
+esac
 
-EXISTING_ID="$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
-  --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1 || true)"
+# PR Review API: REQUEST_CHANGES / APPROVE / COMMENT.
+# commit_id = head SHA, чтобы ревью привязалось к актуальному коммиту PR.
+gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+  -f commit_id="$HEAD_SHA" \
+  -f event="$EVENT" \
+  -F body=@"$WORK_DIR/review.md" >/dev/null
 
-if [[ -n "${EXISTING_ID}" ]]; then
-  gh api --method PATCH "repos/${REPO}/issues/comments/${EXISTING_ID}" \
-    -F body=@"$WORK_DIR/comment.md" >/dev/null
-  echo "updated comment ${EXISTING_ID}"
-else
-  gh api --method POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
-    -F body=@"$WORK_DIR/comment.md" >/dev/null
-  echo "created new review comment"
-fi
+echo "submitted PR review event=${EVENT} commit=${HEAD_SHA}"

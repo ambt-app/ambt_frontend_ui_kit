@@ -40,3 +40,12 @@ Finding только при риске: consumers break без major, tokens ren
 Вердикт + таблица findings (max 12), без косметики.
 Open questions / What looks good.
 Русский; идентификаторы — как в коде.
+
+## GitHub review decision (обязательно)
+В самом конце ответа отдельной строкой (ровно в таком виде, без лишнего текста вокруг):
+
+`GITHUB_REVIEW_EVENT: REQUEST_CHANGES` — если есть **хотя бы один** finding (blocker / major / minor).
+`GITHUB_REVIEW_EVENT: APPROVE` — если findings нет (No blockers / merge-ready без замечаний).
+`GITHUB_REVIEW_EVENT: COMMENT` — только если findings нет, но есть open questions без блокера.
+
+Правило: любое замечание в таблице findings ⇒ всегда `REQUEST_CHANGES`, не COMMENT и не APPROVE.
