@@ -1,0 +1,69 @@
+# Deep PR review через Anthropic API (свой ключ), не через Cursor Automations.
+#
+# Запуск:
+# - повесили лейбл deep-review на уже открытый PR → event labeled
+# - открыли / reopen / ready_for_review PR, у которого лейбл уже есть → иначе
+#   GitHub часто шлёт только opened без labeled, и ревью молчит
+# НЕ на synchronize/push — повторный push в помеченный PR не ревьюит.
+#
+# Security: pull_request_target → workflow YAML всегда с default branch (не из head PR).
+# Script+prompt с base.sha; diff — через API. Код из head не checkout'ится и не исполняется.
+name: PR deep review
+
+on:
+  pull_request_target:
+    types: [labeled, opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# labeled + opened (лейбл уже был) могут прийти почти одновременно —
+# один PR → один прогон, лишний Anthropic-вызов отменяется.
+concurrency:
+  group: deep-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # labeled: сработал именно лейбл deep-review
+    # opened/reopened/ready_for_review: лейбл уже был на PR в момент события
+    # Только same-repo PR: у fork GITHUB_TOKEN read-only на comments/reviews;
+    # pull_request_target даёт secrets и на fork — поэтому явно режем forks.
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'deep-review') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'deep-review'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Tooling с base, не с head: иначе PR может подменить deep-review.sh
+      # и утащить ANTHROPIC_API_KEY. Diff всё равно приходит из GitHub API.
+      - name: Checkout trusted review tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Deep review via Anthropic
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Опционально: repo/org variable ANTHROPIC_MODEL (иначе claude-sonnet-4-5 в скрипте).
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          PROMPT_FILE: .github/prompts/pr-deep-review.md
+        run: |
+          if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "Secret ANTHROPIC_API_KEY is not set — skip review."
+            exit 0
+          fi
+          if [ ! -f .github/scripts/deep-review.sh ] || [ ! -f "$PROMPT_FILE" ]; then
+            echo "deep-review tooling missing on base — skip (bootstrap PR; merge first)."
+            exit 0
+          fi
+          chmod +x .github/scripts/deep-review.sh
+          .github/scripts/deep-review.sh
