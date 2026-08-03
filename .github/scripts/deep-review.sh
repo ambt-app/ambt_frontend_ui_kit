@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Deep PR review через Anthropic API (BYOK).
-# Пишет formal PR review: REQUEST_CHANGES (есть findings) или COMMENT.
-# APPROVE намеренно нет — выход модели / prompt injection не должен зеленеть review.
+# Findings → inline review threads; event выбирает скрипт (не модель):
+#   REQUEST_CHANGES — есть findings или усечённый diff
+#   APPROVE — findings нет и на PR нет незакрытых review threads
+#   COMMENT — findings нет, но остались незакрытые треды
 set -euo pipefail
 
 MODEL="${ANTHROPIC_MODEL:-claude-sonnet-4-5}"
@@ -105,6 +107,22 @@ if [[ "$HTTP_CODE" != "200" ]]; then
   exit 1
 fi
 
+# Незакрытые review threads на PR (любые авторы) — блокер для APPROVE.
+OWNER="${REPO%%/*}"
+NAME="${REPO#*/}"
+gh api graphql -f query='
+  query($owner:String!,$name:String!,$number:Int!) {
+    repository(owner:$owner, name:$name) {
+      pullRequest(number:$number) {
+        reviewThreads(first: 100) {
+          nodes { isResolved }
+        }
+      }
+    }
+  }
+' -f owner="$OWNER" -f name="$NAME" -F number="$PR_NUMBER" \
+  >"$WORK_DIR/threads.json"
+
 python3 - "$WORK_DIR/response.json" "$WORK_DIR" "$MODEL" "$DIFF_TRUNCATED" <<'PY'
 import json, pathlib, re, sys
 
@@ -112,6 +130,7 @@ data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 work = pathlib.Path(sys.argv[2])
 model = sys.argv[3]
 diff_truncated = sys.argv[4] == "1"
+
 parts = [
     block.get("text", "")
     for block in data.get("content", [])
@@ -121,33 +140,231 @@ review = "\n".join(parts).strip()
 if not review:
     raise SystemExit("empty model response")
 
-# Решение только локальным парсером таблицы findings.
-# Выход модели (GITHUB_REVIEW_EVENT / «merge-ready») на event не влияет —
-# иначе prompt injection из title/body/diff может выдать ложный APPROVE.
-# Строка таблицы: Severity в первой ячейке (blocker|major|minor), с начала строки.
-has_finding_rows = bool(
-    re.search(
-        r"(?im)^\s*\|\s*(blocker|major|minor)\s*\|",
-        review,
-    )
-)
-
-# Truncated diff → fail closed: неполная картина не должна стать COMMENT.
-event = "REQUEST_CHANGES" if (has_finding_rows or diff_truncated) else "COMMENT"
-
-# Убираем служебную строку из тела (если модель всё же её написала).
+# Убираем служебную строку модели (event выбираем локально).
 body_review = re.sub(
     r"(?m)^\s*`?GITHUB_REVIEW_EVENT:\s*(REQUEST_CHANGES|APPROVE|COMMENT)`?\s*$",
     "",
     review,
 ).strip()
 
-if diff_truncated:
-    body_review = (
-        "> ⚠️ Diff был усечён перед отправкой в модель — "
-        "автоматически выставлен `REQUEST_CHANGES` (fail closed).\n\n"
-        + body_review
+
+def parse_diff_anchors(patch: str):
+    """path -> {RIGHT|LEFT -> set(line numbers commentable in this PR)}."""
+    anchors = {}
+    path = None
+    old_ln = new_ln = 0
+    for raw in patch.splitlines():
+        if raw.startswith("diff --git "):
+            path = None
+            continue
+        if raw.startswith("+++ "):
+            p = raw[4:].strip()
+            if p.startswith("b/"):
+                p = p[2:]
+            if p != "/dev/null":
+                path = p
+                anchors.setdefault(path, {"RIGHT": set(), "LEFT": set()})
+            continue
+        if raw.startswith("--- "):
+            continue
+        m = re.match(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
+        if m:
+            old_ln = int(m.group(1))
+            new_ln = int(m.group(2))
+            continue
+        if path is None or raw.startswith("\\"):
+            continue
+        if raw.startswith("+"):
+            anchors[path]["RIGHT"].add(new_ln)
+            new_ln += 1
+        elif raw.startswith("-"):
+            anchors[path]["LEFT"].add(old_ln)
+            old_ln += 1
+        elif raw.startswith(" ") or raw == "":
+            # Контекстная строка тоже commentable.
+            anchors[path]["RIGHT"].add(new_ln)
+            anchors[path]["LEFT"].add(old_ln)
+            old_ln += 1
+            new_ln += 1
+    return anchors
+
+
+def split_row(line: str):
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    return [c.strip() for c in s.split("|")]
+
+
+changed_files = {
+    p.strip()
+    for p in (work / "files.txt").read_text(encoding="utf-8").splitlines()
+    if p.strip()
+}
+
+
+def parse_findings(text: str):
+    """Строки таблицы: Severity | File | Line | Problem | Fix (минимум 4 кол.)."""
+    findings = []
+    for line in text.splitlines():
+        if not re.match(r"(?i)^\s*\|\s*(blocker|major|minor)\s*\|", line):
+            continue
+        cells = split_row(line)
+        if len(cells) < 4:
+            continue
+        severity = cells[0].lower()
+        if severity not in {"blocker", "major", "minor"}:
+            continue
+        file_cell = cells[1].strip().strip("`")
+        line_cell = cells[2].strip().strip("`")
+        # Совместимость: Location вида path:line во второй колонке
+        path = file_cell
+        line_no = None
+        m = re.match(r"^(.+?):(\d+)$", file_cell)
+        if m:
+            path, line_no = m.group(1), int(m.group(2))
+        elif re.fullmatch(r"\d+", line_cell):
+            line_no = int(line_cell)
+        problem = cells[3] if len(cells) > 3 else ""
+        fix = cells[4] if len(cells) > 4 else ""
+        if path.lower() in {"finding", "topic", "issue", "problem", "file"} or not path:
+            continue
+        # Файл должен быть из PR; иначе кладём в body без inline.
+        if path not in changed_files:
+            findings.append(
+                {
+                    "severity": severity,
+                    "path": None,
+                    "line": None,
+                    "problem": f"{path}: {problem}",
+                    "fix": fix,
+                }
+            )
+            continue
+        findings.append(
+            {
+                "severity": severity,
+                "path": path,
+                "line": line_no,
+                "problem": problem,
+                "fix": fix,
+            }
+        )
+    return findings
+
+
+def nearest_line(candidates, target):
+    if not candidates:
+        return None
+    if target is not None and target in candidates:
+        return target
+    if target is None:
+        return min(candidates)
+    return min(candidates, key=lambda n: (abs(n - target), n))
+
+
+patch = (work / "diff.patch").read_text(encoding="utf-8", errors="replace")
+anchors = parse_diff_anchors(patch)
+findings = parse_findings(body_review)
+has_findings = bool(findings)
+
+threads = json.loads((work / "threads.json").read_text(encoding="utf-8"))
+nodes = (
+    threads.get("data", {})
+    .get("repository", {})
+    .get("pullRequest", {})
+    .get("reviewThreads", {})
+    .get("nodes")
+    or []
+)
+unresolved = sum(1 for n in nodes if not n.get("isResolved"))
+
+comments = []
+body_only = []
+for f in findings:
+    path = f["path"]
+    severity = f["severity"]
+    problem = f["problem"]
+    fix = f["fix"]
+    text = f"**{severity}**: {problem}"
+    if fix:
+        text += f"\n\n**Fix:** {fix}"
+    text += "\n\n<!-- ambt-deep-review -->"
+
+    if not path or path not in anchors:
+        body_only.append(f"- `{severity}` {path or 'n/a'}: {problem}")
+        continue
+
+    line = nearest_line(anchors[path]["RIGHT"], f["line"])
+    side = "RIGHT"
+    if line is None:
+        line = nearest_line(anchors[path]["LEFT"], f["line"])
+        side = "LEFT"
+    if line is None:
+        body_only.append(f"- `{severity}` `{path}`: {problem}")
+        continue
+
+    comments.append(
+        {
+            "path": path,
+            "line": line,
+            "side": side,
+            "body": text,
+        }
     )
+
+# Event: модель не решает; fail-closed на truncated.
+if diff_truncated or has_findings:
+    event = "REQUEST_CHANGES"
+elif unresolved > 0:
+    event = "COMMENT"
+else:
+    event = "APPROVE"
+
+prefix = []
+if diff_truncated:
+    prefix = [
+        "> ⚠️ Diff был усечён перед отправкой в модель — "
+        "автоматически выставлен `REQUEST_CHANGES` (fail closed).",
+        "",
+    ]
+if body_only:
+    prefix.extend(
+        [
+            "### Findings без привязки к строке diff",
+            *body_only,
+            "",
+        ]
+    )
+if event == "APPROVE":
+    summary = "Замечаний нет, незакрытых review threads нет — approve."
+elif event == "COMMENT":
+    summary = (
+        f"Новых findings нет, но остались незакрытые review threads: {unresolved}."
+    )
+elif has_findings:
+    summary = (
+        f"Найдено findings: {len(findings)} "
+        f"(inline threads: {len(comments)})."
+    )
+else:
+    summary = "REQUEST_CHANGES (усечённый diff)."
+
+# В теле ревью оставляем краткий summary; детали — в тредах.
+# Таблицу findings из ответа модели не дублируем целиком, чтобы не шуметь.
+# Но вердикт / open questions полезны — берём текст до первой findings-таблицы.
+prose = body_review
+# Обрезаем markdown-таблицу findings из body (она уходит в threads).
+prose = re.sub(
+    r"(?ims)^(?:##\s*Findings\s*\n)?\|?\s*Severity\b.*?(?=^##\s|\Z)",
+    "",
+    prose,
+).strip()
+# Если после вырезания пусто — только summary.
+if not prose:
+    prose = summary
 
 body = "\n".join(
     [
@@ -155,30 +372,73 @@ body = "\n".join(
         "",
         f"_Автоматический ревьюер. Модель: `{model}`._",
         "",
-        body_review,
+        *prefix,
+        prose,
+        "",
+        f"_event=`{event}` unresolved_threads={unresolved}_",
         "",
         "<!-- ambt-deep-review -->",
         "",
     ]
 )
+
+payload = {
+    "commit_id": None,  # заполнит bash
+    "event": event,
+    "body": body,
+}
+if comments:
+    payload["comments"] = comments
+
 (work / "review.md").write_text(body, encoding="utf-8")
 (work / "review_event.txt").write_text(event + "\n", encoding="utf-8")
-print(f"parsed_event={event} has_findings={has_finding_rows} truncated={diff_truncated}")
+(work / "review_payload.json").write_text(
+    json.dumps({"event": event, "comments": comments, "unresolved": unresolved}, ensure_ascii=False),
+    encoding="utf-8",
+)
+(work / "review_request.json").write_text(
+    json.dumps(payload, ensure_ascii=False),
+    encoding="utf-8",
+)
+print(
+    f"parsed_event={event} findings={len(findings)} "
+    f"inline={len(comments)} unresolved={unresolved} truncated={diff_truncated}"
+)
 PY
 
 EVENT="$(tr -d '[:space:]' <"$WORK_DIR/review_event.txt")"
 case "$EVENT" in
-  REQUEST_CHANGES|COMMENT) ;;
+  REQUEST_CHANGES|COMMENT|APPROVE) ;;
   *)
     echo "invalid review event: $EVENT — fallback COMMENT" >&2
     EVENT=COMMENT
     ;;
 esac
 
-# Formal review: только REQUEST_CHANGES или COMMENT (никогда APPROVE).
+# Собираем финальный JSON для Reviews API (commit_id + body + optional comments).
+python3 - "$WORK_DIR" "$HEAD_SHA" "$EVENT" <<'PY'
+import json, pathlib, sys
+
+work = pathlib.Path(sys.argv[1])
+head_sha = sys.argv[2]
+event = sys.argv[3]
+body = (work / "review.md").read_text(encoding="utf-8")
+meta = json.loads((work / "review_payload.json").read_text(encoding="utf-8"))
+req = {
+    "commit_id": head_sha,
+    "event": event,
+    "body": body,
+}
+comments = meta.get("comments") or []
+if comments and event in {"REQUEST_CHANGES", "COMMENT"}:
+    # APPROVE с comments API тоже принимает, но findings ⇒ REQUEST_CHANGES.
+    req["comments"] = comments
+(work / "review_request.json").write_text(
+    json.dumps(req, ensure_ascii=False), encoding="utf-8"
+)
+PY
+
 gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
-  -f commit_id="$HEAD_SHA" \
-  -f event="$EVENT" \
-  -F body=@"$WORK_DIR/review.md" >/dev/null
+  --input "$WORK_DIR/review_request.json" >/dev/null
 
 echo "submitted PR review event=${EVENT} commit=${HEAD_SHA}"

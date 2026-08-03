@@ -37,28 +37,29 @@ Finding только при риске: consumers break без major, tokens ren
 - `link:` в примерах, которые сломают pre-commit потребителей.
 
 ## Формат ответа
-Вердикт + таблица findings (max 12), без косметики.
-Open questions / What looks good.
-Русский; идентификаторы — как в коде.
+Вердикт (1–2 предложения).
 
-### Таблица findings (обязательный контракт для парсера)
-Если есть замечания — включи markdown-таблицу ровно в таком виде (заголовок + separator + строки):
+### Таблица findings (обязательный контракт для парсера и inline threads)
+Если есть замечания — markdown-таблица **ровно** в таком виде (max 12 строк):
 
 ```markdown
-| Severity | File | Problem | Fix |
-| --- | --- | --- | --- |
-| major | path/to/file | кратко | кратко |
+| Severity | File | Line | Problem | Fix |
+| --- | --- | --- | --- | --- |
+| major | path/to/file.ts | 42 | кратко | кратко |
 ```
 
-Допустимые значения **Severity** (английский, lower-case, одна ячейка): `blocker` | `major` | `minor`.
-Не используй русские ярлыки (`блокер`, `критично`), `Critical`, `High` и т.п. — локальный парсер их не увидит.
-Если findings нет — таблицы findings не должно быть (достаточно вердикта «No blockers»).
+- **Severity**: только `blocker` | `major` | `minor` (lowercase, одна ячейка).
+- **File**: путь из diff PR.
+- **Line**: номер строки в **новом** файле (RIGHT), которая есть в diff — иначе тред не создастся.
+- Если findings нет — таблицу не добавляй («No blockers» / `No findings.`).
+
+Open questions / What looks good — отдельно, не в таблице Severity.
+Русский; идентификаторы — как в коде.
 
 ## GitHub review decision
-Скрипт **сам** выбирает GitHub event локальным парсером таблицы findings:
-- есть строка таблицы с Severity `blocker` / `major` / `minor` → `REQUEST_CHANGES`;
-- иначе → `COMMENT`.
+Скрипт **сам** выбирает event (модель не управляет):
+- есть findings или усечённый diff → `REQUEST_CHANGES` + inline threads по File/Line;
+- findings нет и на PR нет незакрытых review threads → `APPROVE`;
+- findings нет, но незакрытые треды остались → `COMMENT`.
 
-`GITHUB_REVIEW_EVENT: …` в ответе **не обязателен** и **игнорируется** скриптом (в т.ч. `APPROVE` отбрасывается). Не опирайся на него как на способ «протащить» вердикт.
-
-**Никогда** не пиши `APPROVE`: formal approve из Actions запрещён (prompt injection / ложный зелёный сигнал).
+`GITHUB_REVIEW_EVENT: …` в ответе **игнорируется**. Не пиши `APPROVE` сам — его выставляет только скрипт по парсеру + состоянию threads.
