@@ -21,5 +21,12 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "test", ".storybook/**/*", "rslib.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "test",
+    ".storybook/**/*",
+    ".storybook-vue/**/*",
+    "rslib.config.ts",
+    "vitest.config.ts"
+  ]
 }

@@ -1,0 +1,133 @@
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import Button from '../Button.vue';
+
+const mountWithRouter = async (
+  props: Record<string, unknown> = {},
+  slots: { default?: () => string; icon?: () => string } = {},
+): Promise<{ wrapper: VueWrapper; router: ReturnType<typeof createRouter> }> => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/lobby', component: { template: '<div />' } },
+    ],
+  });
+
+  await router.push('/');
+  await router.isReady();
+
+  const wrapper = mount(Button, {
+    props,
+    slots,
+    global: {
+      plugins: [router],
+    },
+  });
+
+  return { wrapper, router };
+};
+
+describe('Button (vue)', () => {
+  it('renders a native button with the label', async () => {
+    const { wrapper } = await mountWithRouter({}, { default: () => 'Save' });
+
+    const button = wrapper.get('button');
+    expect(button.text()).toBe('Save');
+    expect(button.attributes('disabled')).toBeUndefined();
+  });
+
+  it('renders as a link when `to` is set', async () => {
+    const { wrapper } = await mountWithRouter({ to: '/lobby' }, { default: () => 'Lobby' });
+
+    const link = wrapper.get('a');
+    expect(link.attributes('href')).toBe('/lobby');
+    expect(link.text()).toBe('Lobby');
+  });
+
+  it('marks the link as the current page when active', async () => {
+    const { wrapper } = await mountWithRouter(
+      { to: '/lobby', active: true, iconOnly: true, 'aria-label': 'Home' },
+      { icon: () => '⌂' },
+    );
+
+    expect(wrapper.get('a').attributes('aria-current')).toBe('page');
+  });
+
+  it('exposes aria-pressed=false when active is explicitly false', async () => {
+    const { wrapper } = await mountWithRouter({ active: false }, { default: () => 'Toggle' });
+
+    expect(wrapper.get('button').attributes('aria-pressed')).toBe('false');
+  });
+
+  it('exposes aria-pressed=true when active', async () => {
+    const { wrapper } = await mountWithRouter({ active: true }, { default: () => 'Toggle' });
+
+    expect(wrapper.get('button').attributes('aria-pressed')).toBe('true');
+  });
+
+  it('omits aria-pressed when active is not passed', async () => {
+    const { wrapper } = await mountWithRouter({}, { default: () => 'Plain' });
+
+    expect(wrapper.get('button').attributes('aria-pressed')).toBeUndefined();
+  });
+
+  it('disables the control and shows a spinner while loading', async () => {
+    const { wrapper } = await mountWithRouter(
+      { loading: true, 'aria-label': 'Save' },
+      { default: () => 'Save' },
+    );
+
+    const button = wrapper.get('button');
+    expect(button.attributes('disabled')).toBeDefined();
+    expect(button.attributes('aria-busy')).toBe('true');
+    expect(button.find('[class*="spinner"]').exists()).toBe(true);
+  });
+
+  it('infers icon-only when only an icon is provided', async () => {
+    const { wrapper } = await mountWithRouter({ 'aria-label': 'Icon' }, { icon: () => 'i' });
+
+    expect(wrapper.get('button').text()).toContain('i');
+    expect(wrapper.get('[class*="icon"]').text()).toBe('i');
+  });
+
+  it('applies variant class', async () => {
+    const { wrapper } = await mountWithRouter({ variant: 'secondary' }, { default: () => 'Go' });
+
+    expect(wrapper.get('button').classes()).toContain('ambt-button--secondary');
+  });
+
+  it('swallows navigation on a disabled link', async () => {
+    const { wrapper, router } = await mountWithRouter(
+      { to: '/lobby', disabled: true },
+      { default: () => 'Lobby' },
+    );
+
+    const push = vi.spyOn(router, 'push');
+    await wrapper.get('a').trigger('click');
+    expect(push).not.toHaveBeenCalled();
+    expect(wrapper.get('a').attributes('aria-disabled')).toBe('true');
+  });
+
+  it('navigates when an enabled link is clicked', async () => {
+    const { wrapper, router } = await mountWithRouter({ to: '/lobby' }, { default: () => 'Lobby' });
+
+    const push = vi.spyOn(router, 'push');
+    await wrapper.get('a').trigger('click');
+    expect(push).toHaveBeenCalledWith('/lobby');
+  });
+
+  it('throws when iconOnly is combined with children', () => {
+    // Без роутера: assert срабатывает до RouterLink.
+    expect(() =>
+      mount(Button, {
+        props: { iconOnly: true },
+        slots: {
+          icon: () => 'i',
+          default: () => 'Save',
+        },
+      }),
+    ).toThrow('Button: iconOnly cannot be used together with children');
+  });
+});

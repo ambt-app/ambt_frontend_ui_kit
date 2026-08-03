@@ -1,6 +1,8 @@
+import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  plugins: [vue()],
   test: {
     environment: 'jsdom',
     globals: false,
@@ -18,11 +20,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'lcov', 'json-summary'],
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx,vue}'],
       exclude: [
         '**/*.d.ts',
         '**/__tests__/**',
         '**/*.stories.tsx',
+        '**/*.stories.ts',
         'src/styles/index.ts',
         'src/**/index.ts',
         'src/**/index.tsx',
@@ -38,6 +41,12 @@ export default defineConfig({
           lines: 90,
         },
         'src/react/**': {
+          statements: 80,
+          branches: 70,
+          functions: 80,
+          lines: 80,
+        },
+        'src/vue/**': {
           statements: 80,
           branches: 70,
           functions: 80,

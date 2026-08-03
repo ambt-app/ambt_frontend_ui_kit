@@ -10,6 +10,7 @@
       "**",
       "!!**/dist",
       "!!**/storybook-static",
+      "!!**/storybook-static-vue",
       "!!**/.pnpm-store",
       "!**/*.scss",
       "!**/*.sass"
@@ -45,11 +46,26 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.stories.tsx"],
+      "includes": ["**/*.stories.tsx", "**/*.stories.ts"],
       "linter": {
         "rules": {
           "a11y": {
             "noSvgWithoutTitle": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.vue"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedImports": "off",
+            "useHookAtTopLevel": "off"
+          },
+          "style": {
+            "useVueMultiWordComponentNames": "off"
           }
         }
       }

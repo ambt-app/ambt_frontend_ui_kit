@@ -1,13 +1,14 @@
 {
   "name": "@ambt-app/ui-kit",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "files": [
     "dist"
   ],
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "**/styles/index.ts"
   ],
   "exports": {
     ".": {
@@ -18,6 +19,10 @@
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js"
     },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./package.json": "./package.json"
   },
@@ -25,11 +30,14 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "rslib build",
+    "build": "rslib build && vue-tsc -p tsconfig.dts.json",
     "dev": "rslib build --watch",
+    "dev:dts": "vue-tsc -p tsconfig.dts.json --watch",
     "storybook": "storybook dev -p 6006 --no-open",
+    "storybook:vue": "storybook dev -c .storybook-vue -p 6007 --no-open",
     "build-storybook": "storybook build",
-    "typecheck": "tsc --noEmit",
+    "build-storybook:vue": "storybook build -c .storybook-vue -o storybook-static-vue",
+    "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -40,13 +48,33 @@
   "peerDependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router": "^7.18.0"
+    "react-router": "^7.18.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-router": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",
     "@rsbuild/core": "^2.1.9",
     "@rsbuild/plugin-react": "^2.1.0",
     "@rsbuild/plugin-sass": "2.0.1",
+    "@rsbuild/plugin-vue": "^2.0.1",
     "@rslib/core": "^0.23.2",
     "@storybook/addon-docs": "^10.5.5",
     "@testing-library/dom": "^10.4.1",
@@ -56,15 +84,21 @@
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-vue": "^6.0.8",
     "@vitest/coverage-v8": "^4.1.10",
+    "@vue/test-utils": "^2.4.6",
     "jsdom": "^30.0.1",
     "lefthook": "^2.1.10",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router": "^7.18.0",
     "storybook": "^10.5.5",
-    "storybook-react-rsbuild": "^3.3.4",
+    "storybook-react-rsbuild": "^3.4.0",
+    "storybook-vue3-rsbuild": "^3.4.0",
     "typescript": "^5.9.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.0",
+    "vue-tsc": "^3.0.0"
   }
 }
