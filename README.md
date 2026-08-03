@@ -88,7 +88,9 @@ src/
 
 Сборка даёт артефакты: `dist/react/index.js`, `dist/vue/index.js`, их `.d.ts`
 и общий `dist/styles.css`. Декларации эмитит `vue-tsc` (rslib `lib.dts` не
-умеет `.vue` SFC), поэтому `pnpm build` — два шага.
+умеет `.vue` SFC), поэтому `pnpm build` — два шага. Скрипт не incremental:
+если один шаг упадёт, `dist/` может остаться частично устаревшим — повторите
+полный `pnpm build`.
 
 Про стили есть одна неочевидность. Классы объявлены обычными глобальными
 именами с префиксом `ambt-` (`ambt-button`, `ambt-button--primary`, …), а не
@@ -101,9 +103,9 @@ CSS-модулем, и продублированы литералами в `cor
 
 ## Локальная разработка
 
-Пакет живёт в `frontend/ambt_ui_kit` рядом с platform-репо (см.
-`scripts/clone-services.sh`). Экспорты идут из `dist/` — без сборки host
-ничего не увидит.
+В monorepo platform пакет обычно лежит как `frontend/ambt_ui_kit` (см.
+`scripts/clone-services.sh`); путь может отличаться. Экспорты идут из `dist/` —
+без сборки host ничего не увидит.
 
 ### Storybook
 

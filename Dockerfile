@@ -7,7 +7,8 @@
 # сборки библиотеки, ни nginx/prod-стадии.
 #
 # Два дев-сервера: React (:6006 → ui.ambt.dev) и Vue (:6007 → ui-vue.ambt.dev).
-# Build-контекст — каталог самого пакета (./frontend/ambt_ui_kit).
+# Build-контекст — каталог самого пакета (в monorepo platform обычно
+# frontend/ambt_ui_kit; путь может отличаться).
 
 FROM node:22-alpine AS dev
 WORKDIR /app

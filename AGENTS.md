@@ -17,7 +17,7 @@ Part of the AMBT frontend (`@ambt-app/ui-kit`; see `README.md`). Standard comman
   перед host `dev` / `typecheck`.
 - `pnpm storybook` / `pnpm storybook:vue` читают исходники напрямую и `dist/`
   не требуют. React — `:6006` (`ui.ambt.dev`), Vue — `:6007` (`ui-vue.ambt.dev`).
-- Biome парсит только `<script>` внутри `.vue` (шаблон не видит) — поэтому для
+- Biome не проверяет Vue template (только `<script>` внутри `.vue`) — поэтому для
   `**/*.vue` отключены `noUnusedVariables` / `noUnusedImports`. Не добавляйте
   второй линтер шаблонов без ADR.
 - `sideEffects` обязан включать `**/styles/index.ts`: без этого Rspack вырезает
