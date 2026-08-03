@@ -1,12 +1,12 @@
 # @ambt-app/ui-kit
 
 Пакет общего UI для приложений AMBT: компоненты и дизайн-токены.
-Собирается [Rslib](https://rslib.rs), витрина — Storybook на Rsbuild.
+Собирается [Rslib](https://rslib.rs), витрины — Storybook на Rsbuild
+(React на `ui.ambt.dev`, Vue на `ui-vue.ambt.dev`).
 
 Пакет разложен на framework-agnostic ядро и адаптеры под конкретные фреймворки,
-каждый со своей точкой входа. Сейчас есть один адаптер — `./react`; Vue
-добавляется как ещё одна папка `src/vue` и ещё один вход, ядро при этом не
-меняется.
+каждый со своей точкой входа. Сейчас два адаптера — `./react` и `./vue`; ядро
+при добавлении новых не меняется.
 
 ## Установка
 
@@ -38,24 +38,37 @@ import { Button } from '@ambt-app/ui-kit/react';
 import '@ambt-app/ui-kit/styles.css'; // токены + стили компонентов
 ```
 
+```vue
+<script setup lang="ts">
+import { Button } from '@ambt-app/ui-kit/vue';
+</script>
+
+<template>
+  <Button variant="primary">Сохранить</Button>
+</template>
+```
+
 Корневой импорт `@ambt-app/ui-kit` остался алиасом на `./react` ради
 совместимости с 0.1.x; в новом коде используйте подпуть, алиас снимется в 1.0.0.
 
-`react`, `react-dom` и `react-router` — peer-зависимости: в бандл пакета они не
-попадают, приложение отдаёт свои копии. Когда появится второй адаптер, они
-станут опциональными peer'ами (`peerDependenciesMeta`), иначе Vue-приложение
-будет обязано ставить React.
+`react` / `react-dom` / `react-router` и `vue` / `vue-router` — опциональные
+peer-зависимости (`peerDependenciesMeta.optional`): в бандл пакета они не
+попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
+React (и наоборот).
 
 ## Команды
 
 | Команда | Что делает |
 | --- | --- |
-| `pnpm build` | сборка библиотеки в `dist/` (ESM + `.d.ts` + `index.css`) |
-| `pnpm dev` | то же в watch-режиме |
-| `pnpm storybook` | Storybook на `:6006` |
-| `pnpm build-storybook` | статическая сборка Storybook в `storybook-static/` |
+| `pnpm build` | `rslib build` + `vue-tsc` → `dist/` (ESM + `.d.ts` + `styles.css`) |
+| `pnpm dev` | rslib в watch-режиме |
+| `pnpm dev:dts` | `vue-tsc` в watch-режиме (декларации) |
+| `pnpm storybook` | React Storybook на `:6006` |
+| `pnpm storybook:vue` | Vue Storybook на `:6007` |
+| `pnpm build-storybook` | статическая сборка React-витрины |
+| `pnpm build-storybook:vue` | статическая сборка Vue-витрины |
 | `pnpm lint` / `pnpm lint:fix` | Biome |
-| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm typecheck` | `vue-tsc --noEmit` |
 | `pnpm test` / `pnpm test:coverage` | Vitest |
 
 ## Структура
@@ -66,13 +79,18 @@ src/
     Button/             расчёт вида кнопки (resolveButtonView)
   react/                вход `@ambt-app/ui-kit/react`: JSX поверх ядра
     Button/
+  vue/                  вход `@ambt-app/ui-kit/vue`: SFC поверх ядра
+    Button/
   styles/               вход `@ambt-app/ui-kit/styles.css`
     tokens.scss         :root с дизайн-токенами
     index.ts            токены + стили всех компонентов
 ```
 
-Сборка даёт три артефакта: `dist/react/index.js`, `dist/react/index.d.ts` и
-общий `dist/styles.css`.
+Сборка даёт артефакты: `dist/react/index.js`, `dist/vue/index.js`, их `.d.ts`
+и общий `dist/styles.css`. Декларации эмитит `vue-tsc` (rslib `lib.dts` не
+умеет `.vue` SFC), поэтому `pnpm build` — два шага. Скрипт не incremental:
+если один шаг упадёт, `dist/` может остаться частично устаревшим — повторите
+полный `pnpm build`.
 
 Про стили есть одна неочевидность. Классы объявлены обычными глобальными
 именами с префиксом `ambt-` (`ambt-button`, `ambt-button--primary`, …), а не
@@ -85,26 +103,30 @@ CSS-модулем, и продублированы литералами в `cor
 
 ## Локальная разработка
 
-Пакет живёт в `frontend/ambt_ui_kit` рядом с platform-репо (см.
-`scripts/clone-services.sh`). Экспорты идут из `dist/` — без сборки host
-ничего не увидит.
+В monorepo platform пакет обычно лежит как `frontend/ambt_ui_kit` (см.
+`scripts/clone-services.sh`); путь может отличаться. Экспорты идут из `dist/` —
+без сборки host ничего не увидит.
 
 ### Storybook
 
 ```bash
 # в этом репо
 pnpm install
-pnpm storybook          # http://localhost:6006
+pnpm storybook          # http://localhost:6006 — React
+pnpm storybook:vue      # http://localhost:6007 — Vue
 ```
 
-Из корня platform-репо (нужны Traefik и запись `ui.ambt.dev` в `/etc/hosts`):
+Из корня platform-репо (нужны Traefik и запись `ui.ambt.dev` /
+`ui-vue.ambt.dev` в `/etc/hosts`):
 
 ```bash
-docker compose --profile ui up ui-kit-storybook
-# → https://ui.ambt.dev
+docker compose up ui-kit-storybook
+# → https://ui.ambt.dev (React)
+# → https://ui-vue.ambt.dev (Vue)
 ```
 
-Storybook смотрит в исходники сам — пересборка `dist/` для него не нужна.
+Оба Storybook смотрят в исходники сами — пересборка `dist/` для них не нужна.
+Один контейнер поднимает оба дев-сервера.
 
 ### Проверка внутри host'а
 
@@ -143,23 +165,23 @@ AMBT_LOCAL_PKGS=ui-kit pnpm dev           # или =1 / =all / =ui-kit,icons
 Пакет: `@ambt-app/ui-kit` → GitHub Packages (`ambt-app/ambt_frontend_ui_kit`).
 Публикует Actions `release.yml` по пушу тега `v*`: `pnpm build` +
 `pnpm publish --no-git-checks` (`GITHUB_TOKEN`). Version в `package.json`
-должна совпадать с тегом (`0.2.0` ↔ `v0.2.0`).
+должна совпадать с тегом (`0.3.0` ↔ `v0.3.0`).
 
 ```bash
 # 1. bump version (semver)
-pnpm version 0.2.0 --no-git-tag-version   # или руками в package.json
+pnpm version 0.3.0 --no-git-tag-version   # или руками в package.json
 
 # 2. закоммитить
 git add package.json
-git commit -m "chore: release 0.2.0"
+git commit -m "chore: release 0.3.0"
 
 # 3. тег = version с префиксом v
-git tag v0.2.0
+git tag v0.3.0
 
 # 4. пуш коммита и тега — стартует release.yml
 git push origin HEAD
-git push origin v0.2.0
+git push origin v0.3.0
 ```
 
-Статус: Actions → workflow **Release**. Потребители: `pnpm add @ambt-app/ui-kit@0.2.0`
+Статус: Actions → workflow **Release**. Потребители: `pnpm add @ambt-app/ui-kit@0.3.0`
 (с auth к `npm.pkg.github.com`, см. «Установка»).

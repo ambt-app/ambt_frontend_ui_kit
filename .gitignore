@@ -6,6 +6,7 @@ node_modules/
 coverage/
 dist/
 storybook-static/
+storybook-static-vue/
 .rsbuild/
 *.tsbuildinfo
 

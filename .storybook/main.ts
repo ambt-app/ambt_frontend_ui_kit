@@ -4,7 +4,7 @@ import { pluginSass } from '@rsbuild/plugin-sass';
 import type { StorybookConfig } from 'storybook-react-rsbuild';
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(ts|tsx)'],
+  stories: ['../src/react/**/*.stories.tsx'],
   addons: ['@storybook/addon-docs'],
   framework: {
     name: 'storybook-react-rsbuild',
