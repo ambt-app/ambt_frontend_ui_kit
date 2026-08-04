@@ -3,3 +3,5 @@
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
 export { default as Button } from './Button';
+export type { CardProps } from './Card';
+export { default as Card } from './Card';

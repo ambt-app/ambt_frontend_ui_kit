@@ -3,3 +3,4 @@
 // сколько бы адаптеров (react, vue, …) в нём ни жило.
 import './tokens.scss';
 import '../core/Button/styles.scss';
+import '../core/Card/styles.scss';
