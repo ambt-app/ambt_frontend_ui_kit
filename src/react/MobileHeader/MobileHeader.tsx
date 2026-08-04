@@ -1,9 +1,20 @@
-import { type FC, type ReactNode, useEffect } from 'react';
+import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { mobileHeaderClassNames as cn, logoMarkDataUri, resolveMobileHeaderView } from '../../core';
 import type { MobileHeaderProps, ReactMobileHeaderNavItem } from './model/types';
 
 const DefaultLogo: FC = () => <img src={logoMarkDataUri} alt="" width={48} height={48} />;
+
+/** Имя exit-keyframe — фильтруем bubbled animationend от детей. */
+const OVERLAY_EXIT_ANIMATION = 'ambt-mh-fade-out';
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const isOverlayExitAnimation = (animationName: string): boolean =>
+  animationName.split(',').some((name) => name.trim() === OVERLAY_EXIT_ANIMATION);
 
 const NavItem: FC<{ item: ReactMobileHeaderNavItem; className: string }> = ({
   item,
@@ -94,8 +105,63 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
   className,
   ...rest
 }) => {
+  // Delayed unmount: overlay остаётся в DOM на время exit-fade.
+  const [mounted, setMounted] = useState(open);
+  const [exiting, setExiting] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      setExiting(false);
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    // Без анимации — сразу снимаем overlay (animationend не придёт).
+    if (prefersReducedMotion()) {
+      setMounted(false);
+      setExiting(false);
+      return;
+    }
+
+    setExiting(true);
+  }, [open, mounted]);
+
+  // Native listener: React onAnimationEnd в jsdom не доставляется.
+  useEffect(() => {
+    if (!exiting) {
+      return;
+    }
+    const node = overlayRef.current;
+    if (!node) {
+      return;
+    }
+
+    const onEnd = (event: globalThis.AnimationEvent) => {
+      // Игнорируем bubbled animationend от дочерних enter-keyframes.
+      if (event.target !== node) {
+        return;
+      }
+      // На exit у overlay только fade-out; пустой animationName — jsdom/тесты.
+      if (event.animationName && !isOverlayExitAnimation(event.animationName)) {
+        return;
+      }
+      setMounted(false);
+      setExiting(false);
+    };
+
+    node.addEventListener('animationend', onEnd);
+    return () => {
+      node.removeEventListener('animationend', onEnd);
+    };
+  }, [exiting]);
+
   const view = resolveMobileHeaderView({
-    open,
+    open: mounted,
     hasLogo: true,
     hasItems: items.length > 0,
     hasLogout: onLogout != null,
@@ -103,9 +169,9 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
     className,
   });
 
-  // Блокируем скролл страницы, пока fullscreen-меню открыто.
+  // Блокируем скролл страницы, пока overlay смонтирован (включая exit).
   useEffect(() => {
-    if (!open) {
+    if (!mounted) {
       return;
     }
     const previous = document.body.style.overflow;
@@ -113,28 +179,38 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [open]);
+  }, [mounted]);
 
   const logoNode = logo ?? <DefaultLogo />;
-  const toggleIcon = open ? closeIcon : menuIcon;
   const onToggle = () => onOpenChange(!open);
 
-  const barProps = {
+  // In-flow всегда menu: при transparent overlay-bg иначе hamburger мгновенно сменится на X.
+  // Close только в overlay-баре (fade-in по Figma Close Button).
+  const sharedBarProps = {
     title,
     logoNode,
     showLogo: view.showLogo,
-    toggleIcon,
     toggleAriaExpanded: view.toggleAriaExpanded,
     toggleAriaLabel: view.toggleAriaLabel,
     onToggle,
   };
 
+  const overlayClassName = [cn.overlay, exiting ? cn.overlayExit : cn.overlayEnter]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <header {...rest} className={view.className}>
-      <Bar {...barProps} inert={view.showOverlay} />
-      {view.showOverlay ? (
-        <div className={cn.overlay} role="dialog" aria-modal="true" aria-label="Navigation menu">
-          <Bar {...barProps} />
+      <Bar {...sharedBarProps} toggleIcon={menuIcon} inert={mounted} />
+      {mounted ? (
+        <div
+          ref={overlayRef}
+          className={overlayClassName}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
+          <Bar {...sharedBarProps} toggleIcon={closeIcon} />
           {view.showNav ? (
             <div className={cn.navShell}>
               <nav className={cn.nav} aria-label="Primary">

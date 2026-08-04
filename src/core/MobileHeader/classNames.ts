@@ -14,6 +14,8 @@ export const mobileHeaderClassNames = {
   toggle: 'ambt-mobile-header__toggle',
   toggleIcon: 'ambt-mobile-header__toggle-icon',
   overlay: 'ambt-mobile-header__overlay',
+  overlayEnter: 'ambt-mobile-header__overlay--enter',
+  overlayExit: 'ambt-mobile-header__overlay--exit',
   navShell: 'ambt-mobile-header__nav-shell',
   nav: 'ambt-mobile-header__nav',
   item: 'ambt-mobile-header__item',

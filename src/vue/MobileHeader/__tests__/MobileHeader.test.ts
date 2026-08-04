@@ -71,4 +71,25 @@ describe('MobileHeader (vue)', () => {
     expect(wrapper.classes()).toContain(cn.root);
     expect(wrapper.classes()).toContain('app-header');
   });
+
+  it('keeps the overlay until the exit animation ends', async () => {
+    const wrapper = await mountWithRouter({ open: true }, { 'close-icon': () => 'close' });
+
+    expect(wrapper.find(`.${cn.overlay}`).classes()).toContain(cn.overlayEnter);
+
+    await wrapper.setProps({ open: false });
+    await wrapper.vm.$nextTick();
+
+    const overlay = wrapper.find(`.${cn.overlay}`);
+    expect(overlay.exists()).toBe(true);
+    expect(overlay.classes()).toContain(cn.overlayExit);
+
+    // jsdom может не иметь AnimationEvent — синтезируем animationName вручную.
+    const event = new Event('animationend', { bubbles: true });
+    Object.defineProperty(event, 'animationName', { value: 'ambt-mh-fade-out' });
+    overlay.element.dispatchEvent(event);
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find(`.${cn.overlay}`).exists()).toBe(false);
+  });
 });

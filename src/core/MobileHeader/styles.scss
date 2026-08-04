@@ -109,6 +109,161 @@
   background: var(--bg, #0e0e1a);
 }
 
+/* Enter/exit: одноразовый play по Figma Open (без loop). Easing — cubic-bezier(0.16, 1, 0.3, 1).
+ * Background Overlay в Figma — отдельный слой opacity; анимируем background-color контейнера,
+ * иначе opacity на overlay гасит дочерние enter (Close Button / nav / items). */
+$ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+@keyframes ambt-mh-overlay-bg-in {
+  from {
+    background-color: transparent;
+  }
+
+  to {
+    background-color: var(--bg, #0e0e1a);
+  }
+}
+
+@keyframes ambt-mh-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ambt-mh-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ambt-mh-bar-bg-in {
+  from {
+    background-color: transparent;
+  }
+
+  to {
+    background-color: var(--surface, #141422);
+  }
+}
+
+@keyframes ambt-mh-nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ambt-mh-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ambt-mh-footer-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ambt-mobile-header__overlay--enter {
+  animation: ambt-mh-overlay-bg-in 400ms $ambt-mh-ease both;
+
+  > .ambt-mobile-header__bar {
+    animation: ambt-mh-bar-bg-in 350ms $ambt-mh-ease both;
+  }
+
+  /* Close Button (209:891): opacity 0→1 ~200ms. Morph Line 1/2 — в слотах host, не анимируем. */
+  > .ambt-mobile-header__bar .ambt-mobile-header__toggle {
+    animation: ambt-mh-fade-in 200ms $ambt-mh-ease both;
+  }
+
+  .ambt-mobile-header__nav-shell {
+    animation: ambt-mh-nav-in 450ms $ambt-mh-ease both;
+  }
+
+  .ambt-mobile-header__item {
+    animation: ambt-mh-item-in 350ms $ambt-mh-ease both;
+  }
+
+  .ambt-mobile-header__item:nth-child(1) {
+    animation-delay: 120ms;
+  }
+
+  .ambt-mobile-header__item:nth-child(2) {
+    animation-delay: 190ms;
+  }
+
+  .ambt-mobile-header__item:nth-child(3) {
+    animation-delay: 260ms;
+  }
+
+  .ambt-mobile-header__item:nth-child(4) {
+    animation-delay: 330ms;
+  }
+
+  .ambt-mobile-header__item:nth-child(5),
+  .ambt-mobile-header__item:nth-child(n + 6) {
+    animation-delay: 400ms;
+  }
+
+  .ambt-mobile-header__footer {
+    animation: ambt-mh-footer-in 300ms $ambt-mh-ease 400ms both;
+  }
+}
+
+.ambt-mobile-header__overlay--exit {
+  animation: ambt-mh-fade-out 200ms $ambt-mh-ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-mobile-header__overlay--enter,
+  .ambt-mobile-header__overlay--enter > .ambt-mobile-header__bar,
+  .ambt-mobile-header__overlay--enter
+    > .ambt-mobile-header__bar
+    .ambt-mobile-header__toggle,
+  .ambt-mobile-header__overlay--enter .ambt-mobile-header__nav-shell,
+  .ambt-mobile-header__overlay--enter .ambt-mobile-header__item,
+  .ambt-mobile-header__overlay--enter .ambt-mobile-header__footer,
+  .ambt-mobile-header__overlay--exit {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+
+  .ambt-mobile-header__overlay--enter {
+    background-color: var(--bg, #0e0e1a);
+  }
+
+  .ambt-mobile-header__overlay--enter > .ambt-mobile-header__bar {
+    background-color: var(--surface, #141422);
+  }
+}
+
 .ambt-mobile-header__nav-shell {
   position: relative;
   display: flex;
@@ -121,7 +276,7 @@
  * и `scrollbar-width` перебивает ::-webkit-scrollbar.
  * Figma Scrollbar: 4×…, radius 2px, track elevated, thumb gray-400, py 2px. */
 .ambt-mobile-header__nav-shell::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 2px;
   right: 0;
@@ -129,7 +284,10 @@
   z-index: 0;
   width: 4px;
   border-radius: 2px;
-  background: var(--mobile-header-scrollbar-track, var(--surface-raised, #1c1c2e));
+  background: var(
+    --mobile-header-scrollbar-track,
+    var(--surface-raised, #1c1c2e)
+  );
   pointer-events: none;
 }
 
@@ -167,7 +325,11 @@
 @supports not selector(::-webkit-scrollbar) {
   .ambt-mobile-header__nav {
     scrollbar-width: thin;
-    scrollbar-color: var(--mobile-header-scrollbar-thumb, var(--gray-400, #4a4a5e)) transparent;
+    scrollbar-color: var(
+        --mobile-header-scrollbar-thumb,
+        var(--gray-400, #4a4a5e)
+      )
+      transparent;
   }
 }
 

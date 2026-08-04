@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { mobileHeaderClassNames as cn } from '../../../core';
 import { MobileHeader } from '../MobileHeader';
@@ -81,5 +81,34 @@ describe('MobileHeader', () => {
     );
 
     expect(container.firstElementChild).toHaveClass(cn.root, 'app-header');
+  });
+
+  it('keeps the overlay until the exit animation ends', () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <MobileHeader open onOpenChange={() => undefined} closeIcon={<span>close</span>} />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector(`.${cn.overlay}`)).toHaveClass(cn.overlayEnter);
+
+    rerender(
+      <MemoryRouter>
+        <MobileHeader open={false} onOpenChange={() => undefined} closeIcon={<span>close</span>} />
+      </MemoryRouter>,
+    );
+
+    const exitingOverlay = container.querySelector(`.${cn.overlay}`);
+    expect(exitingOverlay).not.toBeNull();
+    expect(exitingOverlay).toHaveClass(cn.overlayExit);
+
+    // jsdom: синтезируем animationName (AnimationEvent может отсутствовать).
+    const event = new Event('animationend', { bubbles: true });
+    Object.defineProperty(event, 'animationName', { value: 'ambt-mh-fade-out' });
+    act(() => {
+      exitingOverlay?.dispatchEvent(event);
+    });
+
+    expect(container.querySelector(`.${cn.overlay}`)).toBeNull();
   });
 });

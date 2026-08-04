@@ -4,6 +4,7 @@ import {
   getCurrentInstance,
   normalizeClass,
   onBeforeUnmount,
+  ref,
   useAttrs,
   useSlots,
   watch,
@@ -29,6 +30,45 @@ const slots = useSlots();
 const attrs = useAttrs();
 const instance = getCurrentInstance();
 
+/** Имя exit-keyframe — фильтруем bubbled animationend от детей. */
+const OVERLAY_EXIT_ANIMATION = 'ambt-mh-fade-out';
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const isOverlayExitAnimation = (animationName: string): boolean =>
+  animationName.split(',').some((name) => name.trim() === OVERLAY_EXIT_ANIMATION);
+
+// Delayed unmount: overlay остаётся в DOM на время exit-fade.
+const mounted = ref(props.open);
+const exiting = ref(false);
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) {
+      mounted.value = true;
+      exiting.value = false;
+      return;
+    }
+
+    if (!mounted.value) {
+      return;
+    }
+
+    // Без анимации — сразу снимаем overlay (animationend не придёт).
+    if (prefersReducedMotion()) {
+      mounted.value = false;
+      exiting.value = false;
+      return;
+    }
+
+    exiting.value = true;
+  },
+);
+
 /** Слушатель `@logout` или слот иконки — показываем кнопку Log Out. */
 const showLogout = computed(() => {
   const vnodeProps = instance?.vnode.props;
@@ -38,7 +78,7 @@ const showLogout = computed(() => {
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveMobileHeaderView({
-    open: props.open,
+    open: mounted.value,
     hasLogo: true,
     hasItems: props.items.length > 0,
     hasLogout: showLogout.value,
@@ -55,6 +95,10 @@ const rootAttrs = computed(() => {
   };
 });
 
+const overlayClassName = computed(() =>
+  [cn.overlay, exiting.value ? cn.overlayExit : cn.overlayEnter].filter(Boolean).join(' '),
+);
+
 const onToggle = () => {
   emit('update:open', !props.open);
 };
@@ -63,15 +107,31 @@ const onLogoutClick = () => {
   emit('logout');
 };
 
-// Блокируем скролл страницы, пока fullscreen-меню открыто.
+const onOverlayAnimationEnd = (event: AnimationEvent) => {
+  if (!exiting.value) {
+    return;
+  }
+  // Игнорируем bubbled animationend от дочерних enter-keyframes.
+  if (event.target !== event.currentTarget) {
+    return;
+  }
+  // На exit у overlay только fade-out; пустой animationName — jsdom/тесты.
+  if (event.animationName && !isOverlayExitAnimation(event.animationName)) {
+    return;
+  }
+  mounted.value = false;
+  exiting.value = false;
+};
+
+// Блокируем скролл страницы, пока overlay смонтирован (включая exit).
 let previousOverflow = '';
 watch(
-  () => props.open,
-  (open) => {
+  mounted,
+  (isMounted) => {
     if (typeof document === 'undefined') {
       return;
     }
-    if (open) {
+    if (isMounted) {
       previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return;
@@ -82,7 +142,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  if (typeof document !== 'undefined' && props.open) {
+  if (typeof document !== 'undefined' && mounted.value) {
     document.body.style.overflow = previousOverflow;
   }
 });
@@ -92,8 +152,8 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
 
 <template>
   <header v-bind="rootAttrs">
-    <!-- In-flow бар: при open скрыт от a11y (дубль в overlay). -->
-    <div :class="cn.bar" :aria-hidden="view.showOverlay || undefined">
+    <!-- In-flow: всегда menu-icon — иначе при transparent overlay-bg hamburger мгновенно станет X. -->
+    <div :class="cn.bar" :aria-hidden="mounted || undefined">
       <div :class="cn.brand">
         <div v-if="view.showLogo" :class="cn.logo">
           <slot name="logo">
@@ -105,24 +165,24 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
       <button
         type="button"
         :class="cn.toggle"
-        :aria-expanded="view.showOverlay ? undefined : view.toggleAriaExpanded"
-        :aria-label="view.showOverlay ? undefined : view.toggleAriaLabel"
-        :tabindex="view.showOverlay ? -1 : undefined"
+        :aria-expanded="mounted ? undefined : view.toggleAriaExpanded"
+        :aria-label="mounted ? undefined : view.toggleAriaLabel"
+        :tabindex="mounted ? -1 : undefined"
         @click="onToggle"
       >
-        <span v-if="open ? $slots['close-icon'] : $slots['menu-icon']" :class="cn.toggleIcon">
-          <slot v-if="open" name="close-icon" />
-          <slot v-else name="menu-icon" />
+        <span v-if="$slots['menu-icon']" :class="cn.toggleIcon">
+          <slot name="menu-icon" />
         </span>
       </button>
     </div>
 
     <div
-      v-if="view.showOverlay"
-      :class="cn.overlay"
+      v-if="mounted"
+      :class="overlayClassName"
       role="dialog"
       aria-modal="true"
       aria-label="Navigation menu"
+      @animationend="onOverlayAnimationEnd"
     >
       <div :class="cn.bar">
         <div :class="cn.brand">
@@ -133,6 +193,7 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
           </div>
           <p :class="cn.title">{{ title }}</p>
         </div>
+        <!-- Close только здесь: fade-in контейнера по Figma Close Button. -->
         <button
           type="button"
           :class="cn.toggle"
