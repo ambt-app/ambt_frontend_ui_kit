@@ -1,0 +1,85 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { mobileHeaderClassNames as cn } from '../../../core';
+import { MobileHeader } from '../MobileHeader';
+
+const renderAt = (ui: ReactElement) => {
+  const router = createMemoryRouter([{ path: '*', element: ui }], {
+    initialEntries: ['/'],
+  });
+  return render(<RouterProvider router={router} />);
+};
+
+describe('MobileHeader', () => {
+  it('calls onOpenChange when the toggle is clicked', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+
+    renderAt(
+      <MobileHeader open={false} onOpenChange={onOpenChange} menuIcon={<span>menu</span>} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it('omits the overlay when closed', () => {
+    const { container } = renderAt(<MobileHeader open={false} onOpenChange={() => undefined} />);
+
+    expect(container.querySelector(`.${cn.overlay}`)).toBeNull();
+  });
+
+  it('renders the overlay and active item when open', () => {
+    renderAt(
+      <MobileHeader
+        open
+        onOpenChange={() => undefined}
+        closeIcon={<span>close</span>}
+        items={[{ id: 'home', label: 'Home', active: true }]}
+      />,
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Navigation menu' })).toBeInTheDocument();
+    expect(screen.getByText('Home').closest(`.${cn.item}`)).toHaveClass(cn.itemActive);
+  });
+
+  it('renders a react-router Link when item.to is set', () => {
+    renderAt(
+      <MobileHeader
+        open
+        onOpenChange={() => undefined}
+        items={[{ id: 'home', label: 'Home', to: '/home', active: true }]}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/home');
+  });
+
+  it('fires onLogout from the overlay footer', async () => {
+    const user = userEvent.setup();
+    const onLogout = vi.fn();
+
+    renderAt(
+      <MobileHeader
+        open
+        onOpenChange={() => undefined}
+        onLogout={onLogout}
+        logoutIcon={<span>out</span>}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Log Out/i }));
+    expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it('merges the consumer className onto the root', () => {
+    const { container } = renderAt(
+      <MobileHeader open={false} onOpenChange={() => undefined} className="app-header" />,
+    );
+
+    expect(container.firstElementChild).toHaveClass(cn.root, 'app-header');
+  });
+});

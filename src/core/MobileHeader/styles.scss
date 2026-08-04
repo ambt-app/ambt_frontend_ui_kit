@@ -1,0 +1,279 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-mobile-header {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--text-on-color, #ffffff);
+}
+
+.ambt-mobile-header *,
+.ambt-mobile-header *::before,
+.ambt-mobile-header *::after {
+  box-sizing: border-box;
+}
+
+.ambt-mobile-header__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 16px;
+  background: var(--surface, #141422);
+}
+
+.ambt-mobile-header__brand {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.ambt-mobile-header__logo {
+  display: block;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+
+  img,
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ambt-mobile-header__title {
+  margin: 0;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: normal;
+  color: var(--text-on-color, #ffffff);
+  white-space: nowrap;
+}
+
+.ambt-mobile-header__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--mobile-header-toggle-bg, rgb(255 255 255 / 6%));
+  color: var(--text-on-color, #ffffff);
+  cursor: pointer;
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent, #635bff);
+    outline-offset: 2px;
+  }
+}
+
+.ambt-mobile-header__toggle-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  color: inherit;
+
+  svg,
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ambt-mobile-header__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  background: var(--bg, #0e0e1a);
+}
+
+.ambt-mobile-header__nav-shell {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Закруглённый трек: Chromium игнорирует border-radius у native scrollbar-track
+ * и `scrollbar-width` перебивает ::-webkit-scrollbar.
+ * Figma Scrollbar: 4×…, radius 2px, track elevated, thumb gray-400, py 2px. */
+.ambt-mobile-header__nav-shell::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 0;
+  bottom: 2px;
+  z-index: 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--mobile-header-scrollbar-track, var(--surface-raised, #1c1c2e));
+  pointer-events: none;
+}
+
+.ambt-mobile-header__nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 32px 24px;
+  -webkit-overflow-scrolling: touch;
+
+  /* Только webkit: `scrollbar-width` в Chromium перебивает ::-webkit-scrollbar. */
+  &::-webkit-scrollbar {
+    width: 4px;
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--mobile-header-scrollbar-thumb, var(--gray-400, #4a4a5e));
+    border-radius: 2px;
+  }
+}
+
+/* Firefox: нет точных 4px / radius — thin + прозрачный трек над ::after. */
+@supports not selector(::-webkit-scrollbar) {
+  .ambt-mobile-header__nav {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mobile-header-scrollbar-thumb, var(--gray-400, #4a4a5e)) transparent;
+  }
+}
+
+.ambt-mobile-header__item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: normal;
+  color: var(--text-on-color, #ffffff);
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent, #635bff);
+    outline-offset: 2px;
+  }
+}
+
+.ambt-mobile-header__item--active {
+  background: var(--mobile-header-nav-active-bg, rgb(99 91 255 / 12%));
+  font-weight: 600;
+  color: var(--mobile-header-nav-active-text, #8b85ff);
+}
+
+.ambt-mobile-header__item-label {
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.ambt-mobile-header__item-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mobile-header-nav-active-text, #8b85ff);
+}
+
+.ambt-mobile-header__footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 24px 40px;
+  border-top: 1px solid var(--border, #252538);
+}
+
+.ambt-mobile-header__logout {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 24px;
+  border: 1px solid var(--border, #252538);
+  border-radius: 12px;
+  background: var(--mobile-header-logout-bg, rgb(255 255 255 / 4%));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: normal;
+  color: var(--muted, #9e9eb0);
+  cursor: pointer;
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent, #635bff);
+    outline-offset: 2px;
+  }
+}
+
+.ambt-mobile-header__logout-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  color: inherit;
+
+  svg,
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ambt-mobile-header__version {
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: normal;
+  color: var(--mobile-header-version, #4b4b64);
+  white-space: nowrap;
+}

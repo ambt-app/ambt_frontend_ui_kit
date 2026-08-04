@@ -14,3 +14,12 @@ export {
   cardClassNames,
   resolveCardView,
 } from './Card';
+
+export {
+  logoMarkDataUri,
+  type MobileHeaderNavItem,
+  type MobileHeaderView,
+  type MobileHeaderViewInput,
+  mobileHeaderClassNames,
+  resolveMobileHeaderView,
+} from './MobileHeader';

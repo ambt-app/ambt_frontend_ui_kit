@@ -5,3 +5,5 @@ export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
 export { default as Button } from './Button';
 export type { CardProps } from './Card';
 export { default as Card } from './Card';
+export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
+export { default as MobileHeader } from './MobileHeader';

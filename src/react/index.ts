@@ -5,3 +5,5 @@ export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
 export { Button } from './Button';
 export type { CardProps } from './Card';
 export { Card } from './Card';
+export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
+export { MobileHeader } from './MobileHeader';

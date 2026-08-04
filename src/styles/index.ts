@@ -4,3 +4,4 @@
 import './tokens.scss';
 import '../core/Button/styles.scss';
 import '../core/Card/styles.scss';
+import '../core/MobileHeader/styles.scss';
