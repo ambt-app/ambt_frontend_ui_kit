@@ -35,7 +35,7 @@ pnpm add @ambt-app/ui-kit
 
 ```tsx
 import { Button } from '@ambt-app/ui-kit/react';
-import '@ambt-app/ui-kit/styles.css'; // токены + стили компонентов
+import '@ambt-app/ui-kit/styles.css'; // Inter + токены + стили компонентов
 ```
 
 ```vue
@@ -82,9 +82,15 @@ src/
   vue/                  вход `@ambt-app/ui-kit/vue`: SFC поверх ядра
     Button/
   styles/               вход `@ambt-app/ui-kit/styles.css`
-    tokens.scss         :root с дизайн-токенами
-    index.ts            токены + стили всех компонентов
+    fonts.scss          Inter (Google Fonts) + body font-family
+    tokens.scss         :root — палитра, семантика, типографика, elevation
+    index.ts            шрифты + токены + стили всех компонентов
 ```
+
+`styles.css` — единственное место, где подключается Inter (веса 400–700).
+Потребителям не нужен свой Google Fonts `@import`; достаточно
+`font-family: var(--font-sans)`. Storybook (React и Vue) импортирует
+`src/styles`, поэтому шрифт и токены там применяются автоматически.
 
 Сборка даёт артефакты: `dist/react/index.js`, `dist/vue/index.js`, их `.d.ts`
 и общий `dist/styles.css`. Декларации эмитит `vue-tsc` (rslib `lib.dts` не

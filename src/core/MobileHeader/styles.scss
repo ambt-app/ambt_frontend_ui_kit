@@ -51,9 +51,9 @@
 .ambt-mobile-header__title {
   margin: 0;
   font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: normal;
+  font-size: var(--text-subtitle-bold-size);
+  font-weight: var(--text-subtitle-bold-weight);
+  line-height: var(--text-subtitle-bold-line-height);
   color: var(--text-on-color, #ffffff);
   white-space: nowrap;
 }
@@ -344,9 +344,9 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 12px;
   background: transparent;
   font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: normal;
+  font-size: var(--text-nav-size);
+  font-weight: var(--text-body-large-medium-weight);
+  line-height: var(--text-nav-line-height);
   color: var(--text-on-color, #ffffff);
   text-decoration: none;
   cursor: pointer;
@@ -360,7 +360,7 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
 .ambt-mobile-header__item--active {
   background: var(--mobile-header-nav-active-bg, rgb(99 91 255 / 12%));
-  font-weight: 600;
+  font-weight: var(--text-nav-weight);
   color: var(--mobile-header-nav-active-text, #8b85ff);
 }
 
@@ -399,9 +399,9 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 12px;
   background: var(--mobile-header-logout-bg, rgb(255 255 255 / 4%));
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: normal;
+  font-size: var(--text-button-size);
+  font-weight: var(--text-button-weight);
+  line-height: var(--text-button-line-height);
   color: var(--muted, #9e9eb0);
   cursor: pointer;
   appearance: none;
@@ -433,9 +433,9 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
 .ambt-mobile-header__version {
   margin: 0;
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: normal;
+  font-size: var(--text-label-small-size);
+  font-weight: var(--text-label-small-weight);
+  line-height: var(--text-label-small-line-height);
   color: var(--mobile-header-version, #4b4b64);
   white-space: nowrap;
 }

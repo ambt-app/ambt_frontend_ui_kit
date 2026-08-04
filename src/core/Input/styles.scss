@@ -11,9 +11,9 @@
 }
 
 .ambt-input__label {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 18px;
+  font-size: var(--text-label-regular-size);
+  font-weight: var(--text-label-regular-weight);
+  line-height: var(--text-label-regular-line-height);
   color: var(--input-label);
 }
 
@@ -61,9 +61,9 @@
   background: transparent;
   color: var(--input-value);
   font: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
+  font-size: var(--text-body-regular-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-regular-line-height);
   outline: none;
   appearance: none;
 
@@ -106,9 +106,9 @@
 }
 
 .ambt-input__error {
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
+  font-size: var(--text-body-small-size);
+  font-weight: var(--text-body-small-weight);
+  line-height: var(--text-body-small-line-height);
   color: var(--input-error);
 }
 

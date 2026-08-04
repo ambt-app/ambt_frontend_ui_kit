@@ -11,3 +11,5 @@ export type { InputProps, InputType } from './Input';
 export { Input } from './Input';
 export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
 export { MobileHeader } from './MobileHeader';
+export type { TextProps, TextTag, TextVariant } from './Text';
+export { Text } from './Text';

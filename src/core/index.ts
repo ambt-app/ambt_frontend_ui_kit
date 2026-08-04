@@ -38,3 +38,12 @@ export {
   mobileHeaderClassNames,
   resolveMobileHeaderView,
 } from './MobileHeader';
+
+export {
+  resolveTextView,
+  type TextTag,
+  type TextVariant,
+  type TextView,
+  type TextViewInput,
+  textClassNames,
+} from './Text';

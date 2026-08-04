@@ -138,5 +138,149 @@
   --input-disabled-text: var(--gray-400);
   --input-focus-ring: rgb(99 91 255 / 20%);
 
+  /* ——— Типографика (Figma: Typography — Inter) ——— */
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-15: 15px;
+  --font-size-16: 16px;
+  --font-size-18: 18px;
+  --font-size-20: 20px;
+  --font-size-24: 24px;
+  --font-size-28: 28px;
+  --font-size-32: 32px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.4;
+  --line-height-relaxed: 1.5;
+
+  /* Heading / H1 — Inter Bold / 32px */
+  --text-heading-h1-size: var(--font-size-32);
+  --text-heading-h1-weight: var(--font-weight-bold);
+  --text-heading-h1-line-height: var(--line-height-tight);
+
+  /* Heading / H2 — Inter Bold / 24px */
+  --text-heading-h2-size: var(--font-size-24);
+  --text-heading-h2-weight: var(--font-weight-bold);
+  --text-heading-h2-line-height: var(--line-height-tight);
+
+  /* Heading / H3 — Inter Semi Bold / 20px */
+  --text-heading-h3-size: var(--font-size-20);
+  --text-heading-h3-weight: var(--font-weight-semibold);
+  --text-heading-h3-line-height: var(--line-height-snug);
+
+  /* Heading / Display — Inter Bold / 28px */
+  --text-heading-display-size: var(--font-size-28);
+  --text-heading-display-weight: var(--font-weight-bold);
+  --text-heading-display-line-height: var(--line-height-tight);
+
+  /* Subtitle / Bold — Inter Bold / 18px */
+  --text-subtitle-bold-size: var(--font-size-18);
+  --text-subtitle-bold-weight: var(--font-weight-bold);
+  --text-subtitle-bold-line-height: var(--line-height-snug);
+
+  /* Subtitle — Inter Semi Bold / 18px */
+  --text-subtitle-size: var(--font-size-18);
+  --text-subtitle-weight: var(--font-weight-semibold);
+  --text-subtitle-line-height: var(--line-height-snug);
+
+  /* Subtitle / Medium — Inter Medium / 18px */
+  --text-subtitle-medium-size: var(--font-size-18);
+  --text-subtitle-medium-weight: var(--font-weight-medium);
+  --text-subtitle-medium-line-height: var(--line-height-snug);
+
+  /* Body / Large — Inter Regular / 16px */
+  --text-body-large-size: var(--font-size-16);
+  --text-body-large-weight: var(--font-weight-regular);
+  --text-body-large-line-height: var(--line-height-relaxed);
+
+  /* Body / Large-Medium — Inter Medium / 16px */
+  --text-body-large-medium-size: var(--font-size-16);
+  --text-body-large-medium-weight: var(--font-weight-medium);
+  --text-body-large-medium-line-height: var(--line-height-relaxed);
+
+  /* Body / Regular — Inter Regular / 14px */
+  --text-body-regular-size: var(--font-size-14);
+  --text-body-regular-weight: var(--font-weight-regular);
+  --text-body-regular-line-height: var(--line-height-relaxed);
+
+  /* Body / Medium — Inter Medium / 15px */
+  --text-body-medium-size: var(--font-size-15);
+  --text-body-medium-weight: var(--font-weight-medium);
+  --text-body-medium-line-height: var(--line-height-relaxed);
+
+  /* Body / Small — Inter Regular / 12px */
+  --text-body-small-size: var(--font-size-12);
+  --text-body-small-weight: var(--font-weight-regular);
+  --text-body-small-line-height: var(--line-height-relaxed);
+
+  /* Caption — Inter Regular / 13px */
+  --text-caption-size: var(--font-size-13);
+  --text-caption-weight: var(--font-weight-regular);
+  --text-caption-line-height: var(--line-height-relaxed);
+
+  /* Label / Medium — Inter Medium / 14px */
+  --text-label-medium-size: var(--font-size-14);
+  --text-label-medium-weight: var(--font-weight-medium);
+  --text-label-medium-line-height: var(--line-height-normal);
+
+  /* Label / Regular — Inter Medium / 13px */
+  --text-label-regular-size: var(--font-size-13);
+  --text-label-regular-weight: var(--font-weight-medium);
+  --text-label-regular-line-height: var(--line-height-normal);
+
+  /* Label / Small — Inter Medium / 12px */
+  --text-label-small-size: var(--font-size-12);
+  --text-label-small-weight: var(--font-weight-medium);
+  --text-label-small-line-height: var(--line-height-normal);
+
+  /* Link — Inter Semi Bold / 15px */
+  --text-link-size: var(--font-size-15);
+  --text-link-weight: var(--font-weight-semibold);
+  --text-link-line-height: var(--line-height-normal);
+
+  /* Link / Small — Inter Semi Bold / 13px */
+  --text-link-small-size: var(--font-size-13);
+  --text-link-small-weight: var(--font-weight-semibold);
+  --text-link-small-line-height: var(--line-height-normal);
+
+  /* Nav — Inter Semi Bold / 16px */
+  --text-nav-size: var(--font-size-16);
+  --text-nav-weight: var(--font-weight-semibold);
+  --text-nav-line-height: var(--line-height-normal);
+
+  /* Button — Inter Semi Bold / 14px */
+  --text-button-size: var(--font-size-14);
+  --text-button-weight: var(--font-weight-semibold);
+  --text-button-line-height: var(--line-height-normal);
+
+  /* Badge — Inter Semi Bold / 12px */
+  --text-badge-size: var(--font-size-12);
+  --text-badge-weight: var(--font-weight-semibold);
+  --text-badge-line-height: var(--line-height-normal);
+
+  /* ——— Elevation (Figma: Shadows & Elevation) ——— */
+
+  --shadow-subtle: 0 1px 3px 0 rgb(0 0 0 / 20%);
+  --shadow-card:
+    0 1px 3px 0 rgb(0 0 0 / 10%),
+    0 4px 12px -2px rgb(0 0 0 / 25%);
+  --shadow-modal:
+    0 2px 6px 0 rgb(0 0 0 / 10%),
+    0 8px 32px -4px rgb(0 0 0 / 30%);
+  --shadow-overlay:
+    0 4px 12px 0 rgb(0 0 0 / 15%),
+    0 16px 48px -8px rgb(0 0 0 / 40%);
+  --shadow-focus-ring: 0 0 0 3px rgb(99 91 255 / 20%);
+
   color-scheme: dark;
 }

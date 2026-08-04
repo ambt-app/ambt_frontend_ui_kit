@@ -18,9 +18,9 @@
 .ambt-card__title {
   margin: 0;
   font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: normal;
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-subtitle-weight);
+  line-height: var(--text-subtitle-line-height);
   color: var(--text);
   word-break: break-word;
 }

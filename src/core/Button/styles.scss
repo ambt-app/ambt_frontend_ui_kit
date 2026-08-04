@@ -12,9 +12,9 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: normal;
+  font-size: var(--text-button-size);
+  font-weight: var(--text-button-weight);
+  line-height: var(--text-button-line-height);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

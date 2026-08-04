@@ -11,3 +11,5 @@ export type { InputProps, InputType } from './Input';
 export { default as Input } from './Input';
 export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
 export { default as MobileHeader } from './MobileHeader';
+export type { TextProps, TextTag, TextVariant } from './Text';
+export { default as Text } from './Text';

@@ -1,0 +1,135 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.ambt-text--heading-h1 {
+  font-size: var(--text-heading-h1-size);
+  font-weight: var(--text-heading-h1-weight);
+  line-height: var(--text-heading-h1-line-height);
+}
+
+.ambt-text--heading-h2 {
+  font-size: var(--text-heading-h2-size);
+  font-weight: var(--text-heading-h2-weight);
+  line-height: var(--text-heading-h2-line-height);
+}
+
+.ambt-text--heading-h3 {
+  font-size: var(--text-heading-h3-size);
+  font-weight: var(--text-heading-h3-weight);
+  line-height: var(--text-heading-h3-line-height);
+}
+
+.ambt-text--heading-display {
+  font-size: var(--text-heading-display-size);
+  font-weight: var(--text-heading-display-weight);
+  line-height: var(--text-heading-display-line-height);
+}
+
+.ambt-text--subtitle-bold {
+  font-size: var(--text-subtitle-bold-size);
+  font-weight: var(--text-subtitle-bold-weight);
+  line-height: var(--text-subtitle-bold-line-height);
+}
+
+.ambt-text--subtitle {
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-subtitle-weight);
+  line-height: var(--text-subtitle-line-height);
+}
+
+.ambt-text--subtitle-medium {
+  font-size: var(--text-subtitle-medium-size);
+  font-weight: var(--text-subtitle-medium-weight);
+  line-height: var(--text-subtitle-medium-line-height);
+}
+
+.ambt-text--body-large {
+  font-size: var(--text-body-large-size);
+  font-weight: var(--text-body-large-weight);
+  line-height: var(--text-body-large-line-height);
+}
+
+.ambt-text--body-large-medium {
+  font-size: var(--text-body-large-medium-size);
+  font-weight: var(--text-body-large-medium-weight);
+  line-height: var(--text-body-large-medium-line-height);
+}
+
+.ambt-text--body-regular {
+  font-size: var(--text-body-regular-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-regular-line-height);
+}
+
+.ambt-text--body-medium {
+  font-size: var(--text-body-medium-size);
+  font-weight: var(--text-body-medium-weight);
+  line-height: var(--text-body-medium-line-height);
+}
+
+.ambt-text--body-small {
+  font-size: var(--text-body-small-size);
+  font-weight: var(--text-body-small-weight);
+  line-height: var(--text-body-small-line-height);
+}
+
+.ambt-text--caption {
+  font-size: var(--text-caption-size);
+  font-weight: var(--text-caption-weight);
+  line-height: var(--text-caption-line-height);
+}
+
+.ambt-text--label-medium {
+  font-size: var(--text-label-medium-size);
+  font-weight: var(--text-label-medium-weight);
+  line-height: var(--text-label-medium-line-height);
+}
+
+.ambt-text--label-regular {
+  font-size: var(--text-label-regular-size);
+  font-weight: var(--text-label-regular-weight);
+  line-height: var(--text-label-regular-line-height);
+}
+
+.ambt-text--label-small {
+  font-size: var(--text-label-small-size);
+  font-weight: var(--text-label-small-weight);
+  line-height: var(--text-label-small-line-height);
+}
+
+.ambt-text--link {
+  font-size: var(--text-link-size);
+  font-weight: var(--text-link-weight);
+  line-height: var(--text-link-line-height);
+}
+
+.ambt-text--link-small {
+  font-size: var(--text-link-small-size);
+  font-weight: var(--text-link-small-weight);
+  line-height: var(--text-link-small-line-height);
+}
+
+.ambt-text--nav {
+  font-size: var(--text-nav-size);
+  font-weight: var(--text-nav-weight);
+  line-height: var(--text-nav-line-height);
+}
+
+.ambt-text--button {
+  font-size: var(--text-button-size);
+  font-weight: var(--text-button-weight);
+  line-height: var(--text-button-line-height);
+}
+
+.ambt-text--badge {
+  font-size: var(--text-badge-size);
+  font-weight: var(--text-badge-weight);
+  line-height: var(--text-badge-line-height);
+}
