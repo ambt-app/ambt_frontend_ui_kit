@@ -4,7 +4,7 @@ import type { TextProps } from './model/types';
 
 export const Text: FC<PropsWithChildren<TextProps>> = ({
   variant = 'body-regular',
-  as = 'span',
+  as = 'p',
   className,
   children,
   ...rest

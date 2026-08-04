@@ -30,11 +30,11 @@ const variants: TextVariant[] = [
 const tags: TextTag[] = ['span', 'p', 'h1', 'h2', 'h3', 'h4', 'label', 'div', 'a'];
 
 describe('resolveTextView', () => {
-  it('defaults to body-regular and span', () => {
+  it('defaults to body-regular and p', () => {
     const view = resolveTextView({});
 
     expect(view.className).toBe(`${textClassNames.root} ${textClassNames['body-regular']}`);
-    expect(view.tag).toBe('span');
+    expect(view.tag).toBe('p');
   });
 
   it.each(variants)('applies the %s variant modifier', (variant) => {

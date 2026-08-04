@@ -8,7 +8,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TextProps>(), {
   variant: 'body-regular',
-  as: 'span',
+  as: 'p',
 });
 const attrs = useAttrs();
 

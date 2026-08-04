@@ -27,7 +27,7 @@ const variantClass: Record<TextVariant, string> = {
 
 export const resolveTextView = ({
   variant = 'body-regular',
-  as = 'span',
+  as = 'p',
   className,
 }: TextViewInput): TextView => ({
   className: [textClassNames.root, variantClass[variant], className].filter(Boolean).join(' '),

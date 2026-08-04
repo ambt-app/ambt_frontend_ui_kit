@@ -6,6 +6,6 @@ export type { TextTag, TextVariant };
 export interface TextProps extends HTMLAttributes<HTMLElement> {
   /** Вариант типографики (зеркало Figma Typography — Inter). По умолчанию `body-regular`. */
   variant?: TextVariant;
-  /** HTML-тег корня. По умолчанию `span`. */
+  /** HTML-тег корня. По умолчанию `p`. */
   as?: TextTag;
 }
