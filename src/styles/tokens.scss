@@ -2,32 +2,112 @@
  * Подключаются вместе с пакетом: `import '@ambt-app/ui-kit/styles.css'`. */
 
 :root {
-  --bg: #0e0e1a;
-  --surface: #141422;
-  --surface-raised: #1c1c2e;
-  --border: #252538;
-  --border-hover: #33334a;
-  --bg-subtle: #252538;
-  --bg-muted: #33334a;
-  --text: #f5f5f7;
-  --text-on-color: #ffffff;
-  --muted: #9e9eb0;
-  --accent: #635bff;
+  /* ——— Палитра (Figma Variables: Brand / Gray / Red / Green / Yellow / Blue) ——— */
+
+  --brand-0: #0f0d24;
+  --brand-50: #1a1635;
+  --brand-100: #251f4d;
+  --brand-200: #3d3580;
+  --brand-300: #5550b3;
+  --brand-400: #7b75e6;
+  --brand-500: #635bff;
+  --brand-600: #7d77ff;
+  --brand-700: #9b96ff;
+  --brand-800: #bab8ff;
+  --brand-900: #dedbff;
+
+  --gray-0: #0e0e1a;
+  --gray-50: #141422;
+  --gray-100: #1c1c2e;
+  --gray-200: #252538;
+  --gray-300: #33334a;
+  --gray-400: #4a4a5e;
+  --gray-500: #6e6e82;
+  --gray-600: #9e9eb0;
+  --gray-700: #c4c4d0;
+  --gray-800: #e0e0e6;
+  --gray-900: #f5f5f7;
+
+  --red-0: #1a080a;
+  --red-50: #2a1015;
+  --red-100: #3d1520;
+  --red-200: #802633;
+  --red-300: #ff6b6b;
+  --red-400: #ff8585;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #ff9e9e;
+  --red-800: #ffc2c2;
+  --red-900: #ffe5e5;
+
+  --green-0: #08170d;
+  --green-50: #0a1f12;
+  --green-100: #0d2818;
+  --green-200: #0f4024;
+  --green-300: #146633;
+  --green-400: #1a9447;
   --green-500: #22c55e;
-  --danger: #ff6b6b;
-  --button-primary: #635bff;
-  --button-primary-hover: #7d77ff;
-  --button-primary-pressed: #5550b3;
-  --button-secondary: #1c1c2e;
-  --button-secondary-hover: #252538;
-  --button-ghost-hover: #1c1c2e;
-  --button-destructive: #ef4444;
-  --button-destructive-hover: #ff6b6b;
-  --button-disabled: #1c1c2e;
-  --button-disabled-text: #4a4a5e;
+  --green-600: #4dd980;
+  --green-700: #66e594;
+  --green-800: #9ef0ba;
+  --green-900: #d6f7e3;
+
+  --yellow-0: #1f1a05;
+  --yellow-50: #261f08;
+  --yellow-100: #2e260a;
+  --yellow-200: #4d3d0d;
+  --yellow-300: #80660d;
+  --yellow-400: #bf960d;
+  --yellow-500: #f5c212;
+  --yellow-600: #ffd454;
+  --yellow-700: #ffde80;
+  --yellow-800: #ffebab;
+  --yellow-900: #fff5d6;
+
+  --blue-0: #080f21;
+  --blue-50: #0a1429;
+  --blue-100: #0d1c33;
+  --blue-200: #142e59;
+  --blue-300: #1a4d8c;
+  --blue-400: #246bbf;
+  --blue-500: #3387f5;
+  --blue-600: #66a8ff;
+  --blue-700: #8cc2ff;
+  --blue-800: #b8dbff;
+  --blue-900: #e0f0ff;
+
+  /* ——— Семантика ——— */
+
+  --bg: var(--gray-0);
+  --surface: var(--gray-50);
+  --surface-raised: var(--gray-100);
+  --border: var(--gray-200);
+  --border-hover: var(--gray-300);
+  --bg-subtle: var(--gray-200);
+  --bg-muted: var(--gray-300);
+  --text: var(--gray-900);
+  --text-on-color: #ffffff;
+  --muted: var(--gray-600);
+  --accent: var(--brand-500);
+  --danger: var(--red-300);
+  --button-primary: var(--brand-500);
+  --button-primary-hover: var(--brand-600);
+  --button-primary-pressed: var(--brand-300);
+  --button-secondary: var(--gray-100);
+  --button-secondary-hover: var(--gray-200);
+  --button-ghost-hover: var(--gray-100);
+  --button-destructive: var(--red-500);
+  --button-destructive-hover: var(--red-300);
+  --button-disabled: var(--gray-100);
+  --button-disabled-text: var(--gray-400);
   --button-icon-hover: rgb(99 91 255 / 6%);
   --button-icon-active: rgb(99 91 255 / 10%);
   --radius: 8px;
   --radius-lg: 16px;
+  --mobile-header-toggle-bg: rgb(255 255 255 / 6%);
+  --mobile-header-nav-active-bg: rgb(99 91 255 / 12%);
+  --mobile-header-nav-active-text: #8b85ff;
+  --mobile-header-logout-bg: rgb(255 255 255 / 4%);
+  --mobile-header-version: #4b4b64;
   color-scheme: dark;
 }
