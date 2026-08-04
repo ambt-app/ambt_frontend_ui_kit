@@ -16,7 +16,6 @@ export {
 } from './Card';
 
 export {
-  logoMarkDataUri,
   type MobileHeaderNavItem,
   type MobileHeaderView,
   type MobileHeaderViewInput,

@@ -1,16 +1,8 @@
+import { HomeIcon } from '@ambt-app/icons/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from './Button';
-
-/** Заглушка вместо иконок host'а: пакет иконки не поставляет. */
-const PlaceholderIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <title>placeholder</title>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v10M7 12h10" strokeLinecap="round" />
-  </svg>
-);
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Button> = {
@@ -121,19 +113,19 @@ export const Active: Story = {
 };
 
 export const IconLeft: Story = {
-  args: { icon: <PlaceholderIcon />, iconPosition: 'left', children: 'With icon' },
+  args: { icon: <HomeIcon />, iconPosition: 'left', children: 'With icon' },
 };
 
 export const IconRight: Story = {
-  args: { icon: <PlaceholderIcon />, iconPosition: 'right', children: 'With icon' },
+  args: { icon: <HomeIcon />, iconPosition: 'right', children: 'With icon' },
 };
 
 export const IconOnly: Story = {
   args: {
-    icon: <PlaceholderIcon />,
+    icon: <HomeIcon />,
     iconOnly: true,
     children: undefined,
-    'aria-label': 'Add',
+    'aria-label': 'Home',
   },
   render: (args) => (
     <Row>
@@ -147,10 +139,10 @@ export const IconOnly: Story = {
 
 export const IconOnlyStates: Story = {
   args: {
-    icon: <PlaceholderIcon />,
+    icon: <HomeIcon />,
     iconOnly: true,
     children: undefined,
-    'aria-label': 'Add',
+    'aria-label': 'Home',
   },
   render: (args) => (
     <Row>

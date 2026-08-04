@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CloseIcon, LogOutIcon, MarkIcon, MenuIcon } from '@ambt-app/icons/vue';
 import {
   computed,
   getCurrentInstance,
@@ -10,7 +11,7 @@ import {
   watch,
 } from 'vue';
 import { RouterLink } from 'vue-router';
-import { mobileHeaderClassNames as cn, logoMarkDataUri, resolveMobileHeaderView } from '../../core';
+import { mobileHeaderClassNames as cn, resolveMobileHeaderView } from '../../core';
 import type { MobileHeaderProps, VueMobileHeaderNavItem } from './model/types';
 
 defineOptions({ inheritAttrs: false });
@@ -157,7 +158,7 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
       <div :class="cn.brand">
         <div v-if="view.showLogo" :class="cn.logo">
           <slot name="logo">
-            <img :src="logoMarkDataUri" alt="" width="48" height="48" />
+            <MarkIcon :width="48" :height="48" />
           </slot>
         </div>
         <p :class="cn.title">{{ title }}</p>
@@ -170,8 +171,10 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
         :tabindex="mounted ? -1 : undefined"
         @click="onToggle"
       >
-        <span v-if="$slots['menu-icon']" :class="cn.toggleIcon">
-          <slot name="menu-icon" />
+        <span :class="cn.toggleIcon">
+          <slot name="menu-icon">
+            <MenuIcon />
+          </slot>
         </span>
       </button>
     </div>
@@ -188,7 +191,7 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
         <div :class="cn.brand">
           <div v-if="view.showLogo" :class="cn.logo">
             <slot name="logo">
-              <img :src="logoMarkDataUri" alt="" width="48" height="48" />
+              <MarkIcon :width="48" :height="48" />
             </slot>
           </div>
           <p :class="cn.title">{{ title }}</p>
@@ -201,8 +204,10 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
           :aria-label="view.toggleAriaLabel"
           @click="onToggle"
         >
-          <span v-if="$slots['close-icon']" :class="cn.toggleIcon">
-            <slot name="close-icon" />
+          <span :class="cn.toggleIcon">
+            <slot name="close-icon">
+              <CloseIcon />
+            </slot>
           </span>
         </button>
       </div>
@@ -238,8 +243,10 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
 
       <div v-if="showLogout || view.showVersion" :class="cn.footer">
         <button v-if="showLogout" type="button" :class="cn.logout" @click="onLogoutClick">
-          <span v-if="$slots['logout-icon']" :class="cn.logoutIcon">
-            <slot name="logout-icon" />
+          <span :class="cn.logoutIcon">
+            <slot name="logout-icon">
+              <LogOutIcon />
+            </slot>
           </span>
           {{ logoutLabel }}
         </button>

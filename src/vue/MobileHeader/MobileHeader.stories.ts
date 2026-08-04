@@ -3,33 +3,6 @@ import { ref } from 'vue';
 import MobileHeader from './MobileHeader.vue';
 import type { MobileHeaderProps, VueMobileHeaderNavItem } from './model/types';
 
-const MenuIcon = {
-  template: `
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-      <title>menu</title>
-      <path d="M3 5h14M3 10h14M3 15h14" stroke-linecap="round" />
-    </svg>
-  `,
-};
-
-const CloseIcon = {
-  template: `
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-      <title>close</title>
-      <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
-    </svg>
-  `,
-};
-
-const LogoutIcon = {
-  template: `
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-      <title>log out</title>
-      <path d="M7 3H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M12 12l3-3-3-3M15 9H7" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  `,
-};
-
 const demoItems: VueMobileHeaderNavItem[] = [
   { id: 'home', label: 'Home', href: '#home', active: true },
   { id: 'dashboard', label: 'Dashboard', href: '#dashboard' },
@@ -61,14 +34,10 @@ const meta = {
     items: { control: false },
   },
   render: (args) => ({
-    components: { MobileHeader, MenuIcon, CloseIcon, LogoutIcon },
+    components: { MobileHeader },
     setup: () => ({ args }),
     template: `
-      <MobileHeader v-bind="args" @logout="() => undefined">
-        <template #menu-icon><MenuIcon /></template>
-        <template #close-icon><CloseIcon /></template>
-        <template #logout-icon><LogoutIcon /></template>
-      </MobileHeader>
+      <MobileHeader v-bind="args" @logout="() => undefined" />
     `,
   }),
 } satisfies Meta<MobileHeaderArgs>;
@@ -92,7 +61,7 @@ export const Open: Story = {
 
 export const Interactive: Story = {
   render: () => ({
-    components: { MobileHeader, MenuIcon, CloseIcon, LogoutIcon },
+    components: { MobileHeader },
     setup: () => {
       const open = ref(false);
       return { open, items: demoItems };
@@ -105,11 +74,7 @@ export const Interactive: Story = {
         version="v2.1.0"
         @update:open="open = $event"
         @logout="() => undefined"
-      >
-        <template #menu-icon><MenuIcon /></template>
-        <template #close-icon><CloseIcon /></template>
-        <template #logout-icon><LogoutIcon /></template>
-      </MobileHeader>
+      />
     `,
   }),
 };

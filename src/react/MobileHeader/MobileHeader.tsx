@@ -1,9 +1,10 @@
+import { CloseIcon, LogOutIcon, MarkIcon, MenuIcon } from '@ambt-app/icons/react';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { mobileHeaderClassNames as cn, logoMarkDataUri, resolveMobileHeaderView } from '../../core';
+import { mobileHeaderClassNames as cn, resolveMobileHeaderView } from '../../core';
 import type { MobileHeaderProps, ReactMobileHeaderNavItem } from './model/types';
 
-const DefaultLogo: FC = () => <img src={logoMarkDataUri} alt="" width={48} height={48} />;
+const DefaultLogo: FC = () => <MarkIcon width={48} height={48} />;
 
 /** Имя exit-keyframe — фильтруем bubbled animationend от детей. */
 const OVERLAY_EXIT_ANIMATION = 'ambt-mh-fade-out';
@@ -182,6 +183,9 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
   }, [mounted]);
 
   const logoNode = logo ?? <DefaultLogo />;
+  const resolvedMenuIcon = menuIcon ?? <MenuIcon />;
+  const resolvedCloseIcon = closeIcon ?? <CloseIcon />;
+  const resolvedLogoutIcon = logoutIcon ?? <LogOutIcon />;
   const onToggle = () => onOpenChange(!open);
 
   // In-flow всегда menu: при transparent overlay-bg иначе hamburger мгновенно сменится на X.
@@ -201,7 +205,7 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
 
   return (
     <header {...rest} className={view.className}>
-      <Bar {...sharedBarProps} toggleIcon={menuIcon} inert={mounted} />
+      <Bar {...sharedBarProps} toggleIcon={resolvedMenuIcon} inert={mounted} />
       {mounted ? (
         <div
           ref={overlayRef}
@@ -210,7 +214,7 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
           aria-modal="true"
           aria-label="Navigation menu"
         >
-          <Bar {...sharedBarProps} toggleIcon={closeIcon} />
+          <Bar {...sharedBarProps} toggleIcon={resolvedCloseIcon} />
           {view.showNav ? (
             <div className={cn.navShell}>
               <nav className={cn.nav} aria-label="Primary">
@@ -224,7 +228,7 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
             <div className={cn.footer}>
               {view.showLogout ? (
                 <button type="button" className={cn.logout} onClick={onLogout}>
-                  {logoutIcon ? <span className={cn.logoutIcon}>{logoutIcon}</span> : null}
+                  <span className={cn.logoutIcon}>{resolvedLogoutIcon}</span>
                   {logoutLabel}
                 </button>
               ) : null}

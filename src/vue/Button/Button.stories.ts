@@ -1,17 +1,7 @@
+import { HomeIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import Button from './Button.vue';
 import type { ButtonProps } from './model/types';
-
-/** Заглушка вместо иконок host'а: пакет иконки не поставляет. */
-const PlaceholderIcon = {
-  template: `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <title>placeholder</title>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v10M7 12h10" stroke-linecap="round" />
-    </svg>
-  `,
-};
 
 type ButtonArgs = ButtonProps & {
   default?: string;
@@ -149,11 +139,11 @@ export const IconLeft: Story = {
     default: 'With icon',
   },
   render: (args) => ({
-    components: { Button, PlaceholderIcon },
+    components: { Button, HomeIcon },
     setup: () => ({ args }),
     template: `
       <Button v-bind="args">
-        <template #icon><PlaceholderIcon /></template>
+        <template #icon><HomeIcon /></template>
         {{ args.default }}
       </Button>
     `,
@@ -166,11 +156,11 @@ export const IconRight: Story = {
     default: 'With icon',
   },
   render: (args) => ({
-    components: { Button, PlaceholderIcon },
+    components: { Button, HomeIcon },
     setup: () => ({ args }),
     template: `
       <Button v-bind="args">
-        <template #icon><PlaceholderIcon /></template>
+        <template #icon><HomeIcon /></template>
         {{ args.default }}
       </Button>
     `,
@@ -181,17 +171,17 @@ export const IconOnly: Story = {
   args: {
     iconOnly: true,
     default: undefined,
-    'aria-label': 'Add',
+    'aria-label': 'Home',
   },
   render: (args) => ({
-    components: { Button, Row, PlaceholderIcon },
+    components: { Button, Row, HomeIcon },
     setup: () => ({ args }),
     template: `
       <Row>
-        <Button v-bind="args" variant="primary"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="secondary"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="ghost"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="error"><template #icon><PlaceholderIcon /></template></Button>
+        <Button v-bind="args" variant="primary"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="secondary"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="ghost"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="error"><template #icon><HomeIcon /></template></Button>
       </Row>
     `,
   }),
@@ -201,17 +191,17 @@ export const IconOnlyStates: Story = {
   args: {
     iconOnly: true,
     default: undefined,
-    'aria-label': 'Add',
+    'aria-label': 'Home',
   },
   render: (args) => ({
-    components: { Button, Row, PlaceholderIcon },
+    components: { Button, Row, HomeIcon },
     setup: () => ({ args }),
     template: `
       <Row>
-        <Button v-bind="args" variant="ghost"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="ghost" :active="true"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="ghost" :loading="true"><template #icon><PlaceholderIcon /></template></Button>
-        <Button v-bind="args" variant="ghost" :disabled="true"><template #icon><PlaceholderIcon /></template></Button>
+        <Button v-bind="args" variant="ghost"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="ghost" :active="true"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="ghost" :loading="true"><template #icon><HomeIcon /></template></Button>
+        <Button v-bind="args" variant="ghost" :disabled="true"><template #icon><HomeIcon /></template></Button>
       </Row>
     `,
   }),
