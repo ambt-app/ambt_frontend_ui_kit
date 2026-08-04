@@ -1,9 +1,13 @@
 // Публичный API Vue-входа пакета: `@ambt-app/ui-kit/vue`.
 // Стили сюда не импортируются — их подключает потребитель одним
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
+export type { BadgeProps, BadgeStatus } from './Badge';
+export { default as Badge } from './Badge';
 export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
 export { default as Button } from './Button';
 export type { CardProps } from './Card';
 export { default as Card } from './Card';
+export type { InputProps, InputType } from './Input';
+export { default as Input } from './Input';
 export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
 export { default as MobileHeader } from './MobileHeader';

@@ -1,0 +1,90 @@
+import type { ReactNode } from 'react';
+import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Input } from './Input';
+
+// Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
+const meta: Meta<typeof Input> = {
+  title: 'UI/Input',
+  component: Input,
+  parameters: {
+    layout: 'centered',
+  },
+  args: {
+    label: 'Label',
+    placeholder: 'Placeholder',
+    type: 'text',
+  },
+  argTypes: {
+    type: {
+      control: 'inline-radio',
+      options: ['text', 'password'],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export default meta;
+
+type Story = StoryObj<typeof Input>;
+
+/** Ряд состояний — быстрый визуальный диф с Figma. */
+const Stack = ({ children }: { children: ReactNode }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 320 }}>{children}</div>
+);
+
+export const Default: Story = {};
+
+export const Filled: Story = {
+  args: { defaultValue: 'Filled value' },
+};
+
+export const ErrorState: Story = {
+  name: 'Error',
+  args: {
+    defaultValue: 'Invalid value',
+    error: 'This field is required',
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    defaultValue: 'Disabled value',
+    disabled: true,
+  },
+};
+
+export const Password: Story = {
+  args: {
+    type: 'password',
+    label: 'Password',
+    placeholder: 'Enter password',
+  },
+};
+
+export const PasswordVisible: Story = {
+  args: {
+    type: 'password',
+    label: 'Password',
+    defaultValue: 'secret',
+    passwordVisible: true,
+  },
+};
+
+export const AllStates: Story = {
+  render: () => (
+    <Stack>
+      <Input label="Default" placeholder="Placeholder" />
+      <Input label="Filled" defaultValue="Filled value" />
+      <Input label="Error" defaultValue="Invalid" error="This field is required" />
+      <Input label="Disabled" defaultValue="Disabled" disabled />
+      <Input label="Password" type="password" placeholder="Enter password" />
+      <Input label="Password visible" type="password" defaultValue="secret" passwordVisible />
+    </Stack>
+  ),
+};

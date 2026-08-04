@@ -1,0 +1,55 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+/* Soft outline: полупрозрачный фон (~12%) от *-bg, border и текст от *-text. */
+
+.ambt-badge--brand {
+  background: color-mix(in srgb, var(--badge-brand-bg) 12%, transparent);
+  border-color: var(--badge-brand-text);
+  color: var(--badge-brand-text);
+}
+
+.ambt-badge--success {
+  background: color-mix(in srgb, var(--badge-success-bg) 12%, transparent);
+  border-color: var(--badge-success-text);
+  color: var(--badge-success-text);
+}
+
+.ambt-badge--error {
+  background: color-mix(in srgb, var(--badge-error-bg) 12%, transparent);
+  border-color: var(--badge-error-text);
+  color: var(--badge-error-text);
+}
+
+.ambt-badge--warning {
+  background: color-mix(in srgb, var(--badge-warning-bg) 12%, transparent);
+  border-color: var(--badge-warning-text);
+  color: var(--badge-warning-text);
+}
+
+.ambt-badge--info {
+  background: color-mix(in srgb, var(--badge-info-bg) 12%, transparent);
+  border-color: var(--badge-info-text);
+  color: var(--badge-info-text);
+}
+
+.ambt-badge--neutral {
+  background: color-mix(in srgb, var(--badge-neutral-bg) 12%, transparent);
+  border-color: var(--badge-neutral-text);
+  color: var(--badge-neutral-text);
+}

@@ -1,0 +1,161 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ambt-input__label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--input-label);
+}
+
+.ambt-input__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--input-border-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--input-border-focus);
+    border-width: 2px;
+    /* Компенсация +1px border, чтобы поле не прыгало. */
+    padding: 11px 13px;
+    box-shadow: 0 0 0 3px var(--input-focus-ring);
+  }
+}
+
+.ambt-input--password .ambt-input__field {
+  padding-right: 12px;
+
+  &:focus-within {
+    padding-right: 11px;
+  }
+}
+
+.ambt-input__control {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--input-value);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  outline: none;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--input-placeholder);
+  }
+
+  /* Скрываем нативный reveal у password в Edge/IE. */
+  &::-ms-reveal,
+  &::-ms-clear {
+    display: none;
+  }
+}
+
+.ambt-input__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  /* Размер задаём на EyeIcon (width/height); цвет — currentColor. */
+  color: var(--input-placeholder);
+  cursor: pointer;
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--input-border-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.ambt-input__toggle--visible {
+  color: var(--gray-700);
+}
+
+.ambt-input__error {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--input-error);
+}
+
+.ambt-input--error .ambt-input__field {
+  border-color: var(--input-error);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--input-error);
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+  }
+}
+
+.ambt-input--disabled {
+  .ambt-input__label,
+  .ambt-input__control,
+  .ambt-input__control::placeholder,
+  .ambt-input__toggle {
+    color: var(--input-disabled-text);
+  }
+
+  .ambt-input__field {
+    border-color: var(--input-border);
+    pointer-events: none;
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--input-border);
+      border-width: 1px;
+      padding: 12px 14px;
+      box-shadow: none;
+    }
+  }
+
+  &.ambt-input--password .ambt-input__field {
+    padding-right: 12px;
+
+    &:hover,
+    &:focus-within {
+      padding-right: 12px;
+    }
+  }
+
+  .ambt-input__toggle {
+    cursor: default;
+  }
+}

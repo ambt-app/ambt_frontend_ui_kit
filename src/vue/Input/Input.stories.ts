@@ -1,0 +1,102 @@
+import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import Input from './Input.vue';
+import type { InputProps } from './model/types';
+
+type InputArgs = InputProps & {
+  modelValue?: string;
+};
+
+const meta = {
+  title: 'UI/Input',
+  component: Input,
+  parameters: {
+    layout: 'centered',
+  },
+  args: {
+    label: 'Label',
+    placeholder: 'Placeholder',
+    type: 'text',
+  },
+  argTypes: {
+    type: {
+      control: 'inline-radio',
+      options: ['text', 'password'],
+    },
+  },
+  decorators: [
+    () => ({
+      template: '<div style="width: 320px"><story /></div>',
+    }),
+  ],
+  render: (args) => ({
+    components: { Input },
+    setup: () => ({ args }),
+    template: `<Input v-bind="args" />`,
+  }),
+} satisfies Meta<InputArgs>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const Stack = {
+  template: `
+    <div style="display: flex; flex-direction: column; gap: 16px; width: 320px">
+      <slot />
+    </div>
+  `,
+};
+
+export const Default: Story = {};
+
+export const Filled: Story = {
+  args: { modelValue: 'Filled value' },
+};
+
+export const ErrorState: Story = {
+  name: 'Error',
+  args: {
+    modelValue: 'Invalid value',
+    error: 'This field is required',
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    modelValue: 'Disabled value',
+    disabled: true,
+  },
+};
+
+export const Password: Story = {
+  args: {
+    type: 'password',
+    label: 'Password',
+    placeholder: 'Enter password',
+  },
+};
+
+export const PasswordVisible: Story = {
+  args: {
+    type: 'password',
+    label: 'Password',
+    modelValue: 'secret',
+    passwordVisible: true,
+  },
+};
+
+export const AllStates: Story = {
+  render: () => ({
+    components: { Input, Stack },
+    template: `
+      <Stack>
+        <Input label="Default" placeholder="Placeholder" />
+        <Input label="Filled" model-value="Filled value" />
+        <Input label="Error" model-value="Invalid" error="This field is required" />
+        <Input label="Disabled" model-value="Disabled" disabled />
+        <Input label="Password" type="password" placeholder="Enter password" />
+        <Input label="Password visible" type="password" model-value="secret" :password-visible="true" />
+      </Stack>
+    `,
+  }),
+};

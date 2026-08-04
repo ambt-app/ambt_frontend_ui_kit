@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { inputClassNames } from '../classNames';
+import { resolveInputView } from '../logic';
+
+describe('resolveInputView', () => {
+  it('defaults to a text input without modifiers', () => {
+    const view = resolveInputView({});
+
+    expect(view.rootClassName).toBe(inputClassNames.root);
+    expect(view.showToggle).toBe(false);
+    expect(view.inputType).toBe('text');
+    expect(view.isDisabled).toBe(false);
+  });
+
+  it('appends the consumer className last', () => {
+    const view = resolveInputView({ className: 'form-field' });
+
+    expect(view.rootClassName).toBe(`${inputClassNames.root} form-field`);
+  });
+
+  it('applies error and disabled modifiers', () => {
+    const view = resolveInputView({ hasError: true, disabled: true });
+
+    expect(view.rootClassName).toContain(inputClassNames.error);
+    expect(view.rootClassName).toContain(inputClassNames.disabled);
+    expect(view.isDisabled).toBe(true);
+  });
+
+  it('marks password fields and shows the toggle', () => {
+    const view = resolveInputView({ type: 'password' });
+
+    expect(view.rootClassName).toContain(inputClassNames.password);
+    expect(view.showToggle).toBe(true);
+    expect(view.inputType).toBe('password');
+  });
+
+  it('switches inputType to text when the password is visible', () => {
+    const view = resolveInputView({ type: 'password', passwordVisible: true });
+
+    expect(view.inputType).toBe('text');
+    expect(view.showToggle).toBe(true);
+    expect(view.toggleClassName).toContain(inputClassNames.toggleVisible);
+  });
+
+  it('does not mark the toggle visible when the password is hidden', () => {
+    const view = resolveInputView({ type: 'password', passwordVisible: false });
+
+    expect(view.toggleClassName).toBe(inputClassNames.toggle);
+  });
+
+  it('exposes element class names for the adapter', () => {
+    const view = resolveInputView({});
+
+    expect(view.labelClassName).toBe(inputClassNames.label);
+    expect(view.fieldClassName).toBe(inputClassNames.field);
+    expect(view.controlClassName).toBe(inputClassNames.control);
+    expect(view.toggleClassName).toBe(inputClassNames.toggle);
+    expect(view.errorClassName).toBe(inputClassNames.errorMessage);
+  });
+});

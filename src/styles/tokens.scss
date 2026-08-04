@@ -111,5 +111,32 @@
   --mobile-header-version: #4b4b64;
   --mobile-header-scrollbar-track: var(--surface-raised);
   --mobile-header-scrollbar-thumb: var(--gray-400);
+
+  /* Badge: bg — база для tint (~12% alpha в styles), text — border + цвет текста */
+  --badge-brand-bg: var(--brand-500);
+  --badge-brand-text: var(--brand-600);
+  --badge-success-bg: var(--green-500);
+  --badge-success-text: var(--green-500);
+  --badge-error-bg: var(--red-500);
+  --badge-error-text: var(--red-500);
+  --badge-warning-bg: var(--yellow-500);
+  --badge-warning-text: var(--yellow-500);
+  --badge-info-bg: var(--blue-500);
+  --badge-info-text: var(--blue-500);
+  --badge-neutral-bg: var(--gray-500);
+  --badge-neutral-text: var(--gray-600);
+
+  /* Input */
+  --input-label: var(--gray-600);
+  --input-placeholder: var(--gray-500);
+  --input-bg: var(--gray-100);
+  --input-border: var(--gray-200);
+  --input-border-hover: var(--gray-300);
+  --input-border-focus: var(--brand-500);
+  --input-value: var(--gray-900);
+  --input-error: var(--red-500);
+  --input-disabled-text: var(--gray-400);
+  --input-focus-ring: rgb(99 91 255 / 20%);
+
   color-scheme: dark;
 }
