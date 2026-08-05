@@ -20,3 +20,8 @@ storybook-static-vue/
 
 # OS
 .DS_Store
+
+# Claude Code: MCP-конфиг машинно-локальный (абсолютные пути / DB URI)
+.mcp.json
+.claude/
+.cursor/
