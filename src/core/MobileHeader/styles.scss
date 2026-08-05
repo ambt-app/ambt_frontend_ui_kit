@@ -385,7 +385,7 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   align-items: center;
   width: 100%;
   padding: 16px 24px 40px;
-  border-top: 1px solid var(--border, #252538);
+  border-top: 1px solid var(--border, #2a2a3e);
 }
 
 .ambt-mobile-header__logout {
@@ -395,7 +395,7 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   justify-content: center;
   width: 100%;
   padding: 12px 24px;
-  border: 1px solid var(--border, #252538);
+  border: 1px solid var(--border, #2a2a3e);
   border-radius: 12px;
   background: var(--mobile-header-logout-bg, rgb(255 255 255 / 4%));
   font: inherit;

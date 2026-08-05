@@ -81,13 +81,19 @@
   --bg: var(--gray-0);
   --surface: var(--gray-50);
   --surface-raised: var(--gray-100);
-  --border: var(--gray-200);
-  --border-hover: var(--gray-300);
+  /* Borders & Strokes (Figma) — не из gray-шкалы */
+  --border: #2a2a3e;
+  --border-hover: #3d3d55;
+  --border-strong: var(--gray-400);
+  --border-focus: var(--brand-500);
+  --border-error: var(--red-500);
   --bg-subtle: var(--gray-200);
   --bg-muted: var(--gray-300);
   --text: var(--gray-900);
   --text-on-color: #ffffff;
-  --muted: var(--gray-600);
+  --text-secondary: var(--gray-600);
+  --text-tertiary: var(--gray-500);
+  --muted: var(--text-secondary);
   --accent: var(--brand-500);
   --danger: var(--red-300);
   --button-primary: var(--brand-500);
@@ -130,11 +136,11 @@
   --input-label: var(--gray-600);
   --input-placeholder: var(--gray-500);
   --input-bg: var(--gray-100);
-  --input-border: var(--gray-200);
-  --input-border-hover: var(--gray-300);
-  --input-border-focus: var(--brand-500);
+  --input-border: var(--border);
+  --input-border-hover: var(--border-hover);
+  --input-border-focus: var(--border-focus);
   --input-value: var(--gray-900);
-  --input-error: var(--red-500);
+  --input-error: var(--border-error);
   --input-disabled-text: var(--gray-400);
   --input-focus-ring: rgb(99 91 255 / 20%);
 
