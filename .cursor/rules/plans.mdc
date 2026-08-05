@@ -1,0 +1,20 @@
+---
+description: Always-on правило — формат планов задач (Cursor Plan)
+alwaysApply: true
+---
+
+# Планы задач — формат Cursor Plan
+
+План реализации — это **Cursor Plan**, а не правило: файл `<slug>.plan.md` в
+`.cursor/plans/` (своего репозитория; задача на несколько репозиториев — в корень
+монорепо). Frontmatter: `name`, `overview`, `todos[{id, content, status}]`,
+`isProject`. Шаги реализации живут в `todos` со `status: pending`, тело — обычный
+markdown: контекст, проверенные факты, решения с «Выбрано / Отклонено», риски,
+верификация.
+
+`.mdc` с `description` / `alwaysApply` / `globs` — формат правил, для плана он
+неверен: Plan Mode UI не построит чеклист. Расширение `.plan.md` обязательно.
+
+Полный шаблон, правила наполнения и образцы — в скилле `plan` (в корне монорепо:
+`.claude/skills/plan/`, для Cursor — `.cursor/skills/plan/`). Готовые планы
+проекта лежат в `~/.cursor/plans/` — оттуда берётся образец схемы, а не из памяти.
