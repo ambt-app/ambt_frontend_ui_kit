@@ -107,28 +107,28 @@
 
 .ambt-button--secondary {
   background: var(--button-secondary, #1c1c2e);
-  border-color: var(--border, #252538);
+  border-color: var(--border, #2a2a3e);
   color: var(--text, #f5f5f7);
 
   &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
     background: var(--button-secondary-hover, #252538);
-    border-color: var(--border-hover, #33334a);
+    border-color: var(--border-hover, #3d3d55);
   }
 
   &:active:not(:disabled):not([aria-busy="true"]) {
     background: var(--button-secondary, #1c1c2e);
-    border-color: var(--border, #252538);
+    border-color: var(--border, #2a2a3e);
   }
 
   &[data-active="true"]:not(:disabled) {
     background: var(--button-secondary-hover, #252538);
-    border-color: var(--border, #252538);
+    border-color: var(--border, #2a2a3e);
   }
 
   &:disabled,
   &[aria-busy="true"] {
     background: var(--button-disabled, #1c1c2e);
-    border-color: var(--border, #252538);
+    border-color: var(--border, #2a2a3e);
     color: var(--button-disabled-text, #4a4a5e);
   }
 }
