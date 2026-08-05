@@ -6,7 +6,7 @@
 #   COMMENT — findings нет, но остались незакрытые треды
 set -euo pipefail
 
-MODEL="${ANTHROPIC_MODEL:-claude-sonnet-4-5}"
+MODEL="${ANTHROPIC_MODEL:-claude-opus-5}"
 MAX_DIFF_CHARS="${MAX_DIFF_CHARS:-180000}"
 PROMPT_FILE="${PROMPT_FILE:-.github/prompts/pr-deep-review.md}"
 WORK_DIR="$(mktemp -d)"

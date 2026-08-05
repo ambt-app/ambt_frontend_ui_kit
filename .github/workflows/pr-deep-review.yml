@@ -50,8 +50,7 @@ jobs:
       - name: Deep review via Anthropic
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Опционально: repo/org variable ANTHROPIC_MODEL (иначе claude-sonnet-4-5 в скрипте).
-          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          ANTHROPIC_MODEL: claude-opus-5
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
