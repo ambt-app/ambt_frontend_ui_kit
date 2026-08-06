@@ -102,6 +102,6 @@
     "vue-tsc": "^3.0.0"
   },
   "dependencies": {
-    "@ambt-app/icons": "^0.2.2"
+    "@ambt-app/icons": "^0.2.3"
   }
 }
