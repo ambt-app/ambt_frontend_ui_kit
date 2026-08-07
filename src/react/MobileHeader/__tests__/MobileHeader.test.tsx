@@ -80,7 +80,55 @@ describe('MobileHeader', () => {
       <MobileHeader open={false} onOpenChange={() => undefined} className="app-header" />,
     );
 
-    expect(container.firstElementChild).toHaveClass(cn.root, 'app-header');
+    expect(container.querySelector(`.${cn.root}`)).toHaveClass(cn.root, 'app-header');
+  });
+
+  it('renders sticky sentinel before the header inside a single shell', () => {
+    const { container } = renderAt(<MobileHeader open={false} onOpenChange={() => undefined} />);
+
+    const shell = container.firstElementChild;
+    expect(shell).toHaveClass(cn.shell);
+    expect(shell?.firstElementChild).toHaveClass(cn.stickySentinel);
+    expect(shell?.querySelector(`.${cn.root}`)).not.toBeNull();
+  });
+
+  it('adds stuck class when the sticky sentinel leaves the viewport', () => {
+    let observerCallback: IntersectionObserverCallback | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+
+    class MockIntersectionObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        observerCallback = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+      unobserve = vi.fn();
+      takeRecords = () => [];
+      root = null;
+      rootMargin = '';
+      thresholds: number[] = [];
+    }
+
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+
+    try {
+      const { container } = renderAt(<MobileHeader open={false} onOpenChange={() => undefined} />);
+
+      expect(observe).toHaveBeenCalledOnce();
+      expect(container.querySelector(`.${cn.root}`)).not.toHaveClass(cn.stuck);
+
+      act(() => {
+        observerCallback?.(
+          [{ isIntersecting: false } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+
+      expect(container.querySelector(`.${cn.root}`)).toHaveClass(cn.stuck);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps the overlay until the exit animation ends', () => {

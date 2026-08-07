@@ -109,7 +109,9 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
   // Delayed unmount: overlay остаётся в DOM на время exit-fade.
   const [mounted, setMounted] = useState(open);
   const [exiting, setExiting] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const stickySentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -161,8 +163,28 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
     };
   }, [exiting]);
 
+  // Тень (--stuck) только когда sticky-бар реально прилип.
+  useEffect(() => {
+    const sentinel = stickySentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver !== 'function') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setStuck(entry != null && !entry.isIntersecting);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   const view = resolveMobileHeaderView({
     open: mounted,
+    stuck,
     hasLogo: true,
     hasItems: items.length > 0,
     hasLogout: onLogout != null,
@@ -204,39 +226,46 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
     .join(' ');
 
   return (
-    <header {...rest} className={view.className}>
-      <Bar {...sharedBarProps} toggleIcon={resolvedMenuIcon} inert={mounted} />
-      {mounted ? (
-        <div
-          ref={overlayRef}
-          className={overlayClassName}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
-          <Bar {...sharedBarProps} toggleIcon={resolvedCloseIcon} />
-          {view.showNav ? (
-            <div className={cn.navShell}>
-              <nav className={cn.nav} aria-label="Primary">
-                {items.map((item) => (
-                  <NavItem key={item.id} item={item} className={view.itemClassName(item.active)} />
-                ))}
-              </nav>
-            </div>
-          ) : null}
-          {view.showLogout || view.showVersion ? (
-            <div className={cn.footer}>
-              {view.showLogout ? (
-                <button type="button" className={cn.logout} onClick={onLogout}>
-                  <span className={cn.logoutIcon}>{resolvedLogoutIcon}</span>
-                  {logoutLabel}
-                </button>
-              ) : null}
-              {view.showVersion ? <p className={cn.version}>{version}</p> : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </header>
+    <div className={cn.shell}>
+      <div ref={stickySentinelRef} className={cn.stickySentinel} aria-hidden="true" />
+      <header {...rest} className={view.className}>
+        <Bar {...sharedBarProps} toggleIcon={resolvedMenuIcon} inert={mounted} />
+        {mounted ? (
+          <div
+            ref={overlayRef}
+            className={overlayClassName}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+          >
+            <Bar {...sharedBarProps} toggleIcon={resolvedCloseIcon} />
+            {view.showNav ? (
+              <div className={cn.navShell}>
+                <nav className={cn.nav} aria-label="Primary">
+                  {items.map((item) => (
+                    <NavItem
+                      key={item.id}
+                      item={item}
+                      className={view.itemClassName(item.active)}
+                    />
+                  ))}
+                </nav>
+              </div>
+            ) : null}
+            {view.showLogout || view.showVersion ? (
+              <div className={cn.footer}>
+                {view.showLogout ? (
+                  <button type="button" className={cn.logout} onClick={onLogout}>
+                    <span className={cn.logoutIcon}>{resolvedLogoutIcon}</span>
+                    {logoutLabel}
+                  </button>
+                ) : null}
+                {view.showVersion ? <p className={cn.version}>{version}</p> : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+    </div>
   );
 };
