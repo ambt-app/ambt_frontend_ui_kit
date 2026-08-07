@@ -9,6 +9,7 @@ export {
 export {
   assertButtonProps,
   type ButtonIconPosition,
+  type ButtonSize,
   type ButtonVariant,
   type ButtonView,
   type ButtonViewInput,

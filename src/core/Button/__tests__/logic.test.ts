@@ -3,19 +3,26 @@ import { buttonClassNames } from '../classNames';
 import { assertButtonProps, resolveButtonView } from '../logic';
 
 describe('resolveButtonView', () => {
-  it('defaults to the primary variant', () => {
+  it('defaults to the primary variant and normal size', () => {
     const view = resolveButtonView({});
 
-    expect(view.className).toBe(`${buttonClassNames.root} ${buttonClassNames.primary}`);
+    expect(view.className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.primary} ${buttonClassNames.normal}`,
+    );
     expect(view.isIconOnly).toBe(false);
     expect(view.isDisabled).toBe(false);
+  });
+
+  it('applies the size modifier', () => {
+    expect(resolveButtonView({ size: 'small' }).className).toContain(buttonClassNames.small);
+    expect(resolveButtonView({ size: 'large' }).className).toContain(buttonClassNames.large);
   });
 
   it('appends the consumer className last', () => {
     const view = resolveButtonView({ variant: 'ghost', className: 'sidebar-button' });
 
     expect(view.className).toBe(
-      `${buttonClassNames.root} ${buttonClassNames.ghost} sidebar-button`,
+      `${buttonClassNames.root} ${buttonClassNames.ghost} ${buttonClassNames.normal} sidebar-button`,
     );
   });
 

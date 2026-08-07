@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { buttonClassNames } from '../../../core';
 import Button from '../Button.vue';
 
 const mountWithRouter = async (
@@ -36,6 +37,12 @@ describe('Button (vue)', () => {
     const button = wrapper.get('button');
     expect(button.text()).toBe('Save');
     expect(button.attributes('disabled')).toBeUndefined();
+  });
+
+  it('applies the size class', async () => {
+    const { wrapper } = await mountWithRouter({ size: 'large' }, { default: () => 'Large' });
+
+    expect(wrapper.get('button').classes()).toContain(buttonClassNames.large);
   });
 
   it('renders as a link when `to` is set', async () => {

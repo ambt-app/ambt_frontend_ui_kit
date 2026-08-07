@@ -8,6 +8,12 @@ const variantClass = {
   error: buttonClassNames.error,
 } as const;
 
+const sizeClass = {
+  small: buttonClassNames.small,
+  normal: buttonClassNames.normal,
+  large: buttonClassNames.large,
+} as const;
+
 /**
  * Инвариант проверяем только в dev-сборке приложения-потребителя.
  * `import.meta.env` задаёт бандлер приложения, для библиотеки его нет, поэтому
@@ -25,6 +31,7 @@ export const assertButtonProps = ({ iconOnly, hasChildren }: ButtonViewInput): v
 
 export const resolveButtonView = ({
   variant = 'primary',
+  size = 'normal',
   iconPosition = 'left',
   iconOnly = false,
   hasIcon = false,
@@ -42,6 +49,7 @@ export const resolveButtonView = ({
     className: [
       buttonClassNames.root,
       variantClass[variant],
+      sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
       className,
     ]

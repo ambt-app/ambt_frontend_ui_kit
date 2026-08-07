@@ -9,6 +9,7 @@ import type { ButtonProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ButtonProps>(), {
+  size: 'normal',
   // Без явного default Vue кастит Boolean-проп в `false` при отсутствии —
   // тогда aria-pressed="false" уезжает в DOM, как будто active передали.
   active: undefined,
@@ -20,6 +21,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   const input = {
     variant: props.variant,
+    size: props.size,
     iconPosition: props.iconPosition,
     iconOnly: props.iconOnly,
     hasIcon: Boolean(slots.icon),

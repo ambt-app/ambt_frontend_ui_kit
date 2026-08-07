@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { buttonClassNames } from '../../../core';
 import { Button } from '../Button';
 
 const renderAt = (ui: ReactElement, path = '/') => {
@@ -17,6 +18,16 @@ describe('Button', () => {
     renderAt(<Button>Save</Button>);
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('applies the size class', () => {
+    renderAt(
+      <Button size="large" aria-label="Large">
+        Large
+      </Button>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Large' })).toHaveClass(buttonClassNames.large);
   });
 
   it('renders as a link when `to` is set', () => {

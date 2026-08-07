@@ -1,2 +1,2 @@
 export { Button } from './Button';
-export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './model/types';
+export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './model/types';

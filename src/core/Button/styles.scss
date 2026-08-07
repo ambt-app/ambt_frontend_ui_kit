@@ -56,11 +56,6 @@
   }
 }
 
-.ambt-button--icon-only .ambt-button__spinner {
-  width: 24px;
-  height: 24px;
-}
-
 .ambt-button__icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -81,6 +76,40 @@
 
 .ambt-button__label {
   position: relative;
+}
+
+/* ——— Size (Figma: Small / Normal / Large) ———
+ * Base выше = Normal. Small/Large перекрывают padding, шрифт и иконку.
+ */
+
+.ambt-button--small {
+  padding: 6px 12px;
+  font-size: var(--font-size-12);
+
+  .ambt-button__icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .ambt-button__spinner {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.ambt-button--large {
+  padding: 14px 24px;
+  font-size: var(--font-size-16);
+
+  .ambt-button__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ambt-button__spinner {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 /* ——— Default / with-icon variants ——— */
@@ -182,10 +211,11 @@
   }
 }
 
-/* ——— Icon-only (48×48) ———
- * Filled variants (primary/secondary/error) keep the same hover / pressed /
- * selected colors as text buttons. Ghost uses a translucent primary tint for
- * hover/selected (sidebar chrome). Disabled = Default @ 40%.
+/* ——— Icon-only ———
+ * Normal 48×48 / Large 56×56 / Small 36×36 (Figma Button/Icon).
+ * Filled variants keep the same hover / pressed / selected colors as text
+ * buttons. Ghost uses a translucent primary tint for hover/selected
+ * (sidebar chrome). Disabled = Default @ 40%.
  */
 
 .ambt-button--icon-only {
@@ -201,12 +231,47 @@
     height: 24px;
   }
 
+  .ambt-button__spinner {
+    width: 24px;
+    height: 24px;
+  }
+
   &:hover,
   &:active,
   &[data-active="true"],
   &:disabled,
   &[aria-busy="true"] {
     border-color: transparent;
+  }
+
+  &.ambt-button--small {
+    width: 36px;
+    height: 36px;
+
+    .ambt-button__icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .ambt-button__spinner {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &.ambt-button--large {
+    width: 56px;
+    height: 56px;
+
+    .ambt-button__icon {
+      width: 28px;
+      height: 28px;
+    }
+
+    .ambt-button__spinner {
+      width: 28px;
+      height: 28px;
+    }
   }
 }
 
