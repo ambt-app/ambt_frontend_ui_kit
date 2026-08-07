@@ -17,11 +17,16 @@ const meta = {
   args: {
     default: 'Button',
     variant: 'primary',
+    size: 'normal',
   },
   argTypes: {
     variant: {
       control: 'inline-radio',
       options: ['primary', 'secondary', 'ghost', 'error'],
+    },
+    size: {
+      control: 'inline-radio',
+      options: ['small', 'normal', 'large'],
     },
     iconPosition: {
       control: 'inline-radio',
@@ -79,6 +84,25 @@ export const AllVariants: Story = {
         <Button variant="secondary">Secondary</Button>
         <Button variant="ghost">Ghost</Button>
         <Button variant="error">Error</Button>
+      </Row>
+    `,
+  }),
+};
+
+export const Sizes: Story = {
+  render: () => ({
+    components: { Button, Row, HomeIcon },
+    template: `
+      <Row>
+        <Button size="small">Small</Button>
+        <Button size="normal">Normal</Button>
+        <Button size="large">Large</Button>
+        <Button size="small"><template #icon><HomeIcon /></template>Small</Button>
+        <Button size="normal"><template #icon><HomeIcon /></template>Normal</Button>
+        <Button size="large"><template #icon><HomeIcon /></template>Large</Button>
+        <Button size="small" icon-only aria-label="Home"><template #icon><HomeIcon /></template></Button>
+        <Button size="normal" icon-only aria-label="Home"><template #icon><HomeIcon /></template></Button>
+        <Button size="large" icon-only aria-label="Home"><template #icon><HomeIcon /></template></Button>
       </Row>
     `,
   }),

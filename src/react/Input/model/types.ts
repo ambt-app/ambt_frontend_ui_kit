@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes } from 'react';
-import type { InputType } from '../../../core';
+import type { InputType, InputVariant } from '../../../core';
 
-export type { InputType };
+export type { InputType, InputVariant };
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   /** Подпись над полем. */
@@ -10,6 +10,8 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   error?: string;
   /** Нативный type: text или password. По умолчанию `text`. */
   type?: InputType;
+  /** Визуальный вариант: boxed (`default`) или линия снизу (`underline`). */
+  variant?: InputVariant;
   /**
    * Controlled видимость пароля. Без пропа — uncontrolled (`useState(false)`).
    */

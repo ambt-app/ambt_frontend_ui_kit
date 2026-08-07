@@ -12,6 +12,7 @@ export const Button: FC<ButtonProps> = ({
   loading = false,
   active,
   variant = 'primary',
+  size = 'normal',
   icon,
   iconPosition = 'left',
   iconOnly = false,
@@ -21,6 +22,7 @@ export const Button: FC<ButtonProps> = ({
 }) => {
   const input = {
     variant,
+    size,
     iconPosition,
     iconOnly,
     hasIcon: Boolean(icon),

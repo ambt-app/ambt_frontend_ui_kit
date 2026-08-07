@@ -12,6 +12,19 @@ describe('resolveInputView', () => {
     expect(view.isDisabled).toBe(false);
   });
 
+  it('applies the underline variant modifier', () => {
+    const view = resolveInputView({ variant: 'underline' });
+
+    expect(view.rootClassName).toContain(inputClassNames.underline);
+  });
+
+  it('does not add a modifier for the default variant', () => {
+    const view = resolveInputView({ variant: 'default' });
+
+    expect(view.rootClassName).toBe(inputClassNames.root);
+    expect(view.rootClassName).not.toContain(inputClassNames.underline);
+  });
+
   it('appends the consumer className last', () => {
     const view = resolveInputView({ className: 'form-field' });
 

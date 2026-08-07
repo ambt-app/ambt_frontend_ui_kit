@@ -1,8 +1,11 @@
 export type InputType = 'text' | 'password';
 
+export type InputVariant = 'default' | 'underline';
+
 /** Всё, что нужно ядру для расчёта вида Input, без типов конкретного фреймворка. */
 export interface InputViewInput {
   type?: InputType;
+  variant?: InputVariant;
   disabled?: boolean;
   hasError?: boolean;
   passwordVisible?: boolean;

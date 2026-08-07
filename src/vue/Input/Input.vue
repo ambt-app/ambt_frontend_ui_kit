@@ -9,6 +9,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<InputProps>(), {
   type: 'text',
+  variant: 'default',
   disabled: false,
   // Иначе Vue Boolean-проп без значения станет `false`, и uncontrolled сломается.
   passwordVisible: undefined,
@@ -60,6 +61,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveInputView({
     type: props.type,
+    variant: props.variant,
     disabled: props.disabled,
     hasError: hasError.value,
     passwordVisible: passwordVisible.value,

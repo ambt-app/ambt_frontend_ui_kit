@@ -9,6 +9,7 @@ export {
 export {
   assertButtonProps,
   type ButtonIconPosition,
+  type ButtonSize,
   type ButtonVariant,
   type ButtonView,
   type ButtonViewInput,
@@ -25,6 +26,7 @@ export {
 
 export {
   type InputType,
+  type InputVariant,
   type InputView,
   type InputViewInput,
   inputClassNames,

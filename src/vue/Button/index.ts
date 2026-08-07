@@ -1,2 +1,2 @@
 export { default } from './Button.vue';
-export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './model/types';
+export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './model/types';

@@ -1,6 +1,6 @@
-import type { InputType } from '../../../core';
+import type { InputType, InputVariant } from '../../../core';
 
-export type { InputType };
+export type { InputType, InputVariant };
 
 export interface InputProps {
   /** Подпись над полем. */
@@ -9,6 +9,8 @@ export interface InputProps {
   error?: string;
   /** Нативный type: text или password. По умолчанию `text`. */
   type?: InputType;
+  /** Визуальный вариант: boxed (`default`) или линия снизу (`underline`). */
+  variant?: InputVariant;
   disabled?: boolean;
   id?: string;
   name?: string;

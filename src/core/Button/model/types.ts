@@ -1,10 +1,13 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error';
 
+export type ButtonSize = 'small' | 'normal' | 'large';
+
 export type ButtonIconPosition = 'left' | 'right';
 
 /** Всё, что нужно ядру для расчёта вида кнопки, без типов конкретного фреймворка. */
 export interface ButtonViewInput {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   iconPosition?: ButtonIconPosition;
   iconOnly?: boolean;
   hasIcon?: boolean;

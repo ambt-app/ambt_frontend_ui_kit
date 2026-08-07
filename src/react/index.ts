@@ -3,11 +3,11 @@
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
-export type { ButtonIconPosition, ButtonProps, ButtonVariant } from './Button';
+export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Button } from './Button';
 export type { CardProps } from './Card';
 export { Card } from './Card';
-export type { InputProps, InputType } from './Input';
+export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
 export { MobileHeader } from './MobileHeader';

@@ -34,6 +34,14 @@ describe('Input (vue)', () => {
     expect(wrapper.classes()).toContain(inputClassNames.disabled);
   });
 
+  it('applies the underline variant class', () => {
+    const wrapper = mount(Input, {
+      props: { label: 'Name', variant: 'underline' },
+    });
+
+    expect(wrapper.classes()).toContain(inputClassNames.underline);
+  });
+
   it('toggles password visibility', async () => {
     const wrapper = mount(Input, {
       props: { label: 'Password', type: 'password', modelValue: 'secret' },

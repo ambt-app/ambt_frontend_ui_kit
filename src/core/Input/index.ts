@@ -1,3 +1,3 @@
 export { inputClassNames } from './classNames';
 export { resolveInputView } from './logic';
-export type { InputType, InputView, InputViewInput } from './model/types';
+export type { InputType, InputVariant, InputView, InputViewInput } from './model/types';
