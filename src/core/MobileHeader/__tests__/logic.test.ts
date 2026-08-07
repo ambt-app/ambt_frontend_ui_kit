@@ -31,6 +31,12 @@ describe('resolveMobileHeaderView', () => {
     expect(view.toggleAriaLabel).toBe('Close menu');
   });
 
+  it('appends stuck modifier when sticky bar is stuck', () => {
+    const view = resolveMobileHeaderView({ stuck: true });
+
+    expect(view.className).toBe(`${mobileHeaderClassNames.root} ${mobileHeaderClassNames.stuck}`);
+  });
+
   it('shows nav, logout and version when present', () => {
     const view = resolveMobileHeaderView({
       hasItems: true,

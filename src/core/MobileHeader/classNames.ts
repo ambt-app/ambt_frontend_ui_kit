@@ -7,6 +7,8 @@
 export const mobileHeaderClassNames = {
   root: 'ambt-mobile-header',
   open: 'ambt-mobile-header--open',
+  stuck: 'ambt-mobile-header--stuck',
+  stickySentinel: 'ambt-mobile-header__sticky-sentinel',
   bar: 'ambt-mobile-header__bar',
   brand: 'ambt-mobile-header__brand',
   logo: 'ambt-mobile-header__logo',

@@ -12,6 +12,8 @@ export interface MobileHeaderNavItem {
 /** Всё, что нужно ядру для расчёта вида MobileHeader. */
 export interface MobileHeaderViewInput {
   open?: boolean;
+  /** Sticky-бар прилип после скролла (тень). */
+  stuck?: boolean;
   hasLogo?: boolean;
   hasItems?: boolean;
   hasLogout?: boolean;

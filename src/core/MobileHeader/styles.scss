@@ -3,10 +3,31 @@
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
 .ambt-mobile-header {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   box-sizing: border-box;
   width: 100%;
   color: var(--text-on-color, #ffffff);
+  background: var(--surface, #141422);
+  box-shadow: none;
+  transition: box-shadow 0.2s ease;
+}
+
+/* Sentinel перед sticky-header: уехал из viewport → бар прилип. */
+.ambt-mobile-header__sticky-sentinel {
+  flex-shrink: 0;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ambt-mobile-header--stuck {
+  box-shadow: var(--shadow-card);
 }
 
 .ambt-mobile-header *,

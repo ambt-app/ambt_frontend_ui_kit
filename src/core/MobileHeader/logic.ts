@@ -3,13 +3,19 @@ import type { MobileHeaderView, MobileHeaderViewInput } from './model/types';
 
 export const resolveMobileHeaderView = ({
   open = false,
+  stuck = false,
   hasLogo = true,
   hasItems = false,
   hasLogout = false,
   hasVersion = false,
   className,
 }: MobileHeaderViewInput): MobileHeaderView => ({
-  className: [mobileHeaderClassNames.root, open ? mobileHeaderClassNames.open : null, className]
+  className: [
+    mobileHeaderClassNames.root,
+    open ? mobileHeaderClassNames.open : null,
+    stuck ? mobileHeaderClassNames.stuck : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' '),
   showOverlay: open,

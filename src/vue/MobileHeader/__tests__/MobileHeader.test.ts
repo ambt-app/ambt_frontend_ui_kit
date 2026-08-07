@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { mobileHeaderClassNames as cn } from '../../../core';
 import MobileHeader from '../MobileHeader.vue';
@@ -67,9 +67,57 @@ describe('MobileHeader (vue)', () => {
 
   it('merges the consumer className onto the root', async () => {
     const wrapper = await mountWithRouter({ open: false }, {}, { class: 'app-header' });
+    const root = wrapper.get(`header.${cn.root}`);
 
-    expect(wrapper.classes()).toContain(cn.root);
-    expect(wrapper.classes()).toContain('app-header');
+    expect(root.classes()).toContain(cn.root);
+    expect(root.classes()).toContain('app-header');
+  });
+
+  it('renders sticky sentinel before the header', async () => {
+    const wrapper = await mountWithRouter({ open: false });
+
+    expect(wrapper.find(`.${cn.stickySentinel}`).exists()).toBe(true);
+    expect(wrapper.find(`header.${cn.root}`).exists()).toBe(true);
+  });
+
+  it('adds stuck class when the sticky sentinel leaves the viewport', async () => {
+    let observerCallback: IntersectionObserverCallback | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+
+    class MockIntersectionObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        observerCallback = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+      unobserve = vi.fn();
+      takeRecords = () => [];
+      root = null;
+      rootMargin = '';
+      thresholds: number[] = [];
+    }
+
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+
+    try {
+      const wrapper = await mountWithRouter({ open: false });
+      const root = wrapper.get(`header.${cn.root}`);
+
+      expect(observe).toHaveBeenCalledOnce();
+      expect(root.classes()).not.toContain(cn.stuck);
+
+      observerCallback?.(
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+      await wrapper.vm.$nextTick();
+
+      expect(root.classes()).toContain(cn.stuck);
+      wrapper.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps the overlay until the exit animation ends', async () => {

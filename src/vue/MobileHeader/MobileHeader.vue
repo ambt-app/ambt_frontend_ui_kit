@@ -5,6 +5,7 @@ import {
   getCurrentInstance,
   normalizeClass,
   onBeforeUnmount,
+  onMounted,
   ref,
   useAttrs,
   useSlots,
@@ -45,6 +46,8 @@ const isOverlayExitAnimation = (animationName: string): boolean =>
 // Delayed unmount: overlay остаётся в DOM на время exit-fade.
 const mounted = ref(props.open);
 const exiting = ref(false);
+const stuck = ref(false);
+const stickySentinelRef = ref<HTMLDivElement | null>(null);
 
 watch(
   () => props.open,
@@ -80,6 +83,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveMobileHeaderView({
     open: mounted.value,
+    stuck: stuck.value,
     hasLogo: true,
     hasItems: props.items.length > 0,
     hasLogout: showLogout.value,
@@ -142,7 +146,25 @@ watch(
   { immediate: true },
 );
 
+// Тень (--stuck) только когда sticky-бар реально прилип.
+let stickyObserver: IntersectionObserver | null = null;
+onMounted(() => {
+  const sentinel = stickySentinelRef.value;
+  if (!sentinel || typeof IntersectionObserver !== 'function') {
+    return;
+  }
+  stickyObserver = new IntersectionObserver(
+    ([entry]) => {
+      stuck.value = entry != null && !entry.isIntersecting;
+    },
+    { threshold: 0 },
+  );
+  stickyObserver.observe(sentinel);
+});
+
 onBeforeUnmount(() => {
+  stickyObserver?.disconnect();
+  stickyObserver = null;
   if (typeof document !== 'undefined' && mounted.value) {
     document.body.style.overflow = previousOverflow;
   }
@@ -152,6 +174,7 @@ const itemClass = (item: VueMobileHeaderNavItem) => view.value.itemClassName(ite
 </script>
 
 <template>
+  <div ref="stickySentinelRef" :class="cn.stickySentinel" aria-hidden="true" />
   <header v-bind="rootAttrs">
     <!-- In-flow: всегда menu-icon — иначе при transparent overlay-bg hamburger мгновенно станет X. -->
     <div :class="cn.bar" :aria-hidden="mounted || undefined">
