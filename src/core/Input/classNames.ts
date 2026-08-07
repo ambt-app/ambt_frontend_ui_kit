@@ -6,6 +6,7 @@
  */
 export const inputClassNames = {
   root: 'ambt-input',
+  underline: 'ambt-input--underline',
   error: 'ambt-input--error',
   disabled: 'ambt-input--disabled',
   password: 'ambt-input--password',

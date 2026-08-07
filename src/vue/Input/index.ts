@@ -1,2 +1,2 @@
 export { default } from './Input.vue';
-export type { InputProps, InputType } from './model/types';
+export type { InputProps, InputType, InputVariant } from './model/types';

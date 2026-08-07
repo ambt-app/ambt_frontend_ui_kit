@@ -25,6 +25,7 @@ export {
 
 export {
   type InputType,
+  type InputVariant,
   type InputView,
   type InputViewInput,
   inputClassNames,

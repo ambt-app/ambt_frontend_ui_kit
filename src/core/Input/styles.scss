@@ -11,9 +11,10 @@
 }
 
 .ambt-input__label {
-  font-size: var(--text-label-regular-size);
-  font-weight: var(--text-label-regular-weight);
-  line-height: var(--text-label-regular-line-height);
+  /* Размеры как у Underline (12px); начертание Medium. */
+  font-size: var(--text-label-small-size);
+  font-weight: var(--text-label-small-weight);
+  line-height: var(--text-label-small-line-height);
   color: var(--input-label);
 }
 
@@ -61,9 +62,10 @@
   background: transparent;
   color: var(--input-value);
   font: inherit;
-  font-size: var(--text-body-regular-size);
+  /* Размер как у Underline (15px); начертание Regular как у Default. */
+  font-size: var(--text-body-medium-size);
   font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-regular-line-height);
+  line-height: var(--text-body-medium-line-height);
   outline: none;
   appearance: none;
 
@@ -112,6 +114,10 @@
   color: var(--input-error);
 }
 
+.ambt-input--error .ambt-input__label {
+  color: var(--input-error);
+}
+
 .ambt-input--error .ambt-input__field {
   border-color: var(--input-error);
 
@@ -122,6 +128,71 @@
 
   &:focus-within {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+  }
+}
+
+/* ——— Underline variant (Figma TextInput / Underline) ——— */
+
+.ambt-input--underline {
+  gap: 4px;
+
+  .ambt-input__field {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--input-underline-border);
+    border-radius: 0;
+    background: transparent;
+
+    &:hover {
+      border-color: transparent;
+      border-bottom-color: var(--input-underline-border);
+    }
+
+    &:focus-within {
+      border: 0;
+      border-bottom: 1px solid var(--input-border-focus);
+      padding: 0;
+      box-shadow: none;
+    }
+  }
+
+  &.ambt-input--password .ambt-input__field {
+    padding-right: 0;
+
+    &:focus-within {
+      padding-right: 0;
+    }
+  }
+
+  &.ambt-input--error .ambt-input__field {
+    border-bottom-color: var(--input-underline-border);
+
+    &:hover,
+    &:focus-within {
+      border-bottom-color: var(--input-underline-border);
+      box-shadow: none;
+    }
+  }
+
+  &.ambt-input--disabled .ambt-input__field {
+    border-bottom-color: var(--input-underline-border);
+
+    &:hover,
+    &:focus-within {
+      border: 0;
+      border-bottom: 1px solid var(--input-underline-border);
+      padding: 0;
+      box-shadow: none;
+    }
+  }
+
+  &.ambt-input--disabled.ambt-input--password .ambt-input__field {
+    padding-right: 0;
+
+    &:hover,
+    &:focus-within {
+      padding-right: 0;
+    }
   }
 }
 

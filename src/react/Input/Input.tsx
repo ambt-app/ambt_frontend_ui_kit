@@ -7,6 +7,7 @@ export const Input: FC<InputProps> = ({
   label,
   error,
   type = 'text',
+  variant = 'default',
   disabled = false,
   className,
   id: idProp,
@@ -33,6 +34,7 @@ export const Input: FC<InputProps> = ({
   const hasError = Boolean(error);
   const view = resolveInputView({
     type,
+    variant,
     disabled,
     hasError,
     passwordVisible,

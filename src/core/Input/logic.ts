@@ -1,8 +1,14 @@
 import { inputClassNames } from './classNames';
 import type { InputView, InputViewInput } from './model/types';
 
+const variantClass = {
+  default: null,
+  underline: inputClassNames.underline,
+} as const;
+
 export const resolveInputView = ({
   type = 'text',
+  variant = 'default',
   disabled = false,
   hasError = false,
   passwordVisible = false,
@@ -14,6 +20,7 @@ export const resolveInputView = ({
   return {
     rootClassName: [
       inputClassNames.root,
+      variantClass[variant],
       hasError ? inputClassNames.error : null,
       isDisabled ? inputClassNames.disabled : null,
       isPassword ? inputClassNames.password : null,

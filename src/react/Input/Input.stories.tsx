@@ -13,11 +13,16 @@ const meta: Meta<typeof Input> = {
     label: 'Label',
     placeholder: 'Placeholder',
     type: 'text',
+    variant: 'default',
   },
   argTypes: {
     type: {
       control: 'inline-radio',
       options: ['text', 'password'],
+    },
+    variant: {
+      control: 'inline-radio',
+      options: ['default', 'underline'],
     },
   },
   decorators: [
@@ -76,6 +81,35 @@ export const PasswordVisible: Story = {
   },
 };
 
+export const Underline: Story = {
+  args: {
+    variant: 'underline',
+  },
+};
+
+export const UnderlineFilled: Story = {
+  args: {
+    variant: 'underline',
+    defaultValue: 'Filled value',
+  },
+};
+
+export const UnderlineError: Story = {
+  args: {
+    variant: 'underline',
+    defaultValue: 'Invalid value',
+    error: 'This field is required',
+  },
+};
+
+export const UnderlineDisabled: Story = {
+  args: {
+    variant: 'underline',
+    defaultValue: 'Disabled value',
+    disabled: true,
+  },
+};
+
 export const AllStates: Story = {
   render: () => (
     <Stack>
@@ -85,6 +119,23 @@ export const AllStates: Story = {
       <Input label="Disabled" defaultValue="Disabled" disabled />
       <Input label="Password" type="password" placeholder="Enter password" />
       <Input label="Password visible" type="password" defaultValue="secret" passwordVisible />
+    </Stack>
+  ),
+};
+
+export const AllStatesUnderline: Story = {
+  render: () => (
+    <Stack>
+      <Input variant="underline" label="Default" placeholder="Placeholder" />
+      <Input variant="underline" label="Filled" defaultValue="Filled value" />
+      <Input
+        variant="underline"
+        label="Error"
+        defaultValue="Invalid"
+        error="This field is required"
+      />
+      <Input variant="underline" label="Disabled" defaultValue="Disabled" disabled />
+      <Input variant="underline" label="Password" type="password" placeholder="Enter password" />
     </Stack>
   ),
 };

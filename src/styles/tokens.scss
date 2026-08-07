@@ -139,6 +139,8 @@
   --input-border: var(--border);
   --input-border-hover: var(--border-hover);
   --input-border-focus: var(--border-focus);
+  /* Underline variant — цвет линии из Figma, вне gray/border-шкалы */
+  --input-underline-border: #383852;
   --input-value: var(--gray-900);
   --input-error: var(--border-error);
   --input-disabled-text: var(--gray-400);

@@ -29,6 +29,14 @@ describe('Input', () => {
     );
   });
 
+  it('applies the underline variant class', () => {
+    render(<Input label="Name" variant="underline" />);
+
+    expect(screen.getByLabelText('Name').closest(`.${inputClassNames.root}`)).toHaveClass(
+      inputClassNames.underline,
+    );
+  });
+
   it('toggles password visibility', async () => {
     const user = userEvent.setup();
     render(<Input label="Password" type="password" defaultValue="secret" />);
