@@ -5,6 +5,8 @@
  * Источник правды по самим правилам — `styles.scss` рядом; классы там ровно эти.
  */
 export const mobileHeaderClassNames = {
+  /** Внешняя обёртка: один корневой DOM-узел (sentinel + sticky header). */
+  shell: 'ambt-mobile-header-shell',
   root: 'ambt-mobile-header',
   open: 'ambt-mobile-header--open',
   stuck: 'ambt-mobile-header--stuck',

@@ -73,10 +73,11 @@ describe('MobileHeader (vue)', () => {
     expect(root.classes()).toContain('app-header');
   });
 
-  it('renders sticky sentinel before the header', async () => {
+  it('renders sticky sentinel before the header inside a single shell', async () => {
     const wrapper = await mountWithRouter({ open: false });
 
-    expect(wrapper.find(`.${cn.stickySentinel}`).exists()).toBe(true);
+    expect(wrapper.classes()).toContain(cn.shell);
+    expect(wrapper.element.firstElementChild).toHaveClass(cn.stickySentinel);
     expect(wrapper.find(`header.${cn.root}`).exists()).toBe(true);
   });
 

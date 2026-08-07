@@ -2,6 +2,12 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
+/* Один публичный корень: flex/grid и $el / firstElementChild видят один узел. */
+.ambt-mobile-header-shell {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .ambt-mobile-header {
   position: sticky;
   top: 0;

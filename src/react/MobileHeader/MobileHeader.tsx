@@ -226,7 +226,7 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
     .join(' ');
 
   return (
-    <>
+    <div className={cn.shell}>
       <div ref={stickySentinelRef} className={cn.stickySentinel} aria-hidden="true" />
       <header {...rest} className={view.className}>
         <Bar {...sharedBarProps} toggleIcon={resolvedMenuIcon} inert={mounted} />
@@ -266,6 +266,6 @@ export const MobileHeader: FC<MobileHeaderProps> = ({
           </div>
         ) : null}
       </header>
-    </>
+    </div>
   );
 };

@@ -83,11 +83,13 @@ describe('MobileHeader', () => {
     expect(container.querySelector(`.${cn.root}`)).toHaveClass(cn.root, 'app-header');
   });
 
-  it('renders sticky sentinel before the header', () => {
+  it('renders sticky sentinel before the header inside a single shell', () => {
     const { container } = renderAt(<MobileHeader open={false} onOpenChange={() => undefined} />);
 
-    expect(container.firstElementChild).toHaveClass(cn.stickySentinel);
-    expect(container.querySelector(`.${cn.root}`)).not.toBeNull();
+    const shell = container.firstElementChild;
+    expect(shell).toHaveClass(cn.shell);
+    expect(shell?.firstElementChild).toHaveClass(cn.stickySentinel);
+    expect(shell?.querySelector(`.${cn.root}`)).not.toBeNull();
   });
 
   it('adds stuck class when the sticky sentinel leaves the viewport', () => {
