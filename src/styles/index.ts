@@ -9,3 +9,4 @@ import '../core/Card/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/MobileHeader/styles.scss';
 import '../core/Text/styles.scss';
+import '../core/Toast/styles.scss';

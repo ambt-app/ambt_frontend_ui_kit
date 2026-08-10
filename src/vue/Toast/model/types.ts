@@ -1,0 +1,32 @@
+import type { ToastItem, ToastLabels, ToastPosition, ToastType } from '../../../core';
+
+export type { ToastItem, ToastLabels, ToastPosition, ToastType };
+
+export interface ToastProps {
+  type?: ToastType;
+  title: string;
+  description?: string;
+  showExpandToggle?: boolean;
+  expanded?: boolean;
+  exiting?: boolean;
+  entering?: boolean;
+  closeLabel: string;
+  expandLabel: string;
+  collapseLabel: string;
+}
+
+export interface ToastViewportProps {
+  position?: ToastPosition;
+  regionLabel: string;
+  items: ToastItem[];
+  labels: ToastLabels;
+  exitingIds?: ReadonlySet<string> | string[];
+  enteringIds?: ReadonlySet<string> | string[];
+}
+
+export interface ToastProviderProps {
+  position?: ToastPosition;
+  duration?: number;
+  maxVisible?: number;
+  labels: ToastLabels;
+}

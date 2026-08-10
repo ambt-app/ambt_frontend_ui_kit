@@ -1,0 +1,258 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+$ambt-toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+.ambt-toast-viewport {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.ambt-toast-viewport--bottom-right {
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
+}
+
+@media (max-width: 480px) {
+  .ambt-toast-viewport--bottom-right {
+    inset-inline: 16px;
+  }
+}
+
+.ambt-toast {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 100%;
+  max-block-size: 300px;
+  overflow: hidden;
+  pointer-events: auto;
+  border: 1px solid var(--border, #2a2a3e);
+  border-radius: 12px;
+  background: var(--surface-raised, #1c1c2e);
+  box-shadow: var(--shadow-overlay);
+}
+
+.ambt-toast__accent {
+  flex: 0 0 4px;
+  width: 4px;
+  align-self: stretch;
+}
+
+.ambt-toast--success .ambt-toast__accent {
+  background: var(--badge-success-text, #22c55e);
+}
+
+.ambt-toast--error .ambt-toast__accent {
+  background: var(--badge-error-text, #ef4444);
+}
+
+.ambt-toast--warning .ambt-toast__accent {
+  background: var(--badge-warning-text, #f5c212);
+}
+
+.ambt-toast--info .ambt-toast__accent {
+  background: var(--badge-info-text, #3387f5);
+}
+
+.ambt-toast__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-block-size: 300px;
+  padding: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ambt-toast__header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.ambt-toast__icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+
+.ambt-toast--success .ambt-toast__icon {
+  color: var(--badge-success-text, #22c55e);
+}
+
+.ambt-toast--error .ambt-toast__icon {
+  color: var(--badge-error-text, #ef4444);
+}
+
+.ambt-toast--warning .ambt-toast__icon {
+  color: var(--badge-warning-text, #f5c212);
+}
+
+.ambt-toast--info .ambt-toast__icon {
+  color: var(--badge-info-text, #3387f5);
+}
+
+.ambt-toast__title {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text, #f5f5f7);
+  font-size: var(--font-size-14, 14px);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 20px;
+}
+
+.ambt-toast__close {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary, #9e9eb0);
+  cursor: pointer;
+}
+
+.ambt-toast__close:hover {
+  color: var(--text, #f5f5f7);
+}
+
+.ambt-toast__close:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus-ring);
+}
+
+.ambt-toast__description-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  padding-inline-start: 30px;
+}
+
+.ambt-toast__description {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary, #9e9eb0);
+  font-size: var(--font-size-13, 13px);
+  font-weight: var(--font-weight-regular, 400);
+  line-height: 18px;
+}
+
+.ambt-toast__description--clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ambt-toast__expand {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--font-size-13, 13px);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 18px;
+  text-decoration: underline;
+}
+
+.ambt-toast--success .ambt-toast__expand {
+  color: var(--badge-success-text, #22c55e);
+}
+
+.ambt-toast--error .ambt-toast__expand {
+  color: var(--badge-error-text, #ef4444);
+}
+
+.ambt-toast--warning .ambt-toast__expand {
+  color: var(--badge-warning-text, #f5c212);
+}
+
+.ambt-toast--info .ambt-toast__expand {
+  color: var(--badge-info-text, #3387f5);
+}
+
+.ambt-toast__expand:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: var(--shadow-focus-ring);
+}
+
+@keyframes ambt-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ambt-toast-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.ambt-toast--enter {
+  animation: ambt-toast-enter 220ms $ambt-toast-ease both;
+}
+
+.ambt-toast--exit {
+  animation: ambt-toast-exit 180ms $ambt-toast-ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-toast--enter,
+  .ambt-toast--exit {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ambt-toast {
+    width: 100%;
+  }
+}

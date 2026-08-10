@@ -1,6 +1,6 @@
 {
   "name": "@ambt-app/ui-kit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "files": [
@@ -102,6 +102,6 @@
     "vue-tsc": "^3.0.0"
   },
   "dependencies": {
-    "@ambt-app/icons": "^0.2.4"
+    "@ambt-app/icons": "^0.2.5"
   }
 }

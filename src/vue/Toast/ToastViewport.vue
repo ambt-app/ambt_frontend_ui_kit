@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { computed, normalizeClass, useAttrs } from 'vue';
+import { resolveToastViewportView } from '../../core';
+import type { ToastViewportProps } from './model/types';
+import Toast from './Toast.vue';
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<ToastViewportProps>(), {
+  position: 'bottom-right',
+  exitingIds: () => new Set<string>(),
+  enteringIds: () => new Set<string>(),
+});
+
+const emit = defineEmits<{
+  dismiss: [id: string];
+  'expand-change': [id: string, expanded: boolean];
+  pause: [id: string];
+  resume: [id: string];
+  'exit-complete': [id: string];
+}>();
+
+const attrs = useAttrs();
+
+const asSet = (value: ReadonlySet<string> | string[] | undefined): Set<string> => {
+  if (!value) {
+    return new Set();
+  }
+  return value instanceof Set ? value : new Set(value);
+};
+
+const exitingSet = computed(() => asSet(props.exitingIds));
+const enteringSet = computed(() => asSet(props.enteringIds));
+
+const view = computed(() => {
+  const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
+  return resolveToastViewportView({
+    position: props.position,
+    className: consumerClass || undefined,
+  });
+});
+
+const rootAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs;
+  return {
+    ...rest,
+    class: view.value.className,
+    role: 'region',
+    'aria-label': props.regionLabel,
+    tabindex: -1,
+  };
+});
+
+const resolveTitle = (title: string) => title || props.labels.defaultTitle;
+
+const onKeyDown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') {
+    return;
+  }
+  const active = props.items.filter((item) => !exitingSet.value.has(item.id));
+  const top = active[active.length - 1];
+  if (top) {
+    emit('dismiss', top.id);
+  }
+};
+</script>
+
+<template>
+  <ol v-bind="rootAttrs" @keydown="onKeyDown">
+    <Toast
+      v-for="item in items"
+      :key="item.id"
+      :type="item.type"
+      :title="resolveTitle(item.title)"
+      :description="item.description"
+      :expanded="item.expanded"
+      :exiting="exitingSet.has(item.id)"
+      :entering="enteringSet.has(item.id)"
+      :close-label="labels.close"
+      :expand-label="labels.expand"
+      :collapse-label="labels.collapse"
+      @close="emit('dismiss', item.id)"
+      @expand-change="(expanded) => emit('expand-change', item.id, expanded)"
+      @pause="emit('pause', item.id)"
+      @resume="emit('resume', item.id)"
+      @exit-complete="emit('exit-complete', item.id)"
+    />
+  </ol>
+</template>
