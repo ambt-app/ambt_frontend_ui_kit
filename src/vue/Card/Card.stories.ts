@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import Button from '../Button';
 import Card from './Card.vue';
 import type { CardProps } from './model/types';
 
 type CardArgs = CardProps & {
   default?: string;
+  actions?: string;
 };
 
 const meta = {
@@ -14,6 +16,13 @@ const meta = {
   },
   args: {
     title: 'Title',
+    titleAs: 'p',
+  },
+  argTypes: {
+    titleAs: {
+      control: 'select',
+      options: ['p', 'div', 'h2', 'h3', 'h4'],
+    },
   },
   decorators: [
     () => ({
@@ -60,6 +69,46 @@ export const ContentOnly: Story = {
     setup: () => ({ args }),
     template: `
       <Card>
+        <template v-if="args.default" #default>{{ args.default }}</template>
+      </Card>
+    `,
+  }),
+};
+
+export const WithActions: Story = {
+  args: {
+    title: 'Личные данные',
+    default: 'Card body content',
+  },
+  render: (args) => ({
+    components: { Card, Button },
+    setup: () => ({ args }),
+    template: `
+      <Card v-bind="args">
+        <template #actions>
+          <Button variant="ghost" size="small">Редактировать</Button>
+        </template>
+        <template v-if="args.default" #default>{{ args.default }}</template>
+      </Card>
+    `,
+  }),
+};
+
+export const TitleAsDiv: Story = {
+  args: {
+    title: undefined,
+    titleAs: 'div',
+    default: 'Card body content',
+  },
+  render: (args) => ({
+    components: { Card },
+    setup: () => ({ args }),
+    template: `
+      <Card :title-as="args.titleAs">
+        <template #title>
+          <span>Title</span>
+          <span style="margin-left: 8px; color: var(--muted)">badge</span>
+        </template>
         <template v-if="args.default" #default>{{ args.default }}</template>
       </Card>
     `,

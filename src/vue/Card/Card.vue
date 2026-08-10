@@ -6,7 +6,9 @@ import type { CardProps } from './model/types';
 // Fallthrough attrs иначе не попали бы на root при слотах — раскладываем явно.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<CardProps>();
+const props = withDefaults(defineProps<CardProps>(), {
+  titleAs: 'p',
+});
 const slots = useSlots();
 const attrs = useAttrs();
 
@@ -14,7 +16,9 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveCardView({
     hasTitle: Boolean(slots.title || props.title),
+    hasActions: Boolean(slots.actions),
     hasContent: Boolean(slots.default),
+    titleAs: props.titleAs,
     className: consumerClass || undefined,
   });
 });
@@ -30,9 +34,14 @@ const rootAttrs = computed(() => {
 
 <template>
   <div v-bind="rootAttrs">
-    <p v-if="view.showTitle" :class="cardClassNames.title">
-      <slot name="title">{{ title }}</slot>
-    </p>
+    <div v-if="view.showHeader" :class="cardClassNames.header">
+      <component :is="view.titleTag" v-if="view.showTitle" :class="cardClassNames.title">
+        <slot name="title">{{ title }}</slot>
+      </component>
+      <div v-if="view.showActions" :class="cardClassNames.actions">
+        <slot name="actions" />
+      </div>
+    </div>
     <div v-if="view.showContent" :class="cardClassNames.content">
       <slot />
     </div>

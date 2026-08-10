@@ -7,8 +7,11 @@ describe('resolveCardView', () => {
     const view = resolveCardView({});
 
     expect(view.className).toBe(cardClassNames.root);
+    expect(view.showHeader).toBe(false);
     expect(view.showTitle).toBe(false);
+    expect(view.showActions).toBe(false);
     expect(view.showContent).toBe(false);
+    expect(view.titleTag).toBe('p');
   });
 
   it('appends the consumer className last', () => {
@@ -20,13 +23,16 @@ describe('resolveCardView', () => {
   it('shows title and content when present', () => {
     const view = resolveCardView({ hasTitle: true, hasContent: true });
 
+    expect(view.showHeader).toBe(true);
     expect(view.showTitle).toBe(true);
+    expect(view.showActions).toBe(false);
     expect(view.showContent).toBe(true);
   });
 
   it('shows only the title when content is absent', () => {
     const view = resolveCardView({ hasTitle: true });
 
+    expect(view.showHeader).toBe(true);
     expect(view.showTitle).toBe(true);
     expect(view.showContent).toBe(false);
   });
@@ -34,7 +40,21 @@ describe('resolveCardView', () => {
   it('shows only content when title is absent', () => {
     const view = resolveCardView({ hasContent: true });
 
+    expect(view.showHeader).toBe(false);
     expect(view.showTitle).toBe(false);
     expect(view.showContent).toBe(true);
+  });
+
+  it('shows the header when only actions are present', () => {
+    const view = resolveCardView({ hasActions: true });
+
+    expect(view.showHeader).toBe(true);
+    expect(view.showTitle).toBe(false);
+    expect(view.showActions).toBe(true);
+  });
+
+  it('uses titleAs for the title tag and defaults to p', () => {
+    expect(resolveCardView({ hasTitle: true, titleAs: 'div' }).titleTag).toBe('div');
+    expect(resolveCardView({ hasTitle: true }).titleTag).toBe('p');
   });
 });

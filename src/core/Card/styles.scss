@@ -15,7 +15,17 @@
   color: var(--text);
 }
 
+.ambt-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
 .ambt-card__title {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   font: inherit;
   font-size: var(--text-subtitle-size);
@@ -23,6 +33,16 @@
   line-height: var(--text-subtitle-line-height);
   color: var(--text);
   word-break: break-word;
+}
+
+/* Кнопка ≈37px выше строки заголовка ≈22px; в макете экшены с top: -7px,
+ * чтобы контент оставался ровно через 20px после строки заголовка. */
+.ambt-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  margin-block: -7px;
 }
 
 .ambt-card__content {

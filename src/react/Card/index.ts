@@ -1,2 +1,2 @@
 export { Card } from './Card';
-export type { CardProps } from './model/types';
+export type { CardProps, CardTitleTag } from './model/types';
