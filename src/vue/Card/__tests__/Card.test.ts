@@ -11,6 +11,7 @@ describe('Card (vue)', () => {
     });
 
     expect(wrapper.get(`.${cardClassNames.title}`).text()).toBe('Title');
+    expect(wrapper.get(`.${cardClassNames.title}`).element.tagName).toBe('P');
     expect(wrapper.get(`.${cardClassNames.content}`).text()).toBe('Body');
   });
 
@@ -19,6 +20,7 @@ describe('Card (vue)', () => {
       slots: { default: () => 'Body' },
     });
 
+    expect(wrapper.find(`.${cardClassNames.header}`).exists()).toBe(false);
     expect(wrapper.find(`.${cardClassNames.title}`).exists()).toBe(false);
     expect(wrapper.get(`.${cardClassNames.content}`).text()).toBe('Body');
   });
@@ -49,5 +51,38 @@ describe('Card (vue)', () => {
 
     expect(wrapper.classes()).toContain(cardClassNames.root);
     expect(wrapper.classes()).toContain('dashboard-card');
+  });
+
+  it('renders the actions slot next to the title', () => {
+    const wrapper = mount(Card, {
+      props: { title: 'Title' },
+      slots: {
+        actions: () => 'Edit',
+        default: () => 'Body',
+      },
+    });
+
+    expect(wrapper.find(`.${cardClassNames.header}`).exists()).toBe(true);
+    expect(wrapper.get(`.${cardClassNames.actions}`).text()).toBe('Edit');
+  });
+
+  it('renders the header with only actions and no title', () => {
+    const wrapper = mount(Card, {
+      slots: {
+        actions: () => 'Edit',
+        default: () => 'Body',
+      },
+    });
+
+    expect(wrapper.find(`.${cardClassNames.title}`).exists()).toBe(false);
+    expect(wrapper.get(`.${cardClassNames.actions}`).text()).toBe('Edit');
+  });
+
+  it('renders titleAs="div" instead of the default p', () => {
+    const wrapper = mount(Card, {
+      props: { title: 'Title', titleAs: 'div' },
+    });
+
+    expect(wrapper.get(`.${cardClassNames.title}`).element.tagName).toBe('DIV');
   });
 });

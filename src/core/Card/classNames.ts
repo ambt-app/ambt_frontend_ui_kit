@@ -6,6 +6,8 @@
  */
 export const cardClassNames = {
   root: 'ambt-card',
+  header: 'ambt-card__header',
   title: 'ambt-card__title',
+  actions: 'ambt-card__actions',
   content: 'ambt-card__content',
 } as const;

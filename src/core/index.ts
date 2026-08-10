@@ -18,6 +18,7 @@ export {
 } from './Button';
 
 export {
+  type CardTitleTag,
   type CardView,
   type CardViewInput,
   cardClassNames,

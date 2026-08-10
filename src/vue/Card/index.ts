@@ -1,2 +1,2 @@
 export { default } from './Card.vue';
-export type { CardProps } from './model/types';
+export type { CardProps, CardTitleTag } from './model/types';

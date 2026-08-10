@@ -5,7 +5,7 @@ export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
 export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Button } from './Button';
-export type { CardProps } from './Card';
+export type { CardProps, CardTitleTag } from './Card';
 export { Card } from './Card';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
