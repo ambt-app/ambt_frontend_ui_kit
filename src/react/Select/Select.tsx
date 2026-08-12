@@ -337,6 +337,8 @@ export const Select: FC<SelectProps> = ({
       ) : null}
 
       {view.showSearchInput ? (
+        // Hit-area для padding/иконки; клавиатура — у nested input[role=combobox].
+        // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input
         <div
           className={view.fieldClassName}
           onClick={() => {

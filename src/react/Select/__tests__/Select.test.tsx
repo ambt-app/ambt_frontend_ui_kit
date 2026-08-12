@@ -198,14 +198,7 @@ describe('Select', () => {
   });
 
   it('exposes per-value dismiss labels on multi chips', () => {
-    render(
-      <Select
-        label="Tags"
-        variant="multi"
-        options={options}
-        defaultValue={['1', '2']}
-      />,
-    );
+    render(<Select label="Tags" variant="multi" options={options} defaultValue={['1', '2']} />);
 
     expect(screen.getByRole('button', { name: 'Remove Option 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove Option 2' })).toBeInTheDocument();

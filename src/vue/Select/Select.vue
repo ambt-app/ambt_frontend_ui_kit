@@ -382,6 +382,8 @@ const optionClass = (option: SelectOption, index: number) =>
       {{ label }}
     </label>
 
+    <!-- Hit-area для padding/иконки; клавиатура — у nested input[role=combobox]. -->
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input -->
     <div v-if="view.showSearchInput" :class="view.fieldClassName" @click="onFieldClick">
       <input
         :id="id"
