@@ -181,6 +181,36 @@ describe('Select', () => {
     expect(onSearchChange).toHaveBeenCalledWith('');
   });
 
+  it('reopens search listbox on input click after Escape (focus already in input)', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="Find" variant="search" options={options} defaultOpen />);
+
+    const input = screen.getByRole('combobox');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    // Фокус остаётся в input → onFocus не сработает; reopen через onClick.
+    await user.click(input);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('exposes per-value dismiss labels on multi chips', () => {
+    render(
+      <Select
+        label="Tags"
+        variant="multi"
+        options={options}
+        defaultValue={['1', '2']}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Remove Option 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Option 2' })).toBeInTheDocument();
+  });
+
   it('shows chips when multi-search is closed and search when open', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

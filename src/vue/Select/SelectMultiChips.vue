@@ -77,6 +77,7 @@ onBeforeUnmount(() => {
       :key="option.value"
       dismissible
       :disabled="disabled"
+      :dismiss-label="`Remove ${option.label}`"
       @dismiss="emit('remove', option.value)"
     >
       {{ option.label }}

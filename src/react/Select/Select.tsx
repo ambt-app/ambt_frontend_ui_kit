@@ -300,7 +300,12 @@ export const Select: FC<SelectProps> = ({
       }}
       onFocus={() => setOpen(true)}
       onKeyDown={onTriggerKeyDown}
-      onClick={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        // stopPropagation: не всплывать к field; setOpen — reopen после Escape
+        // (фокус уже в input → onFocus не сработает повторно).
+        event.stopPropagation();
+        setOpen(true);
+      }}
     />
   );
 
@@ -332,7 +337,16 @@ export const Select: FC<SelectProps> = ({
       ) : null}
 
       {view.showSearchInput ? (
-        <div className={view.fieldClassName}>
+        <div
+          className={view.fieldClassName}
+          onClick={() => {
+            // Клик по полю/иконке (не по input — там stopPropagation) открывает listbox.
+            if (!view.isDisabled) {
+              setOpen(true);
+              searchRef.current?.focus();
+            }
+          }}
+        >
           {renderFieldContent()}
           {view.showSearchIcon ? (
             <span className={view.iconClassName} aria-hidden="true">

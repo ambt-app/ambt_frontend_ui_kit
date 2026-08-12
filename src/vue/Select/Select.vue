@@ -382,7 +382,7 @@ const optionClass = (option: SelectOption, index: number) =>
       {{ label }}
     </label>
 
-    <div v-if="view.showSearchInput" :class="view.fieldClassName">
+    <div v-if="view.showSearchInput" :class="view.fieldClassName" @click="onFieldClick">
       <input
         :id="id"
         ref="searchRef"
@@ -401,7 +401,7 @@ const optionClass = (option: SelectOption, index: number) =>
         @input="onSearchInput"
         @focus="setOpen(true)"
         @keydown="onTriggerKeyDown"
-        @click.stop
+        @click.stop="setOpen(true)"
       />
       <span v-if="view.showSearchIcon" :class="view.iconClassName" aria-hidden="true">
         <SearchIcon :width="20" :height="20" />

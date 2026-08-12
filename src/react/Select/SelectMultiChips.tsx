@@ -72,6 +72,7 @@ export const SelectMultiChips: FC<SelectMultiChipsProps> = ({
             key={option.value}
             dismissible
             disabled={disabled}
+            dismissLabel={`Remove ${option.label}`}
             onDismiss={() => onRemove(option.value)}
           >
             {option.label}

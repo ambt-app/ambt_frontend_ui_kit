@@ -94,7 +94,7 @@ describe('Select', () => {
       attachTo: document.body,
     });
 
-    await wrapper.get('button[aria-label="Remove"]').trigger('click');
+    await wrapper.get('button[aria-label="Remove Option 1"]').trigger('click');
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(['2']);
     expect(wrapper.text()).not.toContain('Option 1');
     expect(wrapper.text()).toContain('Option 2');
