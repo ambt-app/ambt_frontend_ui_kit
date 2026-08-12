@@ -9,10 +9,16 @@ export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from 
 export { Button } from './Button';
 export type { CardProps, CardTitleTag } from './Card';
 export { Card } from './Card';
+export type { CheckboxProps } from './Checkbox';
+export { Checkbox } from './Checkbox';
+export type { ChipProps } from './Chip';
+export { Chip } from './Chip';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
 export { MobileHeader } from './MobileHeader';
+export type { SelectOption, SelectProps, SelectVariant } from './Select';
+export { Select } from './Select';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
 export type {

@@ -145,6 +145,36 @@
   --input-error: var(--border-error);
   --input-disabled-text: var(--gray-400);
   --input-focus-ring: rgb(99 91 255 / 20%);
+  --input-disabled-bg: var(--gray-100);
+
+  /* Chip (Figma Chip) */
+  --chip-bg: #2d2a50;
+  --chip-text: var(--gray-900);
+  --chip-icon: var(--gray-600);
+  --chip-radius: 6px;
+
+  /* Checkbox (Figma Checkbox) */
+  --checkbox-size: 20px;
+  --checkbox-radius: 4px;
+  --checkbox-border-width: 1.5px;
+  --checkbox-bg: var(--input-bg);
+  --checkbox-border: var(--input-border);
+  --checkbox-border-hover: var(--input-border-hover);
+  --checkbox-checked-bg: var(--brand-500);
+  --checkbox-checked-hover-bg: var(--brand-600);
+  --checkbox-checked-icon: #ffffff;
+  --checkbox-disabled-bg: var(--input-disabled-bg);
+  --checkbox-disabled-border: var(--input-border);
+  --checkbox-disabled-checked-border: var(--brand-500);
+  --checkbox-disabled-checked-icon: var(--gray-400);
+  --checkbox-label: var(--text);
+  --checkbox-label-disabled: var(--gray-400);
+
+  /* Select dropdown */
+  --select-dropdown-bg: var(--surface-raised);
+  --select-dropdown-border: #37374b;
+  --select-option-hover-bg: #2d2d41;
+  --select-z-index: 20;
 
   /* ——— Типографика (Figma: Typography — Inter) ——— */
 

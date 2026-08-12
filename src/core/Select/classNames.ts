@@ -1,0 +1,30 @@
+/**
+ * Имена классов продублированы литералами, а не импортированы из CSS-модуля:
+ * импорт `*.module.scss` затянул бы стили в тот вход пакета, который его сделал,
+ * и каждый фреймворковый вход эмитил бы свою копию одного и того же CSS.
+ * Источник правды по самим правилам — `styles.scss` рядом; классы там ровно эти.
+ */
+export const selectClassNames = {
+  root: 'ambt-select',
+  open: 'ambt-select--open',
+  error: 'ambt-select--error',
+  disabled: 'ambt-select--disabled',
+  multi: 'ambt-select--multi',
+  search: 'ambt-select--search',
+  label: 'ambt-select__label',
+  field: 'ambt-select__field',
+  value: 'ambt-select__value',
+  placeholder: 'ambt-select__placeholder',
+  chips: 'ambt-select__chips',
+  chipsMeasure: 'ambt-select__chips-measure',
+  chipsOverflow: 'ambt-select__chips-overflow',
+  icon: 'ambt-select__icon',
+  iconOpen: 'ambt-select__icon--open',
+  searchInput: 'ambt-select__search',
+  dropdown: 'ambt-select__dropdown',
+  option: 'ambt-select__option',
+  optionActive: 'ambt-select__option--active',
+  optionDisabled: 'ambt-select__option--disabled',
+  empty: 'ambt-select__empty',
+  errorMessage: 'ambt-select__error',
+} as const;

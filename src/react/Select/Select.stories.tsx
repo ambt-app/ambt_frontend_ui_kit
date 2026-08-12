@@ -1,0 +1,159 @@
+import type { ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Select } from './Select';
+
+const options = [
+  { value: '1', label: 'Option 1' },
+  { value: '2', label: 'Option 2' },
+  { value: '3', label: 'Option 3' },
+  { value: '4', label: 'Option 4' },
+];
+
+const meta: Meta<typeof Select> = {
+  title: 'UI/Select',
+  component: Select,
+  parameters: {
+    layout: 'centered',
+  },
+  args: {
+    label: 'Select Label',
+    options,
+    variant: 'default',
+  },
+  argTypes: {
+    variant: {
+      control: 'inline-radio',
+      options: ['default', 'multi', 'search', 'multi-search'],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320, minHeight: 280 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export default meta;
+
+type Story = StoryObj<typeof Select>;
+
+const Stack = ({ children }: { children: ReactNode }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 320 }}>{children}</div>
+);
+
+export const Default: Story = {};
+
+export const ErrorState: Story = {
+  name: 'Error',
+  args: { error: 'Please select an option' },
+};
+
+export const Multi: Story = {
+  args: {
+    variant: 'multi',
+    defaultValue: ['1', '2', '3', '4'],
+  },
+};
+
+export const Search: Story = {
+  args: {
+    variant: 'search',
+  },
+};
+
+/** Локальный фильтр без совпадений — в listbox показывается emptyText. */
+export const SearchEmpty: Story = {
+  name: 'Search Empty',
+  args: {
+    variant: 'search',
+    defaultOpen: true,
+    defaultSearchValue: 'zzzz',
+  },
+};
+
+export const SearchError: Story = {
+  args: {
+    variant: 'search',
+    error: 'Please select an option',
+  },
+};
+
+export const MultiSearch: Story = {
+  args: {
+    variant: 'multi-search',
+    defaultValue: ['1', '2', '3', '4'],
+  },
+};
+
+export const MultiSearchError: Story = {
+  args: {
+    variant: 'multi-search',
+    defaultValue: ['1', '2'],
+    error: 'Please select an option',
+  },
+};
+
+export const Controlled: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('1');
+    return <Select label="Select Label" options={options} value={value} onChange={setValue} />;
+  },
+};
+
+/** Async/controlled search: родитель фильтрует options с задержкой, Select не режет список повторно. */
+export const SearchAsync: Story = {
+  name: 'Search Async',
+  render: () => {
+    const [searchValue, setSearchValue] = useState('');
+    const [filtered, setFiltered] = useState(options);
+    const [value, setValue] = useState<string | string[] | undefined>();
+    const timerRef = useRef<number | undefined>(undefined);
+
+    const onSearchChange = (query: string) => {
+      setSearchValue(query);
+      // Имитация server-side фильтра; debounce — на стороне потребителя.
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        const normalized = query.trim().toLowerCase();
+        setFiltered(
+          normalized
+            ? options.filter((option) => option.label.toLowerCase().includes(normalized))
+            : options,
+        );
+      }, 400);
+    };
+
+    return (
+      <Select
+        label="Async search"
+        variant="search"
+        options={filtered}
+        value={value}
+        onChange={setValue}
+        searchValue={searchValue}
+        onSearchChange={onSearchChange}
+        placeholder="Type to filter remotely..."
+      />
+    );
+  },
+};
+
+export const AllVariants: Story = {
+  render: () => (
+    <Stack>
+      <Select label="Default" options={options} />
+      <Select label="Multi" variant="multi" options={options} defaultValue={['1', '2']} />
+      <Select label="Search" variant="search" options={options} />
+      <Select
+        label="Multi Search"
+        variant="multi-search"
+        options={options}
+        defaultValue={['1', '2']}
+      />
+      <Select label="Error" options={options} error="Please select an option" />
+    </Stack>
+  ),
+};
