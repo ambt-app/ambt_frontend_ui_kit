@@ -349,7 +349,8 @@ watch(
     if (!isOpen || !view.value.showSearchInput) {
       return;
     }
-    const requestId = (focusRequestId += 1);
+    focusRequestId += 1;
+    const requestId = focusRequestId;
     await nextTick();
     // Закрытие (Escape и т.п.) могло произойти до nextTick — не фокусируем.
     if (requestId !== focusRequestId || !open.value) {
