@@ -38,6 +38,11 @@ export const SelectMultiChips: FC<SelectMultiChipsProps> = ({
 
     const recompute = () => {
       const availableWidth = container.clientWidth;
+      // 0 — layout ещё не измерен (jsdom / скрытый контейнер): не сворачиваем в +N.
+      if (availableWidth <= 0) {
+        setVisibleCount(measureRow.querySelectorAll('[data-select-chip-measure]').length);
+        return;
+      }
       const chipEls = measureRow.querySelectorAll<HTMLElement>('[data-select-chip-measure]');
       const overflowEl = measureRow.querySelector<HTMLElement>('[data-select-overflow-measure]');
       const chipWidths = Array.from(chipEls, (el) => el.offsetWidth);
