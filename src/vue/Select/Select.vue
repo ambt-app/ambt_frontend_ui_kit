@@ -6,7 +6,6 @@ import {
   nextTick,
   normalizeClass,
   onBeforeUnmount,
-  onMounted,
   ref,
   useAttrs,
   useId,
@@ -282,40 +281,74 @@ const onSearchInput = (event: Event) => {
 };
 
 const onOutsidePointerDown = (event: MouseEvent) => {
+  // Слушатели висят только при open, но early-return — страховка от гонок.
+  if (!open.value) {
+    return;
+  }
   if (!rootRef.value?.contains(event.target as Node)) {
     setOpen(false);
   }
 };
 
 const onDocumentKeyDown = (event: KeyboardEvent) => {
+  if (!open.value) {
+    return;
+  }
   if (event.key === 'Escape') {
     setOpen(false);
   }
 };
 
-watch(open, async (isOpen) => {
-  if (!isOpen) {
-    return;
-  }
-  const selectedIdx = filteredOptions.value.findIndex((option) =>
-    isSelectOptionSelected(props.variant, value.value, option.value),
-  );
-  activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
-  if (view.value.showSearchInput) {
-    await nextTick();
-    searchRef.value?.focus();
-  }
-});
-
-onMounted(() => {
-  document.addEventListener('mousedown', onOutsidePointerDown);
-  document.addEventListener('keydown', onDocumentKeyDown);
-});
+// Закрытие по outside/Escape только пока open (parity с React).
+// immediate: defaultOpen=true должен повесить слушатели на mount.
+watch(
+  open,
+  (isOpen, _prev, onCleanup) => {
+    if (!isOpen) {
+      return;
+    }
+    document.addEventListener('mousedown', onOutsidePointerDown);
+    document.addEventListener('keydown', onDocumentKeyDown);
+    onCleanup(() => {
+      document.removeEventListener('mousedown', onOutsidePointerDown);
+      document.removeEventListener('keydown', onDocumentKeyDown);
+    });
+  },
+  { immediate: true },
+);
 
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onOutsidePointerDown);
   document.removeEventListener('keydown', onDocumentKeyDown);
 });
+
+// Синхронизация activeIndex при open / смене фильтра / value (parity с React).
+watch(
+  [open, filteredOptions, value, () => props.variant],
+  ([isOpen]) => {
+    if (!isOpen) {
+      return;
+    }
+    const selectedIdx = filteredOptions.value.findIndex((option) =>
+      isSelectOptionSelected(props.variant, value.value, option.value),
+    );
+    activeIndex.value =
+      selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
+  },
+  { immediate: true },
+);
+
+watch(
+  open,
+  async (isOpen) => {
+    if (!isOpen || !view.value.showSearchInput) {
+      return;
+    }
+    await nextTick();
+    searchRef.value?.focus();
+  },
+  { immediate: true },
+);
 
 const optionClass = (option: SelectOption, index: number) =>
   [

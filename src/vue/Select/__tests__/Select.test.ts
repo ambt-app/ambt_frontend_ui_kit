@@ -227,6 +227,49 @@ describe('Select', () => {
     wrapper.unmount();
   });
 
+  it('does not emit close/clear on Escape while closed', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Find',
+        variant: 'search' as const,
+        options,
+        searchValue: 'opt',
+        open: false,
+        'onUpdate:searchValue': (value: string) => wrapper.setProps({ searchValue: value }),
+        'onUpdate:open': (value: boolean) => wrapper.setProps({ open: value }),
+      },
+      attachTo: document.body,
+    });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    expect(wrapper.emitted('update:searchValue')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('resets active option when filtered list shrinks', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Find',
+        variant: 'search' as const,
+        options,
+        defaultOpen: true,
+        defaultSearchValue: '',
+      },
+      attachTo: document.body,
+    });
+
+    const input = wrapper.get('input');
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await input.setValue('Option 1');
+    await input.trigger('keydown', { key: 'Enter' });
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('1');
+    wrapper.unmount();
+  });
+
   it('shows error state', () => {
     const wrapper = mount(Select, {
       props: {
