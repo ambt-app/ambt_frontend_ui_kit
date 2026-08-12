@@ -1,0 +1,274 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-select {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ambt-select__label {
+  font-size: var(--text-label-small-size);
+  font-weight: var(--text-label-small-weight);
+  line-height: var(--text-label-small-line-height);
+  color: var(--input-label);
+}
+
+.ambt-select__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--input-border-hover);
+  }
+
+  &:focus-within,
+  .ambt-select--open & {
+    border-color: var(--input-border-focus);
+    border-width: 2px;
+    padding: 11px 13px;
+    box-shadow: 0 0 0 3px var(--input-focus-ring);
+  }
+}
+
+.ambt-select__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--input-value);
+  font-size: var(--text-body-medium-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-medium-line-height);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ambt-select__placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--input-placeholder);
+  font-size: var(--text-body-medium-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-medium-line-height);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ambt-select__chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Скрытая строка для измерения ширин чипов (overflow +N). */
+.ambt-select__chips-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  width: max-content;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ambt-select__chips-overflow {
+  flex-shrink: 0;
+}
+
+.ambt-select__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--input-value);
+  font: inherit;
+  font-size: var(--text-body-medium-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-medium-line-height);
+  outline: none;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--input-placeholder);
+  }
+}
+
+.ambt-select__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--input-placeholder);
+
+  svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    transition: transform 0.15s ease;
+  }
+}
+
+.ambt-select__icon--open svg {
+  transform: rotate(180deg);
+}
+
+.ambt-select--search .ambt-select__icon {
+  width: 20px;
+  height: 20px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.ambt-select__dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: var(--select-z-index);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 0;
+  border: 1px solid var(--select-dropdown-border);
+  border-radius: var(--radius);
+  background: var(--select-dropdown-bg);
+  overflow: clip;
+}
+
+.ambt-select__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--select-option-hover-bg);
+    outline: none;
+  }
+
+  .ambt-checkbox {
+    pointer-events: none;
+  }
+}
+
+.ambt-select__option--active {
+  background: var(--select-option-hover-bg);
+}
+
+.ambt-select__option--disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Пустой listbox: локальный фильтр ничего не нашёл или родитель отдал пустой options. */
+.ambt-select__empty {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--input-placeholder);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  text-align: left;
+  cursor: default;
+  user-select: none;
+}
+
+.ambt-select__error {
+  font-size: var(--text-body-small-size);
+  font-weight: var(--text-body-small-weight);
+  line-height: var(--text-body-small-line-height);
+  color: var(--input-error);
+}
+
+.ambt-select--error .ambt-select__label {
+  color: var(--input-error);
+}
+
+.ambt-select--error .ambt-select__field {
+  border-color: var(--input-error);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--input-error);
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+  }
+}
+
+.ambt-select--error.ambt-select--open .ambt-select__field {
+  border-color: var(--input-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+}
+
+.ambt-select--disabled {
+  .ambt-select__label,
+  .ambt-select__value,
+  .ambt-select__placeholder,
+  .ambt-select__search,
+  .ambt-select__icon {
+    color: var(--input-disabled-text);
+  }
+
+  .ambt-select__field {
+    border-color: var(--input-border);
+    pointer-events: none;
+    cursor: default;
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--input-border);
+      border-width: 1px;
+      padding: 12px 14px;
+      box-shadow: none;
+    }
+  }
+}

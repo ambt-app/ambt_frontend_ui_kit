@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { selectClassNames } from '../classNames';
+import {
+  filterSelectOptions,
+  getDisplayedSelectOptions,
+  isSelectMultiVariant,
+  isSelectOptionSelected,
+  isSelectSearchVariant,
+  normalizeSelectValue,
+  planSelectChipsOverflow,
+  resolveSelectView,
+  shouldFilterSelectOptionsLocally,
+  toggleSelectValue,
+} from '../logic';
+
+const options = [
+  { value: '1', label: 'Option 1' },
+  { value: '2', label: 'Option 2' },
+  { value: '3', label: 'Option 3' },
+];
+
+describe('resolveSelectView', () => {
+  it('defaults to closed default variant', () => {
+    const view = resolveSelectView({});
+
+    expect(view.rootClassName).toBe(selectClassNames.root);
+    expect(view.isOpen).toBe(false);
+    expect(view.isMulti).toBe(false);
+    expect(view.isSearch).toBe(false);
+    expect(view.showChips).toBe(false);
+    expect(view.showSearchInput).toBe(false);
+    expect(view.showChevron).toBe(true);
+    expect(view.emptyClassName).toBe(selectClassNames.empty);
+  });
+
+  it('applies multi / search / open / error / disabled modifiers', () => {
+    const view = resolveSelectView({
+      variant: 'multi',
+      open: true,
+      hasError: true,
+      disabled: true,
+      className: 'page-select',
+    });
+
+    expect(view.rootClassName).toContain(selectClassNames.multi);
+    expect(view.rootClassName).toContain(selectClassNames.open);
+    expect(view.rootClassName).toContain(selectClassNames.error);
+    expect(view.rootClassName).toContain(selectClassNames.disabled);
+    expect(view.rootClassName).toContain('page-select');
+    expect(view.iconClassName).toContain(selectClassNames.iconOpen);
+  });
+
+  it('shows search icon instead of chevron for search variant', () => {
+    const view = resolveSelectView({ variant: 'search' });
+
+    expect(view.showSearchIcon).toBe(true);
+    expect(view.showChevron).toBe(false);
+  });
+
+  it('does not rotate the search icon when open', () => {
+    const view = resolveSelectView({ variant: 'search', open: true });
+
+    expect(view.iconClassName).toBe(selectClassNames.icon);
+    expect(view.iconClassName).not.toContain(selectClassNames.iconOpen);
+  });
+
+  it('toggles chips and search input for multi-search by open state', () => {
+    const closed = resolveSelectView({ variant: 'multi-search', open: false });
+    expect(closed.isMulti).toBe(true);
+    expect(closed.isSearch).toBe(true);
+    expect(closed.showChips).toBe(true);
+    expect(closed.showSearchInput).toBe(false);
+    expect(closed.rootClassName).toContain(selectClassNames.multi);
+    expect(closed.rootClassName).toContain(selectClassNames.search);
+
+    const opened = resolveSelectView({ variant: 'multi-search', open: true });
+    expect(opened.showChips).toBe(false);
+    expect(opened.showSearchInput).toBe(true);
+  });
+});
+
+describe('select variant helpers', () => {
+  it('detects multi and search families', () => {
+    expect(isSelectMultiVariant('multi')).toBe(true);
+    expect(isSelectMultiVariant('multi-search')).toBe(true);
+    expect(isSelectMultiVariant('search')).toBe(false);
+
+    expect(isSelectSearchVariant('search')).toBe(true);
+    expect(isSelectSearchVariant('multi-search')).toBe(true);
+    expect(isSelectSearchVariant('multi')).toBe(false);
+  });
+});
+
+describe('select value helpers', () => {
+  it('normalizes multi and single values', () => {
+    expect(normalizeSelectValue('multi', undefined)).toEqual([]);
+    expect(normalizeSelectValue('multi-search', undefined)).toEqual([]);
+    expect(normalizeSelectValue('multi', '1')).toEqual(['1']);
+    expect(normalizeSelectValue('default', ['1', '2'])).toBe('1');
+  });
+
+  it('toggles multi values and replaces single', () => {
+    expect(toggleSelectValue('multi', ['1'], '2')).toEqual(['1', '2']);
+    expect(toggleSelectValue('multi-search', ['1', '2'], '1')).toEqual(['2']);
+    expect(toggleSelectValue('default', '1', '2')).toBe('2');
+  });
+
+  it('detects selected options', () => {
+    expect(isSelectOptionSelected('multi', ['1', '2'], '2')).toBe(true);
+    expect(isSelectOptionSelected('multi-search', ['1'], '1')).toBe(true);
+    expect(isSelectOptionSelected('default', '1', '2')).toBe(false);
+  });
+
+  it('filters options by query', () => {
+    expect(filterSelectOptions(options, 'option 2').map((item) => item.value)).toEqual(['2']);
+    expect(filterSelectOptions(options, '  ').map((item) => item.value)).toEqual(['1', '2', '3']);
+  });
+});
+
+describe('shouldFilterSelectOptionsLocally / getDisplayedSelectOptions', () => {
+  it('filters locally for uncontrolled search by default', () => {
+    expect(
+      shouldFilterSelectOptionsLocally({
+        variant: 'search',
+        externalSearch: false,
+      }),
+    ).toBe(true);
+    expect(
+      getDisplayedSelectOptions(options, '2', {
+        variant: 'search',
+        externalSearch: false,
+      }).map((item) => item.value),
+    ).toEqual(['2']);
+  });
+
+  it('skips local filter when search is external (async)', () => {
+    expect(
+      shouldFilterSelectOptionsLocally({
+        variant: 'search',
+        externalSearch: true,
+      }),
+    ).toBe(false);
+    expect(
+      getDisplayedSelectOptions(options, '2', {
+        variant: 'multi-search',
+        externalSearch: true,
+      }).map((item) => item.value),
+    ).toEqual(['1', '2', '3']);
+  });
+
+  it('lets explicit filterOptions override externalSearch', () => {
+    expect(
+      shouldFilterSelectOptionsLocally({
+        variant: 'search',
+        externalSearch: true,
+        filterOptions: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFilterSelectOptionsLocally({
+        variant: 'search',
+        externalSearch: false,
+        filterOptions: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('never filters non-search variants', () => {
+    expect(
+      shouldFilterSelectOptionsLocally({
+        variant: 'default',
+        externalSearch: false,
+        filterOptions: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('planSelectChipsOverflow', () => {
+  it('keeps all chips when they fit', () => {
+    expect(planSelectChipsOverflow([40, 40, 40], 200, 6, 32)).toEqual({
+      visibleCount: 3,
+      overflowCount: 0,
+    });
+  });
+
+  it('collapses trailing chips into +N', () => {
+    // 50+6+50+6+50 = 162 > 140; with overflow: 50+6+50+6+32 = 144 still >; 50+6+32 = 88 fits → 1 visible +2
+    expect(planSelectChipsOverflow([50, 50, 50], 100, 6, 32)).toEqual({
+      visibleCount: 1,
+      overflowCount: 2,
+    });
+  });
+
+  it('can show only the overflow chip', () => {
+    expect(planSelectChipsOverflow([80, 80], 40, 6, 32)).toEqual({
+      visibleCount: 0,
+      overflowCount: 2,
+    });
+  });
+});

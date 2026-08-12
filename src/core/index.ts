@@ -26,6 +26,20 @@ export {
 } from './Card';
 
 export {
+  type CheckboxView,
+  type CheckboxViewInput,
+  checkboxClassNames,
+  resolveCheckboxView,
+} from './Checkbox';
+
+export {
+  type ChipView,
+  type ChipViewInput,
+  chipClassNames,
+  resolveChipView,
+} from './Chip';
+
+export {
   type InputType,
   type InputVariant,
   type InputView,
@@ -33,7 +47,6 @@ export {
   inputClassNames,
   resolveInputView,
 } from './Input';
-
 export {
   type MobileHeaderNavItem,
   type MobileHeaderView,
@@ -41,6 +54,26 @@ export {
   mobileHeaderClassNames,
   resolveMobileHeaderView,
 } from './MobileHeader';
+export {
+  filterSelectOptions,
+  findSelectOption,
+  getDisplayedSelectOptions,
+  getSelectedSelectOptions,
+  isSelectMultiVariant,
+  isSelectOptionSelected,
+  isSelectSearchVariant,
+  normalizeSelectValue,
+  planSelectChipsOverflow,
+  resolveSelectView,
+  type SelectChipsOverflowPlan,
+  type SelectOption,
+  type SelectVariant,
+  type SelectView,
+  type SelectViewInput,
+  selectClassNames,
+  shouldFilterSelectOptionsLocally,
+  toggleSelectValue,
+} from './Select';
 
 export {
   resolveTextView,

@@ -9,10 +9,16 @@ export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from 
 export { default as Button } from './Button';
 export type { CardProps, CardTitleTag } from './Card';
 export { default as Card } from './Card';
+export type { CheckboxProps } from './Checkbox';
+export { default as Checkbox } from './Checkbox';
+export type { ChipProps } from './Chip';
+export { default as Chip } from './Chip';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
 export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
 export { default as MobileHeader } from './MobileHeader';
+export type { SelectOption, SelectProps, SelectVariant } from './Select';
+export { default as Select } from './Select';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { default as Text } from './Text';
 export type {

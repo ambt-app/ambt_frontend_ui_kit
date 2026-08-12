@@ -1,0 +1,104 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--checkbox-label);
+  /* Иначе при появлении галочки прыгает baseline inline-flex. */
+  vertical-align: middle;
+  cursor: pointer;
+  appearance: none;
+  text-align: left;
+  font: inherit;
+
+  &:focus-visible .ambt-checkbox__control {
+    outline: 2px solid var(--input-border-focus);
+    outline-offset: 2px;
+  }
+}
+
+.ambt-checkbox__control {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  border: var(--checkbox-border-width) solid var(--checkbox-border);
+  border-radius: var(--checkbox-radius);
+  background: var(--checkbox-bg);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.ambt-checkbox__icon {
+  /* Место под галочку всегда зарезервировано — без display:none, иначе сдвиг. */
+  display: block;
+  width: 12px;
+  height: 12px;
+  color: var(--checkbox-checked-icon);
+  opacity: 0;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ambt-checkbox__label {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: inherit;
+}
+
+.ambt-checkbox:hover:not(.ambt-checkbox--disabled):not(.ambt-checkbox--checked)
+  .ambt-checkbox__control {
+  border-color: var(--checkbox-border-hover);
+}
+
+.ambt-checkbox--checked .ambt-checkbox__control {
+  border-color: transparent;
+  background: var(--checkbox-checked-bg);
+}
+
+.ambt-checkbox--checked .ambt-checkbox__icon {
+  opacity: 1;
+}
+
+.ambt-checkbox--checked:hover:not(.ambt-checkbox--disabled) .ambt-checkbox__control {
+  background: var(--checkbox-checked-hover-bg);
+}
+
+.ambt-checkbox--disabled {
+  color: var(--checkbox-label-disabled);
+  cursor: default;
+
+  .ambt-checkbox__control {
+    border-color: var(--checkbox-disabled-border);
+    background: var(--checkbox-disabled-bg);
+    opacity: 0.5;
+  }
+}
+
+.ambt-checkbox--disabled.ambt-checkbox--checked .ambt-checkbox__control {
+  border-color: var(--checkbox-disabled-checked-border);
+  background: var(--checkbox-disabled-bg);
+  opacity: 1;
+}
+
+.ambt-checkbox--disabled.ambt-checkbox--checked .ambt-checkbox__icon {
+  color: var(--checkbox-disabled-checked-icon);
+}
