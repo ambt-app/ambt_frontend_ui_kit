@@ -60,6 +60,8 @@ const uncontrolledOpen = ref(props.defaultOpen);
 const uncontrolledValue = ref<string | string[] | undefined>(
   props.defaultValue ?? (isSelectMultiVariant(props.variant) ? [] : undefined),
 );
+// Инвалидирует отложенный focus после nextTick (Escape/close не должен reopen через @focus).
+let focusRequestId = 0;
 
 const id = computed(() => props.id ?? generatedId);
 const listboxId = computed(() => `${id.value}-listbox`);
@@ -152,6 +154,10 @@ const setSearchQuery = (next: string) => {
 const setOpen = (next: boolean) => {
   if (view.value.isDisabled) {
     return;
+  }
+  if (!next) {
+    // Отменить pending searchRef.focus() из watch(open) — иначе @focus снова откроет.
+    focusRequestId += 1;
   }
   if (!isOpenControlled.value) {
     uncontrolledOpen.value = next;
@@ -343,7 +349,12 @@ watch(
     if (!isOpen || !view.value.showSearchInput) {
       return;
     }
+    const requestId = (focusRequestId += 1);
     await nextTick();
+    // Закрытие (Escape и т.п.) могло произойти до nextTick — не фокусируем.
+    if (requestId !== focusRequestId || !open.value) {
+      return;
+    }
     searchRef.value?.focus();
   },
   { immediate: true },
