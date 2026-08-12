@@ -332,8 +332,7 @@ watch(
     const selectedIdx = filteredOptions.value.findIndex((option) =>
       isSelectOptionSelected(props.variant, value.value, option.value),
     );
-    activeIndex.value =
-      selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
+    activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
   },
   { immediate: true },
 );
