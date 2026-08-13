@@ -159,11 +159,13 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
+  max-height: var(--select-dropdown-max-height);
   padding: 4px 0;
   border: 1px solid var(--select-dropdown-border);
   border-radius: var(--radius);
   background: var(--select-dropdown-bg);
-  overflow: clip;
+  overflow-x: clip;
+  overflow-y: auto;
 }
 
 .ambt-select__option {

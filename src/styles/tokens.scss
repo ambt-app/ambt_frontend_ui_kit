@@ -173,6 +173,8 @@
   /* Select dropdown */
   --select-dropdown-bg: var(--surface-raised);
   --select-dropdown-border: #37374b;
+  /* ≈7 опций; длинный список скроллится внутри дропдауна */
+  --select-dropdown-max-height: 280px;
   --select-option-hover-bg: #2d2d41;
   --select-z-index: 20;
 

@@ -10,6 +10,12 @@ const options = [
   { value: '4', label: 'Option 4' },
 ];
 
+/** Длинный список для проверки max-height и внутреннего скролла дропдауна. */
+const longOptions = Array.from({ length: 100 }, (_, index) => {
+  const n = index + 1;
+  return { value: String(n), label: `Option ${n}` };
+});
+
 const meta: Meta<typeof Select> = {
   title: 'UI/Select',
   component: Select,
@@ -56,6 +62,22 @@ export const Multi: Story = {
     variant: 'multi',
     defaultValue: ['1', '2', '3', '4'],
   },
+};
+
+/** Открытый дропдаун со 100 опциями — высота ограничена токеном, список скроллится внутри. */
+export const LongList: Story = {
+  name: 'Long List',
+  args: {
+    options: longOptions,
+    defaultOpen: true,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320, minHeight: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
 };
 
 export const Search: Story = {
