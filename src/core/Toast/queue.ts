@@ -18,17 +18,8 @@ interface TimerState {
 const DEFAULT_DURATION = 5000;
 const DEFAULT_MAX_VISIBLE = 3;
 
-const resolveDuration = (
-  type: ToastType,
-  duration: number | undefined,
-  fallback: number,
-): number => {
-  if (duration !== undefined) {
-    return duration;
-  }
-  // Ошибку пользователь закрывает сам.
-  return type === 'error' ? 0 : fallback;
-};
+const resolveDuration = (duration: number | undefined, fallback: number): number =>
+  duration ?? fallback;
 
 /**
  * Очередь тостов: таймеры, пауза, дедуп по key, вытеснение старых.
@@ -55,7 +46,7 @@ export class ToastQueue {
     }
 
     const type: ToastType = options.type ?? 'info';
-    const duration = resolveDuration(type, options.duration, this.defaultDuration);
+    const duration = resolveDuration(options.duration, this.defaultDuration);
     const title = options.title ?? '';
     const description = options.description;
     const key = options.key;

@@ -7,7 +7,7 @@ export interface ToastOptions {
   type?: ToastType;
   title?: string;
   description?: string;
-  /** Мс; `0` — не закрывать автоматически. У `error` дефолт `0`, иначе `5000`. */
+  /** Мс; `0` — не закрывать автоматически. Дефолт `5000` для всех типов. */
   duration?: number;
   /** Дедуп + хэндл для `toast.dismiss(key)`. */
   key?: string;

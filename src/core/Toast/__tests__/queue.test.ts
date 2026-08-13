@@ -43,14 +43,16 @@ describe('ToastQueue', () => {
     expect(latest()).toHaveLength(0);
   });
 
-  it('keeps error toasts open by default', () => {
+  it('auto-dismisses after 5s by default, including errors', () => {
     const { queue, latest } = createQueue();
 
     queue.push({ type: 'error', title: 'Boom' });
 
-    expect(latest()[0]?.duration).toBe(0);
-    vi.advanceTimersByTime(60_000);
+    expect(latest()[0]?.duration).toBe(5000);
+    vi.advanceTimersByTime(4999);
     expect(latest()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(latest()).toHaveLength(0);
   });
 
   it('dedupes by key and resets the timer', () => {
@@ -160,7 +162,7 @@ describe('ToastQueue', () => {
   it('ignores pause/resume without an active timer', () => {
     const { queue, latest } = createQueue({ duration: 0 });
 
-    queue.push({ type: 'error', title: 'Sticky' });
+    queue.push({ type: 'error', title: 'Sticky', duration: 0 });
     const id = latest()[0]?.id;
     expect(id).toBeDefined();
     if (!id) {
