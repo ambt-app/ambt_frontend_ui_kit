@@ -2,8 +2,16 @@
 # Deep PR review через Anthropic API (BYOK).
 # Findings → inline review threads; event выбирает скрипт (не модель):
 #   REQUEST_CHANGES — есть findings или усечённый diff
-#   APPROVE — findings нет и на PR нет незакрытых review threads
-#   COMMENT — findings нет, но остались незакрытые треды
+#   APPROVE — findings нет и на PR нет чужих незакрытых review threads
+#   COMMENT — findings нет, но чужие незакрытые треды остались
+#
+# Повторный прогон на том же PR:
+#   - треды прошлых прогонов матчатся по ключу в маркере <!-- ambt-deep-review key=… -->;
+#   - finding пропал / тред outdated / тред закрыт → тред stale: свои комментарии
+#     удаляем, а если в треде есть ответы людей — не рвём историю, только резолвим;
+#   - finding остался и тред живой → комментарий не дублируем;
+#   - findings нет вообще → свои прошлые REQUEST_CHANGES снимаются через dismissals,
+#     иначе PR остаётся заблокированным даже после APPROVE-подобного прогона.
 set -euo pipefail
 
 MODEL="${ANTHROPIC_MODEL:-claude-opus-5}"
@@ -107,7 +115,8 @@ if [[ "$HTTP_CODE" != "200" ]]; then
   exit 1
 fi
 
-# Незакрытые review threads на PR (любые авторы) — блокер для APPROVE.
+# Review threads PR целиком: нужны id тредов, databaseId наших комментариев и
+# маркер-ключи — по ним отличаем свои треды от чужих и чистим stale.
 OWNER="${REPO%%/*}"
 NAME="${REPO#*/}"
 gh api graphql -f query='
@@ -115,7 +124,14 @@ gh api graphql -f query='
     repository(owner:$owner, name:$name) {
       pullRequest(number:$number) {
         reviewThreads(first: 100) {
-          nodes { isResolved }
+          nodes {
+            id
+            isResolved
+            isOutdated
+            comments(first: 50) {
+              nodes { databaseId body }
+            }
+          }
         }
       }
     }
@@ -124,12 +140,16 @@ gh api graphql -f query='
   >"$WORK_DIR/threads.json"
 
 python3 - "$WORK_DIR/response.json" "$WORK_DIR" "$MODEL" "$DIFF_TRUNCATED" <<'PY'
-import json, pathlib, re, sys
+import hashlib, json, pathlib, re, sys
 
 data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
 work = pathlib.Path(sys.argv[2])
 model = sys.argv[3]
 diff_truncated = sys.argv[4] == "1"
+
+# Маркер наших комментариев; key= появился позже, поэтому опционален —
+# комментарии старого формата ключа не имеют и всегда считаются stale.
+MARKER_RE = re.compile(r"<!--\s*ambt-deep-review(?:\s+key=([0-9a-f]{6,40}))?\s*-->")
 
 parts = [
     block.get("text", "")
@@ -146,6 +166,16 @@ body_review = re.sub(
     "",
     review,
 ).strip()
+
+
+def finding_key(severity: str, path: str, problem: str) -> str:
+    """Ключ finding'а для матчинга с тредом прошлого прогона.
+
+    Считается от severity + файла + текста проблемы: переформулировал модель
+    finding — тред пересоздаётся, зато в треде всегда актуальная формулировка.
+    """
+    raw = re.sub(r"\s+", " ", f"{severity}|{path}|{problem}").strip().lower()
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
 
 
 def parse_diff_anchors(patch: str):
@@ -270,6 +300,10 @@ anchors = parse_diff_anchors(patch)
 findings = parse_findings(body_review)
 has_findings = bool(findings)
 
+for f in findings:
+    f["key"] = finding_key(f["severity"], f["path"] or "n/a", f["problem"])
+current_keys = {f["key"] for f in findings if f["path"]}
+
 threads = json.loads((work / "threads.json").read_text(encoding="utf-8"))
 nodes = (
     threads.get("data", {})
@@ -279,10 +313,60 @@ nodes = (
     .get("nodes")
     or []
 )
-unresolved = sum(1 for n in nodes if not n.get("isResolved"))
+
+# Свои треды (маркер в корневом комментарии) отделяем от чужих: блокировать
+# APPROVE имеют право только чужие незакрытые треды — свои мы чистим сами.
+ours = []
+foreign_unresolved = 0
+for n in nodes:
+    thread_comments = ((n.get("comments") or {}).get("nodes")) or []
+    if not thread_comments:
+        continue
+    head = MARKER_RE.search(thread_comments[0].get("body") or "")
+    if not head:
+        if not n.get("isResolved"):
+            foreign_unresolved += 1
+        continue
+    our_ids = [
+        c.get("databaseId")
+        for c in thread_comments
+        if MARKER_RE.search(c.get("body") or "") and c.get("databaseId")
+    ]
+    ours.append(
+        {
+            "id": n.get("id"),
+            "key": head.group(1),
+            "resolved": bool(n.get("isResolved")),
+            "outdated": bool(n.get("isOutdated")),
+            "our_ids": our_ids,
+            "has_foreign": len(our_ids) < len(thread_comments),
+        }
+    )
+
+keep_keys = set()
+delete_ids = []
+resolve_ids = []
+for t in ours:
+    live = (
+        t["key"]
+        and t["key"] in current_keys
+        and not t["outdated"]
+        and not t["resolved"]
+    )
+    if live:
+        # Finding никуда не делся — тред оставляем, комментарий не дублируем.
+        keep_keys.add(t["key"])
+        continue
+    if t["has_foreign"]:
+        # В треде отвечали люди: удалять — рвать переписку, поэтому резолвим.
+        if not t["resolved"]:
+            resolve_ids.append(t["id"])
+    else:
+        delete_ids.extend(t["our_ids"])
 
 comments = []
 body_only = []
+posted_keys = set()
 for f in findings:
     path = f["path"]
     severity = f["severity"]
@@ -291,10 +375,14 @@ for f in findings:
     text = f"**{severity}**: {problem}"
     if fix:
         text += f"\n\n**Fix:** {fix}"
-    text += "\n\n<!-- ambt-deep-review -->"
+    text += f"\n\n<!-- ambt-deep-review key={f['key']} -->"
 
     if not path or path not in anchors:
         body_only.append(f"- `{severity}` {path or 'n/a'}: {problem}")
+        continue
+
+    # Тред с этим finding'ом уже висит на PR (или дубль в одной таблице).
+    if f["key"] in keep_keys or f["key"] in posted_keys:
         continue
 
     line = nearest_line(anchors[path]["RIGHT"], f["line"])
@@ -306,6 +394,7 @@ for f in findings:
         body_only.append(f"- `{severity}` `{path}`: {problem}")
         continue
 
+    posted_keys.add(f["key"])
     comments.append(
         {
             "path": path,
@@ -318,10 +407,18 @@ for f in findings:
 # Event: модель не решает; fail-closed на truncated.
 if diff_truncated or has_findings:
     event = "REQUEST_CHANGES"
-elif unresolved > 0:
+elif foreign_unresolved > 0:
     event = "COMMENT"
 else:
     event = "APPROVE"
+
+# Findings нет — свой прошлый REQUEST_CHANGES снимаем. Для COMMENT это
+# единственный способ: COMMENT сам по себе не сбрасывает состояние ревьюера.
+dismiss_stale = 0 if (diff_truncated or has_findings) else 1
+
+stale_deleted = len(delete_ids)
+stale_resolved = len(resolve_ids)
+kept = len(keep_keys)
 
 prefix = []
 if diff_truncated:
@@ -339,15 +436,16 @@ if body_only:
         ]
     )
 if event == "APPROVE":
-    summary = "Замечаний нет, незакрытых review threads нет — approve."
+    summary = "Замечаний нет, чужих незакрытых review threads нет — approve."
 elif event == "COMMENT":
     summary = (
-        f"Новых findings нет, но остались незакрытые review threads: {unresolved}."
+        "Новых findings нет, но остались чужие незакрытые review threads: "
+        f"{foreign_unresolved}."
     )
 elif has_findings:
     summary = (
         f"Найдено findings: {len(findings)} "
-        f"(inline threads: {len(comments)})."
+        f"(новых inline threads: {len(comments)}, уже открытых: {kept})."
     )
 else:
     summary = "REQUEST_CHANGES (усечённый diff)."
@@ -366,6 +464,14 @@ prose = re.sub(
 if not prose:
     prose = summary
 
+stale_note = []
+if stale_deleted or stale_resolved:
+    stale_note = [
+        f"_Убрано неактуальных комментариев прошлого прогона: {stale_deleted}"
+        f"; закрыто тредов с обсуждением: {stale_resolved}._",
+        "",
+    ]
+
 body = "\n".join(
     [
         "## Deep PR review (Anthropic / BYOK)",
@@ -375,7 +481,8 @@ body = "\n".join(
         *prefix,
         prose,
         "",
-        f"_event=`{event}` unresolved_threads={unresolved}_",
+        *stale_note,
+        f"_event=`{event}` foreign_unresolved_threads={foreign_unresolved}_",
         "",
         "<!-- ambt-deep-review -->",
         "",
@@ -392,8 +499,20 @@ if comments:
 
 (work / "review.md").write_text(body, encoding="utf-8")
 (work / "review_event.txt").write_text(event + "\n", encoding="utf-8")
+(work / "dismiss_stale.txt").write_text(str(dismiss_stale) + "\n", encoding="utf-8")
+(work / "cleanup.json").write_text(
+    json.dumps({"delete": delete_ids, "resolve": resolve_ids}, ensure_ascii=False),
+    encoding="utf-8",
+)
 (work / "review_payload.json").write_text(
-    json.dumps({"event": event, "comments": comments, "unresolved": unresolved}, ensure_ascii=False),
+    json.dumps(
+        {
+            "event": event,
+            "comments": comments,
+            "unresolved": foreign_unresolved,
+        },
+        ensure_ascii=False,
+    ),
     encoding="utf-8",
 )
 (work / "review_request.json").write_text(
@@ -402,7 +521,9 @@ if comments:
 )
 print(
     f"parsed_event={event} findings={len(findings)} "
-    f"inline={len(comments)} unresolved={unresolved} truncated={diff_truncated}"
+    f"inline_new={len(comments)} inline_kept={kept} "
+    f"stale_delete={stale_deleted} stale_resolve={stale_resolved} "
+    f"foreign_unresolved={foreign_unresolved} truncated={diff_truncated}"
 )
 PY
 
@@ -414,6 +535,44 @@ case "$EVENT" in
     EVENT=COMMENT
     ;;
 esac
+
+# Чистка stale-тредов прошлого прогона. Делаем до публикации нового ревью,
+# чтобы в PR не мелькали одновременно старый и новый комментарий об одном и том
+# же. Любая ошибка чистки — предупреждение: ревью важнее косметики.
+python3 - "$WORK_DIR" <<'PY'
+import json, pathlib, sys
+
+work = pathlib.Path(sys.argv[1])
+data = json.loads((work / "cleanup.json").read_text(encoding="utf-8"))
+(work / "stale_comments.txt").write_text(
+    "".join(f"{i}\n" for i in data["delete"]), encoding="utf-8"
+)
+(work / "stale_threads.txt").write_text(
+    "".join(f"{i}\n" for i in data["resolve"]), encoding="utf-8"
+)
+PY
+
+while read -r comment_id; do
+  [[ -n "$comment_id" ]] || continue
+  if gh api --method DELETE "repos/${REPO}/pulls/comments/${comment_id}" >/dev/null 2>&1; then
+    echo "deleted stale review comment ${comment_id}"
+  else
+    echo "warn: failed to delete stale review comment ${comment_id}" >&2
+  fi
+done <"$WORK_DIR/stale_comments.txt"
+
+while read -r thread_id; do
+  [[ -n "$thread_id" ]] || continue
+  if gh api graphql -f query='
+    mutation($id:ID!) {
+      resolveReviewThread(input:{threadId:$id}) { thread { id } }
+    }
+  ' -f id="$thread_id" >/dev/null 2>&1; then
+    echo "resolved stale review thread ${thread_id}"
+  else
+    echo "warn: failed to resolve stale review thread ${thread_id}" >&2
+  fi
+done <"$WORK_DIR/stale_threads.txt"
 
 # Собираем финальный JSON для Reviews API (commit_id + body + optional comments).
 python3 - "$WORK_DIR" "$HEAD_SHA" "$EVENT" <<'PY'
@@ -442,3 +601,27 @@ gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
   --input "$WORK_DIR/review_request.json" >/dev/null
 
 echo "submitted PR review event=${EVENT} commit=${HEAD_SHA}"
+
+# Снимаем свои прошлые REQUEST_CHANGES — уже после публикации нового ревью:
+# упадёт публикация — блокер останется на месте (fail closed).
+# Ищем строго по маркеру в body, чтобы не трогать ревью людей и других ботов.
+if [[ "$(tr -d '[:space:]' <"$WORK_DIR/dismiss_stale.txt")" == "1" ]]; then
+  if ! gh api "repos/${REPO}/pulls/${PR_NUMBER}/reviews" --paginate \
+    --jq '.[] | select(.state == "CHANGES_REQUESTED")
+              | select((.body // "") | contains("<!-- ambt-deep-review -->"))
+              | .id' >"$WORK_DIR/stale_reviews.txt" 2>/dev/null; then
+    echo "warn: failed to list reviews for dismissal" >&2
+    : >"$WORK_DIR/stale_reviews.txt"
+  fi
+  while read -r review_id; do
+    [[ -n "$review_id" ]] || continue
+    if gh api --method PUT \
+      "repos/${REPO}/pulls/${PR_NUMBER}/reviews/${review_id}/dismissals" \
+      -f message="Findings прошлого прогона не воспроизводятся — stale REQUEST_CHANGES снят автоматически." \
+      -f event=DISMISS >/dev/null 2>&1; then
+      echo "dismissed stale REQUEST_CHANGES review ${review_id}"
+    else
+      echo "warn: failed to dismiss review ${review_id} (нужен pull-requests: write)" >&2
+    fi
+  done <"$WORK_DIR/stale_reviews.txt"
+fi
