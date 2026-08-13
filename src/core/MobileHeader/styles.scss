@@ -344,7 +344,10 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   &::-webkit-scrollbar-thumb {
+    /* Сброс глобального gutter: здесь свой 4px overlay-трек (::after). */
+    border: 0;
     background: var(--mobile-header-scrollbar-thumb, var(--gray-400, #4a4a5e));
+    background-clip: border-box;
     border-radius: var(--scrollbar-radius, 2px);
   }
 }

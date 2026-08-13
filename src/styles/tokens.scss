@@ -116,8 +116,10 @@
   --mobile-header-logout-bg: rgb(255 255 255 / 4%);
   --mobile-header-version: #4b4b64;
 
-  /* Scrollbar (Figma Scrollbar/Vertical 235:751) */
+  /* Scrollbar (Figma Scrollbar/Vertical 235:751):
+   * --scrollbar-size — толщина thumb; gutter = size + gap, gap — фон страницы. */
   --scrollbar-size: 4px;
+  --scrollbar-gap: 8px;
   --scrollbar-radius: 2px;
   --scrollbar-inset: 2px;
   --scrollbar-track: var(--surface-raised);
