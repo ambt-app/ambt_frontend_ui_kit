@@ -84,7 +84,8 @@ src/
   styles/               вход `@ambt-app/ui-kit/styles.css`
     fonts.scss          Inter (Google Fonts) + body font-family
     tokens.scss         :root — палитра, семантика, типографика, elevation
-    index.ts            шрифты + токены + стили всех компонентов
+    scrollbars.scss     глобальный скроллбар (Figma Scrollbar/Vertical)
+    index.ts            шрифты + токены + скроллбар + стили всех компонентов
 ```
 
 `styles.css` — единственное место, где подключается Inter (веса 400–700).

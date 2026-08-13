@@ -3,6 +3,7 @@
 // сколько бы адаптеров (react, vue, …) в нём ни жило.
 import './fonts.scss';
 import './tokens.scss';
+import './scrollbars.scss';
 import '../core/Badge/styles.scss';
 import '../core/Button/styles.scss';
 import '../core/Card/styles.scss';

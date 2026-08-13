@@ -1,0 +1,29 @@
+/* Глобальный скроллбар по Figma Scrollbar/Vertical (235:751):
+ * 4px, radius 2px, track Background/Elevated, thumb Gray/400, inset 2px.
+ * Chromium игнорирует border-radius у native scrollbar-track и `scrollbar-width`
+ * перебивает ::-webkit-scrollbar — webkit без scrollbar-width, Firefox через
+ * @supports. Покрывает html/main, оверлеи, Select dropdown и любой overflow. */
+
+*::-webkit-scrollbar {
+  width: var(--scrollbar-size, 4px);
+  height: var(--scrollbar-size, 4px);
+}
+
+*::-webkit-scrollbar-track {
+  margin: var(--scrollbar-inset, 2px);
+  border-radius: var(--scrollbar-radius, 2px);
+  background: var(--scrollbar-track, var(--surface-raised, #1c1c2e));
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: var(--scrollbar-radius, 2px);
+  background: var(--scrollbar-thumb, var(--gray-400, #4a4a5e));
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb, var(--gray-400, #4a4a5e))
+      var(--scrollbar-track, var(--surface-raised, #1c1c2e));
+  }
+}

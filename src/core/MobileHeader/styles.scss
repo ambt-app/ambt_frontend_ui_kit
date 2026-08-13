@@ -309,8 +309,8 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
   right: 0;
   bottom: 2px;
   z-index: 0;
-  width: 4px;
-  border-radius: 2px;
+  width: var(--scrollbar-size, 4px);
+  border-radius: var(--scrollbar-radius, 2px);
   background: var(
     --mobile-header-scrollbar-track,
     var(--surface-raised, #1c1c2e)
@@ -334,17 +334,18 @@ $ambt-mh-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Только webkit: `scrollbar-width` в Chromium перебивает ::-webkit-scrollbar. */
   &::-webkit-scrollbar {
-    width: 4px;
+    width: var(--scrollbar-size, 4px);
     background: transparent;
   }
 
   &::-webkit-scrollbar-track {
+    margin: 0;
     background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {
     background: var(--mobile-header-scrollbar-thumb, var(--gray-400, #4a4a5e));
-    border-radius: 2px;
+    border-radius: var(--scrollbar-radius, 2px);
   }
 }
 
