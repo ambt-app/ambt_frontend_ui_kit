@@ -38,6 +38,7 @@ export interface ToastViewportProps extends Omit<OlHTMLAttributes<HTMLOListEleme
 
 export interface ToastProviderProps {
   position?: ToastPosition;
+  /** Мс; `0` — не закрывать автоматически. Дефолт `5000`. */
   duration?: number;
   maxVisible?: number;
   labels: ToastLabels;
