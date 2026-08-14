@@ -76,6 +76,19 @@ export {
 } from './Select';
 
 export {
+  resolveTableEmptyView,
+  resolveTableRowView,
+  resolveTableView,
+  type TableEmptyView,
+  type TableEmptyViewInput,
+  type TableRowView,
+  type TableRowViewInput,
+  type TableView,
+  type TableViewInput,
+  tableClassNames,
+} from './Table';
+
+export {
   resolveTextView,
   type TextTag,
   type TextVariant,

@@ -187,6 +187,16 @@
   --select-option-hover-bg: #2d2d41;
   --select-z-index: 20;
 
+  /* Table (Figma Table) */
+  --table-bg: var(--surface);
+  --table-header-bg: var(--surface-raised);
+  --table-row-hover-bg: var(--surface-raised);
+  --table-border: var(--border);
+  --table-radius: 12px;
+  --table-header-color: var(--text-secondary);
+  --table-cell-color: var(--text-secondary);
+  --table-empty-color: var(--text-tertiary);
+
   /* ——— Типографика (Figma: Typography — Inter) ——— */
 
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

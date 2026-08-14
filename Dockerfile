@@ -20,8 +20,15 @@ ENV PATH=$PNPM_HOME:$PATH
 # Манифесты ui-kit: слой зависимостей кешируется при правках исходников.
 COPY ambt_ui_kit/package.json ambt_ui_kit/pnpm-lock.yaml ambt_ui_kit/pnpm-workspace.yaml ambt_ui_kit/.npmrc ./
 # Только то, что нужно резолву exports → dist (без node_modules иконок).
+# Перед `docker compose build` в sibling `ambt_icons` должен быть свежий
+# `pnpm build` — иначе витрина получит устаревший barrel без новых иконок
+# (например DocumentIcon) и Empty-стори упадёт / останется без глифа.
 COPY ambt_icons/package.json /opt/ambt_icons/package.json
 COPY ambt_icons/dist /opt/ambt_icons/dist
+RUN test -f /opt/ambt_icons/dist/react/icons/DocumentIcon.js && \
+    test -f /opt/ambt_icons/dist/vue/icons/DocumentIcon.js && \
+    grep -q 'DocumentIcon' /opt/ambt_icons/dist/react/icons/index.js && \
+    grep -q 'DocumentIcon' /opt/ambt_icons/dist/vue/icons/index.js
 
 # В образе подменяем registry-зависимость на sibling checkout и сбрасываем
 # lockfile: иначе pnpm всё равно ходит за tarball'ом из GitHub Packages.

@@ -19,6 +19,24 @@ export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader
 export { MobileHeader } from './MobileHeader';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
 export { Select } from './Select';
+export type {
+  TableBodyProps,
+  TableCellProps,
+  TableEmptyProps,
+  TableHeaderProps,
+  TableHeadProps,
+  TableProps,
+  TableRowProps,
+} from './Table';
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './Table';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
 export type {
