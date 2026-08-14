@@ -1,0 +1,13 @@
+// design-sync only. @ambt-app/icons экспортирует лишь подпути (./react, ./vue) —
+// корневого '.'-экспорта у него нет. Конвертер авто-подхватывает icon-сиблинг по
+// голому имени пакета, поэтому голое имя редиректим на react-сборку через
+// compilerOptions.paths (esbuild-сеам tsconfigPathsPlugin в lib/bundle.mjs).
+// Ключ невайлдкардный, так что '@ambt-app/icons/react' резолвится штатно.
+{
+  "compilerOptions": {
+    "baseUrl": "..",
+    "paths": {
+      "@ambt-app/icons": ["./node_modules/@ambt-app/icons/dist/react/index.js"]
+    }
+  }
+}

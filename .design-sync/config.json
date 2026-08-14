@@ -6,5 +6,40 @@
   "storybookConfigDir": ".storybook",
   "storybookStatic": ".design-sync/sb-reference",
   "buildCmd": "pnpm build",
-  "entry": "./dist/react/index.js"
+  "entry": "./dist/react/index.js",
+  "tsconfig": ".design-sync/tsconfig.dssync.json",
+  "libOverrides": {
+    "dts.mjs": "findTypesRoot не читает карту exports; типы пакета объявлены только в exports['.'].types, в корне dist/ нет .d.ts"
+  },
+  "overrides": {
+    "Card": {
+      "cardMode": "column"
+    },
+    "Select": {
+      "cardMode": "column"
+    },
+    "Text": {
+      "cardMode": "column",
+      "viewport": "900x1300"
+    },
+    "Toast": {
+      "cardMode": "column"
+    },
+    "MobileHeader": {
+      "cardMode": "single",
+      "primaryStory": "Closed",
+      "viewport": "420x900"
+    },
+    "Input": {
+      "cardMode": "column"
+    }
+  },
+  "extraEntries": ["./.design-sync/ds-surface.tsx"],
+  "provider": {
+    "component": "DsSurface"
+  },
+  "dtsPropsFor": {
+    "Text": "  /** Вариант типографики (зеркало Figma Typography — Inter). По умолчанию `body-regular`. */\n  variant?: \"heading-h1\" | \"heading-h2\" | \"heading-h3\" | \"heading-display\" | \"subtitle-bold\" | \"subtitle\" | \"subtitle-medium\" | \"body-large\" | \"body-large-medium\" | \"body-regular\" | \"body-medium\" | \"body-small\" | \"caption\" | \"label-medium\" | \"label-regular\" | \"label-small\" | \"link\" | \"link-small\" | \"nav\" | \"button\" | \"badge\";\n  /** HTML-тег корня. По умолчанию `p`. */\n  as?: \"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\" | \"h4\" | \"label\" | \"div\" | \"a\";\n  className?: string;\n  id?: string;\n  style?: CSSProperties;\n  children?: React.ReactNode;"
+  },
+  "readmeHeader": ".design-sync/conventions.md"
 }
