@@ -25,3 +25,11 @@ storybook-static-vue/
 .mcp.json
 .claude/
 .cursor/
+
+# design-sync (claude.ai/design): reference build, transient scratch, staged scripts, output
+.design-sync/sb-reference/
+.design-sync/learnings/
+.design-sync/.cache/
+.design-sync/node_modules
+.ds-sync/
+ds-bundle/

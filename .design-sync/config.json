@@ -1,0 +1,10 @@
+{
+  "projectId": "0a373467-e0aa-45ee-8820-5defb28605d5",
+  "pkg": "@ambt-app/ui-kit",
+  "globalName": "AmbtUiKit",
+  "shape": "storybook",
+  "storybookConfigDir": ".storybook",
+  "storybookStatic": ".design-sync/sb-reference",
+  "buildCmd": "pnpm build",
+  "entry": "./dist/react/index.js"
+}
