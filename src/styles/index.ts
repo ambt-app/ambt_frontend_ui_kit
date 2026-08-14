@@ -12,5 +12,6 @@ import '../core/Chip/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/MobileHeader/styles.scss';
 import '../core/Select/styles.scss';
+import '../core/Table/styles.scss';
 import '../core/Text/styles.scss';
 import '../core/Toast/styles.scss';

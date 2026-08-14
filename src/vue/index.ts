@@ -19,6 +19,16 @@ export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
 export { default as MobileHeader } from './MobileHeader';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
 export { default as Select } from './Select';
+export type { TableEmptyProps, TableRowProps } from './Table';
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './Table';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { default as Text } from './Text';
 export type {
