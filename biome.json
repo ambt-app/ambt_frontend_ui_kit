@@ -12,6 +12,7 @@
       "!!**/storybook-static",
       "!!**/storybook-static-vue",
       "!!**/.pnpm-store",
+      "!!.design-sync/overrides",
       "!**/*.scss",
       "!**/*.sass"
     ]

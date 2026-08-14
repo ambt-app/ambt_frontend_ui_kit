@@ -33,3 +33,6 @@ storybook-static-vue/
 .design-sync/node_modules
 .ds-sync/
 ds-bundle/
+# Логи и списки прогона — переписываются каждым запуском, в истории не нужны.
+.design-sync/.*.log
+.design-sync/.upload-list.txt
