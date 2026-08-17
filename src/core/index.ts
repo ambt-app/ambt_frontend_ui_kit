@@ -39,6 +39,8 @@ export {
   resolveChipView,
 } from './Chip';
 
+export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
+
 export {
   type InputType,
   type InputVariant,
