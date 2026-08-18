@@ -2,7 +2,7 @@
 // Стили сюда не импортируются — их подключает потребитель одним
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 
-export { toast } from '../core';
+export { GRANTS_CHANGED_EVENT, notifyGrantsChanged, toast } from '../core';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
 export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './Button';
