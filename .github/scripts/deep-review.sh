@@ -554,10 +554,12 @@ PY
 
 while read -r comment_id; do
   [[ -n "$comment_id" ]] || continue
-  if gh api --method DELETE "repos/${REPO}/pulls/comments/${comment_id}" >/dev/null 2>&1; then
+  if gh api --method DELETE "repos/${REPO}/pulls/comments/${comment_id}" \
+    >/dev/null 2>"$WORK_DIR/cleanup_error.txt"; then
     echo "deleted stale review comment ${comment_id}"
   else
-    echo "warn: failed to delete stale review comment ${comment_id}" >&2
+    echo "warn: failed to delete stale review comment ${comment_id}:" \
+      "$(tr '\n' ' ' <"$WORK_DIR/cleanup_error.txt")" >&2
   fi
 done <"$WORK_DIR/stale_comments.txt"
 
@@ -567,10 +569,11 @@ while read -r thread_id; do
     mutation($id:ID!) {
       resolveReviewThread(input:{threadId:$id}) { thread { id } }
     }
-  ' -f id="$thread_id" >/dev/null 2>&1; then
+  ' -f id="$thread_id" >/dev/null 2>"$WORK_DIR/cleanup_error.txt"; then
     echo "resolved stale review thread ${thread_id}"
   else
-    echo "warn: failed to resolve stale review thread ${thread_id}" >&2
+    echo "warn: failed to resolve stale review thread ${thread_id}:" \
+      "$(tr '\n' ' ' <"$WORK_DIR/cleanup_error.txt")" >&2
   fi
 done <"$WORK_DIR/stale_threads.txt"
 
@@ -597,8 +600,42 @@ if comments and event in {"REQUEST_CHANGES", "COMMENT"}:
 )
 PY
 
-gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
-  --input "$WORK_DIR/review_request.json" >/dev/null
+# GITHUB_TOKEN approve'ит PR только если в настройках репозитория включено
+# «Allow GitHub Actions to approve pull requests»; иначе Reviews API отвечает 422.
+# Ронять из-за этого прогон нельзя: findings нет, ревью состоялось — понижаем сам
+# event до COMMENT. Блокер всё равно снимается ниже через dismissals.
+submit_review() {
+  gh api --method POST "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+    --input "$WORK_DIR/review_request.json" \
+    >/dev/null 2>"$WORK_DIR/review_error.txt"
+}
+
+if ! submit_review; then
+  cat "$WORK_DIR/review_error.txt" >&2
+  if [[ "$EVENT" != "APPROVE" ]]; then
+    exit 1
+  fi
+  echo "warn: approve отклонён API — публикуем то же ревью как COMMENT" >&2
+  EVENT=COMMENT
+  python3 - "$WORK_DIR" <<'REQ'
+import json, pathlib, sys
+
+work = pathlib.Path(sys.argv[1])
+path = work / "review_request.json"
+req = json.loads(path.read_text(encoding="utf-8"))
+req["event"] = "COMMENT"
+req["body"] = req["body"].rstrip() + (
+    "\n\n_Approve недоступен: GITHUB_TOKEN не вправе approve'ить PR "
+    "(настройка репозитория «Allow GitHub Actions to approve pull requests» "
+    "выключена). Ревью опубликовано как COMMENT._"
+)
+path.write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
+REQ
+  if ! submit_review; then
+    cat "$WORK_DIR/review_error.txt" >&2
+    exit 1
+  fi
+fi
 
 echo "submitted PR review event=${EVENT} commit=${HEAD_SHA}"
 
