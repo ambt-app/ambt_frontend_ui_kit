@@ -5,9 +5,9 @@
 /* Плитка-действие: геометрия карточки, но пустая середина с иконкой и подписью.
  * Рендерится кнопкой — это действие, а не контейнер.
  *
- * Рамка нарисована внутренней тенью, а не border. В hover она вдвое толще, и
- * настоящий border сдвинул бы содержимое на пиксель при наведении; inset-тень
- * геометрию не трогает вовсе. */
+ * Рамка default нарисована внутренней тенью, а не border: настоящий border
+ * при смене толщины на hover сдвинул бы содержимое; inset-тень геометрию
+ * не трогает, а на hover просто снимается вместе с тенью. */
 .ambt-clickable-card {
   display: flex;
   flex-direction: column;
@@ -34,12 +34,9 @@
 
 .ambt-clickable-card:hover:not(:disabled),
 .ambt-clickable-card:focus-visible {
-  background: var(--bg-subtle);
-  /* Акцентная рамка и подсветка под ней — состояние «сюда можно нажать».
-   * Цвет один и тот же: тень другого оттенка читалась бы как вторая рамка. */
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 8px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+  /* Figma State=Hover: фон Gray/300, без рамки, только мягкая акцентная тень. */
+  background: var(--bg-muted);
+  box-shadow: 0 8px 12px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .ambt-clickable-card:focus-visible {
