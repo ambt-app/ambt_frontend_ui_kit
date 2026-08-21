@@ -24,20 +24,24 @@ export {
   cardClassNames,
   resolveCardView,
 } from './Card';
-
 export {
   type CheckboxView,
   type CheckboxViewInput,
   checkboxClassNames,
   resolveCheckboxView,
 } from './Checkbox';
-
 export {
   type ChipView,
   type ChipViewInput,
   chipClassNames,
   resolveChipView,
 } from './Chip';
+export {
+  type ClickableCardView,
+  type ClickableCardViewInput,
+  clickableCardClassNames,
+  resolveClickableCardView,
+} from './ClickableCard';
 
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
 

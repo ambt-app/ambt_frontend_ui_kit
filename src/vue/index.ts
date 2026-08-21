@@ -13,6 +13,8 @@ export type { CheckboxProps } from './Checkbox';
 export { default as Checkbox } from './Checkbox';
 export type { ChipProps } from './Chip';
 export { default as Chip } from './Chip';
+export type { ClickableCardProps } from './ClickableCard';
+export { default as ClickableCard } from './ClickableCard';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
 export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
