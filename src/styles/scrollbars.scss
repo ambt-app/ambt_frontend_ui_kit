@@ -1,39 +1,22 @@
-/* Глобальный скроллбар по Figma Scrollbar/Vertical (235:751):
- * thumb 4px, radius 2px, цвет Gray/400. Gutter = thumb + gap (8px): классический
- * скроллбар занимает место только при overflow, без постоянного padding.
- * Зазор слева прозрачный (фон страницы), thumb прижат к внешнему краю.
- * Chromium: `scrollbar-width` перебивает ::-webkit-scrollbar — webkit без
- * scrollbar-width, Firefox через @supports (thin, точный gap недоступен). */
+/* Figma Scrollbar/Vertical (235:751):
+ * 4px, radius 2px, track Background/Elevated, thumb Gray/400.
+ * Без margin/gap/border — gutter = ширина thumb, вплотную к краю.
+ * `scrollbar-width` в Chromium перебивает ::-webkit-scrollbar — webkit без
+ * него, Firefox через @supports. */
 
 *::-webkit-scrollbar {
-  width: calc(var(--scrollbar-size, 4px) + var(--scrollbar-gap, 8px));
-  height: calc(var(--scrollbar-size, 4px) + var(--scrollbar-gap, 8px));
+  width: var(--scrollbar-size, 4px);
+  height: var(--scrollbar-size, 4px);
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-track:vertical {
-  margin-block: var(--scrollbar-inset, 2px);
-}
-
-*::-webkit-scrollbar-track:horizontal {
-  margin-inline: var(--scrollbar-inset, 2px);
+  background: var(--scrollbar-track, var(--surface-raised, #1c1c2e));
+  border-radius: var(--scrollbar-radius, 2px);
 }
 
 *::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb, var(--gray-400, #4a4a5e));
   border-radius: var(--scrollbar-radius, 2px);
-  background-color: var(--scrollbar-thumb, var(--gray-400, #4a4a5e));
-  background-clip: padding-box;
-}
-
-*::-webkit-scrollbar-thumb:vertical {
-  border-left: var(--scrollbar-gap, 8px) solid transparent;
-}
-
-*::-webkit-scrollbar-thumb:horizontal {
-  border-top: var(--scrollbar-gap, 8px) solid transparent;
 }
 
 *::-webkit-scrollbar-corner {
@@ -43,6 +26,7 @@
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb, var(--gray-400, #4a4a5e)) transparent;
+    scrollbar-color: var(--scrollbar-thumb, var(--gray-400, #4a4a5e))
+      var(--scrollbar-track, var(--surface-raised, #1c1c2e));
   }
 }
