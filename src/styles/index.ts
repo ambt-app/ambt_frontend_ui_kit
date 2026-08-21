@@ -8,6 +8,7 @@ import '../core/Badge/styles.scss';
 import '../core/Button/styles.scss';
 import '../core/Card/styles.scss';
 import '../core/Checkbox/styles.scss';
+import '../core/ClickableCard/styles.scss';
 import '../core/Chip/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/MobileHeader/styles.scss';

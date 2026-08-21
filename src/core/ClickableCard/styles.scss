@@ -1,0 +1,81 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Плитка-действие: геометрия карточки, но пустая середина с иконкой и подписью.
+ * Рендерится кнопкой — это действие, а не контейнер.
+ *
+ * Рамка нарисована внутренней тенью, а не border. В hover она вдвое толще, и
+ * настоящий border сдвинул бы содержимое на пиксель при наведении; inset-тень
+ * геометрию не трогает вовсе. */
+.ambt-clickable-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  /* Кнопка сжимается по содержимому, в отличие от блочной Card: без ширины
+   * плитка не заполнила бы ни ячейку сетки, ни колонку макета. */
+  width: 100%;
+  min-height: 124px;
+  padding: 24px;
+  font: inherit;
+  color: var(--text-secondary);
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface);
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.ambt-clickable-card:hover:not(:disabled),
+.ambt-clickable-card:focus-visible {
+  background: var(--bg-subtle);
+  /* Акцентная рамка и подсветка под ней — состояние «сюда можно нажать».
+   * Цвет один и тот же: тень другого оттенка читалась бы как вторая рамка. */
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 8px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.ambt-clickable-card:focus-visible {
+  outline: none;
+}
+
+.ambt-clickable-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.ambt-clickable-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+.ambt-clickable-card__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+/* Подпись переносится по ширине из макета, а не растягивается на всю плитку:
+ * строка во всю ширину читается как заголовок, а не как действие. */
+.ambt-clickable-card__label {
+  max-width: 172px;
+  margin: 0;
+  font-size: var(--text-body-regular-size);
+  font-weight: var(--text-body-regular-weight);
+  line-height: var(--text-body-regular-line-height);
+  color: var(--text-secondary);
+  word-break: break-word;
+}

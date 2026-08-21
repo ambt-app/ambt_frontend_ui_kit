@@ -13,6 +13,8 @@ export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ChipProps } from './Chip';
 export { Chip } from './Chip';
+export type { ClickableCardProps } from './ClickableCard';
+export { ClickableCard } from './ClickableCard';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
