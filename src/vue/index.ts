@@ -3,6 +3,8 @@
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged, toast } from '../core';
+export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
+export { default as Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { default as Badge } from './Badge';
 export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './Button';
@@ -17,10 +19,14 @@ export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
+export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
+export { default as KeyChip } from './KeyChip';
 export type { MobileHeaderProps, VueMobileHeaderNavItem } from './MobileHeader';
 export { default as MobileHeader } from './MobileHeader';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
 export { default as Select } from './Select';
+export type { SpinnerProps, SpinnerSize, SpinnerTone } from './Spinner';
+export { default as Spinner } from './Spinner';
 export type { TableEmptyProps, TableRowProps } from './Table';
 export {
   Table,
@@ -33,6 +39,8 @@ export {
 } from './Table';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { default as Text } from './Text';
+export type { TextareaProps } from './Textarea';
+export { default as Textarea } from './Textarea';
 export type {
   ToastItem,
   ToastLabels,

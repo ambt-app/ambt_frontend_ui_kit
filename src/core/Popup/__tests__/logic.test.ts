@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { popupClassNames } from '../classNames';
+import { resolvePopupItemView, resolvePopupView } from '../logic';
+
+describe('resolvePopupView', () => {
+  it('defaults to the root class with the menu role', () => {
+    const view = resolvePopupView({});
+
+    expect(view.className).toBe(popupClassNames.root);
+    expect(view.role).toBe('menu');
+  });
+
+  it('appends the consumer className last', () => {
+    expect(resolvePopupView({ className: 'board-menu' }).className).toBe(
+      `${popupClassNames.root} board-menu`,
+    );
+  });
+});
+
+describe('resolvePopupItemView', () => {
+  it('defaults to the normal tone with every slot hidden', () => {
+    const view = resolvePopupItemView({});
+
+    expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemNormal}`);
+    expect(view.role).toBe('menuitem');
+    expect(view.disabled).toBe(false);
+    expect(view.showIcon).toBe(false);
+    expect(view.showDot).toBe(false);
+    expect(view.showCounter).toBe(false);
+    expect(view.showKey).toBe(false);
+    expect(view.showTrailing).toBe(false);
+  });
+
+  it('exposes the child class names', () => {
+    const view = resolvePopupItemView({});
+
+    expect(view.iconClassName).toBe(popupClassNames.itemIcon);
+    expect(view.dotClassName).toBe(popupClassNames.itemDot);
+    expect(view.labelClassName).toBe(popupClassNames.itemLabel);
+    expect(view.counterClassName).toBe(popupClassNames.itemCounter);
+    expect(view.keyClassName).toBe(popupClassNames.itemKey);
+    expect(view.trailingClassName).toBe(popupClassNames.itemTrailing);
+  });
+
+  it('applies the danger and muted tones', () => {
+    expect(resolvePopupItemView({ tone: 'danger' }).className).toContain(
+      popupClassNames.itemDanger,
+    );
+    expect(resolvePopupItemView({ tone: 'muted' }).className).toContain(popupClassNames.itemMuted);
+  });
+
+  it('replaces the tone modifier when disabled', () => {
+    const view = resolvePopupItemView({ tone: 'danger', disabled: true });
+
+    expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemDisabled}`);
+    expect(view.className).not.toContain(popupClassNames.itemDanger);
+    expect(view.disabled).toBe(true);
+  });
+
+  it('turns the slot flags on', () => {
+    const view = resolvePopupItemView({
+      hasIcon: true,
+      hasDot: true,
+      hasCounter: true,
+      hasKey: true,
+      hasTrailing: true,
+    });
+
+    expect(view.showIcon).toBe(true);
+    expect(view.showDot).toBe(true);
+    expect(view.showCounter).toBe(true);
+    expect(view.showKey).toBe(true);
+    expect(view.showTrailing).toBe(true);
+  });
+
+  it('appends the consumer className last after the tone', () => {
+    const view = resolvePopupItemView({ tone: 'muted', className: 'wide-item' });
+
+    expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemMuted} wide-item`);
+  });
+});

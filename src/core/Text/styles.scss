@@ -133,3 +133,19 @@
   font-weight: var(--text-badge-weight);
   line-height: var(--text-badge-line-height);
 }
+
+/* Моноширинные варианты переопределяют семейство: ключ задачи должен читаться
+ * как идентификатор, а не как текст. */
+.ambt-text--mono-key {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-key-size);
+  font-weight: var(--text-mono-key-weight);
+  line-height: var(--text-mono-key-line-height);
+}
+
+.ambt-text--mono-key-small {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-key-small-size);
+  font-weight: var(--text-mono-key-small-weight);
+  line-height: var(--text-mono-key-small-line-height);
+}

@@ -23,6 +23,8 @@ const variantClass: Record<TextVariant, string> = {
   nav: textClassNames.nav,
   button: textClassNames.button,
   badge: textClassNames.badge,
+  'mono-key': textClassNames['mono-key'],
+  'mono-key-small': textClassNames['mono-key-small'],
 };
 
 export const resolveTextView = ({

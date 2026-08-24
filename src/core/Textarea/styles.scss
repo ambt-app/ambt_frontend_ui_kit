@@ -1,0 +1,105 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-textarea {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.ambt-textarea__label {
+  color: var(--input-label);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-medium-size);
+  font-weight: var(--text-label-medium-weight);
+  line-height: var(--text-label-medium-line-height);
+}
+
+.ambt-textarea__field {
+  box-sizing: border-box;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:hover {
+    border-color: var(--input-border-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--input-border-focus);
+    box-shadow: 0 0 0 3px var(--input-focus-ring);
+  }
+}
+
+/* Ресайз только по вертикали: горизонтальный ломает сетку формы. */
+.ambt-textarea__control {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--textarea-min-height);
+  max-height: var(--textarea-max-height);
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--input-value);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-regular-size);
+  line-height: 1.55;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--input-placeholder);
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.ambt-textarea__error {
+  margin: 0;
+  color: var(--input-error);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-small-size);
+  line-height: var(--text-body-small-line-height);
+}
+
+.ambt-textarea--error {
+  .ambt-textarea__label {
+    color: var(--input-error);
+  }
+
+  .ambt-textarea__field {
+    border-color: var(--input-error);
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--input-error);
+    }
+  }
+}
+
+.ambt-textarea--disabled {
+  .ambt-textarea__label,
+  .ambt-textarea__control {
+    color: var(--input-disabled-text);
+  }
+
+  .ambt-textarea__field {
+    background: var(--input-disabled-bg);
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--input-border);
+      box-shadow: none;
+    }
+  }
+
+  .ambt-textarea__control {
+    resize: none;
+  }
+}

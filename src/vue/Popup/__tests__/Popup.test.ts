@@ -1,0 +1,103 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { popupClassNames } from '../../../core/Popup';
+import { Popup, PopupItem } from '../index';
+
+describe('Popup (vue)', () => {
+  it('renders a menu with its items', () => {
+    const wrapper = mount({
+      components: { Popup, PopupItem },
+      template: `
+        <Popup>
+          <PopupItem>Rename</PopupItem>
+          <PopupItem tone="danger">Archive</PopupItem>
+        </Popup>
+      `,
+    });
+
+    const root = wrapper.get(`.${popupClassNames.root}`);
+
+    expect(root.attributes('role')).toBe('menu');
+    expect(wrapper.findAll(`.${popupClassNames.item}`)).toHaveLength(2);
+  });
+
+  it('merges the consumer class onto the root', () => {
+    const wrapper = mount(Popup, { attrs: { class: 'board-menu' } });
+
+    expect(wrapper.classes()).toContain(popupClassNames.root);
+    expect(wrapper.classes()).toContain('board-menu');
+  });
+});
+
+describe('PopupItem (vue)', () => {
+  it('defaults to a normal-toned button', () => {
+    const wrapper = mount(PopupItem, { slots: { default: 'Rename' } });
+
+    expect(wrapper.classes()).toContain(popupClassNames.item);
+    expect(wrapper.classes()).toContain(popupClassNames.itemNormal);
+    expect(wrapper.attributes('type')).toBe('button');
+    expect(wrapper.attributes('role')).toBe('menuitem');
+    expect(wrapper.attributes('disabled')).toBeUndefined();
+    expect(wrapper.text()).toBe('Rename');
+  });
+
+  it('renders icon, dot, counter, key and trailing in the layout order', () => {
+    const wrapper = mount(PopupItem, {
+      props: { dot: true, counter: 12, keyLabel: 'DEV' },
+      slots: {
+        default: 'Move to',
+        icon: '<svg aria-hidden="true" />',
+        trailing: '<svg aria-hidden="true" />',
+      },
+    });
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemIcon,
+      popupClassNames.itemDot,
+      popupClassNames.itemLabel,
+      popupClassNames.itemCounter,
+      popupClassNames.itemKey,
+      popupClassNames.itemTrailing,
+    ]);
+    expect(wrapper.get(`.${popupClassNames.itemCounter}`).text()).toBe('12');
+    expect(wrapper.get(`.${popupClassNames.itemKey}`).text()).toBe('DEV');
+  });
+
+  it('keeps a zero counter visible', () => {
+    const wrapper = mount(PopupItem, { props: { counter: 0 }, slots: { default: 'Backlog' } });
+
+    expect(wrapper.get(`.${popupClassNames.itemCounter}`).text()).toBe('0');
+  });
+
+  it('applies the danger tone', () => {
+    const wrapper = mount(PopupItem, { props: { tone: 'danger' }, slots: { default: 'Archive' } });
+
+    expect(wrapper.classes()).toContain(popupClassNames.itemDanger);
+  });
+
+  it('disables the button and swallows the click', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(PopupItem, {
+      props: { tone: 'danger', disabled: true },
+      attrs: { onClick },
+      slots: { default: 'Archive' },
+    });
+
+    await wrapper.trigger('click');
+
+    expect(wrapper.attributes('disabled')).toBeDefined();
+    expect(wrapper.classes()).toContain(popupClassNames.itemDisabled);
+    expect(wrapper.classes()).not.toContain(popupClassNames.itemDanger);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('merges the consumer class onto the item', () => {
+    const wrapper = mount(PopupItem, {
+      attrs: { class: 'wide-item' },
+      slots: { default: 'Rename' },
+    });
+
+    expect(wrapper.classes()).toContain(popupClassNames.item);
+    expect(wrapper.classes()).toContain('wide-item');
+  });
+});

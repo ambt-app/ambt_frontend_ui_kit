@@ -20,7 +20,9 @@ export type TextVariant =
   | 'link-small'
   | 'nav'
   | 'button'
-  | 'badge';
+  | 'badge'
+  | 'mono-key'
+  | 'mono-key-small';
 
 /** HTML-тег корня Text (простой union, без ElementType). */
 export type TextTag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'label' | 'div' | 'a';

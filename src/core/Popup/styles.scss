@@ -1,0 +1,133 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Меню «…» над доской, задачей и колонкой. Позиционирование и закрытие по клику
+ * вне остаются на потребителе: в макете затемнение и координаты нарисованы прямо
+ * на экране, сам поповер — презентационный. Подменю «Перенести в ▸» — просто
+ * второй такой же поповер рядом. */
+.ambt-popup {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  box-sizing: border-box;
+  width: var(--popup-width);
+  padding: 6px;
+  border: 1px solid var(--popup-border);
+  border-radius: var(--popup-radius);
+  background: var(--popup-bg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.ambt-popup__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--popup-item-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--popup-item-radius);
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-label-regular-size);
+  font-weight: var(--text-label-regular-weight);
+  line-height: var(--text-label-regular-line-height);
+  text-align: left;
+  cursor: pointer;
+
+  /* Клавиатура подсвечивает пункт тем же фоном, что и мышь: отдельного
+   * focus-состояния в макете нет, а кольцо внутри меню читается как рамка. */
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    background: var(--popup-item-hover-bg);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.ambt-popup__item-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Точка категории колонки — не иконка: у колонок в макете вместо глифа кружок. */
+.ambt-popup__item-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--popup-item-dot);
+}
+
+.ambt-popup__item-label {
+  flex: 1 0 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: break-word;
+}
+
+.ambt-popup__item-counter {
+  flex-shrink: 0;
+  color: var(--popup-item-counter-color);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+}
+
+.ambt-popup__item-key {
+  flex-shrink: 0;
+  color: var(--popup-item-key-color);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-key-small-size);
+  font-weight: var(--text-mono-key-small-weight);
+  line-height: var(--text-mono-key-small-line-height);
+  white-space: nowrap;
+}
+
+.ambt-popup__item-trailing {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Тон меняет только подпись: счётчик и ключ остаются tertiary во всех тонах,
+ * так в макете — это метаданные пункта, а не его голос. */
+.ambt-popup__item--normal .ambt-popup__item-label {
+  color: var(--text);
+}
+
+.ambt-popup__item--danger .ambt-popup__item-label {
+  color: var(--text-error);
+}
+
+.ambt-popup__item--muted .ambt-popup__item-label {
+  color: var(--text-secondary);
+}
+
+.ambt-popup__item--disabled .ambt-popup__item-label {
+  color: var(--text-disabled);
+}

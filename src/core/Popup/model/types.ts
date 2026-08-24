@@ -1,0 +1,54 @@
+/**
+ * Тон подписи пункта. В Figma «Disabled» — четвёртое значение оси Tone, но в коде
+ * это отдельный булев `disabled`: так же, как у Button, где состояния макета
+ * разложены на `variant` + `disabled`. Иначе выключенный опасный пункт пришлось бы
+ * называть отдельным тоном.
+ */
+export type PopupItemTone = 'normal' | 'danger' | 'muted';
+
+/** Всё, что нужно ядру для расчёта вида поповера, без типов конкретного фреймворка. */
+export interface PopupViewInput {
+  className?: string;
+}
+
+/**
+ * Готовая модель для рендера поповера. Восемь слотов-пунктов и два разделителя
+ * из Figma — обход ограничения Plugin API (настоящий слот там не выживает),
+ * а не требование к коду: здесь это обычные дети.
+ */
+export interface PopupView {
+  className: string;
+  role: 'menu';
+}
+
+/** Всё, что нужно ядру для расчёта вида пункта меню. */
+export interface PopupItemViewInput {
+  tone?: PopupItemTone;
+  disabled?: boolean;
+  hasIcon?: boolean;
+  /** Точка категории колонки слева от подписи. */
+  hasDot?: boolean;
+  hasCounter?: boolean;
+  hasKey?: boolean;
+  /** Стрелка подменю справа. */
+  hasTrailing?: boolean;
+  className?: string;
+}
+
+/** Готовая модель для рендера пункта: адаптеру остаётся разложить её по атрибутам. */
+export interface PopupItemView {
+  className: string;
+  iconClassName: string;
+  dotClassName: string;
+  labelClassName: string;
+  counterClassName: string;
+  keyClassName: string;
+  trailingClassName: string;
+  showIcon: boolean;
+  showDot: boolean;
+  showCounter: boolean;
+  showKey: boolean;
+  showTrailing: boolean;
+  role: 'menuitem';
+  disabled: boolean;
+}

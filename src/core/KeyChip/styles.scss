@@ -1,0 +1,43 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Ключ сущности (DEV-14, префикс доски). Всегда моноширинный: это идентификатор,
+ * который сверяют посимвольно, а не читают как слово. */
+.ambt-key-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--key-chip-radius);
+  background: var(--key-chip-bg);
+  color: var(--key-chip-text);
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  white-space: nowrap;
+}
+
+.ambt-key-chip--bordered {
+  border-color: var(--key-chip-border);
+}
+
+.ambt-key-chip--12 {
+  padding: 2px 6px;
+  font-size: var(--font-size-12);
+}
+
+.ambt-key-chip--11 {
+  padding: 2px 6px;
+  font-size: var(--font-size-11);
+}
+
+/* С рамкой чип стоит отдельным элементом и получает больше воздуха,
+ * без рамки он живёт внутри плотной строки. */
+.ambt-key-chip--bordered.ambt-key-chip--12 {
+  padding: 4px 8px;
+}
+
+.ambt-key-chip--bordered.ambt-key-chip--11 {
+  padding: 3px 6px;
+}

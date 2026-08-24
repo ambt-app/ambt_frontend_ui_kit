@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import Avatar from './Avatar.vue';
+import type { AvatarProps } from './model/types';
+
+type AvatarArgs = AvatarProps & { default?: string };
+
+const meta = {
+  title: 'UI/Avatar',
+  component: Avatar,
+  parameters: { layout: 'centered' },
+  args: { default: 'КК', size: 36, tone: 'secondary' },
+  argTypes: {
+    size: { control: 'inline-radio', options: [36, 40] },
+    tone: { control: 'inline-radio', options: ['secondary', 'on-color'] },
+  },
+  render: (args) => ({
+    components: { Avatar },
+    setup: () => ({ args }),
+    template: '<Avatar v-bind="args">{{ args.default }}</Avatar>',
+  }),
+} satisfies Meta<AvatarArgs>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+
+export const Large: Story = { args: { size: 40 } };
+
+/** Человека нет в справочнике организации — показываем прочерк, а не сырой id. */
+export const Unknown: Story = { args: { default: '—' } };

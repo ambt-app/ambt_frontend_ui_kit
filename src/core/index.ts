@@ -1,10 +1,27 @@
 export {
+  type AvatarSize,
+  type AvatarTone,
+  type AvatarView,
+  type AvatarViewInput,
+  avatarClassNames,
+  resolveAvatarView,
+} from './Avatar';
+
+export {
   type BadgeStatus,
   type BadgeView,
   type BadgeViewInput,
   badgeClassNames,
   resolveBadgeView,
 } from './Badge';
+
+export {
+  type BannerTone,
+  type BannerView,
+  type BannerViewInput,
+  bannerClassNames,
+  resolveBannerView,
+} from './Banner';
 
 export {
   assertButtonProps,
@@ -54,6 +71,14 @@ export {
   resolveInputView,
 } from './Input';
 export {
+  type KeyChipSize,
+  type KeyChipVariant,
+  type KeyChipView,
+  type KeyChipViewInput,
+  keyChipClassNames,
+  resolveKeyChipView,
+} from './KeyChip';
+export {
   type MobileHeaderNavItem,
   type MobileHeaderView,
   type MobileHeaderViewInput,
@@ -82,6 +107,15 @@ export {
 } from './Select';
 
 export {
+  resolveSpinnerView,
+  type SpinnerSize,
+  type SpinnerTone,
+  type SpinnerView,
+  type SpinnerViewInput,
+  spinnerClassNames,
+} from './Spinner';
+
+export {
   resolveTableEmptyView,
   resolveTableRowView,
   resolveTableView,
@@ -102,6 +136,13 @@ export {
   type TextViewInput,
   textClassNames,
 } from './Text';
+
+export {
+  resolveTextareaView,
+  type TextareaView,
+  type TextareaViewInput,
+  textareaClassNames,
+} from './Textarea';
 
 export {
   resolveToastView,
