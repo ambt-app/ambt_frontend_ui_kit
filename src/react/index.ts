@@ -13,6 +13,8 @@ export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
+export type { BannerProps, BannerTone } from './Banner';
+export { Banner } from './Banner';
 export type { ButtonIconPosition, ButtonProps, ButtonSize, ButtonVariant } from './Button';
 export { Button } from './Button';
 export type { CardProps, CardTitleTag } from './Card';
