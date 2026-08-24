@@ -1,7 +1,9 @@
-/* Inter подключается один раз через `@ambt-app/ui-kit/styles.css`.
- * Потребителям не нужен свой Google Fonts @import. */
+/* Inter и Geist Mono подключаются один раз через `@ambt-app/ui-kit/styles.css`.
+ * Потребителям не нужен свой Google Fonts @import.
+ * Geist Mono нужен только для ключей задач (`Text variant="mono-key"`), поэтому
+ * из него берём одно начертание. */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&family=Inter:wght@400;500;600;700&display=swap");
 
 body {
   font-family: var(--font-sans);

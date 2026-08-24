@@ -1,0 +1,45 @@
+/**
+ * Тон подписи пункта. В Figma «Disabled» — третье значение той же оси Tone,
+ * но выключенность ортогональна тону: красный пункт тоже бывает выключен.
+ * Поэтому в коде она вынесена в отдельный флаг `disabled` (как в Button).
+ */
+export type ActionSheetItemTone = 'normal' | 'danger';
+
+/** Всё, что нужно ядру для расчёта вида листа снизу, без типов конкретного фреймворка. */
+export interface ActionSheetViewInput {
+  /** Заголовок необязателен: лист над списком колонок идёт сразу с пунктов. */
+  hasTitle?: boolean;
+  className?: string;
+}
+
+/** Готовая модель для рендера листа: адаптеру остаётся разложить её по атрибутам. */
+export interface ActionSheetView {
+  className: string;
+  grabberClassName: string;
+  handleClassName: string;
+  contentClassName: string;
+  titleClassName: string;
+  showTitle: boolean;
+  role: 'menu';
+}
+
+/** Всё, что нужно ядру для расчёта вида пункта листа. */
+export interface ActionSheetItemViewInput {
+  tone?: ActionSheetItemTone;
+  disabled?: boolean;
+  hasIcon?: boolean;
+  hasTrailing?: boolean;
+  className?: string;
+}
+
+/** Готовая модель для рендера пункта. */
+export interface ActionSheetItemView {
+  className: string;
+  iconClassName: string;
+  labelClassName: string;
+  trailingClassName: string;
+  showIcon: boolean;
+  showTrailing: boolean;
+  role: 'menuitem';
+  disabled: boolean;
+}

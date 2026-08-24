@@ -1,0 +1,26 @@
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { ActionSheetItemTone } from '../../../core/ActionSheet';
+
+export type { ActionSheetItemTone };
+
+export interface ActionSheetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** Ключ и название задачи над пунктами. Без заголовка лист начинается сразу с них. */
+  title?: ReactNode;
+  children?: ReactNode;
+}
+
+export interface ActionSheetItemProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  /** Тон подписи (зеркало Figma Tone без значения Disabled). По умолчанию `normal`. */
+  tone?: ActionSheetItemTone;
+  /**
+   * В Figma «Disabled» — третье значение оси Tone, но выключенность ортогональна
+   * тону: красный пункт тоже бывает выключен. Поэтому здесь отдельный булев проп,
+   * как в Button, — заодно на `<button>` уезжает нативный `disabled`.
+   */
+  disabled?: boolean;
+  icon?: ReactNode;
+  /** Правый слот: галочка выбранной колонки, стрелка подменю. */
+  trailing?: ReactNode;
+  children?: ReactNode;
+}

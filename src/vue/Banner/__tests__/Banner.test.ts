@@ -1,0 +1,38 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import { bannerClassNames } from '../../../core';
+import Banner from '../Banner.vue';
+
+describe('Banner (vue)', () => {
+  it('renders title and description', () => {
+    const wrapper = mount(Banner, { props: { title: 'Заголовок', description: 'Пояснение' } });
+
+    expect(wrapper.text()).toContain('Заголовок');
+    expect(wrapper.text()).toContain('Пояснение');
+  });
+
+  it('defaults to the info tone and the status role', () => {
+    const wrapper = mount(Banner, { props: { title: 'Заголовок' } });
+
+    expect(wrapper.classes()).toContain(bannerClassNames.info);
+    expect(wrapper.attributes('role')).toBe('status');
+  });
+
+  it('reads danger out loud', () => {
+    const wrapper = mount(Banner, { props: { tone: 'danger', title: 'Отказ' } });
+
+    expect(wrapper.attributes('role')).toBe('alert');
+    expect(wrapper.classes()).toContain(bannerClassNames.danger);
+  });
+
+  it('renders the action slot only when filled', () => {
+    const bare = mount(Banner, { props: { title: 'Заголовок' } });
+    expect(bare.find(`.${bannerClassNames.action}`).exists()).toBe(false);
+
+    const withAction = mount(Banner, {
+      props: { title: 'Заголовок' },
+      slots: { action: () => 'Восстановить' },
+    });
+    expect(withAction.find(`.${bannerClassNames.action}`).text()).toBe('Восстановить');
+  });
+});

@@ -1,0 +1,173 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Первая отрисовка списка. Геометрия повторяет настоящий элемент, иначе при подмене
+ * данными контент прыгает: числа взяты из макета и меняются только вместе с ним. */
+.ambt-skeleton {
+  display: flex;
+  box-sizing: border-box;
+  background: var(--skeleton-bg);
+}
+
+/* Заглушка под строку текста или чип. */
+.ambt-skeleton__block {
+  flex-shrink: 0;
+  border-radius: var(--skeleton-block-radius);
+  background: var(--skeleton-block);
+  /* В макете кадр статичный, но неподвижный скелет читается как сломанная вёрстка,
+   * а не как ожидание, — поэтому блоки пульсируют. Приём тот же, что у Spinner. */
+  animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* Заглушка под чип (префикс ключа, счётчик, роль). Литерал, а не токен: общего
+ * токена на 6px нет, а `--chip-radius` — радиус чужого компонента, и менять его
+ * заодно со скелетом никто не подписывался. */
+.ambt-skeleton__block--pill {
+  border-radius: 6px;
+}
+
+.ambt-skeleton__block--circle {
+  border-radius: 50%;
+}
+
+/* ——— Плитка доски: те же 410×175, что у ClickableCard ——— */
+
+.ambt-skeleton--board-tile {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 410px;
+  height: 175px;
+  padding: 24px;
+  border: 1px solid var(--skeleton-border);
+  /* Тот же токен, что у настоящей плитки: иначе при подмене дёрнется угол. */
+  border-radius: var(--radius-lg);
+}
+
+.ambt-skeleton__top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ambt-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ambt-skeleton__block--title {
+  width: 180px;
+  height: 18px;
+}
+
+.ambt-skeleton__block--prefix {
+  width: 56px;
+  height: 24px;
+}
+
+.ambt-skeleton__block--meta {
+  width: 104px;
+  height: 24px;
+}
+
+.ambt-skeleton__block--date {
+  width: 120px;
+  height: 14px;
+}
+
+/* ——— Карточка канбана ——— */
+
+/* Высоту не задаём: в макете 110 — это сумма четырёх заглушек и трёх зазоров,
+ * фиксированное число разъехалось бы с ними при первой же правке макета.
+ * Радиус литералом: 12px в токенах есть только как `--table-radius` / `--popup-radius`,
+ * то есть радиусы конкретных компонентов, а общего токена на эту ступень нет. */
+.ambt-skeleton--kanban-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 280px;
+  padding: 14px;
+  border: 1px solid var(--skeleton-border);
+  border-radius: 12px;
+}
+
+.ambt-skeleton__block--key {
+  width: 52px;
+  height: 12px;
+}
+
+/* Первая строка заголовка идёт во всю ширину карточки, вторая обрывается. */
+.ambt-skeleton__block--line {
+  width: 100%;
+  height: 14px;
+}
+
+.ambt-skeleton__block--line-short {
+  width: 161px;
+  height: 14px;
+}
+
+.ambt-skeleton__block--assignee {
+  width: 96px;
+  height: 12px;
+}
+
+/* ——— Строка списка участников ——— */
+
+/* Ширина 600 в макете — размер примера на артборде, а не компонента: строка всегда
+ * во всю ширину контейнера. Высота 52 — из макета, её не трогаем. */
+.ambt-skeleton--table-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  /* Только нижняя граница — это строка списка, а не отдельная карточка. */
+  border-bottom: 1px solid var(--skeleton-border);
+}
+
+/* Распорка, а не заглушка: отодвигает дату к правому краю строки. Класса
+ * `__block` на ней нет намеренно — иначе распорка пульсировала бы как контент. */
+.ambt-skeleton__spacer {
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.ambt-skeleton__block--avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.ambt-skeleton__block--name {
+  width: 140px;
+  height: 14px;
+}
+
+.ambt-skeleton__block--role {
+  width: 88px;
+  height: 20px;
+}
+
+.ambt-skeleton__block--joined {
+  width: 72px;
+  height: 14px;
+}
+
+@keyframes ambt-skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Пульсация нужна только чтобы скелет не выглядел зависшей вёрсткой; статичные
+ * блоки остаются читаемыми, поэтому при reduce просто гасим анимацию. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-skeleton__block {
+    animation: none;
+  }
+}

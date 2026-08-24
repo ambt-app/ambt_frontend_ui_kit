@@ -1,0 +1,38 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--avatar-border);
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.ambt-avatar--36 {
+  width: 36px;
+  height: 36px;
+  font-size: var(--font-size-13);
+}
+
+.ambt-avatar--40 {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font-size-14);
+}
+
+.ambt-avatar--secondary {
+  color: var(--avatar-text);
+}
+
+.ambt-avatar--on-color {
+  color: var(--avatar-text-on-color);
+}

@@ -27,4 +27,6 @@ export const textClassNames = {
   nav: 'ambt-text--nav',
   button: 'ambt-text--button',
   badge: 'ambt-text--badge',
+  'mono-key': 'ambt-text--mono-key',
+  'mono-key-small': 'ambt-text--mono-key-small',
 } as const;

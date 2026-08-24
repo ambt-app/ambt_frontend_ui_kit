@@ -25,6 +25,8 @@ const variants: TextVariant[] = [
   'nav',
   'button',
   'badge',
+  'mono-key',
+  'mono-key-small',
 ];
 
 const tags: TextTag[] = ['span', 'p', 'h1', 'h2', 'h3', 'h4', 'label', 'div', 'a'];

@@ -1,0 +1,57 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+.ambt-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--spinner-track);
+  border-top-color: var(--spinner-arc);
+  border-radius: 50%;
+  animation: ambt-spinner-rotate 0.7s linear infinite;
+}
+
+/* Подпись читает скринридер; `aria-label` на live-region-роли не годится. */
+.ambt-spinner__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ambt-spinner--12 {
+  width: 12px;
+  height: 12px;
+}
+
+.ambt-spinner--14 {
+  width: 14px;
+  height: 14px;
+}
+
+.ambt-spinner--default {
+  --spinner-track: var(--spinner-track-default);
+  --spinner-arc: var(--spinner-arc-default);
+}
+
+.ambt-spinner--on-color {
+  --spinner-track: var(--spinner-track-on-color);
+  --spinner-arc: var(--spinner-arc-on-color);
+}
+
+@keyframes ambt-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Кольцо крутится вечно — при выключенной анимации оно превратилось бы в статичную
+ * дугу без смысла, поэтому оставляем ровное кольцо. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-spinner {
+    border-top-color: var(--spinner-track);
+    animation: none;
+  }
+}

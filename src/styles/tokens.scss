@@ -81,19 +81,34 @@
   --bg: var(--gray-0);
   --surface: var(--gray-50);
   --surface-raised: var(--gray-100);
-  /* Borders & Strokes (Figma) — не из gray-шкалы */
-  --border: #2a2a3e;
-  --border-hover: #3d3d55;
+  /* Borders & Strokes — Figma Border/Default → Gray/200, Border/Hover → Gray/300 */
+  --border: var(--gray-200);
+  --border-hover: var(--gray-300);
   --border-strong: var(--gray-400);
   --border-focus: var(--brand-500);
   --border-error: var(--red-500);
+  --bg-sunken: #12121f;
+  /* Единственная полупрозрачная поверхность: подложка бренд-акцента */
+  --bg-brand-subtle: rgb(99 91 255 / 8%);
+  --border-brand-subtle: rgb(99 91 255 / 24%);
   --bg-subtle: var(--gray-200);
   --bg-muted: var(--gray-300);
   --text: var(--gray-900);
   --text-on-color: #ffffff;
   --text-secondary: var(--gray-600);
   --text-tertiary: var(--gray-500);
+  --text-placeholder: var(--gray-500);
+  --text-disabled: var(--gray-400);
+  --text-link: var(--brand-500);
+  --text-error: var(--red-500);
+  --text-success: var(--green-500);
   --muted: var(--text-secondary);
+  --icon-primary: var(--gray-900);
+  --icon-secondary: var(--gray-600);
+  --icon-disabled: var(--gray-400);
+  --state-focus: var(--brand-500);
+  --state-error: var(--red-500);
+  --state-success: var(--green-500);
   --accent: var(--brand-500);
   --danger: var(--red-300);
   --button-primary: var(--brand-500);
@@ -126,7 +141,16 @@
   --mobile-header-scrollbar-track: var(--scrollbar-track);
   --mobile-header-scrollbar-thumb: var(--scrollbar-thumb);
 
-  /* Badge: bg — база для tint (~12% alpha в styles), text — border + цвет текста */
+  /* Banner (Figma Banner): фон 6%, рамка 30% от тона */
+  --banner-info-bg: rgb(51 135 245 / 6%);
+  --banner-info-border: rgb(51 135 245 / 30%);
+  --banner-warning-bg: rgb(245 194 18 / 6%);
+  --banner-warning-border: rgb(245 194 18 / 30%);
+  --banner-danger-bg: rgb(239 68 68 / 6%);
+  --banner-danger-border: rgb(239 68 68 / 30%);
+
+  /* Badge: bg — база для tint (5% alpha в styles, как в Figma Badge/* BG),
+   * text — border + цвет текста */
   --badge-brand-bg: var(--brand-500);
   --badge-brand-text: var(--brand-600);
   --badge-success-bg: var(--green-500);
@@ -155,6 +179,10 @@
   --input-focus-ring: rgb(99 91 255 / 20%);
   --input-disabled-bg: var(--gray-100);
 
+  /* Textarea (Figma Textarea): поле на 4 строки, дальше внутренний скролл */
+  --textarea-min-height: 88px;
+  --textarea-max-height: 320px;
+
   /* Chip (Figma Chip) */
   --chip-bg: #2d2a50;
   --chip-text: var(--gray-900);
@@ -178,6 +206,25 @@
   --checkbox-label: var(--text);
   --checkbox-label-disabled: var(--gray-400);
 
+  /* Avatar (Figma Avatar / Initials): круг с инициалами, картинок продукт не хранит */
+  --avatar-bg: var(--surface-raised);
+  --avatar-border: var(--border);
+  --avatar-text: var(--text-secondary);
+  --avatar-text-on-color: var(--text-on-color);
+
+  /* Key Chip (Figma Key Chip): ключ сущности моноширинным */
+  --key-chip-bg: var(--surface-raised);
+  --key-chip-border: var(--border);
+  --key-chip-text: var(--text-secondary);
+  --key-chip-radius: 6px;
+
+  /* Spinner (Figma Spinner): кольцо-трек + дуга. On Color — на бренд-подложке,
+   * трек там полупрозрачный белый, иначе белое кольцо сливается с белой дугой. */
+  --spinner-track-default: var(--gray-400);
+  --spinner-arc-default: var(--text-secondary);
+  --spinner-track-on-color: rgb(255 255 255 / 35%);
+  --spinner-arc-on-color: var(--text-on-color);
+
   /* Select dropdown */
   --select-dropdown-bg: var(--surface-raised);
   --select-dropdown-border: #37374b;
@@ -196,10 +243,58 @@
   --table-cell-color: var(--text-secondary);
   --table-empty-color: var(--text-tertiary);
 
+  /* Separator (Figma Menu / Separator 956:450): линия внутри меню и листа снизу.
+   * Обёртка держит отступы, поэтому цвет здесь один — сама линия. */
+  --separator-color: var(--border);
+
+  /* Popup (Figma Menu / Popover 956:452) — меню «…» над доской, задачей и колонкой.
+   * Ширина токеном: в макете она фиксированная (236), но подменю бывает уже. */
+  --popup-bg: var(--surface-raised);
+  --popup-border: var(--border);
+  --popup-radius: 12px;
+  --popup-width: 236px;
+  --popup-item-height: 32px;
+  --popup-item-radius: var(--radius);
+  --popup-item-hover-bg: var(--bg-subtle);
+  --popup-item-counter-color: var(--text-tertiary);
+  --popup-item-key-color: var(--text-tertiary);
+  /* Стрелка подменю в обычном пункте приглушена, в danger/disabled наследует тон. */
+  --popup-item-trailing-color: var(--text-secondary);
+  /* Точка категории колонки слева от подписи — в макете Brand/500 (#635BFF). */
+  --popup-item-dot: var(--accent);
+
+  /* Tooltip (Figma Tooltip 957:464): почему пункт меню выключен.
+   * Подложка на ступень светлее поповера — иначе подсказка над меню не видна. */
+  --tooltip-bg: var(--gray-300);
+  --tooltip-color: var(--text);
+  --tooltip-radius: var(--radius);
+  --tooltip-max-width: 236px;
+
+  /* Action Sheet (Figma Action Sheet 958:470): мобильный вариант меню «…».
+   * Пункт 56, а не 32 — в пункт высотой 32 палец не попадает. */
+  --action-sheet-bg: var(--surface);
+  --action-sheet-radius: var(--radius-lg);
+  --action-sheet-handle: var(--gray-300);
+  --action-sheet-title-color: var(--text-tertiary);
+  --action-sheet-item-height: 56px;
+  --action-sheet-item-radius: var(--radius);
+  /* Стрелка «есть подменю» одна на все тоны — в макете её цвет к тону не привязан. */
+  --action-sheet-item-trailing-color: var(--text-secondary);
+
+  /* Skeleton (Figma Skeleton 961:509): первая отрисовка списка.
+   * Геометрия повторяет настоящий элемент, иначе при подмене контент прыгает. */
+  --skeleton-bg: var(--surface);
+  --skeleton-border: var(--border);
+  --skeleton-block: var(--gray-200);
+  --skeleton-block-radius: 4px;
+
   /* ——— Типографика (Figma: Typography — Inter) ——— */
 
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Ключи задач и любые идентификаторы — только моноширинным */
+  --font-mono: "Geist Mono", ui-monospace, sfmono-regular, menlo, monospace;
 
+  --font-size-11: 11px;
   --font-size-12: 12px;
   --font-size-13: 13px;
   --font-size-14: 14px;
@@ -326,6 +421,16 @@
   --text-badge-weight: var(--font-weight-semibold);
   --text-badge-line-height: var(--line-height-normal);
 
+  /* Mono / Key — Geist Mono Medium / 12px */
+  --text-mono-key-size: var(--font-size-12);
+  --text-mono-key-weight: var(--font-weight-medium);
+  --text-mono-key-line-height: var(--line-height-normal);
+
+  /* Mono / Key Small — Geist Mono Medium / 11px */
+  --text-mono-key-small-size: var(--font-size-11);
+  --text-mono-key-small-weight: var(--font-weight-medium);
+  --text-mono-key-small-line-height: var(--line-height-normal);
+
   /* ——— Elevation (Figma: Shadows & Elevation) ——— */
 
   --shadow-subtle: 0 1px 3px 0 rgb(0 0 0 / 20%);
@@ -338,6 +443,8 @@
   --shadow-overlay:
     0 4px 12px 0 rgb(0 0 0 / 15%),
     0 16px 48px -8px rgb(0 0 0 / 40%);
+  /* Лист снизу светится вверх, а не вниз: под ним край экрана, а не полотно. */
+  --shadow-sheet: 0 -12px 16px 0 rgb(0 0 0 / 50%);
   --shadow-focus-ring: 0 0 0 3px rgb(99 91 255 / 20%);
 
   color-scheme: dark;

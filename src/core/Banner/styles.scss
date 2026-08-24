@@ -1,0 +1,73 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Баннер — постоянное состояние экрана (доска в архиве, предел колонок),
+ * в отличие от тоста, который живёт секунды и относится к действию. */
+.ambt-banner {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid var(--banner-border);
+  border-radius: var(--radius);
+  background: var(--banner-bg);
+  font-family: var(--font-sans);
+}
+
+.ambt-banner__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  color: var(--banner-accent);
+}
+
+.ambt-banner__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ambt-banner__title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-label-medium-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-label-medium-line-height);
+}
+
+.ambt-banner__description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.ambt-banner__action {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: center;
+}
+
+.ambt-banner--info {
+  --banner-bg: var(--banner-info-bg);
+  --banner-border: var(--banner-info-border);
+  --banner-accent: var(--blue-500);
+}
+
+.ambt-banner--warning {
+  --banner-bg: var(--banner-warning-bg);
+  --banner-border: var(--banner-warning-border);
+  --banner-accent: var(--yellow-500);
+}
+
+.ambt-banner--danger {
+  --banner-bg: var(--banner-danger-bg);
+  --banner-border: var(--banner-danger-border);
+  --banner-accent: var(--red-500);
+}
