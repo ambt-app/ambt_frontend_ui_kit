@@ -1,5 +1,5 @@
 import { type FC, useId } from 'react';
-import { resolveActionSheetView } from '../../core/ActionSheet';
+import { resolveActionSheetView } from '../../core';
 import type { ActionSheetProps } from './model/types';
 
 export const ActionSheet: FC<ActionSheetProps> = ({ title, className, children, ...rest }) => {

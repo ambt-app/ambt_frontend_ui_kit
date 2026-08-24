@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { resolveActionSheetItemView } from '../../core/ActionSheet';
+import { resolveActionSheetItemView } from '../../core';
 import type { ActionSheetItemProps } from './model/types';
 
 export const ActionSheetItem: FC<ActionSheetItemProps> = ({

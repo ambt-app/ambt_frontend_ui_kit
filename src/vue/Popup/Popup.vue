@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs } from 'vue';
-import { resolvePopupView } from '../../core/Popup';
+import { resolvePopupView } from '../../core';
 
 // Восемь слотов-пунктов и два разделителя из Figma — обход ограничения
 // Plugin API, а не требование к коду: здесь это обычный слот по умолчанию.

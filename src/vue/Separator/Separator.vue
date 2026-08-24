@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs } from 'vue';
-import { resolveSeparatorView } from '../../core/Separator';
+import { resolveSeparatorView } from '../../core';
 
 // Fallthrough attrs иначе перетёрли бы вычисленный class — раскладываем явно.
 defineOptions({ inheritAttrs: false });

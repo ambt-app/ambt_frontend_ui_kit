@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs, useSlots } from 'vue';
-import { resolveActionSheetItemView } from '../../core/ActionSheet';
+import { resolveActionSheetItemView } from '../../core';
 import type { ActionSheetItemProps } from './model/types';
 
-// Fallthrough attrs иначе не попали бы на root при слотах — раскладываем явно.
+// Class потребителя мержится в ядре, последним в списке классов. С inheritAttrs
+// по умолчанию Vue приклеил бы attrs.class к корню второй раз — раскладываем сами.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ActionSheetItemProps>(), {
+  type: 'button',
   tone: 'normal',
   disabled: false,
 });
@@ -34,7 +36,7 @@ const rootAttrs = computed(() => {
 </script>
 
 <template>
-  <button v-bind="rootAttrs" type="button" :role="view.role" :disabled="view.disabled">
+  <button v-bind="rootAttrs" :type="type" :role="view.role" :disabled="view.disabled">
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
     </span>

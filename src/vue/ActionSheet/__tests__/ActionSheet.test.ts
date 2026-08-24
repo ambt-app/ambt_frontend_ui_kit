@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 import { actionSheetClassNames } from '../../../core/ActionSheet';
 import ActionSheet from '../ActionSheet.vue';
@@ -43,6 +43,7 @@ describe('ActionSheet (vue)', () => {
   it('merges the consumer class onto the root', () => {
     const wrapper = mount(ActionSheet, { attrs: { class: 'task-sheet' } });
 
+    expect(wrapper.classes()).toContain(actionSheetClassNames.root);
     expect(wrapper.classes()).toContain('task-sheet');
   });
 });
@@ -54,8 +55,19 @@ describe('ActionSheetItem (vue)', () => {
     expect(wrapper.element.tagName).toBe('BUTTON');
     expect(wrapper.attributes('type')).toBe('button');
     expect(wrapper.attributes('role')).toBe('menuitem');
+    expect(wrapper.attributes('disabled')).toBeUndefined();
+    expect(wrapper.classes()).toContain(actionSheetClassNames.item);
     expect(wrapper.classes()).toContain(actionSheetClassNames.itemNormal);
     expect(wrapper.find(`.${actionSheetClassNames.itemLabel}`).text()).toBe('В архив');
+  });
+
+  it('keeps the native type overridable', () => {
+    const wrapper = mount(ActionSheetItem, {
+      props: { type: 'submit' },
+      slots: { default: () => 'В архив' },
+    });
+
+    expect(wrapper.attributes('type')).toBe('submit');
   });
 
   it('applies the danger tone', () => {
@@ -64,20 +76,25 @@ describe('ActionSheetItem (vue)', () => {
     expect(wrapper.classes()).toContain(actionSheetClassNames.itemDanger);
   });
 
-  it('disables the button and marks the root', () => {
-    const wrapper = mount(ActionSheetItem, { props: { disabled: true } });
+  it('disables the button, marks the root and swallows the click', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(ActionSheetItem, {
+      props: { tone: 'danger', disabled: true },
+      attrs: { onClick },
+      slots: { default: () => 'В архив' },
+    });
+
+    await wrapper.trigger('click');
 
     expect(wrapper.attributes('disabled')).toBeDefined();
+    // Тон вытеснен, а не сложен с disabled — как в React и в PopupItem.
     expect(wrapper.classes()).toContain(actionSheetClassNames.itemDisabled);
+    expect(wrapper.classes()).not.toContain(actionSheetClassNames.itemDanger);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('renders icon and trailing slots only when passed', () => {
-    const bare = mount(ActionSheetItem, { slots: { default: () => 'В архив' } });
-
-    expect(bare.find(`.${actionSheetClassNames.itemIcon}`).exists()).toBe(false);
-    expect(bare.find(`.${actionSheetClassNames.itemTrailing}`).exists()).toBe(false);
-
-    const filled = mount(ActionSheetItem, {
+  it('renders icon, label and trailing in the layout order', () => {
+    const wrapper = mount(ActionSheetItem, {
       slots: {
         default: () => 'В архив',
         icon: () => h('span', { 'data-testid': 'icon' }),
@@ -85,17 +102,31 @@ describe('ActionSheetItem (vue)', () => {
       },
     });
 
-    expect(filled.find(`.${actionSheetClassNames.itemIcon} [data-testid="icon"]`).exists()).toBe(
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemIcon,
+      actionSheetClassNames.itemLabel,
+      actionSheetClassNames.itemTrailing,
+    ]);
+    expect(wrapper.find(`.${actionSheetClassNames.itemIcon} [data-testid="icon"]`).exists()).toBe(
       true,
     );
     expect(
-      filled.find(`.${actionSheetClassNames.itemTrailing} [data-testid="trailing"]`).exists(),
+      wrapper.find(`.${actionSheetClassNames.itemTrailing} [data-testid="trailing"]`).exists(),
     ).toBe(true);
+  });
+
+  it('drops the icon and trailing slots when nothing is passed', () => {
+    const wrapper = mount(ActionSheetItem, { slots: { default: () => 'В архив' } });
+
+    expect(wrapper.find(`.${actionSheetClassNames.itemIcon}`).exists()).toBe(false);
+    expect(wrapper.find(`.${actionSheetClassNames.itemTrailing}`).exists()).toBe(false);
+    expect(wrapper.find(`.${actionSheetClassNames.itemLabel}`).exists()).toBe(true);
   });
 
   it('merges the consumer class onto the root', () => {
     const wrapper = mount(ActionSheetItem, { attrs: { class: 'archive-item' } });
 
+    expect(wrapper.classes()).toContain(actionSheetClassNames.item);
     expect(wrapper.classes()).toContain('archive-item');
   });
 });

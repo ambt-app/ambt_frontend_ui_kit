@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { resolveSeparatorView } from '../../core/Separator';
+import { resolveSeparatorView } from '../../core';
 import type { SeparatorProps } from './model/types';
 
 export const Separator: FC<SeparatorProps> = ({ className, ...rest }) => {

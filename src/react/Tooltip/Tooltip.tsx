@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { resolveTooltipView } from '../../core/Tooltip';
+import { resolveTooltipView } from '../../core';
 import type { TooltipProps } from './model/types';
 
 // Компонент презентационный — это осознанное решение, а не незаконченность:

@@ -9,7 +9,6 @@
 .ambt-popup {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: 2px;
   box-sizing: border-box;
   width: var(--popup-width);
@@ -43,6 +42,12 @@
   &:hover:not(:disabled),
   &:focus-visible:not(:disabled) {
     background: var(--popup-item-hover-bg);
+  }
+
+  /* Гасить системное кольцо можно только потому, что фокус уже виден по фону
+   * из правила выше; на выключенном пункте фона нет, но туда и не сфокусируешься. */
+  &:focus-visible {
+    outline: none;
   }
 
   &:disabled {
@@ -114,20 +119,30 @@
   }
 }
 
-/* Тон меняет только подпись: счётчик и ключ остаются tertiary во всех тонах,
- * так в макете — это метаданные пункта, а не его голос. */
-.ambt-popup__item--normal .ambt-popup__item-label {
+/* Тон стоит на самом пункте, а не на подписи: иконки кита рисуются
+ * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи
+ * (#F5F5F7 / #EF4444 / #9E9EB0 / #4A4A5E у Normal / Danger / Muted / Disabled).
+ * Счётчик и ключ из наследования выключены собственным `color` выше — в макете
+ * они остаются tertiary во всех тонах: это метаданные пункта, а не его голос. */
+.ambt-popup__item--normal {
   color: var(--text);
 }
 
-.ambt-popup__item--danger .ambt-popup__item-label {
+.ambt-popup__item--danger {
   color: var(--text-error);
 }
 
-.ambt-popup__item--muted .ambt-popup__item-label {
+.ambt-popup__item--muted {
   color: var(--text-secondary);
 }
 
-.ambt-popup__item--disabled .ambt-popup__item-label {
+.ambt-popup__item--disabled {
   color: var(--text-disabled);
+}
+
+/* Единственный тон, где стрелка подменю не повторяет подпись: у обычного пункта
+ * она приглушена до secondary, у остальных наследует тон (сверено с ассетами
+ * Menu / Item в Figma — у danger стрелка красная, у disabled серая). */
+.ambt-popup__item--normal .ambt-popup__item-trailing {
+  color: var(--popup-item-trailing-color);
 }

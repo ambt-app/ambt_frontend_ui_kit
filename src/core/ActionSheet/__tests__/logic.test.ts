@@ -51,12 +51,16 @@ describe('resolveActionSheetItemView', () => {
     );
   });
 
-  it('keeps the tone modifier next to the disabled one', () => {
+  it('lets the disabled modifier displace the tone instead of stacking with it', () => {
     const view = resolveActionSheetItemView({ tone: 'danger', disabled: true });
 
+    // Disabled стоит на той же оси Tone, что Normal и Danger: выключенная
+    // архивация читается серой, а не красной, и цвет не зависит от того,
+    // в каком порядке правила тонов лежат в styles.scss.
     expect(view.className).toBe(
-      `${actionSheetClassNames.item} ${actionSheetClassNames.itemDanger} ${actionSheetClassNames.itemDisabled}`,
+      `${actionSheetClassNames.item} ${actionSheetClassNames.itemDisabled}`,
     );
+    expect(view.className).not.toContain(actionSheetClassNames.itemDanger);
     expect(view.disabled).toBe(true);
   });
 
@@ -71,7 +75,7 @@ describe('resolveActionSheetItemView', () => {
     const view = resolveActionSheetItemView({ disabled: true, className: 'archive-item' });
 
     expect(view.className).toBe(
-      `${actionSheetClassNames.item} ${actionSheetClassNames.itemNormal} ${actionSheetClassNames.itemDisabled} archive-item`,
+      `${actionSheetClassNames.item} ${actionSheetClassNames.itemDisabled} archive-item`,
     );
   });
 });

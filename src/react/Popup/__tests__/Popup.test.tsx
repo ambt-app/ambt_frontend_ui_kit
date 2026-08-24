@@ -18,10 +18,14 @@ describe('Popup', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(2);
   });
 
-  it('merges the consumer className onto the root', () => {
+  // Полная строка, а не toHaveClass: та прошла бы и при `board-menu ambt-popup`,
+  // и при задвоенном классе — то есть ровно при тех поломках, что здесь ловятся.
+  it('merges the consumer className onto the root, keeping it last', () => {
     render(<Popup className="board-menu" />);
 
-    expect(screen.getByRole('menu')).toHaveClass(popupClassNames.root, 'board-menu');
+    expect(screen.getByRole('menu').getAttribute('class')).toBe(
+      `${popupClassNames.root} board-menu`,
+    );
   });
 });
 
@@ -34,6 +38,9 @@ describe('PopupItem', () => {
     expect(item).toHaveClass(popupClassNames.item, popupClassNames.itemNormal);
     expect(item).toHaveAttribute('type', 'button');
     expect(item).not.toBeDisabled();
+    // Ни одного слота не передали — в разметке должна остаться только подпись,
+    // иначе пустые span-ы съедают gap 10 и пункт разъезжается.
+    expect([...item.children].map((child) => child.className)).toEqual([popupClassNames.itemLabel]);
   });
 
   it('renders icon, dot, counter, key and trailing in the layout order', () => {
@@ -69,10 +76,21 @@ describe('PopupItem', () => {
     expect(screen.getByText('0')).toHaveClass(popupClassNames.itemCounter);
   });
 
-  it('applies the danger tone', () => {
-    render(<PopupItem tone="danger">Archive</PopupItem>);
+  it('applies the danger and muted tones', () => {
+    const { rerender } = render(<PopupItem tone="danger">Archive</PopupItem>);
 
     expect(screen.getByRole('menuitem')).toHaveClass(popupClassNames.itemDanger);
+
+    rerender(<PopupItem tone="muted">Copy link</PopupItem>);
+
+    expect(screen.getByRole('menuitem')).toHaveClass(popupClassNames.itemMuted);
+  });
+
+  /** Пункт остаётся кнопкой формы, если потребитель этого просит: `type` не зашит. */
+  it('lets the consumer override the button type', () => {
+    render(<PopupItem type="submit">Save</PopupItem>);
+
+    expect(screen.getByRole('menuitem')).toHaveAttribute('type', 'submit');
   });
 
   it('disables the button and swallows the click', () => {
@@ -91,9 +109,11 @@ describe('PopupItem', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('merges the consumer className onto the item', () => {
+  it('merges the consumer className onto the item, keeping it last', () => {
     render(<PopupItem className="wide-item">Rename</PopupItem>);
 
-    expect(screen.getByRole('menuitem')).toHaveClass(popupClassNames.item, 'wide-item');
+    expect(screen.getByRole('menuitem').getAttribute('class')).toBe(
+      `${popupClassNames.item} ${popupClassNames.itemNormal} wide-item`,
+    );
   });
 });

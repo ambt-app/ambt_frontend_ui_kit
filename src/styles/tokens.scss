@@ -258,6 +258,8 @@
   --popup-item-hover-bg: var(--bg-subtle);
   --popup-item-counter-color: var(--text-tertiary);
   --popup-item-key-color: var(--text-tertiary);
+  /* Стрелка подменю в обычном пункте приглушена, в danger/disabled наследует тон. */
+  --popup-item-trailing-color: var(--text-secondary);
   /* Точка категории колонки слева от подписи — в макете Brand/500 (#635BFF). */
   --popup-item-dot: var(--accent);
 
@@ -276,6 +278,8 @@
   --action-sheet-title-color: var(--text-tertiary);
   --action-sheet-item-height: 56px;
   --action-sheet-item-radius: var(--radius);
+  /* Стрелка «есть подменю» одна на все тоны — в макете её цвет к тону не привязан. */
+  --action-sheet-item-trailing-color: var(--text-secondary);
 
   /* Skeleton (Figma Skeleton 961:509): первая отрисовка списка.
    * Геометрия повторяет настоящий элемент, иначе при подмене контент прыгает. */

@@ -1,51 +1,43 @@
 import type { FC, ReactNode } from 'react';
-import {
-  skeletonClassNames as cn,
-  resolveSkeletonView,
-  type SkeletonShape,
-} from '../../core/Skeleton';
+import { resolveSkeletonView, type SkeletonShape, type SkeletonView } from '../../core';
 import type { SkeletonProps } from './model/types';
 
-// Не своя логика классов, а склейка готовых имён из ядра: набор модификаторов
-// у каждой заглушки постоянный и целиком задан макетом.
-const block = (...modifiers: string[]): string => [cn.block, ...modifiers].join(' ');
-
 /** Плитка доски: название, префикс ключа со счётчиком, дата обновления. */
-const boardTile: ReactNode = (
+const boardTile = (view: SkeletonView): ReactNode => (
   <>
-    <div className={cn.top}>
-      <div className={block(cn.blockTitle)} />
-      <div className={cn.row}>
-        <div className={block(cn.blockPrefix, cn.blockPill)} />
-        <div className={block(cn.blockMeta, cn.blockPill)} />
+    <div className={view.topClassName}>
+      <div className={view.blockClassNames.title} />
+      <div className={view.rowClassName}>
+        <div className={view.blockClassNames.prefix} />
+        <div className={view.blockClassNames.meta} />
       </div>
     </div>
-    <div className={block(cn.blockDate)} />
+    <div className={view.blockClassNames.date} />
   </>
 );
 
 /** Карточка канбана: ключ задачи, две строки заголовка, исполнитель. */
-const kanbanCard: ReactNode = (
+const kanbanCard = (view: SkeletonView): ReactNode => (
   <>
-    <div className={block(cn.blockKey)} />
-    <div className={block(cn.blockLine)} />
-    <div className={block(cn.blockLineShort)} />
-    <div className={block(cn.blockAssignee)} />
+    <div className={view.blockClassNames.key} />
+    <div className={view.blockClassNames.line} />
+    <div className={view.blockClassNames.lineShort} />
+    <div className={view.blockClassNames.assignee} />
   </>
 );
 
 /** Строка участников: аватар, имя, роль и дата вступления у правого края. */
-const tableRow: ReactNode = (
+const tableRow = (view: SkeletonView): ReactNode => (
   <>
-    <div className={block(cn.blockAvatar, cn.blockCircle)} />
-    <div className={block(cn.blockName)} />
-    <div className={block(cn.blockRole, cn.blockPill)} />
-    <div className={cn.spacer} />
-    <div className={block(cn.blockJoined)} />
+    <div className={view.blockClassNames.avatar} />
+    <div className={view.blockClassNames.name} />
+    <div className={view.blockClassNames.role} />
+    <div className={view.spacerClassName} />
+    <div className={view.blockClassNames.joined} />
   </>
 );
 
-const shapeContent: Record<SkeletonShape, ReactNode> = {
+const shapeContent: Record<SkeletonShape, (view: SkeletonView) => ReactNode> = {
   'board-tile': boardTile,
   'kanban-card': kanbanCard,
   'table-row': tableRow,
@@ -54,9 +46,10 @@ const shapeContent: Record<SkeletonShape, ReactNode> = {
 export const Skeleton: FC<SkeletonProps> = ({ shape = 'board-tile', className, ...rest }) => {
   const view = resolveSkeletonView({ shape, className });
 
+  // `rest` идёт первым: aria-hidden и class считает ядро, и перетереть их снаружи нельзя.
   return (
     <div {...rest} className={view.className} aria-hidden={view.ariaHidden}>
-      {shapeContent[view.shape]}
+      {shapeContent[view.shape](view)}
     </div>
   );
 };

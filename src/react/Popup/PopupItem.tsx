@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { resolvePopupItemView } from '../../core/Popup';
+import { resolvePopupItemView } from '../../core';
 import type { PopupItemProps } from './model/types';
 
 /** Пункт — `<button>`, а не `<div>`: клавиатура и `disabled` достаются бесплатно. */

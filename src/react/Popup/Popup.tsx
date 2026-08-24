@@ -1,5 +1,5 @@
 import type { FC, PropsWithChildren } from 'react';
-import { resolvePopupView } from '../../core/Popup';
+import { resolvePopupView } from '../../core';
 import type { PopupProps } from './model/types';
 
 /**

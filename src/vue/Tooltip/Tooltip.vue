@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs } from 'vue';
-import { resolveTooltipView } from '../../core/Tooltip';
+import { resolveTooltipView } from '../../core';
 
 // Fallthrough attrs иначе перетёрли бы вычисленный class — раскладываем явно.
 defineOptions({ inheritAttrs: false });

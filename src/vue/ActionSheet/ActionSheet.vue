@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs, useId, useSlots } from 'vue';
-import { resolveActionSheetView } from '../../core/ActionSheet';
+import { resolveActionSheetView } from '../../core';
 import type { ActionSheetProps } from './model/types';
 
-// Fallthrough attrs иначе не попали бы на root при слотах — раскладываем явно.
+// Class потребителя мержится в ядре, последним в списке классов. С inheritAttrs
+// по умолчанию Vue приклеил бы attrs.class к корню второй раз — раскладываем сами.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<ActionSheetProps>();

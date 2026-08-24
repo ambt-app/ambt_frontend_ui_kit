@@ -32,12 +32,12 @@ export const resolveActionSheetItemView = ({
   hasTrailing = false,
   className,
 }: ActionSheetItemViewInput): ActionSheetItemView => ({
-  // Тон остаётся на выключенном пункте: в стилях `--disabled` идёт последним
-  // и перебивает его, а адаптеру не приходится знать про этот приоритет.
+  // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
+  // стоит на той же оси Tone, что Normal и Danger. Так же устроен PopupItem —
+  // и так цвет не зависит от порядка правил в styles.scss.
   className: [
     actionSheetClassNames.item,
-    toneClass[tone],
-    disabled ? actionSheetClassNames.itemDisabled : null,
+    disabled ? actionSheetClassNames.itemDisabled : toneClass[tone],
     className,
   ]
     .filter(Boolean)

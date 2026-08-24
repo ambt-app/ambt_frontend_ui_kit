@@ -8,6 +8,12 @@ export interface ActionSheetProps {
 }
 
 export interface ActionSheetItemProps {
+  /**
+   * Как у Button: тип нативной кнопки объявлен пропом, иначе статический
+   * `type="button"` в шаблоне молча съедал бы переданный через attrs `submit`,
+   * а React-адаптер его пропускает — API разъехался бы.
+   */
+  type?: 'button' | 'submit' | 'reset';
   /** Тон подписи (зеркало Figma Tone без значения Disabled). По умолчанию `normal`. */
   tone?: ActionSheetItemTone;
   /**

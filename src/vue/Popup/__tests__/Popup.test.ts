@@ -21,11 +21,12 @@ describe('Popup (vue)', () => {
     expect(wrapper.findAll(`.${popupClassNames.item}`)).toHaveLength(2);
   });
 
-  it('merges the consumer class onto the root', () => {
+  // Полная строка, а не classes(): та прошла бы и при задвоенном классе, который
+  // Vue приклеит сам, если из компонента убрать `inheritAttrs: false`.
+  it('merges the consumer class onto the root, keeping it last', () => {
     const wrapper = mount(Popup, { attrs: { class: 'board-menu' } });
 
-    expect(wrapper.classes()).toContain(popupClassNames.root);
-    expect(wrapper.classes()).toContain('board-menu');
+    expect(wrapper.attributes('class')).toBe(`${popupClassNames.root} board-menu`);
   });
 });
 
@@ -39,6 +40,11 @@ describe('PopupItem (vue)', () => {
     expect(wrapper.attributes('role')).toBe('menuitem');
     expect(wrapper.attributes('disabled')).toBeUndefined();
     expect(wrapper.text()).toBe('Rename');
+    // Ни одного слота не передали — в разметке должна остаться только подпись,
+    // иначе пустые span-ы съедают gap 10 и пункт разъезжается.
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemLabel,
+    ]);
   });
 
   it('renders icon, dot, counter, key and trailing in the layout order', () => {
@@ -69,10 +75,21 @@ describe('PopupItem (vue)', () => {
     expect(wrapper.get(`.${popupClassNames.itemCounter}`).text()).toBe('0');
   });
 
-  it('applies the danger tone', () => {
+  it('applies the danger and muted tones', async () => {
     const wrapper = mount(PopupItem, { props: { tone: 'danger' }, slots: { default: 'Archive' } });
 
     expect(wrapper.classes()).toContain(popupClassNames.itemDanger);
+
+    await wrapper.setProps({ tone: 'muted' });
+
+    expect(wrapper.classes()).toContain(popupClassNames.itemMuted);
+  });
+
+  /** Пункт остаётся кнопкой формы, если потребитель этого просит: `type` не зашит. */
+  it('lets the consumer override the button type', () => {
+    const wrapper = mount(PopupItem, { props: { type: 'submit' }, slots: { default: 'Save' } });
+
+    expect(wrapper.attributes('type')).toBe('submit');
   });
 
   it('disables the button and swallows the click', async () => {
@@ -91,13 +108,14 @@ describe('PopupItem (vue)', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('merges the consumer class onto the item', () => {
+  it('merges the consumer class onto the item, keeping it last', () => {
     const wrapper = mount(PopupItem, {
       attrs: { class: 'wide-item' },
       slots: { default: 'Rename' },
     });
 
-    expect(wrapper.classes()).toContain(popupClassNames.item);
-    expect(wrapper.classes()).toContain('wide-item');
+    expect(wrapper.attributes('class')).toBe(
+      `${popupClassNames.item} ${popupClassNames.itemNormal} wide-item`,
+    );
   });
 });

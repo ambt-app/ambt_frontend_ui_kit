@@ -3,6 +3,12 @@
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged, toast } from '../core';
+export type {
+  ActionSheetItemProps,
+  ActionSheetItemTone,
+  ActionSheetProps,
+} from './ActionSheet';
+export { ActionSheet, ActionSheetItem } from './ActionSheet';
 export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
@@ -23,8 +29,14 @@ export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
 export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
 export { MobileHeader } from './MobileHeader';
+export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';
+export { Popup, PopupItem } from './Popup';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
 export { Select } from './Select';
+export type { SeparatorProps } from './Separator';
+export { Separator } from './Separator';
+export type { SkeletonProps, SkeletonShape } from './Skeleton';
+export { Skeleton } from './Skeleton';
 export type { SpinnerProps, SpinnerSize, SpinnerTone } from './Spinner';
 export { Spinner } from './Spinner';
 export type {
@@ -59,3 +71,5 @@ export type {
   ToastViewportProps,
 } from './Toast';
 export { Toast, ToastProvider, ToastViewport } from './Toast';
+export type { TooltipProps } from './Tooltip';
+export { Tooltip } from './Tooltip';

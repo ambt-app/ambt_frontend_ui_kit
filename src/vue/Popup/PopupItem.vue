@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, normalizeClass, useAttrs, useSlots } from 'vue';
-import { resolvePopupItemView } from '../../core/Popup';
+import { resolvePopupItemView } from '../../core';
 import type { PopupItemProps } from './model/types';
 
 // Пункт — button, а не div: клавиатура и disabled достаются бесплатно.
@@ -38,7 +38,7 @@ const rootAttrs = computed(() => {
 </script>
 
 <template>
-  <button v-bind="rootAttrs" type="button" :disabled="view.disabled">
+  <button v-bind="rootAttrs" :type="type ?? 'button'" :disabled="view.disabled">
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
     </span>
