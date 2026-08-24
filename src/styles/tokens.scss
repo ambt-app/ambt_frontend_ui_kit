@@ -278,6 +278,9 @@
   --action-sheet-title-color: var(--text-tertiary);
   --action-sheet-item-height: 56px;
   --action-sheet-item-radius: var(--radius);
+  /* Фокуса в макете нет — там тач. Но лист открывается и на узком окне
+   * десктопа, и системное синее кольцо там мимо палитры. */
+  --action-sheet-item-focus-bg: var(--bg-subtle);
   /* Стрелка «есть подменю» одна на все тоны — в макете её цвет к тону не привязан. */
   --action-sheet-item-trailing-color: var(--text-secondary);
 
