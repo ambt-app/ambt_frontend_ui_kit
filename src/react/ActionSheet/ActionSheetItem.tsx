@@ -15,8 +15,11 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   const view = resolveActionSheetItemView({
     tone,
     disabled,
-    hasIcon: icon != null,
-    hasTrailing: trailing != null,
+    // `Boolean`, а не `!= null`: у `icon={canEdit && <Icon />}` при `canEdit === false`
+    // проп равен `false`, и колонка 20px с зазором 14 всё равно резервировалась бы
+    // под пустой узел. Так же считает PopupItem.
+    hasIcon: Boolean(icon),
+    hasTrailing: Boolean(trailing),
     className,
   });
 

@@ -35,7 +35,18 @@ const view = computed(() => {
 
 const controlAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
-  return rest;
+  // Подсказка потребителя и id ошибки читаются обе, поэтому id склеиваются.
+  // Мержить надо здесь, а не в шаблоне: явный `:aria-describedby` после
+  // `v-bind="controlAttrs"` в Vue выигрывает и молча затирает пришедший атрибут.
+  // Так же устроен Input.vue и React-адаптер этого же компонента.
+  const describedBy = [
+    typeof rest['aria-describedby'] === 'string' ? rest['aria-describedby'] : undefined,
+    hasError.value ? errorId.value : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return { ...rest, 'aria-describedby': describedBy || undefined };
 });
 
 const onInput = (event: Event) => {
@@ -57,7 +68,6 @@ const onInput = (event: Event) => {
         :placeholder="placeholder"
         :disabled="view.isDisabled"
         :aria-invalid="hasError || undefined"
-        :aria-describedby="hasError ? errorId : undefined"
         @input="onInput"
       />
     </div>

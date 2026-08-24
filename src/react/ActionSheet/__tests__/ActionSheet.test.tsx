@@ -22,6 +22,15 @@ describe('ActionSheet', () => {
     expect(screen.getByRole('menu')).toHaveAccessibleName('DEV-14 · Починить импорт CSV');
   });
 
+  it('leaves the menu unlabelled when the title condition renders false', () => {
+    // Тот же случай, что у icon пункта: `title={key && …}` даёт `false`, и лист
+    // получил бы пустой заголовок с aria-labelledby на пустой узел.
+    const { container } = render(<ActionSheet title={false} />);
+
+    expect(container.querySelector(`.${actionSheetClassNames.title}`)).toBeNull();
+    expect(screen.getByRole('menu')).not.toHaveAttribute('aria-labelledby');
+  });
+
   it('leaves the menu unlabelled without a title', () => {
     render(<ActionSheet />);
 
@@ -105,6 +114,19 @@ describe('ActionSheetItem', () => {
     expect(container.querySelector(`.${actionSheetClassNames.itemIcon}`)).toBeNull();
     expect(container.querySelector(`.${actionSheetClassNames.itemTrailing}`)).toBeNull();
     expect(container.querySelector(`.${actionSheetClassNames.itemLabel}`)).not.toBeNull();
+  });
+
+  it('drops the icon and trailing slots when the condition renders false', () => {
+    // `icon={canEdit && <Icon />}` при `canEdit === false` — обычный React-приём:
+    // проп равен `false`, и колонка 20px не должна резервироваться под пустоту.
+    const { container } = render(
+      <ActionSheetItem icon={false} trailing={false}>
+        В архив
+      </ActionSheetItem>,
+    );
+
+    expect(container.querySelector(`.${actionSheetClassNames.itemIcon}`)).toBeNull();
+    expect(container.querySelector(`.${actionSheetClassNames.itemTrailing}`)).toBeNull();
   });
 
   it('merges the consumer className onto the root', () => {
