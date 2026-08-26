@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, normalizeClass, useAttrs } from 'vue';
-import { resolveToastViewportView } from '../../core';
+import { computed, normalizeClass, ref, useAttrs, watchPostEffect } from 'vue';
+import { resolveToastViewportView, syncToastTopLayer } from '../../core';
 import type { ToastViewportProps } from './model/types';
 import Toast from './Toast.vue';
 
@@ -21,6 +21,26 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+const listRef = ref<HTMLElement | null>(null);
+
+// Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
+//
+// watchPostEffect, а не watch с immediate: у watch немедленный вызов случается
+// при создании наблюдателя, то есть ДО первой отрисовки, и listRef там ещё
+// пуст — попап не открылся бы вовсе. Post-эффект впервые срабатывает уже после
+// монтирования и уравнивает адаптер с реактовским, где useEffect ведёт себя
+// именно так. Случай не гипотетический: ToastViewport — публичный экспорт, и
+// рендерить его сразу с непустым списком потребитель вправе.
+//
+// Ключ — состав идентификаторов, а не длина и не сам массив. Длина не меняется,
+// когда в одном батче один тост ушёл и другой пришёл, — а заход в слой там нужен.
+// Идентичность массива, наоборот, слишком чувствительна: потребитель вправе
+// передавать items инлайном, и тогда эффект бил бы на каждый ре-рендер родителя.
+const topLayerSignal = computed(() => props.items.map((item) => item.id).join(','));
+
+watchPostEffect(() => {
+  syncToastTopLayer(listRef.value, topLayerSignal.value !== '');
+});
 
 const asSet = (value: ReadonlySet<string> | string[] | undefined): Set<string> => {
   if (!value) {
@@ -66,7 +86,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <ol v-bind="rootAttrs" @keydown="onKeyDown">
+  <ol ref="listRef" v-bind="rootAttrs" @keydown="onKeyDown">
     <Toast
       v-for="item in items"
       :key="item.id"

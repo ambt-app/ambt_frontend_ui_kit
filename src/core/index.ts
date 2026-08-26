@@ -185,6 +185,7 @@ export {
 export {
   resolveToastView,
   resolveToastViewportView,
+  syncToastTopLayer,
   TOAST_DISMISS_EVENT,
   TOAST_SHOW_EVENT,
   type ToastItem,

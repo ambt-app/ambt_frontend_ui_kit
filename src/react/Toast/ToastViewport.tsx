@@ -1,5 +1,5 @@
 import { type FC, useEffect, useRef } from 'react';
-import { resolveToastViewportView } from '../../core';
+import { resolveToastViewportView, syncToastTopLayer } from '../../core';
 import type { ToastViewportProps } from './model/types';
 import { Toast } from './Toast';
 
@@ -25,6 +25,19 @@ export const ToastViewport: FC<ToastViewportProps> = ({
 }) => {
   const listRef = useRef<HTMLOListElement>(null);
   const view = resolveToastViewportView({ position, className });
+
+  // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
+  //
+  // Ключ — состав идентификаторов, а не длина и не сам массив. Длина не меняется,
+  // когда в одном батче один тост ушёл и другой пришёл, — а заход в слой там
+  // нужен: модалку могли открыть поверх вьюпорта, пока висел предыдущий тост.
+  // Идентичность массива, наоборот, слишком чувствительна: потребитель вправе
+  // передавать `items` инлайном, и тогда эффект бил бы на каждый ре-рендер
+  // родителя, без единого нового тоста.
+  const topLayerSignal = items.map((item) => item.id).join(',');
+  useEffect(() => {
+    syncToastTopLayer(listRef.current, topLayerSignal !== '');
+  }, [topLayerSignal]);
 
   useEffect(() => {
     const node = listRef.current;
