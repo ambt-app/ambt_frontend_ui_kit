@@ -27,9 +27,14 @@ export const ToastViewport: FC<ToastViewportProps> = ({
   const view = resolveToastViewportView({ position, className });
 
   // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
+  //
+  // Зависимость — сам список, а не его длина: очередь отдаёт новый массив на
+  // любое изменение, а длина не меняется, когда в одном батче один тост ушёл и
+  // другой пришёл. Заход в слой обязан случиться и там: модалку могли открыть
+  // поверх вьюпорта, пока висел предыдущий тост.
   useEffect(() => {
     syncToastTopLayer(listRef.current, items.length > 0);
-  }, [items.length]);
+  }, [items]);
 
   useEffect(() => {
     const node = listRef.current;

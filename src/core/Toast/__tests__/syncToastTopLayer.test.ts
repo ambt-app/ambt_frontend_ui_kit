@@ -42,14 +42,20 @@ describe('syncToastTopLayer', () => {
     expect(node.getAttribute('popover')).toBe('manual');
   });
 
-  it('на повторном вызове не открывает уже открытый', () => {
+  // Верхний слой упорядочен по времени попадания: модалка, открытая ПОЗЖЕ
+  // вьюпорта, оказывается над ним, и следующий тост снова не виден. Вернуться
+  // наверх можно только выйдя из слоя и зайдя заново — значит повторный вызов
+  // обязан переоткрывать, а не выходить по «уже открыт».
+  it('повторный вызов переоткрывает слой, а не пропускает', () => {
     const node = mount();
-    const { show } = withPopoverSupport(node);
+    const { show, hide } = withPopoverSupport(node);
 
     syncToastTopLayer(node, true);
     syncToastTopLayer(node, true);
 
-    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(node.getAttribute('popover')).toBe('manual');
   });
 
   // Атрибут снимается вместе с уходом из слоя. Оставь мы его — UA-стиль

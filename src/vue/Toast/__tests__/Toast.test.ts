@@ -235,3 +235,44 @@ describe('ToastProvider', () => {
     wrapper.unmount();
   });
 });
+
+/**
+ * Адаптеры обязаны вести себя одинаково на монтировании. У React `useEffect`
+ * отрабатывает сразу, у Vue `watch` без `immediate` — нет, и вьюпорт,
+ * смонтированный уже с тостом, не попал бы в верхний слой вовсе. Случай не
+ * гипотетический: `ToastViewport` — публичный экспорт, и рендерить его с
+ * готовым списком потребитель вправе.
+ */
+describe('ToastViewport: верхний слой на монтировании', () => {
+  const item: ToastItem = {
+    id: 't-1',
+    type: 'error',
+    title: 'Ошибка',
+    description: 'Не сохранилось',
+    expanded: false,
+    duration: 5000,
+  } as ToastItem;
+
+  it('поднимает слой, даже если смонтирован уже с тостом', async () => {
+    const shown: string[] = [];
+    // jsdom `popover` не реализует: подделываем ровно ту пару, по которой
+    // syncToastTopLayer решает, есть ли поддержка.
+    Object.assign(HTMLElement.prototype, {
+      showPopover(this: HTMLElement) {
+        shown.push(this.tagName);
+      },
+      hidePopover() {},
+    });
+
+    mount(ToastViewport, {
+      props: { regionLabel: labels.regionLabel, items: [item], labels },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    expect(shown).toContain('OL');
+
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+  });
+});

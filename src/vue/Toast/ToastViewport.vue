@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, normalizeClass, ref, useAttrs, watch } from 'vue';
+import { computed, normalizeClass, ref, useAttrs, watchPostEffect } from 'vue';
 import { resolveToastViewportView, syncToastTopLayer } from '../../core';
 import type { ToastViewportProps } from './model/types';
 import Toast from './Toast.vue';
@@ -24,13 +24,20 @@ const attrs = useAttrs();
 const listRef = ref<HTMLElement | null>(null);
 
 // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
-// flush: 'post' обязателен: до отрисовки узла в документе ещё нет, и
-// showPopover на нём бросил бы InvalidStateError.
-watch(
-  () => props.items.length,
-  (count) => syncToastTopLayer(listRef.value, count > 0),
-  { flush: 'post' },
-);
+//
+// watchPostEffect, а не watch с immediate: у watch немедленный вызов случается
+// при создании наблюдателя, то есть ДО первой отрисовки, и listRef там ещё
+// пуст — попап не открылся бы вовсе. Post-эффект впервые срабатывает уже после
+// монтирования и уравнивает адаптер с реактовским, где useEffect ведёт себя
+// именно так. Случай не гипотетический: ToastViewport — публичный экспорт, и
+// рендерить его сразу с непустым списком потребитель вправе.
+//
+// Зависимость — сам список, а не его длина: очередь отдаёт новый массив на
+// любое изменение, а длина не меняется, когда в одном батче один тост ушёл и
+// другой пришёл.
+watchPostEffect(() => {
+  syncToastTopLayer(listRef.value, props.items.length > 0);
+});
 
 const asSet = (value: ReadonlySet<string> | string[] | undefined): Set<string> => {
   if (!value) {
