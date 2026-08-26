@@ -6,7 +6,20 @@ $ambt-toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
 .ambt-toast-viewport {
   position: fixed;
+  // z-index остаётся для браузеров без popover: над обычной страницей он
+  // работает, над showModal() — нет, и это ровно то поведение, что было.
   z-index: 1100;
+  // Сброс умолчаний UA для [popover]: рамка, отступ, фон, цвет, размер по
+  // содержимому и inset: 0. Без него вьюпорт прилипнет к левому верхнему углу
+  // (top: 0 от UA победит наш inset-block-end при заданной высоте) и обзаведётся
+  // рамкой с подложкой поверх тостов.
+  inset: auto;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  color: inherit;
+  background: transparent;
+  border: 0;
   display: flex;
   flex-direction: column-reverse;
   gap: 12px;

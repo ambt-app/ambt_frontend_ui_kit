@@ -13,4 +13,5 @@ export type {
   ToastViewportViewInput,
 } from './model/types';
 export { ToastQueue, type ToastQueueConfig } from './queue';
+export { syncToastTopLayer } from './utils/syncToastTopLayer';
 export { toast } from './utils/toast';

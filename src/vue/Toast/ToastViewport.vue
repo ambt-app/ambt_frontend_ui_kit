@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, normalizeClass, useAttrs } from 'vue';
-import { resolveToastViewportView } from '../../core';
+import { computed, normalizeClass, ref, useAttrs, watch } from 'vue';
+import { resolveToastViewportView, syncToastTopLayer } from '../../core';
 import type { ToastViewportProps } from './model/types';
 import Toast from './Toast.vue';
 
@@ -21,6 +21,16 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+const listRef = ref<HTMLElement | null>(null);
+
+// Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
+// flush: 'post' обязателен: до отрисовки узла в документе ещё нет, и
+// showPopover на нём бросил бы InvalidStateError.
+watch(
+  () => props.items.length,
+  (count) => syncToastTopLayer(listRef.value, count > 0),
+  { flush: 'post' },
+);
 
 const asSet = (value: ReadonlySet<string> | string[] | undefined): Set<string> => {
   if (!value) {
@@ -66,7 +76,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <ol v-bind="rootAttrs" @keydown="onKeyDown">
+  <ol ref="listRef" v-bind="rootAttrs" @keydown="onKeyDown">
     <Toast
       v-for="item in items"
       :key="item.id"

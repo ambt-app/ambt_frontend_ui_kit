@@ -1,5 +1,5 @@
 import { type FC, useEffect, useRef } from 'react';
-import { resolveToastViewportView } from '../../core';
+import { resolveToastViewportView, syncToastTopLayer } from '../../core';
 import type { ToastViewportProps } from './model/types';
 import { Toast } from './Toast';
 
@@ -25,6 +25,11 @@ export const ToastViewport: FC<ToastViewportProps> = ({
 }) => {
   const listRef = useRef<HTMLOListElement>(null);
   const view = resolveToastViewportView({ position, className });
+
+  // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
+  useEffect(() => {
+    syncToastTopLayer(listRef.current, items.length > 0);
+  }, [items.length]);
 
   useEffect(() => {
     const node = listRef.current;
