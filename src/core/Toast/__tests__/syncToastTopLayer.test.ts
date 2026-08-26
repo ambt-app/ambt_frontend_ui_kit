@@ -58,6 +58,23 @@ describe('syncToastTopLayer', () => {
     expect(node.getAttribute('popover')).toBe('manual');
   });
 
+  // Пока фокус внутри вьюпорта, слой не трогаем: человек в тосте, дошёл до
+  // «закрыть» или разворачивания. Переоткрывать там не над чем — фокус внутри
+  // означает, что модального окна нет вовсе, оно сделало бы вьюпорт инертным.
+  it('не переоткрывает слой, пока фокус внутри вьюпорта', () => {
+    const node = mount();
+    const { show, hide } = withPopoverSupport(node);
+    const button = document.createElement('button');
+    node.append(button);
+
+    syncToastTopLayer(node, true);
+    button.focus();
+    syncToastTopLayer(node, true);
+
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(hide).not.toHaveBeenCalled();
+  });
+
   // Атрибут снимается вместе с уходом из слоя. Оставь мы его — UA-стиль
   // `[popover]:not(:popover-open) { display: none }` спрятал бы пустой вьюпорт,
   // и регион уведомлений пропал бы из дерева доступности.

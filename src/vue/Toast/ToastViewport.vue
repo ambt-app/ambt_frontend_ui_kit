@@ -32,11 +32,14 @@ const listRef = ref<HTMLElement | null>(null);
 // именно так. Случай не гипотетический: ToastViewport — публичный экспорт, и
 // рендерить его сразу с непустым списком потребитель вправе.
 //
-// Зависимость — сам список, а не его длина: очередь отдаёт новый массив на
-// любое изменение, а длина не меняется, когда в одном батче один тост ушёл и
-// другой пришёл.
+// Ключ — состав идентификаторов, а не длина и не сам массив. Длина не меняется,
+// когда в одном батче один тост ушёл и другой пришёл, — а заход в слой там нужен.
+// Идентичность массива, наоборот, слишком чувствительна: потребитель вправе
+// передавать items инлайном, и тогда эффект бил бы на каждый ре-рендер родителя.
+const topLayerSignal = computed(() => props.items.map((item) => item.id).join(','));
+
 watchPostEffect(() => {
-  syncToastTopLayer(listRef.value, props.items.length > 0);
+  syncToastTopLayer(listRef.value, topLayerSignal.value !== '');
 });
 
 const asSet = (value: ReadonlySet<string> | string[] | undefined): Set<string> => {
