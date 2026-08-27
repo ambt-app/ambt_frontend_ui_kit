@@ -2,7 +2,38 @@
 // Стили сюда не импортируются — их подключает потребитель одним
 // `import '@ambt-app/ui-kit/styles.css'` (см. src/styles/index.ts).
 
-export { GRANTS_CHANGED_EVENT, notifyGrantsChanged, toast } from '../core';
+export type {
+  AppearanceColors,
+  AppearanceForm,
+  AppearanceMode,
+  AppearanceModePreference,
+  AppearancePreference,
+  AppearanceScheme,
+  AppearanceShadowSet,
+  AppearanceShadows,
+  AppearanceStyle,
+  AppearanceStyleDefinition,
+} from '../core';
+export {
+  APPEARANCE_CHANGED_EVENT,
+  APPEARANCE_SCHEME_COUNT,
+  APPEARANCE_STORAGE_KEY,
+  APPEARANCE_STYLE_ORDER,
+  APPEARANCE_STYLES,
+  applyAppearance,
+  DEFAULT_APPEARANCE,
+  GRANTS_CHANGED_EVENT,
+  isAppearancePreference,
+  notifyAppearanceChanged,
+  notifyGrantsChanged,
+  PREFERS_DARK_QUERY,
+  readAppearance,
+  resolveAppearanceMode,
+  resolveSchemeColors,
+  syncAppearance,
+  toast,
+  writeAppearance,
+} from '../core';
 export type {
   ActionSheetItemProps,
   ActionSheetItemTone,
