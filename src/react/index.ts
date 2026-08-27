@@ -26,6 +26,7 @@ export {
   isAppearancePreference,
   notifyAppearanceChanged,
   notifyGrantsChanged,
+  PREFERS_DARK_QUERY,
   readAppearance,
   resolveAppearanceMode,
   resolveSchemeColors,

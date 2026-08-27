@@ -17,7 +17,7 @@ export { applyAppearance } from './utils/applyAppearance';
 export { isAppearancePreference } from './utils/isAppearancePreference';
 export { notifyAppearanceChanged } from './utils/notifyAppearanceChanged';
 export { readAppearance } from './utils/readAppearance';
-export { resolveAppearanceMode } from './utils/resolveAppearanceMode';
+export { PREFERS_DARK_QUERY, resolveAppearanceMode } from './utils/resolveAppearanceMode';
 export { resolveSchemeColors } from './utils/resolveSchemeColors';
 export { syncAppearance } from './utils/syncAppearance';
 export { writeAppearance } from './utils/writeAppearance';

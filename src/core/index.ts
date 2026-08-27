@@ -28,6 +28,7 @@ export {
   DEFAULT_APPEARANCE,
   isAppearancePreference,
   notifyAppearanceChanged,
+  PREFERS_DARK_QUERY,
   readAppearance,
   resolveAppearanceMode,
   resolveSchemeColors,
