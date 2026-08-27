@@ -30,6 +30,11 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Токены генерируются из core/Appearance/model/data.ts; правка руками
+      # разъедется молча — сверяем так же, как сгенерированные иконки.
+      - name: Tokens up to date
+        run: pnpm tokens:check
+
       - name: Lint
         run: pnpm lint
 

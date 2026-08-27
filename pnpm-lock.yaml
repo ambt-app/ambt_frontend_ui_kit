@@ -32,7 +32,7 @@ importers:
         version: 0.23.2(typescript@5.9.3)
       '@storybook/addon-docs':
         specifier: ^10.5.5
-        version: 10.5.5(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
+        version: 10.5.5(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
       '@testing-library/dom':
         specifier: ^10.4.1
         version: 10.4.1
@@ -56,7 +56,7 @@ importers:
         version: 19.2.4(@types/react@19.2.18)
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
-        version: 6.0.8(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(vue@3.5.40(typescript@5.9.3))
+        version: 6.0.8(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(vue@3.5.40(typescript@5.9.3))
       '@vitest/coverage-v8':
         specifier: ^4.1.10
         version: 4.1.10(vitest@4.1.10)
@@ -83,16 +83,19 @@ importers:
         version: 10.5.5(@types/react@19.2.18)(react@19.2.8)
       storybook-react-rsbuild:
         specifier: ^3.4.0
-        version: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
+        version: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
       storybook-vue3-rsbuild:
         specifier: ^3.4.0
-        version: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(vue@3.5.40(typescript@5.9.3))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
+        version: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(vue@3.5.40(typescript@5.9.3))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
+      tsx:
+        specifier: ^4.23.12
+        version: 4.23.12
       typescript:
         specifier: ^5.9.0
         version: 5.9.3
       vitest:
         specifier: ^4.1.10
-        version: 4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+        version: 4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
       vue:
         specifier: ^3.5.0
         version: 3.5.40(typescript@5.9.3)
@@ -113,6 +116,11 @@ packages:
     peerDependencies:
       react: ^19.2.0
       vue: ^3.5.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
 
   '@asamuzakjp/css-color@6.0.5':
     resolution: {integrity: sha512-mbhpPMmnw/kwW19aRNmSUl1QzLbdGo1SCuE49BT98MNwqF6zaHb3o2owssFc/PEO/4t2UjqtCNwocuDtJornzA==}
@@ -3553,6 +3561,11 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tsx@4.23.12:
+    resolution: {integrity: sha512-FDf4L4sYzKtzWYhU/Xm0AQFdTjdIxNo9ElTf2mxXM6k8YMHXzYUe4yODVaXP4V9uMFbVg8c0qyBccK2OOxb45Q==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+
   type-fest@5.8.0:
     resolution: {integrity: sha512-YGYEVz3Fm5iy/AybuA0oyNFq7H4CgQNfRp/qfe8nurE1kuCeNm3/vfm9X4Mtl+qLyaKJUh5xrFZwogr41SMjYA==}
     engines: {node: '>=20'}
@@ -3837,7 +3850,7 @@ snapshots:
   '@adobe/css-tools@4.5.0': {}
 
   '@ambt-app/icons@0.4.4(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
-    dependencies:
+    optionalDependencies:
       react: 19.2.8
       vue: 3.5.40(typescript@5.9.3)
 
@@ -4913,10 +4926,10 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@storybook/addon-docs@10.5.5(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))':
+  '@storybook/addon-docs@10.5.5(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@19.2.18)(react@19.2.8)
-      '@storybook/csf-plugin': 10.5.5(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
+      '@storybook/csf-plugin': 10.5.5(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
       '@storybook/icons': 2.1.0(react@19.2.8)
       '@storybook/react-dom-shim': 10.5.5(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))
       react: 19.2.8
@@ -4932,14 +4945,14 @@ snapshots:
       - vite
       - webpack
 
-  '@storybook/csf-plugin@10.5.5(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))':
+  '@storybook/csf-plugin@10.5.5(esbuild@0.28.1)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))':
     dependencies:
       storybook: 10.5.5(@types/react@19.2.18)(react@19.2.8)
       unplugin: 2.3.11
     optionalDependencies:
       esbuild: 0.28.1
       rollup: 4.62.3
-      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)
+      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)
       webpack: 5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25)
 
   '@storybook/global@5.0.0': {}
@@ -5103,10 +5116,10 @@ snapshots:
 
   '@types/resolve@1.20.6': {}
 
-  '@vitejs/plugin-vue@6.0.8(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(vue@3.5.40(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(vue@3.5.40(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)
+      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)
       vue: 3.5.40(typescript@5.9.3)
 
   '@vitest/coverage-v8@4.1.10(vitest@4.1.10)':
@@ -5121,7 +5134,7 @@ snapshots:
       obug: 2.1.4
       std-env: 4.2.0
       tinyrainbow: 3.1.1
-      vitest: 4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+      vitest: 4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
 
   '@vitest/expect@3.2.4':
     dependencies:
@@ -5140,21 +5153,21 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@3.2.7(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))':
+  '@vitest/mocker@3.2.7(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))':
     dependencies:
       '@vitest/spy': 3.2.7
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)
+      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)
 
-  '@vitest/mocker@4.1.10(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))':
+  '@vitest/mocker@4.1.10(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))':
     dependencies:
       '@vitest/spy': 4.1.10
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)
+      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)
 
   '@vitest/pretty-format@3.2.4':
     dependencies:
@@ -6910,11 +6923,11 @@ snapshots:
 
   std-env@4.2.0: {}
 
-  storybook-builder-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)):
+  storybook-builder-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)):
     dependencies:
       '@rsbuild/core': 2.1.9
       '@rsbuild/plugin-type-check': 1.6.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(tslib@2.8.1)(typescript@5.9.3)
-      '@vitest/mocker': 3.2.7(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+      '@vitest/mocker': 3.2.7(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
       browser-assert: 1.2.1
       case-sensitive-paths-webpack-plugin: 2.4.0
       cjs-module-lexer: 2.2.0
@@ -6944,7 +6957,7 @@ snapshots:
       - tslib
       - vite
 
-  storybook-react-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25)):
+  storybook-react-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rollup@4.62.3)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25)):
     dependencies:
       '@rollup/pluginutils': 5.4.0(rollup@4.62.3)
       '@rsbuild/core': 2.1.9
@@ -6958,7 +6971,7 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
       resolve: 1.22.12
       storybook: 10.5.5(@types/react@19.2.18)(react@19.2.8)
-      storybook-builder-rsbuild: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+      storybook-builder-rsbuild: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
       tsconfig-paths: 4.2.0
     optionalDependencies:
       typescript: 5.9.3
@@ -6974,12 +6987,12 @@ snapshots:
       - vite
       - webpack
 
-  storybook-vue3-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))(vue@3.5.40(typescript@5.9.3))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25)):
+  storybook-vue3-rsbuild@3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(supports-color@8.1.1)(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))(vue@3.5.40(typescript@5.9.3))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25)):
     dependencies:
       '@rsbuild/core': 2.1.9
       '@storybook/vue3': 10.5.5(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(vue@3.5.40(typescript@5.9.3))
       storybook: 10.5.5(@types/react@19.2.18)(react@19.2.8)
-      storybook-builder-rsbuild: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+      storybook-builder-rsbuild: 3.4.0(@rsbuild/core@2.1.9)(@rspack/core@2.1.7(@swc/helpers@0.5.23))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(storybook@10.5.5(@types/react@19.2.18)(react@19.2.8))(tslib@2.8.1)(typescript@5.9.3)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
       vue: 3.5.40(typescript@5.9.3)
       vue-docgen-api: 4.79.2(vue@3.5.40(typescript@5.9.3))
       vue-docgen-loader: 2.0.1(supports-color@8.1.1)(vue-docgen-api@4.79.2(vue@3.5.40(typescript@5.9.3)))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.1)(html-minifier-terser@7.2.0)(postcss@8.5.25))
@@ -7152,6 +7165,12 @@ snapshots:
 
   tslib@2.8.1: {}
 
+  tsx@4.23.12:
+    dependencies:
+      esbuild: 0.28.1
+    optionalDependencies:
+      fsevents: 2.3.3
+
   type-fest@5.8.0:
     dependencies:
       tagged-tag: 1.0.0
@@ -7198,7 +7217,7 @@ snapshots:
 
   varint@6.0.0: {}
 
-  vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0):
+  vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.5)
@@ -7212,11 +7231,12 @@ snapshots:
       sass: 1.100.0
       sass-embedded: 1.100.0
       terser: 5.49.0
+      tsx: 4.23.12
 
-  vitest@4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)):
+  vitest@4.1.10(@types/node@22.20.1)(@vitest/coverage-v8@4.1.10)(jsdom@30.0.1)(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)):
     dependencies:
       '@vitest/expect': 4.1.10
-      '@vitest/mocker': 4.1.10(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0))
+      '@vitest/mocker': 4.1.10(vite@7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12))
       '@vitest/pretty-format': 4.1.10
       '@vitest/runner': 4.1.10
       '@vitest/snapshot': 4.1.10
@@ -7233,7 +7253,7 @@ snapshots:
       tinyexec: 1.2.4
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)
+      vite: 7.3.6(@types/node@22.20.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.49.0)(tsx@4.23.12)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.1

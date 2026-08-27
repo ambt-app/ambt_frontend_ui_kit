@@ -30,6 +30,9 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
+    "tokens:gen": "tsx scripts/tokens-gen.ts",
+    "tokens:check": "pnpm tokens:gen && git diff --exit-code src/styles/tokens.css",
+    "prebuild": "pnpm tokens:gen",
     "build": "rslib build && vue-tsc -p tsconfig.dts.json",
     "dev": "rslib build --watch",
     "dev:dts": "vue-tsc -p tsconfig.dts.json --watch",
@@ -95,6 +98,7 @@
     "storybook": "^10.5.5",
     "storybook-react-rsbuild": "^3.4.0",
     "storybook-vue3-rsbuild": "^3.4.0",
+    "tsx": "^4.23.12",
     "typescript": "^5.9.0",
     "vitest": "^4.1.10",
     "vue": "^3.5.0",
