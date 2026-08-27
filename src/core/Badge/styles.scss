@@ -2,55 +2,57 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
+/* Бейдж роли/статуса (Figma, Верстак): пилюля высотой 20px с моно-текстом 11px
+ * в верхнем регистре. Рамка у всех одна — var(--line): тона различаются
+ * подложкой (микс 12% от цвета тона) и цветом текста, как и у кнопок. */
 .ambt-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  font-size: var(--text-badge-size);
-  font-weight: var(--text-badge-weight);
-  line-height: var(--text-badge-line-height);
+  height: 20px;
+  padding: 0 8px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rp);
+  font-family: var(--fm);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-/* Soft outline: полупрозрачный фон (5%, как Badge/* BG в Figma) от *-bg,
- * border и текст от *-text. */
-
+/* Акцентный тон — роль/принадлежность. */
 .ambt-badge--brand {
-  background: color-mix(in srgb, var(--badge-brand-bg) 5%, transparent);
-  border-color: var(--badge-brand-text);
-  color: var(--badge-brand-text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accT);
+}
+
+/* Информационный: отдельного цвета в 41 токене нет — та же акцентная семья,
+ * но без подложки, чтобы не спорить с brand. */
+.ambt-badge--info {
+  background: transparent;
+  color: var(--accT);
 }
 
 .ambt-badge--success {
-  background: color-mix(in srgb, var(--badge-success-bg) 5%, transparent);
-  border-color: var(--badge-success-text);
-  color: var(--badge-success-text);
-}
-
-.ambt-badge--error {
-  background: color-mix(in srgb, var(--badge-error-bg) 5%, transparent);
-  border-color: var(--badge-error-text);
-  color: var(--badge-error-text);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
 }
 
 .ambt-badge--warning {
-  background: color-mix(in srgb, var(--badge-warning-bg) 5%, transparent);
-  border-color: var(--badge-warning-text);
-  color: var(--badge-warning-text);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
 }
 
-.ambt-badge--info {
-  background: color-mix(in srgb, var(--badge-info-bg) 5%, transparent);
-  border-color: var(--badge-info-text);
-  color: var(--badge-info-text);
+.ambt-badge--error {
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  color: var(--err);
 }
 
+/* Нейтральный — тег из прототипа: подложка var(--s2), приглушённый текст. */
 .ambt-badge--neutral {
-  background: color-mix(in srgb, var(--badge-neutral-bg) 5%, transparent);
-  border-color: var(--badge-neutral-text);
-  color: var(--badge-neutral-text);
+  background: var(--s2);
+  color: var(--sub);
 }

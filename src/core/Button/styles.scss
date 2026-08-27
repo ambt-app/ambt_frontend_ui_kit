@@ -8,34 +8,36 @@
   justify-content: center;
   gap: 8px;
   margin: 0;
-  padding: 10px 16px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: var(--text-button-size);
-  font-weight: var(--text-button-weight);
-  line-height: var(--text-button-line-height);
+  padding: 9px 14px;
+  border: var(--bw) solid transparent;
+  border-radius: var(--rb);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
   appearance: none;
   transition:
+    transform 0.15s,
     background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    opacity 0.15s ease;
+    color 0.15s ease;
 
   &:focus-visible {
-    outline: 2px solid var(--button-primary);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
+  /* Недоступность выражается одной прозрачностью: отдельных «серых» красок
+   * в 41 токене нет, и это совпадает с прототипом (opacity на кнопках модалок). */
   &:disabled,
   &[aria-busy="true"],
   &[aria-disabled="true"] {
     cursor: default;
     pointer-events: none;
+    opacity: 0.55;
   }
 }
 
@@ -46,6 +48,8 @@
   height: 16px;
   border: 2px solid currentcolor;
   border-right-color: transparent;
+  /* Литерал, а не var(--rr): спиннер — функциональный глиф, у Бетона --rr:0
+   * превратил бы его в мигающий квадрат. */
   border-radius: 50%;
   animation: ambt-button-spin 0.6s linear infinite;
 }
@@ -78,13 +82,13 @@
   position: relative;
 }
 
-/* ——— Size (Figma: Small / Normal / Large) ———
- * Base выше = Normal. Small/Large перекрывают padding, шрифт и иконку.
- */
+/* ——— Размеры ———
+ * База выше = Normal (13px, как кнопки модалок прототипа).
+ * Small — плотные ряды, Large — крупные CTA (авторизация: 12px паддинг, 14px). */
 
 .ambt-button--small {
-  padding: 6px 12px;
-  font-size: var(--font-size-12);
+  padding: 6px 10px;
+  font-size: 12px;
 
   .ambt-button__icon {
     width: 14px;
@@ -98,8 +102,8 @@
 }
 
 .ambt-button--large {
-  padding: 14px 24px;
-  font-size: var(--font-size-16);
+  padding: 12px 18px;
+  font-size: 14px;
 
   .ambt-button__icon {
     width: 20px;
@@ -112,269 +116,95 @@
   }
 }
 
-/* ——— Default / with-icon variants ——— */
+/* ——— Варианты ———
+ * Рамка у заливных кнопок всегда var(--line), как во всём прототипе:
+ * тон различают фон и текст, а не цвет рамки. Hover заливных — сдвиг
+ * (--hx/--hy), а не смена краски; нажатие возвращает кнопку на место. */
 
 .ambt-button--primary {
-  background: var(--button-primary, #635bff);
-  color: var(--text-on-color, #ffffff);
+  background: var(--accent);
+  border-color: var(--line);
+  color: var(--accInk);
+  box-shadow: var(--shS);
 
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-primary-hover, #7d77ff);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]),
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-primary-pressed, #5550b3);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-disabled, #1c1c2e);
-    color: var(--button-disabled-text, #4a4a5e);
-  }
-}
-
-.ambt-button--secondary {
-  background: var(--button-secondary, #1c1c2e);
-  border-color: var(--border, #2a2a3e);
-  color: var(--text, #f5f5f7);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-secondary-hover, #252538);
-    border-color: var(--border-hover, #3d3d55);
+  &:hover:not(:disabled):not([aria-busy="true"]) {
+    transform: translate(var(--hx), var(--hy));
   }
 
   &:active:not(:disabled):not([aria-busy="true"]) {
-    background: var(--button-secondary, #1c1c2e);
-    border-color: var(--border, #2a2a3e);
-  }
-
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-secondary-hover, #252538);
-    border-color: var(--border, #2a2a3e);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-disabled, #1c1c2e);
-    border-color: var(--border, #2a2a3e);
-    color: var(--button-disabled-text, #4a4a5e);
-  }
-}
-
-.ambt-button--ghost {
-  background: transparent;
-  color: var(--muted, #9e9eb0);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-ghost-hover, #1c1c2e);
-    color: var(--text, #f5f5f7);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]) {
-    background: var(--bg-subtle, #252538);
-    color: var(--text, #f5f5f7);
-  }
-
-  &[data-active="true"]:not(:disabled) {
-    background: var(--bg-muted, #33334a);
-    color: var(--text, #f5f5f7);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: transparent;
-    color: var(--button-disabled-text, #4a4a5e);
+    transform: translate(0, 0);
   }
 }
 
 .ambt-button--error {
-  background: var(--button-destructive, #ef4444);
-  color: var(--text-on-color, #ffffff);
+  background: var(--err);
+  border-color: var(--line);
+  color: var(--accInk);
+  box-shadow: var(--shS);
 
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-destructive-hover, #ff6b6b);
+  &:hover:not(:disabled):not([aria-busy="true"]) {
+    transform: translate(var(--hx), var(--hy));
   }
 
   &:active:not(:disabled):not([aria-busy="true"]) {
-    background: var(--button-destructive, #ef4444);
+    transform: translate(0, 0);
+  }
+}
+
+/* Второстепенная: прозрачная с рамкой, приглушённый текст («Отмена» прототипа). */
+.ambt-button--secondary {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--sub);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--s2);
+    color: var(--ink);
   }
 
   &[data-active="true"]:not(:disabled) {
-    background: var(--button-destructive-hover, #ff6b6b);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* Ghost: пункт меню / кнопка в хроме — без рамки, hover подложкой var(--s2),
+ * выбранное состояние — акцентный микс. */
+.ambt-button--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+
+  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
+    background: var(--s2);
   }
 
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-disabled, #1c1c2e);
-    color: var(--button-disabled-text, #4a4a5e);
+  &:active:not(:disabled):not([aria-busy="true"]) {
+    background: var(--s2);
+  }
+
+  &[data-active="true"]:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 }
 
 /* ——— Icon-only ———
- * Normal 48×48 / Large 56×56 / Small 36×36 (Figma Button/Icon).
- * Filled variants keep the same hover / pressed / selected colors as text
- * buttons. Ghost uses a translucent primary tint for hover/selected
- * (sidebar chrome). Disabled = Default @ 40%.
- */
+ * Квадрат под плотность нового языка (прототип: ~30px), радиус — базовый
+ * var(--rb). Тон и состояния целиком наследуются от варианта. */
 
 .ambt-button--icon-only {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   gap: 0;
-  border-radius: 12px;
-  border-color: transparent;
-
-  .ambt-button__icon {
-    width: 24px;
-    height: 24px;
-  }
-
-  .ambt-button__spinner {
-    width: 24px;
-    height: 24px;
-  }
-
-  &:hover,
-  &:active,
-  &[data-active="true"],
-  &:disabled,
-  &[aria-busy="true"] {
-    border-color: transparent;
-  }
 
   &.ambt-button--small {
-    width: 36px;
-    height: 36px;
-
-    .ambt-button__icon {
-      width: 18px;
-      height: 18px;
-    }
-
-    .ambt-button__spinner {
-      width: 18px;
-      height: 18px;
-    }
+    width: 28px;
+    height: 28px;
   }
 
   &.ambt-button--large {
-    width: 56px;
-    height: 56px;
-
-    .ambt-button__icon {
-      width: 28px;
-      height: 28px;
-    }
-
-    .ambt-button__spinner {
-      width: 28px;
-      height: 28px;
-    }
-  }
-}
-
-.ambt-button--icon-only.ambt-button--primary {
-  background: var(--button-primary, #635bff);
-  color: var(--text-on-color, #ffffff);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-primary-hover, #7d77ff);
-    color: var(--text-on-color, #ffffff);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]),
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-primary-pressed, #5550b3);
-    color: var(--text-on-color, #ffffff);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-primary, #635bff);
-    color: var(--text-on-color, #ffffff);
-    opacity: 0.4;
-  }
-}
-
-.ambt-button--icon-only.ambt-button--secondary {
-  background: var(--button-secondary, #1c1c2e);
-  color: var(--text, #f5f5f7);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-secondary-hover, #252538);
-    color: var(--text, #f5f5f7);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]) {
-    background: var(--button-secondary, #1c1c2e);
-    color: var(--text, #f5f5f7);
-  }
-
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-secondary-hover, #252538);
-    color: var(--text, #f5f5f7);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-secondary, #1c1c2e);
-    color: var(--text, #f5f5f7);
-    opacity: 0.4;
-  }
-}
-
-.ambt-button--icon-only.ambt-button--ghost {
-  background: transparent;
-  color: var(--muted, #9e9eb0);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-icon-hover, rgb(99 91 255 / 6%));
-    color: var(--muted, #9e9eb0);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]) {
-    background: transparent;
-    color: var(--muted, #9e9eb0);
-  }
-
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-icon-active, rgb(99 91 255 / 10%));
-    color: var(--muted, #9e9eb0);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: transparent;
-    color: var(--muted, #9e9eb0);
-    opacity: 0.4;
-  }
-}
-
-.ambt-button--icon-only.ambt-button--error {
-  background: var(--button-destructive, #ef4444);
-  color: var(--text-on-color, #ffffff);
-
-  &:hover:not(:disabled):not([data-active="true"]):not([aria-busy="true"]) {
-    background: var(--button-destructive-hover, #ff6b6b);
-    color: var(--text-on-color, #ffffff);
-  }
-
-  &:active:not(:disabled):not([aria-busy="true"]) {
-    background: var(--button-destructive, #ef4444);
-    color: var(--text-on-color, #ffffff);
-  }
-
-  &[data-active="true"]:not(:disabled) {
-    background: var(--button-destructive-hover, #ff6b6b);
-    color: var(--text-on-color, #ffffff);
-  }
-
-  &:disabled,
-  &[aria-busy="true"] {
-    background: var(--button-destructive, #ef4444);
-    color: var(--text-on-color, #ffffff);
-    opacity: 0.4;
+    width: 44px;
+    height: 44px;
   }
 }

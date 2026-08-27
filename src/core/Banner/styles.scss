@@ -2,17 +2,21 @@
  * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
 
 /* Баннер — постоянное состояние экрана (доска в архиве, предел колонок),
- * в отличие от тоста, который живёт секунды и относится к действию. */
+ * в отличие от тоста, который живёт секунды и относится к действию.
+ * Статус даёт заливку миксом и рамку слева; текст остаётся чернилами —
+ * читаемость не зависит от того, хватает ли контраста у статусного цвета. */
 .ambt-banner {
   display: flex;
   gap: 14px;
   align-items: flex-start;
   box-sizing: border-box;
   padding: 14px 16px;
-  border: 1px solid var(--banner-border);
-  border-radius: var(--radius);
-  background: var(--banner-bg);
-  font-family: var(--font-sans);
+  border: var(--bw) solid var(--line);
+  /* Литерал: маркерная толщина статуса, --mw занят навигацией. */
+  border-left: 3px solid var(--line);
+  border-radius: var(--rc);
+  color: var(--ink);
+  font-family: var(--fb);
 }
 
 .ambt-banner__icon {
@@ -21,7 +25,6 @@
   align-items: center;
   justify-content: center;
   margin-top: 1px;
-  color: var(--banner-accent);
 }
 
 .ambt-banner__copy {
@@ -34,17 +37,18 @@
 
 .ambt-banner__title {
   margin: 0;
-  color: var(--text);
-  font-size: var(--text-label-medium-size);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--text-label-medium-line-height);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .ambt-banner__description {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line-height);
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 .ambt-banner__action {
@@ -54,20 +58,30 @@
   align-self: center;
 }
 
+/* Статусные токены; у info собственного токена нет — информирует акцент. */
 .ambt-banner--info {
-  --banner-bg: var(--banner-info-bg);
-  --banner-border: var(--banner-info-border);
-  --banner-accent: var(--blue-500);
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.ambt-banner--info .ambt-banner__icon {
+  color: var(--accent);
 }
 
 .ambt-banner--warning {
-  --banner-bg: var(--banner-warning-bg);
-  --banner-border: var(--banner-warning-border);
-  --banner-accent: var(--yellow-500);
+  border-left-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.ambt-banner--warning .ambt-banner__icon {
+  color: var(--warn);
 }
 
 .ambt-banner--danger {
-  --banner-bg: var(--banner-danger-bg);
-  --banner-border: var(--banner-danger-border);
-  --banner-accent: var(--red-500);
+  border-left-color: var(--err);
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+}
+
+.ambt-banner--danger .ambt-banner__icon {
+  color: var(--err);
 }

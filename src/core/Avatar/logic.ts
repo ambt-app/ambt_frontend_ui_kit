@@ -2,8 +2,9 @@ import { avatarClassNames } from './classNames';
 import type { AvatarSize, AvatarTone, AvatarView, AvatarViewInput } from './model/types';
 
 const sizeClass: Record<AvatarSize, string> = {
-  36: avatarClassNames.size36,
-  40: avatarClassNames.size40,
+  20: avatarClassNames.size20,
+  24: avatarClassNames.size24,
+  30: avatarClassNames.size30,
 };
 
 const toneClass: Record<AvatarTone, string> = {
@@ -12,7 +13,7 @@ const toneClass: Record<AvatarTone, string> = {
 };
 
 export const resolveAvatarView = ({
-  size = 36,
+  size = 24,
   tone = 'secondary',
   className,
 }: AvatarViewInput): AvatarView => ({

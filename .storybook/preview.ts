@@ -1,6 +1,12 @@
 import type { Preview } from 'storybook-react-rsbuild';
 // Тот же набор, что уезжает в dist/styles.css: компоненты стили сами не импортируют.
 import '../src/styles';
+import './canvas.css';
+import {
+  appearanceGlobalTypes,
+  appearanceInitialGlobals,
+  applyAppearanceGlobals,
+} from './appearance';
 
 const preview: Preview = {
   parameters: {
@@ -10,16 +16,18 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    backgrounds: {
-      options: {
-        dark: { name: 'dark', value: '#0e0e1a' },
-        surface: { name: 'surface', value: '#141422' },
-      },
+    // Без addon backgrounds: фон превью красят сами токены (body на var(--bg)),
+    // хардкоды старой тёмной темы уехали вместе с ней.
+  },
+  globalTypes: appearanceGlobalTypes,
+  initialGlobals: appearanceInitialGlobals,
+  decorators: [
+    (Story, context) => {
+      applyAppearanceGlobals(context.globals);
+
+      return Story();
     },
-  },
-  initialGlobals: {
-    backgrounds: { value: 'dark' },
-  },
+  ],
 };
 
 export default preview;

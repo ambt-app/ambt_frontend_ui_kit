@@ -10,6 +10,7 @@ export const selectClassNames = {
   error: 'ambt-select--error',
   disabled: 'ambt-select--disabled',
   multi: 'ambt-select--multi',
+  // Маркерный: размер любой иконки селекта держит общий __icon (16px).
   search: 'ambt-select--search',
   label: 'ambt-select__label',
   field: 'ambt-select__field',

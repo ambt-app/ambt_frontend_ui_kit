@@ -1,0 +1,95 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Дизайн — паттерн radio() из прототипа: кольцо line/accent, точка accent,
+ * подпись выбранного — вес 600. */
+
+.ambt-radio {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  /* Иначе при смене веса подписи прыгает baseline inline-flex. */
+  vertical-align: middle;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* Нативный input скрыт визуально, но остаётся в дереве доступности и держит
+ * фокус: display:none выкинул бы его и из таба, и из скринридера. */
+.ambt-radio__input {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+}
+
+/* Клавиатурное фокус-кольцо рисуем на видимом контроле рядом с input. */
+.ambt-radio__input:focus-visible + .ambt-radio__control {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ambt-radio__control {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rr);
+  background: transparent;
+  transition: border-color 0.15s ease;
+}
+
+/* Место под точку зарезервировано всегда — без display:none, иначе сдвиг. */
+.ambt-radio__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rr);
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.ambt-radio__label {
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: inherit;
+}
+
+.ambt-radio:hover:not(.ambt-radio--disabled):not(.ambt-radio--checked) .ambt-radio__control {
+  border-color: var(--sub);
+}
+
+.ambt-radio--checked .ambt-radio__control {
+  border-color: var(--accent);
+}
+
+.ambt-radio--checked .ambt-radio__dot {
+  background: var(--accent);
+}
+
+/* Выбранный пункт выделяется весом подписи, а не фоном. */
+.ambt-radio--checked .ambt-radio__label {
+  font-weight: 600;
+}
+
+.ambt-radio--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

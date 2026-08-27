@@ -26,6 +26,10 @@ pre-commit:
       glob: "{scripts/tokens-gen.ts,src/core/Appearance/model/data.ts,src/core/Appearance/utils/resolveSchemeColors.ts}"
       run: pnpm tokens:check
 
+    - name: styles-guard
+      glob: "{src/core/*/styles.scss,src/styles/*.scss,scripts/styles-check.mjs}"
+      run: pnpm styles:check
+
     - name: tests-full-on-infra-change
       glob: "{vitest.config.ts,test/**}"
       run: pnpm test

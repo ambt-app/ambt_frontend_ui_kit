@@ -2,12 +2,10 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
-/* Плитка-действие: геометрия карточки, но пустая середина с иконкой и подписью.
- * Рендерится кнопкой — это действие, а не контейнер.
- *
- * Рамка default нарисована внутренней тенью, а не border: настоящий border
- * при смене толщины на hover сдвинул бы содержимое; inset-тень геометрию
- * не трогает, а на hover просто снимается вместе с тенью. */
+/* Плитка-действие: в новом языке это пунктирная заготовка («+ Новая доска»
+ * в сетке досок), а не заполненная поверхность — прозрачный фон и dashed-рамка
+ * подсказывают, что на этом месте карточки ещё нет. Рендерится кнопкой —
+ * это действие, а не контейнер. */
 .ambt-clickable-card {
   display: flex;
   flex-direction: column;
@@ -17,35 +15,40 @@
   /* Кнопка сжимается по содержимому, в отличие от блочной Card: без ширины
    * плитка не заполнила бы ни ячейку сетки, ни колонку макета. */
   width: 100%;
-  min-height: 124px;
+  min-height: 120px;
   padding: 24px;
-  font: inherit;
-  color: var(--text-secondary);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sub);
   text-align: center;
   cursor: pointer;
-  background: var(--surface);
-  border: none;
-  border-radius: var(--radius-lg);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: transparent;
+  border: var(--bw) dashed var(--line);
+  border-radius: var(--rc);
   transition:
     background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    transform 0.15s ease;
 }
 
-.ambt-clickable-card:hover:not(:disabled),
-.ambt-clickable-card:focus-visible {
-  /* Figma State=Hover: фон Gray/300, без рамки, только мягкая акцентная тень. */
-  background: var(--bg-muted);
-  box-shadow: 0 8px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+/* Ховер интерактивной карточки — сдвиг --hcx/--hcy, как у досок и задач;
+ * лёгкая подложка — производный микс, у прозрачной плитки своего фона нет. */
+.ambt-clickable-card:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  transform: translate(var(--hcx), var(--hcy));
 }
 
+/* Клавиатурный фокус — общее кольцо нового языка, прежнего
+ * --shadow-focus-ring больше нет. */
 .ambt-clickable-card:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .ambt-clickable-card:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .ambt-clickable-card__content {
@@ -70,9 +73,7 @@
 .ambt-clickable-card__label {
   max-width: 172px;
   margin: 0;
-  font-size: var(--text-body-regular-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-regular-line-height);
-  color: var(--text-secondary);
+  font: inherit;
+  color: inherit;
   word-break: break-word;
 }

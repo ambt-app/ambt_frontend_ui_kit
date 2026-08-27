@@ -60,6 +60,8 @@ export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { default as KeyChip } from './KeyChip';
 export type { PopupItemProps, PopupItemTone } from './Popup';
 export { Popup, PopupItem } from './Popup';
+export type { RadioProps } from './Radio';
+export { default as Radio } from './Radio';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
 export { default as Select } from './Select';
 export { default as Separator } from './Separator';
@@ -67,6 +69,8 @@ export type { SkeletonProps, SkeletonShape } from './Skeleton';
 export { default as Skeleton } from './Skeleton';
 export type { SpinnerProps, SpinnerSize, SpinnerTone } from './Spinner';
 export { default as Spinner } from './Spinner';
+export type { SwitchProps } from './Switch';
+export { default as Switch } from './Switch';
 export type { TableEmptyProps, TableRowProps } from './Table';
 export {
   Table,

@@ -4,17 +4,34 @@
 
 /* Лист снизу — мобильный вариант меню «…». Ширина 375 в макете — это ширина
  * телефонного артборда, а не свойство компонента: лист снизу всегда во всю
- * ширину экрана, поэтому здесь 100%. Затемнение фона рисует экран, а не лист. */
+ * ширину экрана, поэтому здесь 100%. Затемнение фона рисует экран, а не лист.
+ * Рамка только сверху: боковые края листа совпадают с краями экрана. Появление —
+ * --mAnim: лист въезжает как модальная панель, оверлейный --oAnim остаётся
+ * затемнению позади него. */
 .ambt-action-sheet {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 8px 12px;
-  border-radius: var(--action-sheet-radius) var(--action-sheet-radius) 0 0;
-  background: var(--action-sheet-bg);
-  box-shadow: var(--shadow-sheet);
+  padding-bottom: 14px;
+  border-top: var(--bw) solid var(--line);
+  border-radius: var(--rc) var(--rc) 0 0;
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  animation: var(--mAnim);
+}
+
+/* Страж живёт здесь, а не в animations.scss, и обязательно ПОСЛЕ базового
+ * правила: селекторы равной специфичности (0,1,0), медиа-запрос её не
+ * повышает — из двух побеждает объявленное ниже. В animations.scss, который
+ * styles/index.ts подключает раньше компонентов, этот блок был холостым.
+ * Тост, скелет и спиннер держат свои стражи так же — рядом с правилом. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-action-sheet {
+    animation: none;
+  }
 }
 
 /* Ручка рисуется всегда — в макете это фрейм, а не булево свойство. */
@@ -23,68 +40,77 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding-bottom: 12px;
+  padding: 10px 0 6px;
 }
 
 .ambt-action-sheet__handle {
   flex-shrink: 0;
-  width: 40px;
+  width: 36px;
   height: 4px;
-  border-radius: 2px;
-  background: var(--action-sheet-handle);
+  border-radius: var(--rp);
+  background: var(--line);
 }
 
+/* Пункты в новом языке идут в край листа и отбиваются линиями, поэтому
+ * у обёртки нет ни боковых отступов, ни зазора между пунктами. */
 .ambt-action-sheet__content {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   box-sizing: border-box;
-  gap: 2px;
   width: 100%;
-  padding: 0 4px;
 }
 
 /* Ключ и название задачи одной строкой: перенос сдвинул бы пункты вниз,
- * а палец на телефоне уже целится в первый из них. */
+ * а палец на телефоне уже целится в первый из них. Набор — моно-лейбл листа
+ * из макета: 10.5px с трекингом 10%; верхний регистр — литерал, а не --tt. */
 .ambt-action-sheet__title {
   overflow: hidden;
   width: 100%;
   margin: 0;
-  color: var(--action-sheet-title-color);
-  font-size: var(--text-body-small-size);
-  font-weight: var(--text-body-small-weight);
-  line-height: var(--text-body-small-line-height);
+  padding: 6px 20px 10px;
+  box-sizing: border-box;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 10.5px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Высота 56, а не 32 как в поповере: в пункт высотой 32 палец не попадает.
- * Правил :hover здесь намеренно нет — это тач, наведения на нём не бывает,
- * а на гибридных устройствах подсветка «залипает» после тапа. */
+/* Высота 56, а не 34 как в поповере: в низкий пункт палец не попадает.
+ * Разделитель — border-top у каждого пункта: первый отбивается от лейбла
+ * или ручки той же линией, как в макете. Правил :hover здесь намеренно нет —
+ * это тач, наведения на нём не бывает, а на гибридных устройствах подсветка
+ * «залипает» после тапа. */
 .ambt-action-sheet__item {
   display: flex;
   align-items: center;
   box-sizing: border-box;
   gap: 14px;
   width: 100%;
-  height: var(--action-sheet-item-height);
-  padding: 0 12px;
+  height: 56px;
+  padding: 0 20px;
   border: 0;
-  border-radius: var(--action-sheet-item-radius);
+  border-top: var(--bw) solid var(--line);
+  border-radius: 0;
   background: none;
   cursor: pointer;
-  font-family: inherit;
-  font-size: var(--font-size-15);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-relaxed);
+  font-family: var(--fb);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
   text-align: left;
 }
 
 /* Клавиатура листу не чужая: он открывается и на узком окне десктопа, а фокус
- * приходит на первый пункт. Системное кольцо там синее и мимо палитры, поэтому
- * фокус показывается тем же фоном, что и в поповере. */
+ * приходит на первый пункт. Системное кольцо внутри меню читается как рамка,
+ * поэтому фокус показывается тем же фоном --s2, что и ховер в поповере. */
 .ambt-action-sheet__item:focus-visible:not(:disabled) {
-  background: var(--action-sheet-item-focus-bg);
+  background: var(--s2);
 }
 
 /* Гасить системное кольцо можно только потому, что фокус уже виден по фону
@@ -122,10 +148,10 @@
   white-space: nowrap;
 }
 
-/* Стрелка «есть подменю» одна на все тоны: в макете все три варианта пункта
- * ссылаются на один и тот же ассет, её цвет к тону не привязан. */
+/* Стрелка «есть подменю» одна на все тоны: в макете шеврон «›» всегда --sub,
+ * к тону пункта его цвет не привязан. */
 .ambt-action-sheet__item-trailing {
-  color: var(--action-sheet-item-trailing-color);
+  color: var(--sub);
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -140,18 +166,19 @@
 }
 
 /* Тон стоит на самом пункте, а не на подписи: иконки кита рисуются
- * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи
- * (#F5F5F7 / #EF4444 / #4A4A5E у Normal / Danger / Disabled). Классы тонов
- * взаимоисключающие — какой из них попадёт на пункт, решает ядро, поэтому
- * порядок правил в этом файле ни на что не влияет. */
+ * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи.
+ * Отдельного цвета disabled в 41 токене нет — выключенный пункт в макете
+ * просто уходит в --sub («В архив — доступно владельцу и автору»). Классы
+ * тонов взаимоисключающие — какой из них попадёт на пункт, решает ядро,
+ * поэтому порядок правил в этом файле ни на что не влияет. */
 .ambt-action-sheet__item--normal {
-  color: var(--text);
+  color: var(--ink);
 }
 
 .ambt-action-sheet__item--danger {
-  color: var(--text-error);
+  color: var(--err);
 }
 
 .ambt-action-sheet__item--disabled {
-  color: var(--text-disabled);
+  color: var(--sub);
 }

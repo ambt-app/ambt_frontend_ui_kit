@@ -1,6 +1,11 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
- * От классов приложения-потребителя изолирует префикс `ambt-`. */
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Новый язык (ADR-026): поле — та же формула, что у Input (--s2 / --line / --shI,
+ * фокус и открытое состояние — рамка --accent); дропдаун — поверхность-карточка
+ * из прототипа: --surface, радиус --rc, тень --sh, паддинг 6px, пункты с
+ * hover-подложкой --s2 и скруглением --ri. */
 
 .ambt-select {
   position: relative;
@@ -11,11 +16,15 @@
   box-sizing: border-box;
 }
 
+/* Лейбл формы — Mono/Лейбл: 11/140, трекинг 8%, верхний регистр. */
 .ambt-select__label {
-  font-size: var(--text-label-small-size);
-  font-weight: var(--text-label-small-weight);
-  line-height: var(--text-label-small-line-height);
-  color: var(--input-label);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--sub);
 }
 
 .ambt-select__field {
@@ -24,36 +33,30 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius);
-  background: var(--input-bg);
+  min-height: 40px;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-
-  &:hover {
-    border-color: var(--input-border-hover);
-  }
+  transition: border-color 0.15s ease;
 
   &:focus-within,
   .ambt-select--open & {
-    border-color: var(--input-border-focus);
-    border-width: 2px;
-    padding: 11px 13px;
-    box-shadow: 0 0 0 3px var(--input-focus-ring);
+    border-color: var(--accent);
   }
 }
 
+/* Значение — 13.5/500 как у селектов прототипа. */
 .ambt-select__value {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--input-value);
-  font-size: var(--text-body-medium-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-medium-line-height);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -62,10 +65,11 @@
 .ambt-select__placeholder {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--input-placeholder);
-  font-size: var(--text-body-medium-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-medium-line-height);
+  color: var(--sub);
+  font-family: var(--fb);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -106,32 +110,35 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--input-value);
+  color: var(--ink);
   font: inherit;
-  font-size: var(--text-body-medium-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-medium-line-height);
+  font-family: var(--fb);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
   outline: none;
   appearance: none;
 
   &::placeholder {
-    color: var(--input-placeholder);
+    color: var(--sub);
   }
 }
 
+/* Шеврон в макете мелкий: контейнер и svg ужаты до 16px независимо от
+ * атрибутов width/height в разметке (CSS сильнее атрибутов). */
 .ambt-select__icon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  color: var(--input-placeholder);
+  width: 16px;
+  height: 16px;
+  color: var(--sub);
 
   svg {
     display: block;
-    width: 24px;
-    height: 24px;
+    width: 16px;
+    height: 16px;
     transition: transform 0.15s ease;
   }
 }
@@ -140,30 +147,23 @@
   transform: rotate(180deg);
 }
 
-.ambt-select--search .ambt-select__icon {
-  width: 20px;
-  height: 20px;
-
-  svg {
-    width: 20px;
-    height: 20px;
-  }
-}
-
 .ambt-select__dropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
-  z-index: var(--select-z-index);
+  /* Z-index и предел высоты — литералы: токенов слоёв и размеров в словаре нет. */
+  z-index: 20;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  max-height: var(--select-dropdown-max-height);
-  padding: 4px 0;
-  border: 1px solid var(--select-dropdown-border);
-  border-radius: var(--radius);
-  background: var(--select-dropdown-bg);
+  max-height: 280px;
+  padding: 6px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
   overflow-x: clip;
   overflow-y: auto;
 }
@@ -171,24 +171,26 @@
 .ambt-select__option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 10px;
   border: 0;
+  border-radius: var(--ri);
   background: transparent;
-  color: var(--text);
+  color: var(--ink);
   font: inherit;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-normal);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background: var(--select-option-hover-bg);
+    background: var(--s2);
     outline: none;
   }
 
@@ -197,12 +199,13 @@
   }
 }
 
+/* Активный (клавиатурный) пункт — та же подложка, что и hover. */
 .ambt-select__option--active {
-  background: var(--select-option-hover-bg);
+  background: var(--s2);
 }
 
 .ambt-select__option--disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
   pointer-events: none;
 }
@@ -212,65 +215,48 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 10px 14px;
-  color: var(--input-placeholder);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-normal);
+  padding: 8px 10px;
+  color: var(--sub);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   text-align: left;
   cursor: default;
   user-select: none;
 }
 
 .ambt-select__error {
-  font-size: var(--text-body-small-size);
-  font-weight: var(--text-body-small-weight);
-  line-height: var(--text-body-small-line-height);
-  color: var(--input-error);
+  font-family: var(--fb);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--err);
 }
 
-.ambt-select--error .ambt-select__label {
-  color: var(--input-error);
-}
-
+/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
 .ambt-select--error .ambt-select__field {
-  border-color: var(--input-error);
-
-  &:hover,
-  &:focus-within {
-    border-color: var(--input-error);
-  }
+  border-color: var(--err);
 
   &:focus-within {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+    border-color: var(--err);
   }
 }
 
 .ambt-select--error.ambt-select--open .ambt-select__field {
-  border-color: var(--input-error);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+  border-color: var(--err);
 }
 
+/* Заблокирован — общее правило нового языка: блёкнет целиком через opacity. */
 .ambt-select--disabled {
-  .ambt-select__label,
-  .ambt-select__value,
-  .ambt-select__placeholder,
-  .ambt-select__search,
-  .ambt-select__icon {
-    color: var(--input-disabled-text);
-  }
+  opacity: 0.55;
+  cursor: not-allowed;
 
   .ambt-select__field {
-    border-color: var(--input-border);
     pointer-events: none;
     cursor: default;
 
-    &:hover,
     &:focus-within {
-      border-color: var(--input-border);
-      border-width: 1px;
-      padding: 12px 14px;
-      box-shadow: none;
+      border-color: var(--line);
     }
   }
 }

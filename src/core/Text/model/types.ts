@@ -1,28 +1,12 @@
-/** Варианты типографики (зеркало Figma Typography — Inter). */
+/** Семь стилей типографики Ambt–v1 (страница Design System, «00 · Типографика»). */
 export type TextVariant =
-  | 'heading-h1'
-  | 'heading-h2'
-  | 'heading-h3'
-  | 'heading-display'
-  | 'subtitle-bold'
-  | 'subtitle'
-  | 'subtitle-medium'
-  | 'body-large'
-  | 'body-large-medium'
+  | 'display-h1'
+  | 'display-h2'
   | 'body-regular'
   | 'body-medium'
-  | 'body-small'
-  | 'caption'
-  | 'label-medium'
-  | 'label-regular'
-  | 'label-small'
-  | 'link'
-  | 'link-small'
-  | 'nav'
-  | 'button'
-  | 'badge'
-  | 'mono-key'
-  | 'mono-key-small';
+  | 'body-accent'
+  | 'mono-label'
+  | 'mono-small';
 
 /** HTML-тег корня Text (простой union, без ElementType). */
 export type TextTag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'label' | 'div' | 'a';

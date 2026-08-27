@@ -2,7 +2,9 @@
 // Фреймворковые входы стили не импортируют, поэтому dist/styles.css один на пакет,
 // сколько бы адаптеров (react, vue, …) в нём ни жило.
 import './fonts.scss';
-import './tokens.scss';
+import './tokens.css';
+import './layout.scss';
+import './animations.scss';
 import './scrollbars.scss';
 import '../core/ActionSheet/styles.scss';
 import '../core/Avatar/styles.scss';
@@ -16,10 +18,12 @@ import '../core/Chip/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/KeyChip/styles.scss';
 import '../core/Popup/styles.scss';
+import '../core/Radio/styles.scss';
 import '../core/Select/styles.scss';
 import '../core/Separator/styles.scss';
 import '../core/Skeleton/styles.scss';
 import '../core/Spinner/styles.scss';
+import '../core/Switch/styles.scss';
 import '../core/Table/styles.scss';
 import '../core/Text/styles.scss';
 import '../core/Textarea/styles.scss';

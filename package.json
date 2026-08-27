@@ -32,6 +32,7 @@
   "scripts": {
     "tokens:gen": "tsx scripts/tokens-gen.ts",
     "tokens:check": "pnpm tokens:gen && git diff --exit-code src/styles/tokens.css",
+    "styles:check": "node scripts/styles-check.mjs",
     "prebuild": "pnpm tokens:gen",
     "build": "rslib build && vue-tsc -p tsconfig.dts.json",
     "dev": "rslib build --watch",

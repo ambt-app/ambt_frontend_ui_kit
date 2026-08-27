@@ -1,0 +1,85 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Дизайн — тумблер из Figma-набора «Тумблер»: трек 34×18 line/accent,
+ * ползунок 14px цвета bgS, сдвиг с transition. */
+
+.ambt-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  vertical-align: middle;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* Нативный input скрыт визуально, но остаётся в дереве доступности и держит
+ * фокус: display:none выкинул бы его и из таба, и из скринридера. */
+.ambt-switch__input {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+}
+
+/* Клавиатурное фокус-кольцо рисуем на видимом треке рядом с input. */
+.ambt-switch__input:focus-visible + .ambt-switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ambt-switch__track {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--rp);
+  background: var(--line);
+  transition: background-color 0.15s ease;
+}
+
+.ambt-switch__thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--rr);
+  background: var(--bgS);
+  transform: translateX(0);
+  transition: transform 0.15s ease;
+}
+
+.ambt-switch__label {
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: inherit;
+}
+
+.ambt-switch--checked .ambt-switch__track {
+  background: var(--accent);
+}
+
+/* Ход ползунка: 34 − 2×2 (отступы трека) − 14 (ползунок) = 16px. */
+.ambt-switch--checked .ambt-switch__thumb {
+  transform: translateX(16px);
+}
+
+.ambt-switch--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

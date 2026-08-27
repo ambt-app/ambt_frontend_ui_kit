@@ -1,6 +1,10 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
- * От классов приложения-потребителя изолирует префикс `ambt-`. */
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Новый язык (ADR-026): поле — подложка --s2 с рамкой --line и inset-тенью --shI,
+ * фокус — только смена цвета рамки на --accent (толщина не меняется, компенсация
+ * паддингами больше не нужна), hover-состояния у полей в макете нет. */
 
 .ambt-input {
   display: flex;
@@ -10,12 +14,15 @@
   box-sizing: border-box;
 }
 
+/* Лейбл формы — Mono/Лейбл: 11/140, трекинг 8%, верхний регистр. */
 .ambt-input__label {
-  /* Размеры как у Underline (12px); начертание Medium. */
-  font-size: var(--text-label-small-size);
-  font-weight: var(--text-label-small-weight);
-  line-height: var(--text-label-small-line-height);
-  color: var(--input-label);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--sub);
 }
 
 .ambt-input__field {
@@ -24,32 +31,15 @@
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius);
-  background: var(--input-bg);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-
-  &:hover {
-    border-color: var(--input-border-hover);
-  }
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
+  transition: border-color 0.15s ease;
 
   &:focus-within {
-    border-color: var(--input-border-focus);
-    border-width: 2px;
-    /* Компенсация +1px border, чтобы поле не прыгало. */
-    padding: 11px 13px;
-    box-shadow: 0 0 0 3px var(--input-focus-ring);
-  }
-}
-
-.ambt-input--password .ambt-input__field {
-  padding-right: 12px;
-
-  &:focus-within {
-    padding-right: 11px;
+    border-color: var(--accent);
   }
 }
 
@@ -60,17 +50,17 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--input-value);
+  color: var(--ink);
   font: inherit;
-  /* Размер как у Underline (15px); начертание Regular как у Default. */
-  font-size: var(--text-body-medium-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-medium-line-height);
+  font-family: var(--fb);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
   outline: none;
   appearance: none;
 
   &::placeholder {
-    color: var(--input-placeholder);
+    color: var(--sub);
   }
 
   /* Скрываем нативный reveal у password в Edge/IE. */
@@ -90,48 +80,42 @@
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--ri);
   background: transparent;
   /* Размер задаём на EyeIcon (width/height); цвет — currentColor. */
-  color: var(--input-placeholder);
+  color: var(--sub);
   cursor: pointer;
   appearance: none;
 
   &:focus-visible {
-    outline: 2px solid var(--input-border-focus);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 4px;
   }
 }
 
 .ambt-input__toggle--visible {
-  color: var(--gray-700);
+  color: var(--ink);
 }
 
 .ambt-input__error {
-  font-size: var(--text-body-small-size);
-  font-weight: var(--text-body-small-weight);
-  line-height: var(--text-body-small-line-height);
-  color: var(--input-error);
+  font-family: var(--fb);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--err);
 }
 
-.ambt-input--error .ambt-input__label {
-  color: var(--input-error);
-}
-
+/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
 .ambt-input--error .ambt-input__field {
-  border-color: var(--input-error);
-
-  &:hover,
-  &:focus-within {
-    border-color: var(--input-error);
-  }
+  border-color: var(--err);
 
   &:focus-within {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-error) 20%, transparent);
+    border-color: var(--err);
   }
 }
 
-/* ——— Underline variant (Figma TextInput / Underline) ——— */
+/* ——— Underline variant ———
+ * В Figma-наборе редизайна варианта нет; переведён на словарь по аналогии:
+ * прозрачный фон, нижняя рамка --line, фокус/ошибка — цветом рамки. */
 
 .ambt-input--underline {
   gap: 4px;
@@ -139,92 +123,40 @@
   .ambt-input__field {
     padding: 0;
     border: 0;
-    border-bottom: 1px solid var(--input-underline-border);
+    border-bottom: var(--bw) solid var(--line);
     border-radius: 0;
     background: transparent;
-
-    &:hover {
-      border-color: transparent;
-      border-bottom-color: var(--input-underline-border);
-    }
+    box-shadow: none;
 
     &:focus-within {
-      border: 0;
-      border-bottom: 1px solid var(--input-border-focus);
-      padding: 0;
-      box-shadow: none;
+      border-bottom-color: var(--accent);
     }
   }
 
-  &.ambt-input--password .ambt-input__field {
-    padding-right: 0;
-
-    &:focus-within {
-      padding-right: 0;
-    }
-  }
-
-  /* Error: нижняя граница как у boxed — `--input-error` (не underline-default). */
   &.ambt-input--error .ambt-input__field {
-    border-bottom-color: var(--input-error);
+    border-bottom-color: var(--err);
 
-    &:hover,
     &:focus-within {
-      border-bottom-color: var(--input-error);
-      box-shadow: none;
-    }
-  }
-
-  &.ambt-input--disabled .ambt-input__field {
-    border-bottom-color: var(--input-underline-border);
-
-    &:hover,
-    &:focus-within {
-      border: 0;
-      border-bottom: 1px solid var(--input-underline-border);
-      padding: 0;
-      box-shadow: none;
-    }
-  }
-
-  &.ambt-input--disabled.ambt-input--password .ambt-input__field {
-    padding-right: 0;
-
-    &:hover,
-    &:focus-within {
-      padding-right: 0;
+      border-bottom-color: var(--err);
     }
   }
 }
 
+/* Заблокирован — общее правило нового языка: блёкнет целиком через opacity. */
 .ambt-input--disabled {
-  .ambt-input__label,
-  .ambt-input__control,
-  .ambt-input__control::placeholder,
-  .ambt-input__toggle {
-    color: var(--input-disabled-text);
-  }
+  opacity: 0.55;
+  cursor: not-allowed;
 
   .ambt-input__field {
-    border-color: var(--input-border);
     pointer-events: none;
 
-    &:hover,
     &:focus-within {
-      border-color: var(--input-border);
-      border-width: 1px;
-      padding: 12px 14px;
-      box-shadow: none;
+      border-color: var(--line);
     }
   }
 
-  &.ambt-input--password .ambt-input__field {
-    padding-right: 12px;
-
-    &:hover,
-    &:focus-within {
-      padding-right: 12px;
-    }
+  &.ambt-input--underline .ambt-input__field:focus-within {
+    border-bottom-color: var(--line);
   }
 
   .ambt-input__toggle {

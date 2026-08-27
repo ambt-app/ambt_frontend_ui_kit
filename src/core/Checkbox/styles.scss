@@ -1,17 +1,21 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
- * От классов приложения-потребителя изолирует префикс `ambt-`. */
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Новый язык (ADR-026), Figma «Чекбокс»: квадрат 16px на подложке --s2 с рамкой
+ * --line, включённый — заливка --accent с галочкой цвета --accInk, заблокирован
+ * блёкнет целиком через opacity. Hover-состояния в наборе нет. */
 
 .ambt-checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--checkbox-label);
+  color: var(--ink);
   /* Иначе при появлении галочки прыгает baseline inline-flex. */
   vertical-align: middle;
   cursor: pointer;
@@ -20,7 +24,7 @@
   font: inherit;
 
   &:focus-visible .ambt-checkbox__control {
-    outline: 2px solid var(--input-border-focus);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
@@ -32,11 +36,11 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: var(--checkbox-size);
-  height: var(--checkbox-size);
-  border: var(--checkbox-border-width) solid var(--checkbox-border);
-  border-radius: var(--checkbox-radius);
-  background: var(--checkbox-bg);
+  width: 16px;
+  height: 16px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
@@ -45,9 +49,9 @@
 .ambt-checkbox__icon {
   /* Место под галочку всегда зарезервировано — без display:none, иначе сдвиг. */
   display: block;
-  width: 12px;
-  height: 12px;
-  color: var(--checkbox-checked-icon);
+  width: 10px;
+  height: 10px;
+  color: var(--accInk);
   opacity: 0;
 
   svg {
@@ -57,48 +61,26 @@
   }
 }
 
+/* Подпись — Body/Основной: 13/140. */
 .ambt-checkbox__label {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-normal);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   color: inherit;
 }
 
-.ambt-checkbox:hover:not(.ambt-checkbox--disabled):not(.ambt-checkbox--checked)
-  .ambt-checkbox__control {
-  border-color: var(--checkbox-border-hover);
-}
-
 .ambt-checkbox--checked .ambt-checkbox__control {
-  border-color: transparent;
-  background: var(--checkbox-checked-bg);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .ambt-checkbox--checked .ambt-checkbox__icon {
   opacity: 1;
 }
 
-.ambt-checkbox--checked:hover:not(.ambt-checkbox--disabled) .ambt-checkbox__control {
-  background: var(--checkbox-checked-hover-bg);
-}
-
+/* Заблокирован: и рамка, и заливка, и подпись гаснут одним opacity. */
 .ambt-checkbox--disabled {
-  color: var(--checkbox-label-disabled);
-  cursor: default;
-
-  .ambt-checkbox__control {
-    border-color: var(--checkbox-disabled-border);
-    background: var(--checkbox-disabled-bg);
-    opacity: 0.5;
-  }
-}
-
-.ambt-checkbox--disabled.ambt-checkbox--checked .ambt-checkbox__control {
-  border-color: var(--checkbox-disabled-checked-border);
-  background: var(--checkbox-disabled-bg);
-  opacity: 1;
-}
-
-.ambt-checkbox--disabled.ambt-checkbox--checked .ambt-checkbox__icon {
-  color: var(--checkbox-disabled-checked-icon);
+  opacity: 0.55;
+  cursor: not-allowed;
 }

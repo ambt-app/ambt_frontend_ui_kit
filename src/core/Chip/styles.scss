@@ -2,30 +2,35 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
+/* Чип выбранного значения в мульти-селекте: компактный прямоугольник var(--rb)
+ * на подложке var(--s2) с рамкой — как фильтр-чип прототипа, но плотнее,
+ * потому что живёт внутри поля. */
 .ambt-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: var(--chip-radius);
-  background: var(--chip-bg);
-  color: var(--chip-text);
+  padding: 3px 8px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--s2);
+  color: var(--ink);
   overflow: clip;
 }
 
 .ambt-chip__label {
   min-width: 0;
-  font-size: var(--text-badge-size);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-normal);
+  font-family: var(--fb);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Крестик — приглушённый, чернеет под курсором (✕ у фильтра прототипа). */
 .ambt-chip__dismiss {
   display: inline-flex;
   flex-shrink: 0;
@@ -36,14 +41,19 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--ri);
   background: transparent;
-  color: var(--chip-icon);
+  color: var(--sub);
   cursor: pointer;
   appearance: none;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--ink);
+  }
 
   &:focus-visible {
-    outline: 2px solid var(--input-border-focus);
+    outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
 
@@ -55,7 +65,7 @@
 }
 
 .ambt-chip--disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   pointer-events: none;
 
   .ambt-chip__dismiss {

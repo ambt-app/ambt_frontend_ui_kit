@@ -3,44 +3,26 @@ import type { TextVariant } from './model/types';
 import { Text } from './Text';
 
 const variants: TextVariant[] = [
-  'heading-h1',
-  'heading-h2',
-  'heading-h3',
-  'heading-display',
-  'subtitle-bold',
-  'subtitle',
-  'subtitle-medium',
-  'body-large',
-  'body-large-medium',
+  'display-h1',
+  'display-h2',
   'body-regular',
   'body-medium',
-  'body-small',
-  'caption',
-  'label-medium',
-  'label-regular',
-  'label-small',
-  'link',
-  'link-small',
-  'nav',
-  'button',
-  'badge',
+  'body-accent',
+  'mono-label',
+  'mono-small',
 ];
 
 const sampleByVariant: Partial<Record<TextVariant, string>> = {
-  'label-medium': 'Label text',
-  'label-regular': 'Label text',
-  'label-small': 'Label text',
-  link: 'Link text',
-  'link-small': 'Link text',
-  button: 'Button Label',
-  badge: 'Badge text',
+  'display-h1': 'Доски проекта',
+  'display-h2': 'Новая задача',
+  'body-medium': 'Интеграция платёжного шлюза',
+  'body-accent': 'Показатели спринта',
+  'mono-label': 'Исполнитель',
+  'mono-small': 'AMB-214 · до 29.08',
 };
 
 const sampleFor = (variant: TextVariant) =>
-  sampleByVariant[variant] ??
-  (variant.startsWith('heading') || variant.startsWith('subtitle')
-    ? 'The quick brown fox'
-    : 'The quick brown fox jumps over the lazy dog');
+  sampleByVariant[variant] ?? 'Обновить статус задачи и передать её на ревью до пятницы.';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Text> = {
@@ -50,7 +32,7 @@ const meta: Meta<typeof Text> = {
     layout: 'centered',
   },
   args: {
-    children: 'The quick brown fox jumps over the lazy dog',
+    children: 'Обновить статус задачи и передать её на ревью до пятницы.',
     variant: 'body-regular',
   },
   argTypes: {
@@ -66,30 +48,21 @@ const meta: Meta<typeof Text> = {
 };
 
 export default meta;
-
 type Story = StoryObj<typeof Text>;
 
-export const Default: Story = {};
+export const Playground: Story = {};
 
-export const HeadingH1: Story = {
-  args: { variant: 'heading-h1', as: 'h1', children: 'The quick brown fox' },
+export const DisplayH1: Story = {
+  args: { variant: 'display-h1', as: 'h1', children: 'Доски проекта' },
 };
 
-export const BodyRegular: Story = {
-  args: { variant: 'body-regular', children: 'The quick brown fox jumps over the lazy dog' },
-};
-
-/** Колонка всех вариантов — зеркало Figma Typography. */
 export const AllVariants: Story = {
   render: () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 480 }}>
+    <div style={{ display: 'grid', gap: 12 }}>
       {variants.map((variant) => (
-        <div key={variant} style={{ display: 'flex', gap: 32, alignItems: 'baseline' }}>
-          <span style={{ width: 160, flexShrink: 0, color: 'var(--muted)', fontSize: 12 }}>
-            {variant}
-          </span>
-          <Text variant={variant}>{sampleFor(variant)}</Text>
-        </div>
+        <Text key={variant} variant={variant}>
+          {sampleFor(variant)}
+        </Text>
       ))}
     </div>
   ),

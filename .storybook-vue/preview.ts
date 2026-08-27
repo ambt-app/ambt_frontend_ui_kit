@@ -3,6 +3,12 @@ import { setup } from 'storybook-vue3-rsbuild';
 import { createMemoryHistory, createRouter } from 'vue-router';
 // Тот же набор, что уезжает в dist/styles.css: компоненты стили сами не импортируют.
 import '../src/styles';
+import '../.storybook/canvas.css';
+import {
+  appearanceGlobalTypes,
+  appearanceInitialGlobals,
+  applyAppearanceGlobals,
+} from '../.storybook/appearance';
 
 // Вариант с `to` рендерит vue-router RouterLink — регистрируем роутер глобально.
 const router = createRouter({
@@ -22,16 +28,16 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    backgrounds: {
-      options: {
-        dark: { name: 'dark', value: '#0e0e1a' },
-        surface: { name: 'surface', value: '#141422' },
-      },
+  },
+  globalTypes: appearanceGlobalTypes,
+  initialGlobals: appearanceInitialGlobals,
+  decorators: [
+    (story, context) => {
+      applyAppearanceGlobals(context.globals);
+
+      return story();
     },
-  },
-  initialGlobals: {
-    backgrounds: { value: 'dark' },
-  },
+  ],
 };
 
 export default preview;
