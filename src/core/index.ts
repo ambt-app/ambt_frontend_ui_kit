@@ -8,6 +8,32 @@ export {
   resolveActionSheetItemView,
   resolveActionSheetView,
 } from './ActionSheet';
+export {
+  APPEARANCE_CHANGED_EVENT,
+  APPEARANCE_SCHEME_COUNT,
+  APPEARANCE_STORAGE_KEY,
+  APPEARANCE_STYLE_ORDER,
+  APPEARANCE_STYLES,
+  type AppearanceColors,
+  type AppearanceForm,
+  type AppearanceMode,
+  type AppearanceModePreference,
+  type AppearancePreference,
+  type AppearanceScheme,
+  type AppearanceShadowSet,
+  type AppearanceShadows,
+  type AppearanceStyle,
+  type AppearanceStyleDefinition,
+  applyAppearance,
+  DEFAULT_APPEARANCE,
+  isAppearancePreference,
+  notifyAppearanceChanged,
+  readAppearance,
+  resolveAppearanceMode,
+  resolveSchemeColors,
+  syncAppearance,
+  writeAppearance,
+} from './Appearance';
 
 export {
   type AvatarSize,
