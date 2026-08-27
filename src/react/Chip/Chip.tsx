@@ -1,6 +1,6 @@
 import { CloseIcon } from '@ambt-app/icons/react';
 import type { FC } from 'react';
-import { resolveChipView } from '../../core';
+import { resolveChipView } from '../../core/Chip';
 import type { ChipProps } from './model/types';
 
 export const Chip: FC<ChipProps> = ({

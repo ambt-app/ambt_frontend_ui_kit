@@ -52,16 +52,12 @@ export type { CardProps, CardTitleTag } from './Card';
 export { Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
-export type { ChipProps } from './Chip';
-export { Chip } from './Chip';
 export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
-export type { MobileHeaderProps, ReactMobileHeaderNavItem } from './MobileHeader';
-export { MobileHeader } from './MobileHeader';
 export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { SelectOption, SelectProps, SelectVariant } from './Select';
@@ -104,5 +100,3 @@ export type {
   ToastViewportProps,
 } from './Toast';
 export { Toast, ToastProvider, ToastViewport } from './Toast';
-export type { TooltipProps } from './Tooltip';
-export { Tooltip } from './Tooltip';

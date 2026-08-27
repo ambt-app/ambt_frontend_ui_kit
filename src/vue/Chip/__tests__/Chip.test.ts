@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { chipClassNames } from '../../../core';
+import { chipClassNames } from '../../../core/Chip';
 import Chip from '../Chip.vue';
 
 describe('Chip', () => {
