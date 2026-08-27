@@ -7,7 +7,7 @@
 # НЕ на synchronize/push — повторный push в помеченный PR не ревьюит.
 #
 # Security: pull_request_target → workflow YAML всегда с default branch (не из head PR).
-# Script+prompt с base.sha; diff — через API. Код из head не checkout'ится и не исполняется.
+# Script+prompt с base-ветки; diff — через API. Код из head не checkout'ится и не исполняется.
 name: PR deep review
 
 on:
@@ -44,7 +44,12 @@ jobs:
       - name: Checkout trusted review tooling
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          # base.ref, а не base.sha: sha в объекте PR — это голова base-ветки на
+          # момент открытия PR, и она не двигается от новых коммитов в main.
+          # Значит починка самого ревьюера не доезжала до уже открытых PR —
+          # прогон продолжал брать старый deep-review.sh. Ссылка на ветку даёт
+          # свежий tooling, оставаясь всё тем же доверенным base (не head PR).
+          ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
 
       - name: Deep review via Anthropic
