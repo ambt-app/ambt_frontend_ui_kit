@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../model/data';
+import type { AppearanceColors, AppearanceMode, AppearanceScheme } from '../model/types';
+import { resolveSchemeColors } from '../utils/resolveSchemeColors';
+
+const COLOR_KEYS: (keyof AppearanceColors)[] = [
+  'bg',
+  'bgS',
+  'surface',
+  's2',
+  'ink',
+  'sub',
+  'line',
+  'accent',
+  'accT',
+  'accInk',
+  'ok',
+  'warn',
+  'err',
+  'tex',
+];
+const SCHEMES: AppearanceScheme[] = [0, 1, 2];
+const MODES: AppearanceMode[] = ['light', 'dark'];
+
+describe('resolveSchemeColors', () => {
+  it('схема 0 — собственная палитра стилистики, без наложений', () => {
+    expect(resolveSchemeColors('tool', 0, 'light').accent).toBe(
+      APPEARANCE_STYLES.tool.colors.light.accent,
+    );
+  });
+
+  it('схема накладывается частично: незаданное берётся из схемы 0', () => {
+    // «Пламя» в свету не задаёт ни `ink`, ни `line` (ADR-026, решение 2).
+    const flame = resolveSchemeColors('brut', 1, 'light');
+
+    expect(APPEARANCE_STYLES.brut.palettes[0].light.ink).toBeUndefined();
+    expect(flame.ink).toBe(APPEARANCE_STYLES.brut.colors.light.ink);
+    expect(flame.accent).toBe(APPEARANCE_STYLES.brut.palettes[0].light.accent);
+  });
+
+  it('`accT` считается после слияния, а не запекается в схему 0', () => {
+    // У Верстака `accT` не задан нигде, значит он обязан следовать акценту
+    // выбранной схемы. Запеки мы фолбэк в базу — «Сталь» получила бы зелёный
+    // текстовый акцент «Хвои».
+    const steel = resolveSchemeColors('tool', 1, 'light');
+
+    expect(steel.accT).toBe(steel.accent);
+    expect(steel.accT).not.toBe(APPEARANCE_STYLES.tool.colors.light.accent);
+  });
+
+  it('`accT` со своим значением переживает слияние', () => {
+    expect(resolveSchemeColors('brut', 0, 'light').accT).toBe('#8A6D00');
+  });
+
+  it('`bgS` подставляется из `bg` там, где сплошного фолбэка нет', () => {
+    const tool = resolveSchemeColors('tool', 0, 'light');
+    const frost = resolveSchemeColors('frost', 0, 'light');
+
+    expect(tool.bgS).toBe(tool.bg);
+    expect(frost.bg).toContain('linear-gradient');
+    expect(frost.bgS).not.toBe(frost.bg);
+  });
+
+  it('каждое из 24 сочетаний даёт полный набор из четырнадцати токенов', () => {
+    for (const style of APPEARANCE_STYLE_ORDER) {
+      for (const scheme of SCHEMES) {
+        for (const mode of MODES) {
+          const colors = resolveSchemeColors(style, scheme, mode);
+
+          expect(Object.keys(colors).sort()).toStrictEqual([...COLOR_KEYS].sort());
+          for (const key of COLOR_KEYS) {
+            expect(colors[key], `${style}·${scheme}·${mode} → ${key}`).toBeTruthy();
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('APPEARANCE_STYLES', () => {
+  it('у каждой стилистики три схемы: собственная палитра плюс две частичные', () => {
+    for (const style of APPEARANCE_STYLE_ORDER) {
+      expect(APPEARANCE_STYLES[style].schemes).toHaveLength(APPEARANCE_SCHEME_COUNT);
+      expect(APPEARANCE_STYLES[style].palettes).toHaveLength(APPEARANCE_SCHEME_COUNT - 1);
+    }
+  });
+
+  it('тени Бетона ссылаются на цветовые токены, а не на литералы', () => {
+    // Прототип считает их в JS от текущего цвета; в CSS это строка с var(),
+    // которая резолвится лениво и потому следует за схемой (ADR-026, следствия).
+    expect(APPEARANCE_STYLES.brut.shadows.light.sh).toBe('4px 4px 0 var(--ink)');
+    expect(APPEARANCE_STYLES.brut.shadows.dark.sh).toBe('4px 4px 0 var(--accent)');
+  });
+});
