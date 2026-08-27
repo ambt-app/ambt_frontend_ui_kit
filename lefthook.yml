@@ -22,6 +22,10 @@ pre-commit:
       glob: "*.test.{ts,tsx}"
       run: pnpm exec vitest run {staged_files}
 
+    - name: tokens-generated
+      glob: "{scripts/tokens-gen.ts,src/core/Appearance/model/data.ts,src/core/Appearance/utils/resolveSchemeColors.ts}"
+      run: pnpm tokens:check
+
     - name: tests-full-on-infra-change
       glob: "{vitest.config.ts,test/**}"
       run: pnpm test
