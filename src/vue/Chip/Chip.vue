@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CloseIcon } from '@ambt-app/icons/vue';
 import { computed, getCurrentInstance, normalizeClass, useAttrs } from 'vue';
-import { resolveChipView } from '../../core';
+import { resolveChipView } from '../../core/Chip';
 import type { ChipProps } from './model/types';
 
 defineOptions({ inheritAttrs: false });

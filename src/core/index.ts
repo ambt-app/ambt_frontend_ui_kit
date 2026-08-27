@@ -86,12 +86,6 @@ export {
   resolveCheckboxView,
 } from './Checkbox';
 export {
-  type ChipView,
-  type ChipViewInput,
-  chipClassNames,
-  resolveChipView,
-} from './Chip';
-export {
   type ClickableCardView,
   type ClickableCardViewInput,
   clickableCardClassNames,
@@ -116,13 +110,6 @@ export {
   keyChipClassNames,
   resolveKeyChipView,
 } from './KeyChip';
-export {
-  type MobileHeaderNavItem,
-  type MobileHeaderView,
-  type MobileHeaderViewInput,
-  mobileHeaderClassNames,
-  resolveMobileHeaderView,
-} from './MobileHeader';
 export {
   type PopupItemTone,
   type PopupItemView,
@@ -229,10 +216,3 @@ export {
   toast,
   toastClassNames,
 } from './Toast';
-
-export {
-  resolveTooltipView,
-  type TooltipView,
-  type TooltipViewInput,
-  tooltipClassNames,
-} from './Tooltip';
