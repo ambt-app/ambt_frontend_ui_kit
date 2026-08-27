@@ -73,12 +73,35 @@ if [[ "$DIFF_SIZE" -eq 0 ]]; then
 fi
 
 DIFF_NOTE=""
-DIFF_TRUNCATED=0
-if [[ "$DIFF_SIZE" -gt "$MAX_DIFF_CHARS" ]]; then
-  head -c "$MAX_DIFF_CHARS" "$WORK_DIR/diff.patch" >"$WORK_DIR/diff.trunc"
-  mv "$WORK_DIR/diff.trunc" "$WORK_DIR/diff.patch"
-  DIFF_NOTE=" (TRUNCATED to ${MAX_DIFF_CHARS} chars; original ${DIFF_SIZE})"
-  DIFF_TRUNCATED=1
+# Усечение по СИМВОЛАМ, а не по байтам. `head -c` резал байты, и на границе
+# лимита разрывал многобайтовый символ пополам: комментарии в проекте на
+# русском, кириллица в UTF-8 двухбайтовая, то есть шанс попасть в середину
+# буквы — примерно каждый второй раз. Собранный из такого куска user.md
+# переставал быть валидным UTF-8, и ревью падало с UnicodeDecodeError ДО
+# вызова модели — без вердикта, то есть PR оставался в REQUEST_CHANGES навсегда.
+#
+# Заодно чинится расхождение имени и поведения: MAX_DIFF_CHARS сравнивался с
+# размером в байтах (wc -c), из-за чего кириллический diff усекался вдвое
+# раньше объявленного лимита.
+TRUNC_STATE="$(python3 - "$WORK_DIR/diff.patch" "$MAX_DIFF_CHARS" <<'TRUNC'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+limit = int(sys.argv[2])
+# errors="replace" — последний рубеж: даже если diff приехал битым, дальше по
+# конвейеру уходит валидный UTF-8.
+text = path.read_text(encoding="utf-8", errors="replace")
+if len(text) > limit:
+    path.write_text(text[:limit], encoding="utf-8")
+    print(f"1 {len(text)}")
+else:
+    print(f"0 {len(text)}")
+TRUNC
+)"
+DIFF_TRUNCATED="${TRUNC_STATE%% *}"
+DIFF_CHARS="${TRUNC_STATE##* }"
+if [[ "$DIFF_TRUNCATED" == "1" ]]; then
+  DIFF_NOTE=" (TRUNCATED to ${MAX_DIFF_CHARS} chars; original ${DIFF_CHARS})"
 fi
 
 # Состояние прошлых прогонов на этом PR: свои треды (ключ, формулировка, статус,
@@ -227,7 +250,9 @@ import json, pathlib, sys
 work = pathlib.Path(sys.argv[1])
 model = sys.argv[2]
 system = (work / "system.md").read_text(encoding="utf-8")
-user = (work / "user.md").read_text(encoding="utf-8")
+# errors="replace" как у чтения diff ниже: данные приезжают снаружи, и падать
+# на кодировке до вызова модели нельзя — вердикт не опубликуется вовсе.
+user = (work / "user.md").read_text(encoding="utf-8", errors="replace")
 
 payload = {
     "model": model,
