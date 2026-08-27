@@ -11,8 +11,11 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Onest:wght@400;500;600;700&family=Rubik:wght@400;500;700;900&display=swap");
 
+/* Кит объявляет только семейство текста — как и до редизайна. Фон и цвет
+ * документа принадлежат потребителю: styles.css везёт с собой каждый MFE, и
+ * копия ремоута впрыскивается в документ хоста позже хостовской — покрась мы
+ * body здесь, ремоут молча перекрашивал бы страницу под собой. Витрина
+ * Storybook красит холст сама (.storybook/canvas.css). */
 body {
   font-family: var(--fb);
-  color: var(--ink);
-  background: var(--bg);
 }

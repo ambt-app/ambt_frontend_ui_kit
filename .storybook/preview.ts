@@ -1,6 +1,7 @@
 import type { Preview } from 'storybook-react-rsbuild';
 // Тот же набор, что уезжает в dist/styles.css: компоненты стили сами не импортируют.
 import '../src/styles';
+import './canvas.css';
 import {
   appearanceGlobalTypes,
   appearanceInitialGlobals,

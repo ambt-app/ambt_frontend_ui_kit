@@ -1,0 +1,6 @@
+/* Холст витрины: кит красит только компоненты и оставляет документ
+ * потребителю (src/styles/fonts.scss), а Storybook сам себе потребитель. */
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
