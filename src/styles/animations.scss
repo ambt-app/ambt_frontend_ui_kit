@@ -54,12 +54,3 @@
     transform: scale(0.94) translateY(18px);
   }
 }
-
-/* Лист — единственная анимация появления в ките, которая едет от токена оси:
- * у Инея это blur(14px), у Линзы пружина с масштабом. Тост, скелет и спиннер
- * уважают reduced-motion своими правилами, лист обязан так же. */
-@media (prefers-reduced-motion: reduce) {
-  .ambt-action-sheet {
-    animation: none;
-  }
-}
