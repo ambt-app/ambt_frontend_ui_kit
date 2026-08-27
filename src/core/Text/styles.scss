@@ -1,151 +1,73 @@
-/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
- * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
- * От классов приложения-потребителя изолирует префикс `ambt-`. */
+/* Типографика нового языка: семь стилей Ambt–v1 вместо прежней 22-стилевой
+ * шкалы. Размеры и межстрочные — литералы из макета (токенов размера в 41
+ * нет), семейства и веса — оси стилистики: display меняет шрифт и регистр
+ * вместе со стилистикой (Rubik 900 uppercase у Бетона), лейблы у Линзы не
+ * моно (--fl = Onest). Display-размеры через --fdx — опубликованный запас
+ * масштабирования, ни одна стилистика его пока не трогает. */
 
 .ambt-text {
   margin: 0;
-  font-family: var(--font-sans);
-  color: var(--text);
+  color: inherit;
 }
 
-.ambt-text--heading-h1 {
-  font-size: var(--text-heading-h1-size);
-  font-weight: var(--text-heading-h1-weight);
-  line-height: var(--text-heading-h1-line-height);
+/* Display/H1 · 28/140 — заголовок экрана. */
+.ambt-text--display-h1 {
+  font-family: var(--fd);
+  font-size: calc(28px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.4;
+  text-transform: var(--tt);
 }
 
-.ambt-text--heading-h2 {
-  font-size: var(--text-heading-h2-size);
-  font-weight: var(--text-heading-h2-weight);
-  line-height: var(--text-heading-h2-line-height);
+/* Display/H2 · 22/140 — заголовки модалок и панелей. */
+.ambt-text--display-h2 {
+  font-family: var(--fd);
+  font-size: calc(22px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.4;
+  text-transform: var(--tt);
 }
 
-.ambt-text--heading-h3 {
-  font-size: var(--text-heading-h3-size);
-  font-weight: var(--text-heading-h3-weight);
-  line-height: var(--text-heading-h3-line-height);
-}
-
-.ambt-text--heading-display {
-  font-size: var(--text-heading-display-size);
-  font-weight: var(--text-heading-display-weight);
-  line-height: var(--text-heading-display-line-height);
-}
-
-.ambt-text--subtitle-bold {
-  font-size: var(--text-subtitle-bold-size);
-  font-weight: var(--text-subtitle-bold-weight);
-  line-height: var(--text-subtitle-bold-line-height);
-}
-
-.ambt-text--subtitle {
-  font-size: var(--text-subtitle-size);
-  font-weight: var(--text-subtitle-weight);
-  line-height: var(--text-subtitle-line-height);
-}
-
-.ambt-text--subtitle-medium {
-  font-size: var(--text-subtitle-medium-size);
-  font-weight: var(--text-subtitle-medium-weight);
-  line-height: var(--text-subtitle-medium-line-height);
-}
-
-.ambt-text--body-large {
-  font-size: var(--text-body-large-size);
-  font-weight: var(--text-body-large-weight);
-  line-height: var(--text-body-large-line-height);
-}
-
-.ambt-text--body-large-medium {
-  font-size: var(--text-body-large-medium-size);
-  font-weight: var(--text-body-large-medium-weight);
-  line-height: var(--text-body-large-medium-line-height);
-}
-
+/* Body/Основной · 13/140 — текст интерфейса. */
 .ambt-text--body-regular {
-  font-size: var(--text-body-regular-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-regular-line-height);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
+/* Body/Средний · 13/140 — названия карточек, имена, пункты меню. */
 .ambt-text--body-medium {
-  font-size: var(--text-body-medium-size);
-  font-weight: var(--text-body-medium-weight);
-  line-height: var(--text-body-medium-line-height);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
-.ambt-text--body-small {
-  font-size: var(--text-body-small-size);
-  font-weight: var(--text-body-small-weight);
-  line-height: var(--text-body-small-line-height);
+/* Body/Акцент · 14/140 — заголовки блоков, выделенные значения. */
+.ambt-text--body-accent {
+  font-family: var(--fb);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.ambt-text--caption {
-  font-size: var(--text-caption-size);
-  font-weight: var(--text-caption-weight);
-  line-height: var(--text-caption-line-height);
+/* Mono/Лейбл · 11/140 · трекинг 8% · верхний регистр — лейблы форм и секций.
+ * Регистр здесь литерал, а не --tt: --tt принадлежит display-стилю Бетона,
+ * лейблы же в верхнем регистре у всех стилистик по спеке. */
+.ambt-text--mono-label {
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
-.ambt-text--label-medium {
-  font-size: var(--text-label-medium-size);
-  font-weight: var(--text-label-medium-weight);
-  line-height: var(--text-label-medium-line-height);
-}
-
-.ambt-text--label-regular {
-  font-size: var(--text-label-regular-size);
-  font-weight: var(--text-label-regular-weight);
-  line-height: var(--text-label-regular-line-height);
-}
-
-.ambt-text--label-small {
-  font-size: var(--text-label-small-size);
-  font-weight: var(--text-label-small-weight);
-  line-height: var(--text-label-small-line-height);
-}
-
-.ambt-text--link {
-  font-size: var(--text-link-size);
-  font-weight: var(--text-link-weight);
-  line-height: var(--text-link-line-height);
-}
-
-.ambt-text--link-small {
-  font-size: var(--text-link-small-size);
-  font-weight: var(--text-link-small-weight);
-  line-height: var(--text-link-small-line-height);
-}
-
-.ambt-text--nav {
-  font-size: var(--text-nav-size);
-  font-weight: var(--text-nav-weight);
-  line-height: var(--text-nav-line-height);
-}
-
-.ambt-text--button {
-  font-size: var(--text-button-size);
-  font-weight: var(--text-button-weight);
-  line-height: var(--text-button-line-height);
-}
-
-.ambt-text--badge {
-  font-size: var(--text-badge-size);
-  font-weight: var(--text-badge-weight);
-  line-height: var(--text-badge-line-height);
-}
-
-/* Моноширинные варианты переопределяют семейство: ключ задачи должен читаться
- * как идентификатор, а не как текст. */
-.ambt-text--mono-key {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-key-size);
-  font-weight: var(--text-mono-key-weight);
-  line-height: var(--text-mono-key-line-height);
-}
-
-.ambt-text--mono-key-small {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-key-small-size);
-  font-weight: var(--text-mono-key-small-weight);
-  line-height: var(--text-mono-key-small-line-height);
+/* Mono/Малый · 12/140 — ключи задач, даты, счётчики. */
+.ambt-text--mono-small {
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
 }

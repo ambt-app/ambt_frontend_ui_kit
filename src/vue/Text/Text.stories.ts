@@ -3,27 +3,13 @@ import type { TextProps, TextVariant } from './model/types';
 import Text from './Text.vue';
 
 const variants: TextVariant[] = [
-  'heading-h1',
-  'heading-h2',
-  'heading-h3',
-  'heading-display',
-  'subtitle-bold',
-  'subtitle',
-  'subtitle-medium',
-  'body-large',
-  'body-large-medium',
+  'display-h1',
+  'display-h2',
   'body-regular',
   'body-medium',
-  'body-small',
-  'caption',
-  'label-medium',
-  'label-regular',
-  'label-small',
-  'link',
-  'link-small',
-  'nav',
-  'button',
-  'badge',
+  'body-accent',
+  'mono-label',
+  'mono-small',
 ];
 
 type TextArgs = TextProps & {
@@ -37,7 +23,7 @@ const meta = {
     layout: 'centered',
   },
   args: {
-    default: 'The quick brown fox jumps over the lazy dog',
+    default: 'Обновить статус задачи и передать её на ревью до пятницы.',
     variant: 'body-regular',
   },
   argTypes: {
@@ -67,36 +53,25 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const HeadingH1: Story = {
-  args: { variant: 'heading-h1', as: 'h1', default: 'The quick brown fox' },
+export const DisplayH1: Story = {
+  args: { variant: 'display-h1', as: 'h1', default: 'Доски проекта' },
 };
 
-export const BodyRegular: Story = {
-  args: {
-    variant: 'body-regular',
-    default: 'The quick brown fox jumps over the lazy dog',
-  },
-};
-
-/** Колонка всех вариантов — зеркало Figma Typography. */
+/** Колонка всех вариантов — зеркало «00 · Типографика» Ambt–v1. */
 export const AllVariants: Story = {
   render: () => ({
     components: { Text },
     setup: () => {
       const sampleByVariant: Partial<Record<TextVariant, string>> = {
-        'label-medium': 'Label text',
-        'label-regular': 'Label text',
-        'label-small': 'Label text',
-        link: 'Link text',
-        'link-small': 'Link text',
-        button: 'Button Label',
-        badge: 'Badge text',
+        'display-h1': 'Доски проекта',
+        'display-h2': 'Новая задача',
+        'body-medium': 'Интеграция платёжного шлюза',
+        'body-accent': 'Показатели спринта',
+        'mono-label': 'Исполнитель',
+        'mono-small': 'AMB-214 · до 29.08',
       };
       const sampleFor = (variant: TextVariant) =>
-        sampleByVariant[variant] ??
-        (variant.startsWith('heading') || variant.startsWith('subtitle')
-          ? 'The quick brown fox'
-          : 'The quick brown fox jumps over the lazy dog');
+        sampleByVariant[variant] ?? 'Обновить статус задачи и передать её на ревью до пятницы.';
       return { variants, sampleFor };
     },
     template: `
@@ -106,7 +81,7 @@ export const AllVariants: Story = {
           :key="variant"
           style="display: flex; gap: 32px; align-items: baseline"
         >
-          <span style="width: 160px; flex-shrink: 0; color: var(--muted); font-size: 12px">
+          <span style="width: 160px; flex-shrink: 0; color: var(--sub); font-family: var(--fm); font-size: 12px">
             {{ variant }}
           </span>
           <Text :variant="variant">{{ sampleFor(variant) }}</Text>
