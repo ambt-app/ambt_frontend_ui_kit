@@ -2,7 +2,9 @@
 // Фреймворковые входы стили не импортируют, поэтому dist/styles.css один на пакет,
 // сколько бы адаптеров (react, vue, …) в нём ни жило.
 import './fonts.scss';
-import './tokens.scss';
+import './tokens.css';
+import './layout.scss';
+import './animations.scss';
 import './scrollbars.scss';
 import '../core/ActionSheet/styles.scss';
 import '../core/Avatar/styles.scss';

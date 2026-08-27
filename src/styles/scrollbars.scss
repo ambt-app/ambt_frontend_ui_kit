@@ -1,32 +1,40 @@
-/* Figma Scrollbar/Vertical (235:751):
- * 4px, radius 2px, track Background/Elevated, thumb Gray/400.
- * Без margin/gap/border — gutter = ширина thumb, вплотную к краю.
- * `scrollbar-width` в Chromium перебивает ::-webkit-scrollbar — webkit без
- * него, Firefox через @supports. */
+/* Скроллбары нового языка: ширина и отступ тамба — токены стилистики
+ * (--sbW/--sbB), цвета — --line с ховером --sub, радиус кнопочный --rb.
+ *
+ * @supports-паттерн кита сохранён сознательно, это отступление от буквы
+ * прототипа: тот ставит и webkit-свойства, и scrollbar-width разом, а в
+ * Chromium scrollbar-width перебивает ::-webkit-scrollbar — --sbW там не
+ * работал бы вовсе. Webkit без scrollbar-width, Firefox через @supports. */
 
 *::-webkit-scrollbar {
-  width: var(--scrollbar-size, 4px);
-  height: var(--scrollbar-size, 4px);
+  width: var(--sbW);
+  height: var(--sbW);
 }
 
 *::-webkit-scrollbar-track {
-  background: var(--scrollbar-track, var(--surface-raised, #1c1c2e));
-  border-radius: var(--scrollbar-radius, 2px);
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb, var(--gray-400, #4a4a5e));
-  border-radius: var(--scrollbar-radius, 2px);
+  background: transparent;
 }
 
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
 
+*::-webkit-scrollbar-thumb {
+  background: var(--line);
+  background-clip: padding-box;
+  border: var(--sbB) solid transparent;
+  border-radius: var(--rb);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--sub);
+  background-clip: padding-box;
+  border: var(--sbB) solid transparent;
+}
+
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb, var(--gray-400, #4a4a5e))
-      var(--scrollbar-track, var(--surface-raised, #1c1c2e));
+    scrollbar-color: var(--line) transparent;
   }
 }

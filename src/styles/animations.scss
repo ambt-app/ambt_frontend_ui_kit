@@ -1,0 +1,56 @@
+/* Появление модалок и оверлеев — по одной анимации на стилистику. Статика,
+ * а не выход генератора: @keyframes не живут в :root-блоках и от данных не
+ * зависят — данные ссылаются на них строками --mAnim/--oAnim. Транскрипция
+ * строк 27–31 прототипа. */
+
+@keyframes omFade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Верстак: сдвиг слева. */
+@keyframes omTool {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+/* Бетон: штамп — пауза в смещении и резкий перелёт без полутонов. */
+@keyframes omBrut {
+  0% {
+    opacity: 0;
+    transform: translate(14px, 14px);
+  }
+
+  49% {
+    opacity: 1;
+    transform: translate(14px, 14px);
+  }
+
+  50% {
+    transform: translate(-4px, -4px);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Иней: сдвиг из размытия. */
+@keyframes omFrost {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+    filter: blur(14px);
+  }
+}
+
+/* Линза: пружина — масштаб и подъём. */
+@keyframes omGlass {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+  }
+}
