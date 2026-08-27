@@ -2,38 +2,49 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
-/* Меню «…» над доской, задачей и колонкой. Позиционирование и закрытие по клику
- * вне остаются на потребителе: в макете затемнение и координаты нарисованы прямо
- * на экране, сам поповер — презентационный. Подменю «Перенести в ▸» — просто
+/* Меню «…» над доской, задачей и колонкой. Якорь и закрытие по клику вне
+ * остаются на потребителе (position: relative на обёртке кнопки), а само
+ * раскрытие теперь у компонента: в макете каждый дропдаун — absolute под
+ * якорем, прижатый через --ddL/--ddR (десктоп — правый край, мобильный —
+ * левый; layout.scss переключает их брейкпоинтом). Появление — --oAnim:
+ * дропдаун из оверлеев, а не из модалок. Подменю «Перенести в ▸» — просто
  * второй такой же поповер рядом. */
 .ambt-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: var(--ddL);
+  right: var(--ddR);
+  z-index: 95;
   display: flex;
   flex-direction: column;
   gap: 2px;
   box-sizing: border-box;
-  width: var(--popup-width);
+  min-width: 210px;
   padding: 6px;
-  border: 1px solid var(--popup-border);
-  border-radius: var(--popup-radius);
-  background: var(--popup-bg);
-  box-shadow: var(--shadow-overlay);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  animation: var(--oAnim);
 }
 
+/* Радиус пункта — --ri, как у всех пунктов меню макета: у Бетона он нулевой
+ * вместе с рамками, у Линзы скругляется заметно мягче карточки. */
 .ambt-popup__item {
   display: flex;
   align-items: center;
   gap: 10px;
   box-sizing: border-box;
   width: 100%;
-  height: var(--popup-item-height);
-  padding: 0 12px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: var(--popup-item-radius);
+  border-radius: var(--ri);
   background: none;
-  font-family: inherit;
-  font-size: var(--text-label-regular-size);
-  font-weight: var(--text-label-regular-weight);
-  line-height: var(--text-label-regular-line-height);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 
@@ -41,7 +52,7 @@
    * focus-состояния в макете нет, а кольцо внутри меню читается как рамка. */
   &:hover:not(:disabled),
   &:focus-visible:not(:disabled) {
-    background: var(--popup-item-hover-bg);
+    background: var(--s2);
   }
 
   /* Гасить системное кольцо можно только потому, что фокус уже виден по фону
@@ -69,13 +80,15 @@
   }
 }
 
-/* Точка категории колонки — не иконка: у колонок в макете вместо глифа кружок. */
+/* Точка категории колонки — не иконка: у колонок в макете вместо глифа кружок.
+ * Цвет наследует тон пункта (currentColor), категорийный цвет ставит потребитель;
+ * форма — --rr, чтобы у Бетона точка становилась квадратом вместе с аватарами. */
 .ambt-popup__item-dot {
   flex-shrink: 0;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--popup-item-dot);
+  border-radius: var(--rr);
+  background: currentColor;
 }
 
 .ambt-popup__item-label {
@@ -87,21 +100,24 @@
   word-break: break-word;
 }
 
+/* Счётчик и ключ — моно-метаданные пункта (Mono/Малый): остаются --sub при
+ * любом тоне, из наследования выключены собственным color. */
 .ambt-popup__item-counter {
   flex-shrink: 0;
-  color: var(--popup-item-counter-color);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-regular);
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 400;
   white-space: nowrap;
 }
 
 .ambt-popup__item-key {
   flex-shrink: 0;
-  color: var(--popup-item-key-color);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-key-small-size);
-  font-weight: var(--text-mono-key-small-weight);
-  line-height: var(--text-mono-key-small-line-height);
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -120,29 +136,29 @@
 }
 
 /* Тон стоит на самом пункте, а не на подписи: иконки кита рисуются
- * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи
- * (#F5F5F7 / #EF4444 / #9E9EB0 / #4A4A5E у Normal / Danger / Muted / Disabled).
- * Счётчик и ключ из наследования выключены собственным `color` выше — в макете
- * они остаются tertiary во всех тонах: это метаданные пункта, а не его голос. */
+ * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи.
+ * Отдельного цвета disabled в 41 токене нет: выключенный пункт — это --sub,
+ * пригашенный непрозрачностью, чтобы отличаться от тона muted. */
 .ambt-popup__item--normal {
-  color: var(--text);
+  color: var(--ink);
 }
 
 .ambt-popup__item--danger {
-  color: var(--text-error);
+  color: var(--err);
 }
 
 .ambt-popup__item--muted {
-  color: var(--text-secondary);
+  color: var(--sub);
 }
 
 .ambt-popup__item--disabled {
-  color: var(--text-disabled);
+  color: var(--sub);
+  opacity: 0.55;
 }
 
 /* Единственный тон, где стрелка подменю не повторяет подпись: у обычного пункта
- * она приглушена до secondary, у остальных наследует тон (сверено с ассетами
- * Menu / Item в Figma — у danger стрелка красная, у disabled серая). */
+ * она приглушена до --sub, у остальных наследует тон (в макете шеврон «›»
+ * при обычном пункте серый, при danger — красный). */
 .ambt-popup__item--normal .ambt-popup__item-trailing {
-  color: var(--popup-item-trailing-color);
+  color: var(--sub);
 }

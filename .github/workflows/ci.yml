@@ -35,6 +35,11 @@ jobs:
       - name: Tokens up to date
         run: pnpm tokens:check
 
+      # Стили компонентов: только словарь 41+4, без осевых селекторов и
+      # prefers-color-scheme — var() на мёртвое имя ломается молча.
+      - name: Component styles guarded
+        run: pnpm styles:check
+
       - name: Lint
         run: pnpm lint
 

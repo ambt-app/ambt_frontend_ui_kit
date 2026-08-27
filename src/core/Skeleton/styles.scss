@@ -6,32 +6,31 @@
 .ambt-skeleton {
   display: flex;
   box-sizing: border-box;
-  background: var(--skeleton-bg);
 }
 
-/* Заглушка под строку текста или чип. */
+/* Заглушка под строку текста или чип: прозрачный микс от чернил, а не свой
+ * серый — так подложка остаётся верной любой стилистике и режиму. */
 .ambt-skeleton__block {
   flex-shrink: 0;
-  border-radius: var(--skeleton-block-radius);
-  background: var(--skeleton-block);
+  border-radius: var(--ri);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   /* В макете кадр статичный, но неподвижный скелет читается как сломанная вёрстка,
    * а не как ожидание, — поэтому блоки пульсируют. Приём тот же, что у Spinner. */
   animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-/* Заглушка под чип (префикс ключа, счётчик, роль). Литерал, а не токен: общего
- * токена на 6px нет, а `--chip-radius` — радиус чужого компонента, и менять его
- * заодно со скелетом никто не подписывался. */
+/* Заглушка под чип (префикс ключа, счётчик, роль) — радиус пилюли. */
 .ambt-skeleton__block--pill {
-  border-radius: 6px;
+  border-radius: var(--rp);
 }
 
 .ambt-skeleton__block--circle {
-  border-radius: 50%;
+  border-radius: var(--rr);
 }
 
 /* ——— Плитка доски: те же 175 в высоту, что у ClickableCard ——— */
 
+/* Карточный паттерн поверхности без ховер-сдвига: скелет не интерактивен. */
 .ambt-skeleton--board-tile {
   flex-direction: column;
   justify-content: space-between;
@@ -41,11 +40,16 @@
    * горизонтальную прокрутку всей странице. Высота остаётся жёсткой — ради неё
    * скелет и нужен, чтобы контент не прыгнул при подмене. */
   width: 100%;
+  /* Плитка повторяет карточный паттерн — стекло обязано совпадать с настоящей
+   * плиткой, иначе в Иней/Линза подмена скелета на контент даёт скачок. */
+  backdrop-filter: var(--bf);
   height: 175px;
   padding: 24px;
-  border: 1px solid var(--skeleton-border);
-  /* Тот же токен, что у настоящей плитки: иначе при подмене дёрнется угол. */
-  border-radius: var(--radius-lg);
+  border: var(--bw) solid var(--line);
+  /* Тот же радиус, что у настоящей плитки: иначе при подмене дёрнется угол. */
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
 }
 
 .ambt-skeleton__top {
@@ -86,9 +90,7 @@
 /* ——— Карточка канбана ——— */
 
 /* Высоту не задаём: в макете 110 — это сумма четырёх заглушек и трёх зазоров,
- * фиксированное число разъехалось бы с ними при первой же правке макета.
- * Радиус литералом: 12px в токенах есть только как `--table-radius` / `--popup-radius`,
- * то есть радиусы конкретных компонентов, а общего токена на эту ступень нет. */
+ * фиксированное число разъехалось бы с ними при первой же правке макета. */
 .ambt-skeleton--kanban-card {
   flex-direction: column;
   align-items: flex-start;
@@ -96,8 +98,10 @@
   /* По ширине колонки канбана — она же и решает, сколько это в пикселях. */
   width: 100%;
   padding: 14px;
-  border: 1px solid var(--skeleton-border);
-  border-radius: 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
 }
 
 .ambt-skeleton__block--key {
@@ -133,7 +137,7 @@
   height: 52px;
   padding: 0 16px;
   /* Только нижняя граница — это строка списка, а не отдельная карточка. */
-  border-bottom: 1px solid var(--skeleton-border);
+  border-bottom: var(--bw) solid var(--line);
 }
 
 /* Распорка, а не заглушка: отодвигает дату к правому краю строки. Класса

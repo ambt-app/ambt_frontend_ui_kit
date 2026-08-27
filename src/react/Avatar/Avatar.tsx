@@ -3,7 +3,7 @@ import { resolveAvatarView } from '../../core';
 import type { AvatarProps } from './model/types';
 
 export const Avatar: FC<PropsWithChildren<AvatarProps>> = ({
-  size = 36,
+  size = 24,
   tone = 'secondary',
   className,
   children,

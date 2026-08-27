@@ -10,24 +10,24 @@ describe('Avatar', () => {
     expect(screen.getByText('КК')).toBeInTheDocument();
   });
 
-  it('defaults to 36px and the secondary tone', () => {
+  it('defaults to 24px and the secondary tone', () => {
     render(<Avatar>КК</Avatar>);
 
     expect(screen.getByText('КК')).toHaveClass(
       avatarClassNames.root,
-      avatarClassNames.size36,
+      avatarClassNames.size24,
       avatarClassNames.secondary,
     );
   });
 
   it('applies size and tone', () => {
     render(
-      <Avatar size={40} tone="on-color">
+      <Avatar size={30} tone="on-color">
         АС
       </Avatar>,
     );
 
-    expect(screen.getByText('АС')).toHaveClass(avatarClassNames.size40, avatarClassNames.onColor);
+    expect(screen.getByText('АС')).toHaveClass(avatarClassNames.size30, avatarClassNames.onColor);
   });
 
   it('merges the consumer className onto the root', () => {

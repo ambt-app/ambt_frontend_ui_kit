@@ -9,6 +9,8 @@ export const inputClassNames = {
   underline: 'ambt-input--underline',
   error: 'ambt-input--error',
   disabled: 'ambt-input--disabled',
+  // Маркерный: в новом языке фокус не меняет толщину рамки, паддинги-компенсации
+  // под глаз больше не нужны — глаз обычный flex-элемент поля.
   password: 'ambt-input--password',
   label: 'ambt-input__label',
   field: 'ambt-input__field',

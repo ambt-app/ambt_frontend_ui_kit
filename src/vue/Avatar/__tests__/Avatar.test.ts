@@ -10,21 +10,21 @@ describe('Avatar (vue)', () => {
     expect(wrapper.text()).toBe('КК');
   });
 
-  it('defaults to 36px and the secondary tone', () => {
+  it('defaults to 24px and the secondary tone', () => {
     const wrapper = mount(Avatar, { slots: { default: () => 'КК' } });
 
     expect(wrapper.classes()).toContain(avatarClassNames.root);
-    expect(wrapper.classes()).toContain(avatarClassNames.size36);
+    expect(wrapper.classes()).toContain(avatarClassNames.size24);
     expect(wrapper.classes()).toContain(avatarClassNames.secondary);
   });
 
   it('applies size and tone', () => {
     const wrapper = mount(Avatar, {
-      props: { size: 40, tone: 'on-color' },
+      props: { size: 30, tone: 'on-color' },
       slots: { default: () => 'АС' },
     });
 
-    expect(wrapper.classes()).toContain(avatarClassNames.size40);
+    expect(wrapper.classes()).toContain(avatarClassNames.size30);
     expect(wrapper.classes()).toContain(avatarClassNames.onColor);
   });
 

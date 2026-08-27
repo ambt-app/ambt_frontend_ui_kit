@@ -2,15 +2,19 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
+/* Контейнер таблицы — поверхность нового языка: карточный паттерн целиком,
+ * включая тень и стекло, — их наличие решает стилистика, а не компонент. */
 .ambt-table {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   overflow: hidden;
-  border: 1px solid var(--table-border);
-  border-radius: var(--table-radius);
-  background: var(--table-bg);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
 }
 
 .ambt-table__scroll {
@@ -26,11 +30,13 @@
 }
 
 .ambt-table__row {
-  border-bottom: 1px solid var(--table-border);
+  border-bottom: var(--bw) solid var(--line);
+}
 
-  &:hover {
-    background: var(--table-row-hover-bg);
-  }
+/* Подложка ховера — микс от чернил, как у строк участников в прототипе.
+ * Только строки тела: шапка — не интерактивная зона, ей ховер не положен. */
+.ambt-table__body .ambt-table__row:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .ambt-table__row--interactive {
@@ -54,20 +60,25 @@
   }
 }
 
+/* Шапка — моно-лейбл секции: без собственного фона, колонку называет
+ * приглушённый верхний регистр, а не заливка. */
 .ambt-table__head {
-  background: var(--table-header-bg);
-  color: var(--table-header-color);
-  font-size: var(--text-label-regular-size);
-  font-weight: var(--text-label-regular-weight);
-  line-height: var(--text-label-regular-line-height);
-  text-transform: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .ambt-table__cell {
-  color: var(--table-cell-color);
-  font-size: var(--text-body-regular-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-regular-line-height);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .ambt-table__empty {
@@ -76,7 +87,7 @@
   align-items: center;
   gap: 8px;
   padding: 48px 16px;
-  color: var(--table-empty-color);
+  color: var(--sub);
 }
 
 .ambt-table__empty-icon {
@@ -95,20 +106,23 @@
   }
 }
 
+/* Заголовок пустого состояния — Body/Акцент, подпись — вторичный текст. */
 .ambt-table__empty-title {
   margin: 0;
-  font-size: var(--text-body-large-medium-size);
-  font-weight: var(--text-body-large-medium-weight);
-  line-height: var(--text-body-large-medium-line-height);
-  color: var(--table-empty-color);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
   text-align: center;
 }
 
 .ambt-table__empty-description {
   margin: 0;
-  font-size: var(--text-body-regular-size);
-  font-weight: var(--text-body-regular-weight);
-  line-height: var(--text-body-regular-line-height);
-  color: var(--table-empty-color);
+  color: var(--sub);
+  font-family: var(--fb);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   text-align: center;
 }

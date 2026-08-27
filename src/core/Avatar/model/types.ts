@@ -1,7 +1,7 @@
-/** Диаметр повторяет Figma Avatar / Initials → Size (36 / 40 px). */
-export type AvatarSize = 36 | 40;
+/** Диаметр повторяет Figma Design System (Верстак) → Size (20 / 24 / 30 px). */
+export type AvatarSize = 20 | 24 | 30;
 
-/** `on-color` — белые инициалы: для бренд-подложек и тёмных карточек. */
+/** `on-color` — инициалы цветом чернил акцента: для бренд-подложек. */
 export type AvatarTone = 'secondary' | 'on-color';
 
 /** Всё, что нужно ядру для расчёта вида аватара, без типов конкретного фреймворка. */

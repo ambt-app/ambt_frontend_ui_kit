@@ -1,13 +1,14 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
 
+/* Кольцо-трек с бегущим сегментом. Радиус — токен круга: у Бетона --rr = 0,
+ * и спиннер честно становится квадратным, как все точки этой стилистики. */
 .ambt-spinner {
   display: inline-block;
   flex-shrink: 0;
   box-sizing: border-box;
-  border: 2px solid var(--spinner-track);
-  border-top-color: var(--spinner-arc);
-  border-radius: 50%;
+  border: 2px solid transparent;
+  border-radius: var(--rr);
   animation: ambt-spinner-rotate 0.7s linear infinite;
 }
 
@@ -31,14 +32,17 @@
   height: 14px;
 }
 
+/* На поверхности: трек — линия раздела, сегмент — акцент. */
 .ambt-spinner--default {
-  --spinner-track: var(--spinner-track-default);
-  --spinner-arc: var(--spinner-arc-default);
+  border-color: var(--line);
+  border-top-color: var(--accent);
 }
 
+/* На заливке акцентной кнопки: цвета от чернил акцента, трек — их прозрачный
+ * микс, потому что токена «линия на акценте» в словаре нет. */
 .ambt-spinner--on-color {
-  --spinner-track: var(--spinner-track-on-color);
-  --spinner-arc: var(--spinner-arc-on-color);
+  border-color: color-mix(in srgb, var(--accInk) 30%, transparent);
+  border-top-color: var(--accInk);
 }
 
 @keyframes ambt-spinner-rotate {
@@ -51,7 +55,14 @@
  * дугу без смысла, поэтому оставляем ровное кольцо. */
 @media (prefers-reduced-motion: reduce) {
   .ambt-spinner {
-    border-top-color: var(--spinner-track);
     animation: none;
+  }
+
+  .ambt-spinner--default {
+    border-top-color: var(--line);
+  }
+
+  .ambt-spinner--on-color {
+    border-top-color: color-mix(in srgb, var(--accInk) 30%, transparent);
   }
 }

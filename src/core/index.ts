@@ -122,6 +122,13 @@ export {
 } from './Popup';
 
 export {
+  type RadioView,
+  type RadioViewInput,
+  radioClassNames,
+  resolveRadioView,
+} from './Radio';
+
+export {
   filterSelectOptions,
   findSelectOption,
   getDisplayedSelectOptions,
@@ -157,7 +164,6 @@ export {
   type SkeletonViewInput,
   skeletonClassNames,
 } from './Skeleton';
-
 export {
   resolveSpinnerView,
   type SpinnerSize,
@@ -166,6 +172,12 @@ export {
   type SpinnerViewInput,
   spinnerClassNames,
 } from './Spinner';
+export {
+  resolveSwitchView,
+  type SwitchView,
+  type SwitchViewInput,
+  switchClassNames,
+} from './Switch';
 
 export {
   resolveTableEmptyView,

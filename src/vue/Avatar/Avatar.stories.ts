@@ -8,9 +8,9 @@ const meta = {
   title: 'UI/Avatar',
   component: Avatar,
   parameters: { layout: 'centered' },
-  args: { default: 'КК', size: 36, tone: 'secondary' },
+  args: { default: 'КК', size: 24, tone: 'secondary' },
   argTypes: {
-    size: { control: 'inline-radio', options: [36, 40] },
+    size: { control: 'inline-radio', options: [20, 24, 30] },
     tone: { control: 'inline-radio', options: ['secondary', 'on-color'] },
   },
   render: (args) => ({
@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const Large: Story = { args: { size: 40 } };
+export const Large: Story = { args: { size: 30 } };
 
 /** Человека нет в справочнике организации — показываем прочерк, а не сырой id. */
 export const Unknown: Story = { args: { default: '—' } };

@@ -1,5 +1,8 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
- * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Новый язык (ADR-026): та же формула поля, что у Input, — подложка --s2,
+ * рамка --line, inset-тень --shI, фокус — смена цвета рамки на --accent. */
 
 .ambt-textarea {
   display: flex;
@@ -8,30 +11,27 @@
   width: 100%;
 }
 
+/* Лейбл формы — Mono/Лейбл: 11/140, трекинг 8%, верхний регистр. */
 .ambt-textarea__label {
-  color: var(--input-label);
-  font-family: var(--font-sans);
-  font-size: var(--text-label-medium-size);
-  font-weight: var(--text-label-medium-weight);
-  line-height: var(--text-label-medium-line-height);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--sub);
 }
 
 .ambt-textarea__field {
   box-sizing: border-box;
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius);
-  background: var(--input-bg);
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-
-  &:hover {
-    border-color: var(--input-border-hover);
-  }
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
+  transition: border-color 0.15s ease;
 
   &:focus-within {
-    border-color: var(--input-border-focus);
-    box-shadow: 0 0 0 3px var(--input-focus-ring);
+    border-color: var(--accent);
   }
 }
 
@@ -40,19 +40,20 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--textarea-min-height);
-  max-height: var(--textarea-max-height);
-  padding: 12px 16px;
+  /* Пределы высоты — литералы: токенов размера в словаре 41 нет. */
+  min-height: 88px;
+  max-height: 320px;
+  padding: 10px 12px;
   border: 0;
   background: transparent;
-  color: var(--input-value);
-  font-family: var(--font-sans);
-  font-size: var(--text-body-regular-size);
-  line-height: 1.55;
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13.5px;
+  line-height: 1.5;
   resize: vertical;
 
   &::placeholder {
-    color: var(--input-placeholder);
+    color: var(--sub);
   }
 
   &:focus {
@@ -62,41 +63,28 @@
 
 .ambt-textarea__error {
   margin: 0;
-  color: var(--input-error);
-  font-family: var(--font-sans);
-  font-size: var(--text-body-small-size);
-  line-height: var(--text-body-small-line-height);
+  font-family: var(--fb);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--err);
 }
 
-.ambt-textarea--error {
-  .ambt-textarea__label {
-    color: var(--input-error);
-  }
+/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
+.ambt-textarea--error .ambt-textarea__field {
+  border-color: var(--err);
 
-  .ambt-textarea__field {
-    border-color: var(--input-error);
-
-    &:hover,
-    &:focus-within {
-      border-color: var(--input-error);
-    }
+  &:focus-within {
+    border-color: var(--err);
   }
 }
 
+/* Заблокирован — общее правило нового языка: блёкнет целиком через opacity. */
 .ambt-textarea--disabled {
-  .ambt-textarea__label,
-  .ambt-textarea__control {
-    color: var(--input-disabled-text);
-  }
+  opacity: 0.55;
+  cursor: not-allowed;
 
-  .ambt-textarea__field {
-    background: var(--input-disabled-bg);
-
-    &:hover,
-    &:focus-within {
-      border-color: var(--input-border);
-      box-shadow: none;
-    }
+  .ambt-textarea__field:focus-within {
+    border-color: var(--line);
   }
 
   .ambt-textarea__control {

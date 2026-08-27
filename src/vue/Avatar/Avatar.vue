@@ -7,7 +7,7 @@ import type { AvatarProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<AvatarProps>(), {
-  size: 36,
+  size: 24,
   tone: 'secondary',
 });
 const attrs = useAttrs();
