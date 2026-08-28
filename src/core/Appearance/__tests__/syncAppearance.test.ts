@@ -83,6 +83,19 @@ describe('syncAppearance', () => {
     expect(readAppearance()).toStrictEqual({ style: 'frost', scheme: 1, mode: 'dark' });
   });
 
+  it('лишние поля из события не доезжают до снапшота', () => {
+    stop = syncAppearance();
+
+    // Гард пропускает объект с лишними полями (форма осей годная) — но в
+    // хранилище обязаны уехать ровно три оси.
+    const bloated = { style: 'frost', scheme: 1, mode: 'dark', junk: 'payload' };
+    window.dispatchEvent(new CustomEvent(APPEARANCE_CHANGED_EVENT, { detail: bloated }));
+
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? 'null')).toStrictEqual(
+      { style: 'frost', scheme: 1, mode: 'dark' },
+    );
+  });
+
   it('негодное намерение игнорируется целиком', () => {
     stop = syncAppearance();
 
