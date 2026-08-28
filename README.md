@@ -48,8 +48,8 @@ import { Button } from '@ambt-app/ui-kit/vue';
 </template>
 ```
 
-Корневой импорт `@ambt-app/ui-kit` остался алиасом на `./react` ради
-совместимости с 0.1.x; в новом коде используйте подпуть, алиас снимется в 1.0.0.
+Корневого импорта `@ambt-app/ui-kit` нет с 1.0.0: пакет мультифреймворковый,
+вход выбирается только подпутём — `/react` либо `/vue`.
 
 `react` / `react-dom` / `react-router` и `vue` / `vue-router` — опциональные
 peer-зависимости (`peerDependenciesMeta.optional`): в бандл пакета они не
