@@ -60,6 +60,16 @@
   }
 }
 
+/* Как у Spinner: без анимации дуга теряет смысл — ровное кольцо.
+ * Страж живёт в файле компонента ПОСЛЕ базового правила: в общем файле его
+ * перекрыло бы компонентное правило равной специфичности, склеенное позже. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-button__spinner {
+    border-right-color: currentcolor;
+    animation: none;
+  }
+}
+
 .ambt-button__icon {
   display: inline-flex;
   flex-shrink: 0;

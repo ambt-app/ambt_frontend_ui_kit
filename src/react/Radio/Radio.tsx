@@ -1,21 +1,16 @@
-import { type FC, useState } from 'react';
+import type { FC } from 'react';
 // Импорт из ядра компонента напрямую: экспорт в барель ядра подключает координатор.
 import { resolveRadioView } from '../../core/Radio';
 import type { RadioProps } from './model/types';
 
 export const Radio: FC<RadioProps> = ({
   children,
-  checked: checkedProp,
-  defaultChecked = false,
+  checked,
   onCheckedChange,
   disabled = false,
   className,
   ...rest
 }) => {
-  const isControlled = checkedProp !== undefined;
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
-  const checked = isControlled ? Boolean(checkedProp) : uncontrolledChecked;
-
   const view = resolveRadioView({ checked, disabled, className });
 
   return (
@@ -30,9 +25,6 @@ export const Radio: FC<RadioProps> = ({
         disabled={view.isDisabled}
         onChange={(event) => {
           // change прилетает только при выборе: уже выбранное радио клик не снимает.
-          if (!isControlled) {
-            setUncontrolledChecked(event.target.checked);
-          }
           onCheckedChange?.(event.target.checked);
         }}
       />

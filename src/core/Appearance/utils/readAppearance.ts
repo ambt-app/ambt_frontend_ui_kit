@@ -26,7 +26,15 @@ export const readAppearance = (): AppearancePreference | null => {
 
     const parsed: unknown = JSON.parse(raw);
 
-    return isAppearancePreference(parsed) ? parsed : null;
+    if (!isAppearancePreference(parsed)) {
+      return null;
+    }
+
+    // Снапшот мог быть записан с лишними полями (правка руками, сторонний
+    // писатель) — наружу отдаются ровно три оси, мусор дальше чтения не живёт.
+    const { style, scheme, mode } = parsed;
+
+    return { style, scheme, mode };
   } catch {
     return null;
   }

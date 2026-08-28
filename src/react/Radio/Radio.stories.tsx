@@ -9,6 +9,7 @@ const meta: Meta<typeof Radio> = {
     layout: 'centered',
   },
   args: {
+    checked: false,
     children: 'Radio label',
   },
 };
@@ -24,7 +25,7 @@ const Row = ({ children }: { children: ReactNode }) => (
 export const Default: Story = {};
 
 export const Checked: Story = {
-  args: { defaultChecked: true, children: 'Checked' },
+  args: { checked: true, children: 'Checked' },
 };
 
 export const Disabled: Story = {
@@ -32,16 +33,18 @@ export const Disabled: Story = {
 };
 
 export const CheckedDisabled: Story = {
-  args: { defaultChecked: true, disabled: true, children: 'checked disabled' },
+  args: { checked: true, disabled: true, children: 'checked disabled' },
 };
 
 export const AllStates: Story = {
   render: () => (
     <Row>
-      <Radio>Radio label</Radio>
-      <Radio defaultChecked>Checked</Radio>
-      <Radio disabled>disabled</Radio>
-      <Radio defaultChecked disabled>
+      <Radio checked={false}>Radio label</Radio>
+      <Radio checked>Checked</Radio>
+      <Radio checked={false} disabled>
+        disabled
+      </Radio>
+      <Radio checked disabled>
         checked disabled
       </Radio>
     </Row>

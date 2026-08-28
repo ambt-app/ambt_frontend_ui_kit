@@ -33,7 +33,7 @@ export const OnColor: Story = {
     components: { Spinner },
     setup: () => ({ args }),
     template: `
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:32px;border-radius:var(--radius);background:var(--accent)">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:32px;border-radius:var(--rb);background:var(--accent)">
         <Spinner v-bind="args" />
       </span>
     `,

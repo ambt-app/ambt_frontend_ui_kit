@@ -15,53 +15,29 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
+/**
+ * Словарь не рукописный: имена берутся из сгенерированного tokens.css (токены
+ * осей) и layout.scss (отзывчивые переменные каркаса). Рукописная копия при
+ * переименовании токена в data.ts оставалась бы зелёной со старым именем — и
+ * var() на снесённое имя снова ломался бы молча.
+ */
+const definitionsIn = (path) => {
+  const names = new Set();
+  for (const match of readFileSync(join(ROOT, path), 'utf8').matchAll(/--([a-zA-Z0-9-]+)\s*:/g)) {
+    names.add(match[1]);
+  }
+
+  return names;
+};
+
 const DICTIONARY = new Set([
-  'bg',
-  'bgS',
-  'surface',
-  's2',
-  'ink',
-  'sub',
-  'line',
-  'accent',
-  'accT',
-  'accInk',
-  'ok',
-  'warn',
-  'err',
-  'tex',
-  'fd',
-  'fb',
-  'fm',
-  'fl',
-  'flw',
-  'fwd',
-  'tt',
-  'fdx',
-  'rc',
-  'rb',
-  'ri',
-  'rr',
-  'rp',
-  'bw',
-  'mw',
-  'hx',
-  'hy',
-  'hcx',
-  'hcy',
-  'sh',
-  'shS',
-  'shI',
-  'bf',
-  'mAnim',
-  'oAnim',
-  'sbW',
-  'sbB',
-  'colW',
-  'ddL',
-  'ddR',
-  'ovL',
+  ...definitionsIn('src/styles/tokens.css'),
+  ...definitionsIn('src/styles/layout.scss'),
 ]);
+if (DICTIONARY.size === 0) {
+  console.error('styles-check: словарь пуст — tokens.css/layout.scss не прочитались');
+  process.exit(1);
+}
 
 const targets = [];
 const coreDir = join(ROOT, 'src/core');
@@ -79,24 +55,42 @@ for (const extra of [
   'src/styles/layout.scss',
   'src/styles/animations.scss',
   'src/styles/scrollbars.scss',
+  '.storybook/canvas.css',
 ]) {
   targets.push(join(ROOT, extra));
 }
 
+// Стори — тоже поверхность словаря: инлайн-стили витрины ловятся тем же
+// сканом var(), иначе мёртвая переменная живёт до ручной приёмки (динамика
+// вида var(--${name}) под шаблон имени не попадает и не даёт ложных срабатываний).
+for (const entry of readdirSync(join(ROOT, 'src'), { recursive: true })) {
+  if (/\.stories\.(ts|tsx)$/.test(entry)) {
+    targets.push(join(ROOT, 'src', entry));
+  }
+}
+
 const failures = [];
 for (const file of targets) {
-  const lines = readFileSync(file, 'utf8').split('\n');
-  lines.forEach((line, index) => {
-    const at = `${file.slice(ROOT.length)}:${index + 1}`;
+  const content = readFileSync(file, 'utf8');
+  const rel = file.slice(ROOT.length);
+  const lineAt = (index) => content.slice(0, index).split('\n').length;
 
-    for (const match of line.matchAll(/var\(--([a-zA-Z0-9-]+)([,)])/g)) {
-      if (!DICTIONARY.has(match[1])) {
-        failures.push(`${at}: var(--${match[1]}) вне словаря 41+4`);
-      }
-      if (match[2] === ',') {
-        failures.push(`${at}: фолбэк у var(--${match[1]}) — маскирует мёртвую переменную`);
-      }
+  // var() проверяется по содержимому целиком: CSS разрешает пробелы и переносы
+  // внутри скобок, и построчный regex без \s* такие формы молча пропускал.
+  for (const match of content.matchAll(/var\(\s*--([a-zA-Z0-9-]+)\s*([,)])/g)) {
+    const at = `${rel}:${lineAt(match.index)}`;
+
+    if (!DICTIONARY.has(match[1])) {
+      failures.push(`${at}: var(--${match[1]}) вне словаря ${DICTIONARY.size} имён`);
     }
+    if (match[2] === ',') {
+      failures.push(`${at}: фолбэк у var(--${match[1]}) — маскирует мёртвую переменную`);
+    }
+  }
+
+  content.split('\n').forEach((line, index) => {
+    const at = `${rel}:${index + 1}`;
+
     if (/\[data-(style|scheme|mode)/.test(line)) {
       failures.push(`${at}: осевой селектор в стилях компонента`);
     }

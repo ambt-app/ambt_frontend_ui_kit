@@ -88,7 +88,9 @@ export const Hover: Story = {
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow style={{ background: 'var(--table-row-hover-bg)' }}>
+        {/* Тот же микс, что у :hover строки в styles.scss: стори показывает
+            hover-состояние статично, у токенов отдельного имени для него нет. */}
+        <TableRow style={{ background: 'color-mix(in srgb, var(--ink) 6%, transparent)' }}>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>

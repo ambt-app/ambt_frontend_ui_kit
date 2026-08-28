@@ -38,6 +38,18 @@ describe('readAppearance', () => {
     expect(readAppearance()).toStrictEqual(VALID);
   });
 
+  // Регресс аудита перед 1.0.0: снапшот с лишними полями переживал перезагрузку
+  // и циркулировал дальше через спреды — а он обязан быть «JSON ровно этой
+  // формы» (ADR-026, решение 6).
+  it('срезает лишние поля снапшота до трёх осей', () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ ...VALID, junk: 'payload' }),
+    );
+
+    expect(readAppearance()).toStrictEqual(VALID);
+  });
+
   it('пустое хранилище — это отсутствие снапшота', () => {
     expect(readAppearance()).toBeNull();
   });

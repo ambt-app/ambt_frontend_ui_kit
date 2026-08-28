@@ -107,7 +107,7 @@ export const TitleAsDiv: Story = {
       <Card :title-as="args.titleAs">
         <template #title>
           <span>Title</span>
-          <span style="margin-left: 8px; color: var(--muted)">badge</span>
+          <span style="margin-left: 8px; color: var(--sub)">badge</span>
         </template>
         <template v-if="args.default" #default>{{ args.default }}</template>
       </Card>
