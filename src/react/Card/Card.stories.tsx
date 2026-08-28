@@ -37,7 +37,7 @@ export const Default: Story = {};
 export const WithContent: Story = {
   args: {
     title: 'Title',
-    children: <p style={{ margin: 0, color: 'var(--muted)' }}>Card body content</p>,
+    children: <p style={{ margin: 0, color: 'var(--sub)' }}>Card body content</p>,
   },
 };
 
@@ -50,7 +50,7 @@ export const TitleOnly: Story = {
 export const ContentOnly: Story = {
   args: {
     title: undefined,
-    children: <p style={{ margin: 0, color: 'var(--muted)' }}>Card body without a title</p>,
+    children: <p style={{ margin: 0, color: 'var(--sub)' }}>Card body without a title</p>,
   },
 };
 
@@ -62,7 +62,7 @@ export const WithActions: Story = {
         Редактировать
       </Button>
     ),
-    children: <p style={{ margin: 0, color: 'var(--muted)' }}>Card body content</p>,
+    children: <p style={{ margin: 0, color: 'var(--sub)' }}>Card body content</p>,
   },
 };
 
@@ -71,10 +71,10 @@ export const TitleAsDiv: Story = {
     title: (
       <>
         <span>Title</span>
-        <span style={{ marginLeft: 8, color: 'var(--muted)' }}>badge</span>
+        <span style={{ marginLeft: 8, color: 'var(--sub)' }}>badge</span>
       </>
     ),
     titleAs: 'div',
-    children: <p style={{ margin: 0, color: 'var(--muted)' }}>Card body content</p>,
+    children: <p style={{ margin: 0, color: 'var(--sub)' }}>Card body content</p>,
   },
 };

@@ -32,7 +32,7 @@ export const OnColor: Story = {
         justifyContent: 'center',
         width: 48,
         height: 32,
-        borderRadius: 'var(--radius)',
+        borderRadius: 'var(--rb)',
         background: 'var(--accent)',
       }}
     >
