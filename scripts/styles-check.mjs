@@ -55,8 +55,18 @@ for (const extra of [
   'src/styles/layout.scss',
   'src/styles/animations.scss',
   'src/styles/scrollbars.scss',
+  '.storybook/canvas.css',
 ]) {
   targets.push(join(ROOT, extra));
+}
+
+// Стори — тоже поверхность словаря: инлайн-стили витрины ловятся тем же
+// сканом var(), иначе мёртвая переменная живёт до ручной приёмки (динамика
+// вида var(--${name}) под шаблон имени не попадает и не даёт ложных срабатываний).
+for (const entry of readdirSync(join(ROOT, 'src'), { recursive: true })) {
+  if (/\.stories\.(ts|tsx)$/.test(entry)) {
+    targets.push(join(ROOT, 'src', entry));
+  }
 }
 
 const failures = [];

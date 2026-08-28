@@ -9,6 +9,7 @@ const meta: Meta<typeof Radio> = {
     layout: 'centered',
   },
   args: {
+    checked: false,
     children: 'Radio label',
   },
 };
@@ -38,9 +39,11 @@ export const CheckedDisabled: Story = {
 export const AllStates: Story = {
   render: () => (
     <Row>
-      <Radio>Radio label</Radio>
+      <Radio checked={false}>Radio label</Radio>
       <Radio checked>Checked</Radio>
-      <Radio disabled>disabled</Radio>
+      <Radio checked={false} disabled>
+        disabled
+      </Radio>
       <Radio checked disabled>
         checked disabled
       </Radio>

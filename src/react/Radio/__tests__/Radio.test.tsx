@@ -28,7 +28,7 @@ const Group = () => {
 
 describe('Radio', () => {
   it('renders the label from children', () => {
-    render(<Radio>Accept</Radio>);
+    render(<Radio checked={false}>Accept</Radio>);
 
     expect(screen.getByRole('radio', { name: 'Accept' })).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe('Radio', () => {
     const onCheckedChange = vi.fn();
 
     render(
-      <Radio disabled onCheckedChange={onCheckedChange}>
+      <Radio checked={false} disabled onCheckedChange={onCheckedChange}>
         Accept
       </Radio>,
     );

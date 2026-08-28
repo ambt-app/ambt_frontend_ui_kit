@@ -5,7 +5,7 @@ import type { RadioProps } from './model/types';
 
 export const Radio: FC<RadioProps> = ({
   children,
-  checked = false,
+  checked,
   onCheckedChange,
   disabled = false,
   className,
