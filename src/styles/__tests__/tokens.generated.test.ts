@@ -13,8 +13,8 @@ import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER } from '../../core/Appe
 // От корня проекта, а не от `import.meta.url`: под jsdom он не файловый URL.
 const css = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 
-const COLOR_TOKENS = 14;
-const FORM_TOKENS = 24;
+const COLOR_TOKENS = 15;
+const FORM_TOKENS = 25;
 const SHADOW_TOKENS = 3;
 const MODES = ['light', 'dark'] as const;
 
@@ -38,7 +38,7 @@ describe('tokens.css', () => {
     );
   });
 
-  it('`:root` несёт полный набор из 41 токена и светлую схему контролов', () => {
+  it('`:root` несёт полный набор из 43 токенов и светлую схему контролов', () => {
     const body = ruleBody(':root');
 
     expect(body).not.toBeNull();

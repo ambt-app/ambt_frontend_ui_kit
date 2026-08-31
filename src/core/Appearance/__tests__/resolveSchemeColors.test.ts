@@ -7,6 +7,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'bg',
   'bgS',
   'surface',
+  'sfDD',
   's2',
   'ink',
   'sub',
@@ -61,7 +62,7 @@ describe('resolveSchemeColors', () => {
     expect(frost.bgS).not.toBe(frost.bg);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из четырнадцати токенов', () => {
+  it('каждое из 24 сочетаний даёт полный набор из пятнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {
@@ -71,6 +72,13 @@ describe('resolveSchemeColors', () => {
           for (const key of COLOR_KEYS) {
             expect(colors[key], `${style}·${scheme}·${mode} → ${key}`).toBeTruthy();
           }
+          // sfDD у стеклянных стилистик считается из bgS разбором hex. Палитра,
+          // забывшая bgS, даст градиент из bg и молча превратится в
+          // `rgba(NaN,NaN,NaN,…)` — строку истинную, но не цвет: панель списка
+          // станет полностью прозрачной. Ловим формат, а не truthy.
+          expect(colors.sfDD, `${style}·${scheme}·${mode} → sfDD`).toMatch(
+            /^(#[0-9a-fA-F]{3,8}|rgba?\(\d+(\.\d+)?(,\s*\d+(\.\d+)?){2}(,\s*[\d.]+)?\))$/,
+          );
         }
       }
     }

@@ -3,9 +3,14 @@
  * От классов приложения-потребителя изолирует префикс `ambt-`.
  *
  * Новый язык (ADR-026): поле — та же формула, что у Input (--s2 / --line / --shI,
- * фокус и открытое состояние — рамка --accent); дропдаун — поверхность-карточка
- * из прототипа: --surface, радиус --rc, тень --sh, паддинг 6px, пункты с
- * hover-подложкой --s2 и скруглением --ri. */
+ * фокус и открытое состояние — рамка --accent); панель списка — своя поверхность
+ * --sfDD с блюром --bfDD, радиус --rc, тень --sh, паддинг 5px, пункты с
+ * hover-подложкой --s2 и скруглением --ri.
+ *
+ * Панель рисуется порталом в конце body, поэтому здесь только оформление:
+ * координаты и предел высоты считает ядро (planSelectDropdownPosition) и кладёт
+ * в инлайн-стиль. Собственных top/left тут быть не может — панель больше не
+ * потомок корня селекта. */
 
 .ambt-select {
   position: relative;
@@ -148,42 +153,48 @@
 }
 
 .ambt-select__dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  /* Z-index и предел высоты — литералы: токенов слоёв и размеров в словаре нет. */
-  z-index: 20;
+  position: fixed;
+  /* Z-index — литерал: токена слоёв в словаре нет. Значение 120 из прототипа,
+   * на его шкале (меню 90, модалки 100 и 130, тосты 200) оно верное. У шкалы
+   * потребителя оно может не сработать — тогда панель поднимает верхний слой
+   * (selectDropdownLayer), а это число остаётся фолбэком без поддержки popover. */
+  z-index: 120;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 100%;
-  max-height: 280px;
-  padding: 6px;
+  /* Сброс умолчаний UA для [popover]: без него `inset: 0` и `margin: auto`
+   * победят наши координаты и прижмут панель к центру экрана, а рамка с
+   * подложкой лягут поверх собственных. Ширину и высоту задаём мы. */
+  inset: auto;
+  margin: 0;
+  color: inherit;
+  padding: 5px;
   border: var(--bw) solid var(--line);
   border-radius: var(--rc);
-  background: var(--surface);
+  background: var(--sfDD);
   box-shadow: var(--sh);
-  backdrop-filter: var(--bf);
+  backdrop-filter: var(--bfDD);
   overflow-x: clip;
   overflow-y: auto;
+  animation: omFade 0.13s ease-out;
 }
 
 .ambt-select__option {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border: 0;
   border-radius: var(--ri);
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-family: var(--fb);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -199,9 +210,63 @@
   }
 }
 
-/* Активный (клавиатурный) пункт — та же подложка, что и hover. */
-.ambt-select__option--active {
+/* Активный (клавиатурный) пункт и выбранный — та же подложка, что и hover. */
+.ambt-select__option--active,
+.ambt-select__option--selected {
   background: var(--s2);
+}
+
+/* Подпись и пояснение — колонкой; min-width для многоточия в узкой панели. */
+.ambt-select__option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ambt-select__option-label {
+  display: block;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Вес 600 только у выбранного — единственное, чем он отличается от соседей
+ * кроме метки: подложка --s2 совпадает с hover и сама по себе не различает. */
+.ambt-select__option--selected .ambt-select__option-label {
+  font-weight: 600;
+}
+
+.ambt-select__option-hint {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Метка выбранного пункта: моно, как весь служебный набор языка. */
+.ambt-select__option-mark {
+  flex: none;
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* Цветной образец: и в поле, и в пункте — один размер и одна рамка. */
+.ambt-select__swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
 }
 
 .ambt-select__option--disabled {

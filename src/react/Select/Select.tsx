@@ -1,13 +1,16 @@
 import { ArrowIcon, SearchIcon } from '@ambt-app/icons/react';
 import {
+  type CSSProperties,
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   findSelectOption,
   getDisplayedSelectOptions,
@@ -15,8 +18,12 @@ import {
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
+  measureSelectDropdown,
   normalizeSelectValue,
+  raiseSelectDropdown,
+  resolveSelectDropdownTarget,
   resolveSelectView,
+  type SelectDropdownPlan,
   toggleSelectValue,
 } from '../../core';
 import { Checkbox } from '../Checkbox';
@@ -50,7 +57,11 @@ export const Select: FC<SelectProps> = ({
   const listboxId = `${id}-listbox`;
   const errorId = `${id}-error`;
   const rootRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
@@ -156,7 +167,9 @@ export const Select: FC<SelectProps> = ({
       return;
     }
     const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // Панель уехала порталом и корнем больше не накрывается — проверяем обе.
+      if (!rootRef.current?.contains(target) && !dropdownRef.current?.contains(target)) {
         setOpen(false);
       }
     };
@@ -165,17 +178,63 @@ export const Select: FC<SelectProps> = ({
         setOpen(false);
       }
     };
+    // Скролл страницы уводит поле из-под панели: та посчитана по координатам
+    // вьюпорта и вслед за полем не поедет. Прототип в этом месте закрывает —
+    // закрываем и мы. Прокрутка внутри самой панели наверх не всплывает.
+    const onScroll = (event: Event) => {
+      if (dropdownRef.current?.contains(event.target as Node)) {
+        return;
+      }
+      setOpen(false);
+    };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [open]);
 
+  // Цель портала берётся от поля и только на открытии. Эффект стоит ПЕРВЫМ:
+  // пока цели нет, панели в документе нет тоже, и мерить ниже было бы нечего.
+  // Оба эффекта layout-овые, поэтому лишний проход рендера успевает пройти до
+  // кадра — мигания панель не даёт.
+  useLayoutEffect(() => {
+    setPortalTarget(open ? resolveSelectDropdownTarget(fieldRef.current) : null);
+  }, [open]);
+
+  // Координаты панели: замер сразу после вставки в документ и на ресайзе.
+  // useLayoutEffect, а не useEffect, — иначе кадр между вставкой и замером
+  // успел бы показать панель в левом верхнем углу.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filteredOptions в теле не читается, но меняет высоту панели — от него зависит сам факт перезамера
+  useLayoutEffect(() => {
+    if (!open || !portalTarget) {
+      setPlan(null);
+      return;
+    }
+    // В верхний слой — до замера: попадание туда снимает обрезку чужими
+    // контекстами, а размеры панели от этого не меняются.
+    raiseSelectDropdown(dropdownRef.current);
+    const measure = () => {
+      const field = fieldRef.current;
+      const list = dropdownRef.current;
+      if (field && list) {
+        setPlan(measureSelectDropdown(field, list));
+      }
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open, portalTarget, filteredOptions]);
+
   useEffect(() => {
     if (open && view.showSearchInput) {
-      searchRef.current?.focus();
+      // preventScroll обязателен: фокус на поле вне видимой области доскроллил бы
+      // до него страницу, а слушатель скролла выше уже висит и закрыл бы список
+      // тем же жестом, которым его открыли (например, при defaultOpen ниже сгиба).
+      searchRef.current?.focus({ preventScroll: true });
     }
   }, [open, view.showSearchInput]);
 
@@ -319,10 +378,31 @@ export const Select: FC<SelectProps> = ({
     }
 
     if (singleSelected) {
-      return <span className={view.valueClassName}>{singleSelected.label}</span>;
+      return (
+        <>
+          {singleSelected.swatch ? (
+            <span
+              className={view.swatchClassName}
+              style={{ background: singleSelected.swatch }}
+              aria-hidden="true"
+            />
+          ) : null}
+          <span className={view.valueClassName}>{singleSelected.label}</span>
+        </>
+      );
     }
     return <span className={view.placeholderClassName}>{defaultPlaceholder}</span>;
   };
+
+  // Пока панель не измерена, координат ещё нет: показывать её в углу нельзя.
+  const dropdownStyle: CSSProperties = plan
+    ? {
+        left: `${plan.left}px`,
+        top: `${plan.top}px`,
+        width: `${plan.width}px`,
+        maxHeight: `${plan.maxHeight}px`,
+      }
+    : { visibility: 'hidden' };
 
   return (
     <div {...rest} ref={rootRef} className={view.rootClassName}>
@@ -340,12 +420,13 @@ export const Select: FC<SelectProps> = ({
         // Hit-area для padding/иконки; клавиатура — у nested input[role=combobox].
         // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input
         <div
+          ref={fieldRef}
           className={view.fieldClassName}
           onClick={() => {
             // Клик по полю/иконке (не по input — там stopPropagation) открывает listbox.
             if (!view.isDisabled) {
               setOpen(true);
-              searchRef.current?.focus();
+              searchRef.current?.focus({ preventScroll: true });
             }
           }}
         >
@@ -359,6 +440,7 @@ export const Select: FC<SelectProps> = ({
       ) : (
         // Combobox-триггер: div + role по APG (внутри multi есть кнопки Chip).
         <div
+          ref={fieldRef}
           className={view.fieldClassName}
           id={id}
           role="combobox"
@@ -391,66 +473,96 @@ export const Select: FC<SelectProps> = ({
         </div>
       )}
 
-      {open ? (
-        <div
-          id={listboxId}
-          className={view.dropdownClassName}
-          role="listbox"
-          aria-multiselectable={isMulti || undefined}
-        >
-          {filteredOptions.length === 0 ? (
-            // role=status: анонс пустого результата для screen reader (listbox без option).
-            <div className={view.emptyClassName} role="status">
-              {emptyText}
-            </div>
-          ) : (
-            filteredOptions.map((option, index) => {
-              const selected = isSelectOptionSelected(variant, value, option.value);
-              const isActive = index === activeIndex;
-              return (
-                // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
-                <div
-                  key={option.value}
-                  id={`${id}-option-${option.value}`}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={selected}
-                  aria-disabled={option.disabled || undefined}
-                  className={[
-                    view.optionClassName,
-                    isActive ? view.optionActiveClassName : null,
-                    option.disabled ? view.optionDisabledClassName : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    selectOption(option.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      selectOption(option.value);
-                    }
-                  }}
-                >
-                  {isMulti ? (
-                    <Checkbox
-                      label={option.label}
-                      checked={selected}
-                      disabled={option.disabled || view.isDisabled}
-                      presentation
-                    />
-                  ) : (
-                    option.label
-                  )}
+      {open && portalTarget
+        ? createPortal(
+            <div
+              ref={dropdownRef}
+              id={listboxId}
+              className={view.dropdownClassName}
+              style={dropdownStyle}
+              role="listbox"
+              aria-multiselectable={isMulti || undefined}
+            >
+              {filteredOptions.length === 0 ? (
+                // role=status: анонс пустого результата для screen reader (listbox без option).
+                <div className={view.emptyClassName} role="status">
+                  {emptyText}
                 </div>
-              );
-            })
-          )}
-        </div>
-      ) : null}
+              ) : (
+                filteredOptions.map((option, index) => {
+                  const selected = isSelectOptionSelected(variant, value, option.value);
+                  const isActive = index === activeIndex;
+                  return (
+                    // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
+                    <div
+                      key={option.value}
+                      id={`${id}-option-${option.value}`}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={selected}
+                      aria-disabled={option.disabled || undefined}
+                      className={[
+                        view.optionClassName,
+                        isActive ? view.optionActiveClassName : null,
+                        selected && !isMulti ? view.optionSelectedClassName : null,
+                        option.disabled ? view.optionDisabledClassName : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        selectOption(option.value);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          selectOption(option.value);
+                        }
+                      }}
+                    >
+                      {option.swatch ? (
+                        <span
+                          className={view.swatchClassName}
+                          style={{ background: option.swatch }}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {isMulti ? (
+                        // У multi выбор показывает Checkbox — метка `●` была бы вторым
+                        // индикатором того же самого; пояснение под подписью остаётся.
+                        <span className={view.optionTextClassName}>
+                          <Checkbox
+                            label={option.label}
+                            checked={selected}
+                            disabled={option.disabled || view.isDisabled}
+                            presentation
+                          />
+                          {option.hint ? (
+                            <span className={view.optionHintClassName}>{option.hint}</span>
+                          ) : null}
+                        </span>
+                      ) : (
+                        <span className={view.optionTextClassName}>
+                          <span className={view.optionLabelClassName}>{option.label}</span>
+                          {option.hint ? (
+                            <span className={view.optionHintClassName}>{option.hint}</span>
+                          ) : null}
+                        </span>
+                      )}
+                      {view.showSelectedMark && selected ? (
+                        <span className={view.optionMarkClassName} aria-hidden="true">
+                          ●
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })
+              )}
+            </div>,
+            portalTarget,
+          )
+        : null}
 
       {hasError ? (
         <p id={errorId} className={view.errorClassName} role="alert">
