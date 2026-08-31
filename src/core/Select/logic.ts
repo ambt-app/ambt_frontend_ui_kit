@@ -3,6 +3,7 @@ import type {
   SelectDropdownPlan,
   SelectDropdownPlanInput,
   SelectOption,
+  SelectOptionScrollInput,
   SelectVariant,
   SelectView,
   SelectViewInput,
@@ -301,4 +302,38 @@ export const planSelectChipsOverflow = (
   }
 
   return { visibleCount: 0, overflowCount: total };
+};
+
+/**
+ * Прокрутка списка, при которой активный пункт целиком в видимой зоне.
+ *
+ * Считаем сами, а не `scrollIntoView`: тот двигает ВСЕ прокручиваемые предки,
+ * включая документ, а прокрутка страницы закрывает панель (слушатель scroll в
+ * адаптерах). Здесь двигается ровно один узел — сам список.
+ *
+ * Пункт уже видно — прокрутка не меняется, иначе список дёргался бы на каждом
+ * шаге. Отступы списка держим свободными: под ними пункт заезжает под
+ * скругление панели.
+ */
+export const resolveActiveOptionScrollTop = ({
+  scrollTop,
+  clientHeight,
+  paddingTop,
+  paddingBottom,
+  optionTop,
+  optionHeight,
+}: SelectOptionScrollInput): number => {
+  const atTop = optionTop - paddingTop;
+  if (scrollTop > atTop) {
+    return Math.max(0, atTop);
+  }
+
+  const atBottom = optionTop + optionHeight + paddingBottom - clientHeight;
+  if (scrollTop < atBottom) {
+    // Пункт выше видимой зоны — не прячем его верх ради низа: так ведёт себя
+    // единственный случай, когда пункт крупнее самой зоны.
+    return Math.max(0, Math.min(atBottom, atTop));
+  }
+
+  return scrollTop;
 };

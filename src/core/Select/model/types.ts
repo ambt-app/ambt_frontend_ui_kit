@@ -54,6 +54,20 @@ export interface SelectViewInput {
   className?: string;
 }
 
+/** Геометрия для подсчёта прокрутки списка к активному пункту. */
+export interface SelectOptionScrollInput {
+  /** Текущая прокрутка списка. */
+  scrollTop: number;
+  /** Высота видимой зоны списка. */
+  clientHeight: number;
+  /** Отступы списка: под ними пункт заезжает под скругление панели. */
+  paddingTop: number;
+  paddingBottom: number;
+  /** Верх пункта в координатах контента, то есть от начала прокрутки. */
+  optionTop: number;
+  optionHeight: number;
+}
+
 /** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
 export interface SelectView {
   rootClassName: string;

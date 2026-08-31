@@ -27,6 +27,7 @@ import {
   resolveSelectView,
   type SelectDropdownPlan,
   type SelectOption,
+  scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
 import Checkbox from '../Checkbox/Checkbox.vue';
@@ -213,6 +214,13 @@ const removeValue = (optionValue: string) => {
 const isSelected = (optionValue: string) =>
   isSelectOptionSelected(props.variant, value.value, optionValue);
 
+/**
+ * Просьба довести активный пункт до видимой зоны. Флаг, а не watcher по
+ * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
+ * неподвижным курсором раздражает — при наведении пункт и так виден.
+ */
+let shouldScrollActive = false;
+
 const moveActive = (delta: number) => {
   if (filteredOptions.value.length === 0) {
     return;
@@ -239,6 +247,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
         setOpen(true);
       } else {
         moveActive(1);
+        shouldScrollActive = true;
       }
       break;
     case 'ArrowUp':
@@ -247,6 +256,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
         setOpen(true);
       } else {
         moveActive(-1);
+        shouldScrollActive = true;
       }
       break;
     case 'Enter':
@@ -421,8 +431,28 @@ watch(
       isSelectOptionSelected(props.variant, value.value, option.value),
     );
     activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
+    // Открытие с выбранным значением и смена фильтра: пункт может лежать
+    // далеко внизу, а панель всегда открывается прокрученной в начало.
+    shouldScrollActive = true;
   },
   { immediate: true },
+);
+
+/**
+ * Прокрутка к активному пункту зависит и от плана: до него у панели нет
+ * max-height, список не ограничен, и «пункт уже виден» верно для любого пункта.
+ * `flush: 'post'` — чтобы класс активного пункта уже стоял в разметке.
+ */
+watch(
+  [plan, activeIndex],
+  () => {
+    if (!open.value || !plan.value || !shouldScrollActive) {
+      return;
+    }
+    shouldScrollActive = false;
+    scrollActiveOptionIntoView(dropdownRef.value);
+  },
+  { flush: 'post' },
 );
 
 watch(

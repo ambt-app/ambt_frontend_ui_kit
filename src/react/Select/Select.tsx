@@ -24,6 +24,7 @@ import {
   resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
+  scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
 import { Checkbox } from '../Checkbox';
@@ -59,6 +60,8 @@ export const Select: FC<SelectProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  /** Просьба довести активный пункт до видимой зоны на ближайшем рендере. */
+  const scrollActiveRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -246,7 +249,27 @@ export const Select: FC<SelectProps> = ({
       isSelectOptionSelected(variant, value, option.value),
     );
     setActiveIndex(selectedIdx >= 0 ? selectedIdx : filteredOptions.length > 0 ? 0 : -1);
+    // Открытие с выбранным значением и смена фильтра: пункт может лежать
+    // далеко внизу, а панель всегда открывается прокрученной в начало.
+    scrollActiveRef.current = true;
   }, [open, filteredOptions, variant, value]);
+
+  /**
+   * Довести активный пункт до видимой зоны. Через флаг, а не по зависимости от
+   * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
+   * неподвижным курсором раздражает — при наведении пункт и так виден.
+   * Эффект без списка зависимостей: он обязан сработать после того рендера,
+   * который уже поставил и класс активного пункта, и высоту панели.
+   */
+  useEffect(() => {
+    // Ждём план: до него у панели нет max-height, список не ограничен, и
+    // «пункт уже виден» верно для любого пункта.
+    if (!open || !plan || !scrollActiveRef.current) {
+      return;
+    }
+    scrollActiveRef.current = false;
+    scrollActiveOptionIntoView(dropdownRef.current);
+  });
 
   const moveActive = (delta: number) => {
     if (filteredOptions.length === 0) {
@@ -276,6 +299,7 @@ export const Select: FC<SelectProps> = ({
           setOpen(true);
         } else {
           moveActive(1);
+          scrollActiveRef.current = true;
         }
         break;
       case 'ArrowUp':
@@ -284,6 +308,7 @@ export const Select: FC<SelectProps> = ({
           setOpen(true);
         } else {
           moveActive(-1);
+          scrollActiveRef.current = true;
         }
         break;
       case 'Enter':
