@@ -423,7 +423,7 @@ onMounted(syncDropdown);
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
   [open, filteredOptions, value, () => props.variant],
-  ([isOpen]) => {
+  ([isOpen, options], previous) => {
     if (!isOpen) {
       return;
     }
@@ -431,9 +431,15 @@ watch(
       isSelectOptionSelected(props.variant, value.value, option.value),
     );
     activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
-    // Открытие с выбранным значением и смена фильтра: пункт может лежать
-    // далеко внизу, а панель всегда открывается прокрученной в начало.
-    shouldScrollActive = true;
+    // Прокрутку просим только на открытии и смене фильтра: там пункт может
+    // лежать далеко внизу, а панель всегда открывается в начале списка. На
+    // смене value просить нельзя — в multi выбор не закрывает панель,
+    // activeIndex уезжает на первый выбранный, и список прыгал бы к нему
+    // из-под курсора, подставляя под следующий клик чужой пункт.
+    // `previous` пуст на immediate-прогоне, и это как раз открытие.
+    if (!previous?.[0] || previous[1] !== options) {
+      shouldScrollActive = true;
+    }
   },
   { immediate: true },
 );

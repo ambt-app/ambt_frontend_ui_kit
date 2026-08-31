@@ -24,6 +24,7 @@ import {
   resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
+  type SelectOption,
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
@@ -62,6 +63,9 @@ export const Select: FC<SelectProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   /** Просьба довести активный пункт до видимой зоны на ближайшем рендере. */
   const scrollActiveRef = useRef(false);
+  /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
+  const syncedOpenRef = useRef(false);
+  const syncedOptionsRef = useRef<SelectOption[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -243,33 +247,44 @@ export const Select: FC<SelectProps> = ({
 
   useEffect(() => {
     if (!open) {
+      syncedOpenRef.current = false;
       return;
     }
     const selectedIdx = filteredOptions.findIndex((option) =>
       isSelectOptionSelected(variant, value, option.value),
     );
     setActiveIndex(selectedIdx >= 0 ? selectedIdx : filteredOptions.length > 0 ? 0 : -1);
-    // Открытие с выбранным значением и смена фильтра: пункт может лежать
-    // далеко внизу, а панель всегда открывается прокрученной в начало.
-    scrollActiveRef.current = true;
+    // Прокрутку просим только на открытии и смене фильтра: там пункт может
+    // лежать далеко внизу, а панель всегда открывается в начале списка. На
+    // смене value просить нельзя — в multi выбор не закрывает панель,
+    // activeIndex уезжает на первый выбранный, и список прыгал бы к нему
+    // из-под курсора, подставляя под следующий клик чужой пункт.
+    if (!syncedOpenRef.current || syncedOptionsRef.current !== filteredOptions) {
+      scrollActiveRef.current = true;
+    }
+    syncedOpenRef.current = true;
+    syncedOptionsRef.current = filteredOptions;
   }, [open, filteredOptions, variant, value]);
 
   /**
-   * Довести активный пункт до видимой зоны. Через флаг, а не по зависимости от
+   * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
    * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
    * неподвижным курсором раздражает — при наведении пункт и так виден.
-   * Эффект без списка зависимостей: он обязан сработать после того рендера,
-   * который уже поставил и класс активного пункта, и высоту панели.
+   *
+   * Зависимости обязательны и обе. `plan` — потому что до замера у панели нет
+   * max-height, список не ограничен, и «пункт уже виден» верно для любого
+   * пункта. `activeIndex` — потому что setActiveIndex из соседнего эффекта
+   * коммитится следующим рендером: без него эффект успевал бы отработать по
+   * прежнему активному пункту и снять флаг (смена фильтра).
    */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeIndex в теле не читается, но именно он отмечает коммит нужного рендера — без него эффект срабатывает по прежнему активному пункту
   useEffect(() => {
-    // Ждём план: до него у панели нет max-height, список не ограничен, и
-    // «пункт уже виден» верно для любого пункта.
     if (!open || !plan || !scrollActiveRef.current) {
       return;
     }
     scrollActiveRef.current = false;
     scrollActiveOptionIntoView(dropdownRef.current);
-  });
+  }, [open, plan, activeIndex]);
 
   const moveActive = (delta: number) => {
     if (filteredOptions.length === 0) {
