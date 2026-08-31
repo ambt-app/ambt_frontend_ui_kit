@@ -307,4 +307,25 @@ describe('Select', () => {
     });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
+
+  it('keeps the listbox inside the dialog it was opened from', async () => {
+    const user = userEvent.setup();
+
+    // Модалка потребителя открывается через showModal() и уезжает в верхний слой.
+    // Панель, портированная в body, оказалась бы вне диалога — то есть инертной:
+    // в DOM есть, на экране нет, клик уходит в диалог.
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.appendChild(dialog);
+
+    render(<Select label="City" options={options} />, { container: dialog });
+
+    await user.click(screen.getByRole('combobox'));
+
+    const listbox = document.querySelector('[role="listbox"]');
+    expect(listbox).not.toBeNull();
+    expect(dialog.contains(listbox as Node)).toBe(true);
+
+    dialog.remove();
+  });
 });

@@ -44,16 +44,19 @@ describe('planSelectDropdownPosition', () => {
   });
 
   it('не переворачивается, если снизу тесно, но сверху ещё теснее', () => {
+    // Собственный вьюпорт, а не модульный: ассерт ниже сравнивает именно с той
+    // высотой, для которой посчитан план, иначе граница не проверяется вовсе.
+    const tight = { width: 1440, height: 300 };
     const plan = planSelectDropdownPosition({
       anchor: anchorAt(40),
-      viewport: { width: 1440, height: 300 },
+      viewport: tight,
       contentHeight: 400,
     });
 
     expect(plan.placement).toBe('bottom');
     // Ужалась до доступного места, а не вылезла за нижний край.
     expect(plan.top + plan.maxHeight).toBeLessThanOrEqual(
-      viewport.height - SELECT_DROPDOWN_VIEWPORT_MARGIN,
+      tight.height - SELECT_DROPDOWN_VIEWPORT_MARGIN,
     );
   });
 

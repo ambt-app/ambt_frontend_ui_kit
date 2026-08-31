@@ -7,6 +7,7 @@ import {
   nextTick,
   normalizeClass,
   onBeforeUnmount,
+  onMounted,
   ref,
   useAttrs,
   useId,
@@ -21,6 +22,8 @@ import {
   isSelectSearchVariant,
   measureSelectDropdown,
   normalizeSelectValue,
+  raiseSelectDropdown,
+  resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
   type SelectOption,
@@ -60,6 +63,7 @@ const fieldRef = ref<HTMLElement | null>(null);
 const dropdownRef = ref<HTMLElement | null>(null);
 const searchRef = ref<HTMLInputElement | null>(null);
 const plan = ref<SelectDropdownPlan | null>(null);
+const portalTarget = ref<HTMLElement | null>(null);
 const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
 const uncontrolledOpen = ref(props.defaultOpen);
@@ -278,7 +282,7 @@ const onFieldClick = () => {
   }
   if (view.value.showSearchInput) {
     setOpen(true);
-    searchRef.value?.focus();
+    searchRef.value?.focus({ preventScroll: true });
     return;
   }
   setOpen(!open.value);
@@ -323,6 +327,9 @@ const measure = () => {
   const field = fieldRef.value;
   const list = dropdownRef.value;
   if (field && list) {
+    // В верхний слой — до замера: попадание туда снимает обрезку чужими
+    // контекстами, а размеры панели от этого не меняются.
+    raiseSelectDropdown(list);
     plan.value = measureSelectDropdown(field, list);
   }
 };
@@ -381,18 +388,27 @@ onBeforeUnmount(() => {
 
 // Координаты панели пересчитываются и при открытии, и при смене состава списка:
 // от числа пунктов зависит и высота, и то, хватает ли места снизу.
-watch(
-  [open, filteredOptions],
-  async ([isOpen]) => {
-    if (!isOpen) {
-      plan.value = null;
-      return;
-    }
-    await nextTick();
-    measure();
-  },
-  { immediate: true },
-);
+const syncDropdown = async () => {
+  if (!open.value) {
+    plan.value = null;
+    portalTarget.value = null;
+    return;
+  }
+  // Цель портала берётся от поля: телепорт в `body` унёс бы панель из модалки,
+  // внутри которой её открыли.
+  portalTarget.value = resolveSelectDropdownTarget(fieldRef.value);
+  await nextTick();
+  measure();
+};
+
+watch([open, filteredOptions], syncDropdown, { immediate: true });
+
+// Повтор после монтирования нужен ровно для `defaultOpen`: immediate-проход
+// отрабатывает ещё в setup, где поля в документе нет, и цель вырождается в
+// `body`. Здесь ссылка на поле уже есть — Teleport переносит панель в найденный
+// `<dialog>` тем же кадром. На обычном открытии по клику поле смонтировано
+// заранее, watcher считает цель сразу и переносить нечего.
+onMounted(syncDropdown);
 
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
@@ -422,7 +438,10 @@ watch(
     if (requestId !== focusRequestId || !open.value) {
       return;
     }
-    searchRef.value?.focus();
+    // preventScroll обязателен: фокус на поле вне видимой области доскроллил бы
+    // до него страницу, а слушатель скролла уже висит и закрыл бы список тем же
+    // жестом, которым его открыли (например, при defaultOpen ниже сгиба).
+    searchRef.value?.focus({ preventScroll: true });
   },
   { immediate: true },
 );
@@ -532,7 +551,7 @@ const optionClass = (option: SelectOption, index: number) =>
       </span>
     </div>
 
-    <Teleport to="body">
+    <Teleport v-if="portalTarget" :to="portalTarget">
       <div
         v-if="open"
         :id="listboxId"

@@ -140,6 +140,8 @@ export {
   normalizeSelectValue,
   planSelectChipsOverflow,
   planSelectDropdownPosition,
+  raiseSelectDropdown,
+  resolveSelectDropdownTarget,
   resolveSelectView,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,

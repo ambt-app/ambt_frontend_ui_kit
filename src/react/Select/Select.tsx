@@ -20,6 +20,8 @@ import {
   isSelectSearchVariant,
   measureSelectDropdown,
   normalizeSelectValue,
+  raiseSelectDropdown,
+  resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
   toggleSelectValue,
@@ -59,6 +61,7 @@ export const Select: FC<SelectProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
@@ -194,15 +197,26 @@ export const Select: FC<SelectProps> = ({
     };
   }, [open]);
 
+  // Цель портала берётся от поля и только на открытии. Эффект стоит ПЕРВЫМ:
+  // пока цели нет, панели в документе нет тоже, и мерить ниже было бы нечего.
+  // Оба эффекта layout-овые, поэтому лишний проход рендера успевает пройти до
+  // кадра — мигания панель не даёт.
+  useLayoutEffect(() => {
+    setPortalTarget(open ? resolveSelectDropdownTarget(fieldRef.current) : null);
+  }, [open]);
+
   // Координаты панели: замер сразу после вставки в документ и на ресайзе.
   // useLayoutEffect, а не useEffect, — иначе кадр между вставкой и замером
   // успел бы показать панель в левом верхнем углу.
   // biome-ignore lint/correctness/useExhaustiveDependencies: filteredOptions в теле не читается, но меняет высоту панели — от него зависит сам факт перезамера
   useLayoutEffect(() => {
-    if (!open) {
+    if (!open || !portalTarget) {
       setPlan(null);
       return;
     }
+    // В верхний слой — до замера: попадание туда снимает обрезку чужими
+    // контекстами, а размеры панели от этого не меняются.
+    raiseSelectDropdown(dropdownRef.current);
     const measure = () => {
       const field = fieldRef.current;
       const list = dropdownRef.current;
@@ -213,11 +227,14 @@ export const Select: FC<SelectProps> = ({
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [open, filteredOptions]);
+  }, [open, portalTarget, filteredOptions]);
 
   useEffect(() => {
     if (open && view.showSearchInput) {
-      searchRef.current?.focus();
+      // preventScroll обязателен: фокус на поле вне видимой области доскроллил бы
+      // до него страницу, а слушатель скролла выше уже висит и закрыл бы список
+      // тем же жестом, которым его открыли (например, при defaultOpen ниже сгиба).
+      searchRef.current?.focus({ preventScroll: true });
     }
   }, [open, view.showSearchInput]);
 
@@ -409,7 +426,7 @@ export const Select: FC<SelectProps> = ({
             // Клик по полю/иконке (не по input — там stopPropagation) открывает listbox.
             if (!view.isDisabled) {
               setOpen(true);
-              searchRef.current?.focus();
+              searchRef.current?.focus({ preventScroll: true });
             }
           }}
         >
@@ -456,7 +473,7 @@ export const Select: FC<SelectProps> = ({
         </div>
       )}
 
-      {open && typeof document !== 'undefined'
+      {open && portalTarget
         ? createPortal(
             <div
               ref={dropdownRef}
@@ -543,7 +560,7 @@ export const Select: FC<SelectProps> = ({
                 })
               )}
             </div>,
-            document.body,
+            portalTarget,
           )
         : null}
 

@@ -29,3 +29,7 @@ export type {
   SelectViewInput,
 } from './model/types';
 export { measureSelectDropdown } from './utils/measureSelectDropdown';
+export {
+  raiseSelectDropdown,
+  resolveSelectDropdownTarget,
+} from './utils/selectDropdownLayer';

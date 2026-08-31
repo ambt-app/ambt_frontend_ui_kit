@@ -367,4 +367,26 @@ describe('Select', () => {
     expect(listbox()).toBeNull();
     wrapper.unmount();
   });
+
+  it('keeps the listbox inside the dialog it was opened from', async () => {
+    // Модалка потребителя открывается через showModal() и уезжает в верхний слой.
+    // Панель, телепортированная в body, оказалась бы вне диалога — то есть
+    // инертной: в DOM есть, на экране нет, клик уходит в диалог.
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.appendChild(dialog);
+
+    const wrapper = mount(Select, {
+      props: { label: 'City', options, defaultOpen: true },
+      attachTo: dialog,
+    });
+    await nextTick();
+
+    const panel = listbox();
+    expect(panel).not.toBeNull();
+    expect(dialog.contains(panel as Node)).toBe(true);
+
+    wrapper.unmount();
+    dialog.remove();
+  });
 });
