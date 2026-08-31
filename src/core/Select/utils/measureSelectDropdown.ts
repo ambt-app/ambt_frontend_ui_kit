@@ -23,12 +23,17 @@ export const measureSelectDropdown = (
   const previousMaxHeight = list.style.maxHeight;
   list.style.maxHeight = '';
 
-  const styles = getComputedStyle(list);
+  // Отступ снимаем с прокручиваемого узла, а рамку — с панели: с переносом
+  // прокрутки внутрь они разъехались по разным элементам, а в высоту нужны оба.
+  const scroller = list.querySelector<HTMLElement>(`.${selectClassNames.list}`) ?? list;
+  const scrollerStyles = getComputedStyle(scroller);
   const padding =
-    Number.parseFloat(styles.paddingTop || '0') + Number.parseFloat(styles.paddingBottom || '0');
+    Number.parseFloat(scrollerStyles.paddingTop || '0') +
+    Number.parseFloat(scrollerStyles.paddingBottom || '0');
+  const panelStyles = getComputedStyle(list);
   const borders =
-    Number.parseFloat(styles.borderTopWidth || '0') +
-    Number.parseFloat(styles.borderBottomWidth || '0');
+    Number.parseFloat(panelStyles.borderTopWidth || '0') +
+    Number.parseFloat(panelStyles.borderBottomWidth || '0');
 
   // scrollHeight уже включает паддинги, но не рамки; план считаем по border-box.
   const contentHeight = list.scrollHeight + borders;
