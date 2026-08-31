@@ -1,12 +1,34 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import { selectClassNames } from '../../../core';
 import Select from '../Select.vue';
+
+/**
+ * Панель списка уезжает Teleport-ом в body, поэтому ни `wrapper.find`, ни
+ * `wrapper.text()` её не видят: всё, что внутри listbox, ищем в документе.
+ */
+const listbox = () => document.body.querySelector('[role="listbox"]');
+const optionEls = () => Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'));
+const optionAt = (index = 0) => optionEls()[index] as HTMLElement;
+const statusText = () => document.body.querySelector('[role="status"]')?.textContent?.trim();
+
+/** Клик по пункту панели: у сырого узла нет обёртки VTU с её await-ом. */
+const clickOption = async (index = 0) => {
+  optionAt(index).click();
+  await nextTick();
+};
 
 const options = [
   { value: '1', label: 'Option 1' },
   { value: '2', label: 'Option 2' },
   { value: '3', label: 'Option 3' },
+];
+
+/** Опции нового языка: свотч, пояснение и метка выбранного. */
+const styleOptions = [
+  { value: 'tool', label: 'Верстак', hint: 'плоскость, тонкие линии', swatch: '#2F7D46' },
+  { value: 'glass', label: 'Линза', hint: 'мягкое стекло, округлость', swatch: '#527A8A' },
 ];
 
 describe('Select', () => {
@@ -24,9 +46,9 @@ describe('Select', () => {
     });
 
     await wrapper.get('[role="combobox"]').trigger('click');
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    expect(listbox()).not.toBeNull();
 
-    await wrapper.get('[role="option"]').trigger('click');
+    await clickOption();
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('1');
     wrapper.unmount();
   });
@@ -57,13 +79,12 @@ describe('Select', () => {
       attachTo: document.body,
     });
 
-    const firstOption = wrapper.get('[role="option"]');
-    expect(firstOption.attributes('aria-selected')).toBe('true');
+    expect(optionAt().getAttribute('aria-selected')).toBe('true');
 
-    await firstOption.trigger('click');
+    await clickOption();
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(['2']);
-    expect(wrapper.get('[role="option"]').attributes('aria-selected')).toBe('false');
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    expect(optionAt().getAttribute('aria-selected')).toBe('false');
+    expect(listbox()).not.toBeNull();
     wrapper.unmount();
   });
 
@@ -79,7 +100,7 @@ describe('Select', () => {
     });
 
     await wrapper.get('.ambt-chip__label').trigger('click');
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    expect(listbox()).not.toBeNull();
     wrapper.unmount();
   });
 
@@ -98,7 +119,7 @@ describe('Select', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(['2']);
     expect(wrapper.text()).not.toContain('Option 1');
     expect(wrapper.text()).toContain('Option 2');
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    expect(listbox()).toBeNull();
     wrapper.unmount();
   });
 
@@ -119,17 +140,17 @@ describe('Select', () => {
 
     await wrapper.get('[role="combobox"]').trigger('click');
     expect(wrapper.find('input').exists()).toBe(true);
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    expect(listbox()).not.toBeNull();
 
     await wrapper.get('input').setValue('3');
-    expect(wrapper.findAll('[role="option"]')).toHaveLength(1);
-    expect(wrapper.get('[role="option"]').text()).toContain('Option 3');
+    expect(optionEls()).toHaveLength(1);
+    expect(optionAt().textContent).toContain('Option 3');
 
-    await wrapper.get('[role="option"]').trigger('click');
+    await clickOption();
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(['1', '2', '3']);
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+    expect(listbox()).not.toBeNull();
     // Uncontrolled: выбранное значение видно в aria-selected после тоггла.
-    expect(wrapper.get('[role="option"]').attributes('aria-selected')).toBe('true');
+    expect(optionAt().getAttribute('aria-selected')).toBe('true');
     wrapper.unmount();
   });
 
@@ -146,8 +167,8 @@ describe('Select', () => {
     });
 
     await wrapper.get('input').setValue('zzzz');
-    expect(wrapper.findAll('[role="option"]')).toHaveLength(0);
-    expect(wrapper.get('[role="status"]').text()).toBe('No options');
+    expect(optionEls()).toHaveLength(0);
+    expect(statusText()).toBe('No options');
     wrapper.unmount();
   });
 
@@ -165,8 +186,8 @@ describe('Select', () => {
       attachTo: document.body,
     });
 
-    expect(wrapper.findAll('[role="option"]')).toHaveLength(0);
-    expect(wrapper.get('[role="status"]').text()).toBe('Nothing found');
+    expect(optionEls()).toHaveLength(0);
+    expect(statusText()).toBe('Nothing found');
     wrapper.unmount();
   });
 
@@ -203,7 +224,7 @@ describe('Select', () => {
       attachTo: document.body,
     });
 
-    expect(wrapper.findAll('[role="option"]')).toHaveLength(3);
+    expect(optionEls()).toHaveLength(3);
     wrapper.unmount();
   });
 
@@ -281,5 +302,69 @@ describe('Select', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('Required');
     expect(wrapper.classes()).toContain(selectClassNames.error);
+  });
+
+  it('renders swatch, hint and the selected mark in the listbox', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Стилистика',
+        options: styleOptions,
+        defaultValue: 'tool',
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    const selected = optionAt(0);
+    const other = optionAt(1);
+    expect(selected.className).toContain(selectClassNames.optionSelected);
+    expect(selected.textContent).toContain('плоскость, тонкие линии');
+    expect(selected.querySelector(`.${selectClassNames.optionMark}`)).not.toBeNull();
+    expect(selected.querySelector(`.${selectClassNames.swatch}`)).not.toBeNull();
+
+    expect(other.className).not.toContain(selectClassNames.optionSelected);
+    expect(other.querySelector(`.${selectClassNames.optionMark}`)).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('shows the swatch of the selected option in the field', () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Стилистика', options: styleOptions, defaultValue: 'glass' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.get('[role="combobox"]').find(`.${selectClassNames.swatch}`).exists()).toBe(
+      true,
+    );
+    wrapper.unmount();
+  });
+
+  it('renders the listbox outside the select root so the card cannot clip it', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'City', options, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    const panel = listbox();
+    expect(panel).not.toBeNull();
+    expect(wrapper.element.contains(panel as Node)).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('closes on page scroll: the panel is pinned to viewport coordinates', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'City', options, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await nextTick();
+    expect(listbox()).not.toBeNull();
+
+    // Прокрутка страницы, а не самой панели: слушатель висит на window в capture.
+    document.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(listbox()).toBeNull();
+    wrapper.unmount();
   });
 });

@@ -4,6 +4,45 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Вторая строка пункта — пояснение под подписью. */
+  hint?: string;
+  /** Цветовой образец слева: любое валидное значение `background`. */
+  swatch?: string;
+}
+
+/** Прямоугольник поля-якоря в координатах вьюпорта (`getBoundingClientRect`). */
+export interface SelectDropdownAnchor {
+  top: number;
+  bottom: number;
+  left: number;
+  width: number;
+}
+
+export interface SelectDropdownViewport {
+  width: number;
+  height: number;
+}
+
+export interface SelectDropdownPlanInput {
+  anchor: SelectDropdownAnchor;
+  viewport: SelectDropdownViewport;
+  /** Высота панели по границе рамки, если её ничем не ограничивать. */
+  contentHeight: number;
+  /**
+   * Высота панели на `SELECT_DROPDOWN_VISIBLE_OPTIONS` пунктов.
+   * `0` (или меньше) — ограничения по числу пунктов нет.
+   */
+  visibleHeight?: number;
+}
+
+/** Готовые координаты панели: адаптеру остаётся положить их в инлайн-стиль. */
+export interface SelectDropdownPlan {
+  left: number;
+  top: number;
+  width: number;
+  maxHeight: number;
+  /** Куда раскрылась панель: вниз от поля или вверх над ним. */
+  placement: 'bottom' | 'top';
 }
 
 /** Всё, что нужно ядру для расчёта вида Select, без типов конкретного фреймворка. */
@@ -29,7 +68,13 @@ export interface SelectView {
   dropdownClassName: string;
   optionClassName: string;
   optionActiveClassName: string;
+  optionSelectedClassName: string;
   optionDisabledClassName: string;
+  optionTextClassName: string;
+  optionLabelClassName: string;
+  optionHintClassName: string;
+  optionMarkClassName: string;
+  swatchClassName: string;
   emptyClassName: string;
   searchClassName: string;
   errorClassName: string;
@@ -43,4 +88,6 @@ export interface SelectView {
   showSearchInput: boolean;
   showChevron: boolean;
   showSearchIcon: boolean;
+  /** Метка `●` у выбранного пункта: у multi её роль играет Checkbox. */
+  showSelectedMark: boolean;
 }

@@ -10,7 +10,15 @@ const options = [
   { value: '4', label: 'Option 4' },
 ];
 
-/** Длинный список для проверки max-height и внутреннего скролла дропдауна. */
+/** Стилистики из прототипа: свотч, пояснение под подписью и метка выбранного. */
+const styleOptions = [
+  { value: 'tool', label: 'Верстак', hint: 'плоскость, тонкие линии', swatch: '#2F7D46' },
+  { value: 'brut', label: 'Бетон', hint: 'жёсткие рамки, плакат', swatch: '#C8A200' },
+  { value: 'frost', label: 'Иней', hint: 'морозное стекло на сетке', swatch: '#3F6F52' },
+  { value: 'glass', label: 'Линза', hint: 'мягкое стекло, округлость', swatch: '#527A8A' },
+];
+
+/** Длинный список для проверки предела в пять пунктов и внутреннего скролла. */
 const longOptions = Array.from({ length: 100 }, (_, index) => {
   const n = index + 1;
   return { value: String(n), label: `Option ${n}` };
@@ -64,7 +72,7 @@ export const Multi: Story = {
   },
 };
 
-/** Открытый дропдаун со 100 опциями — высота ограничена токеном, список скроллится внутри. */
+/** Открытый список со 100 опциями: видно пять пунктов, остальное — внутренний скролл. */
 export const LongList: Story = {
   name: 'Long List',
   args: {
@@ -75,6 +83,46 @@ export const LongList: Story = {
     (Story) => (
       <div style={{ width: 320, minHeight: 360 }}>
         <Story />
+      </div>
+    ),
+  ],
+};
+
+/** Пункт с пояснением и цветным образцом — селект стилистики с экрана профиля. */
+export const WithHints: Story = {
+  name: 'With Hints',
+  args: {
+    label: 'Стилистика',
+    options: styleOptions,
+    defaultValue: 'tool',
+    defaultOpen: true,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320, minHeight: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/**
+ * Поле у нижней кромки: панель не помещается снизу и раскрывается вверх.
+ * Прокрутите превью, чтобы поле оказалось у края окна.
+ */
+export const FlipsUp: Story = {
+  name: 'Flips Up',
+  args: {
+    options: longOptions,
+    defaultOpen: true,
+  },
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', alignItems: 'flex-end', height: '100vh', padding: 16 }}>
+        <div style={{ width: 320 }}>
+          <Story />
+        </div>
       </div>
     ),
   ],

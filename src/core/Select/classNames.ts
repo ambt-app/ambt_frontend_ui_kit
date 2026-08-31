@@ -25,7 +25,13 @@ export const selectClassNames = {
   dropdown: 'ambt-select__dropdown',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
+  optionSelected: 'ambt-select__option--selected',
   optionDisabled: 'ambt-select__option--disabled',
+  optionText: 'ambt-select__option-text',
+  optionLabel: 'ambt-select__option-label',
+  optionHint: 'ambt-select__option-hint',
+  optionMark: 'ambt-select__option-mark',
+  swatch: 'ambt-select__swatch',
   empty: 'ambt-select__empty',
   errorMessage: 'ambt-select__error',
 } as const;

@@ -1,5 +1,12 @@
 import { selectClassNames } from './classNames';
-import type { SelectOption, SelectVariant, SelectView, SelectViewInput } from './model/types';
+import type {
+  SelectDropdownPlan,
+  SelectDropdownPlanInput,
+  SelectOption,
+  SelectVariant,
+  SelectView,
+  SelectViewInput,
+} from './model/types';
 
 /** Multi и multi-search хранят массив значений и опции с Checkbox. */
 export const isSelectMultiVariant = (variant: SelectVariant = 'default'): boolean =>
@@ -51,7 +58,13 @@ export const resolveSelectView = ({
     dropdownClassName: selectClassNames.dropdown,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
+    optionSelectedClassName: selectClassNames.optionSelected,
     optionDisabledClassName: selectClassNames.optionDisabled,
+    optionTextClassName: selectClassNames.optionText,
+    optionLabelClassName: selectClassNames.optionLabel,
+    optionHintClassName: selectClassNames.optionHint,
+    optionMarkClassName: selectClassNames.optionMark,
+    swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
     errorClassName: selectClassNames.errorMessage,
@@ -63,7 +76,64 @@ export const resolveSelectView = ({
     showSearchInput,
     showChevron: !isSearch,
     showSearchIcon: isSearch,
+    showSelectedMark: !isMulti,
   };
+};
+
+/** Зазор между полем и панелью — 5px из прототипа. */
+export const SELECT_DROPDOWN_GAP = 5;
+
+/** Отступ от края вьюпорта: панель не липнет к нему вплотную. */
+export const SELECT_DROPDOWN_VIEWPORT_MARGIN = 8;
+
+/** Сколько пунктов видно без прокрутки; остальные уезжают в скролл. */
+export const SELECT_DROPDOWN_VISIBLE_OPTIONS = 5;
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), Math.max(min, max));
+
+/**
+ * Координаты панели списка по прямоугольнику поля.
+ *
+ * Панель рисуется порталом в `position: fixed`, поэтому считать всё приходится
+ * самим — зато она не обрезается ни `overflow` карточки, ни её стекингом (только
+ * так у Инея и Линзы работает настоящий `backdrop-filter`).
+ *
+ * Раскрывается вниз; если снизу не помещается, а сверху места больше — вверх.
+ * Когда не хватает с обеих сторон, панель садится на большую сторону и
+ * ужимается до неё: обрезанный снизу список хуже короткого со скроллом.
+ */
+export const planSelectDropdownPosition = ({
+  anchor,
+  viewport,
+  contentHeight,
+  visibleHeight = 0,
+}: SelectDropdownPlanInput): SelectDropdownPlan => {
+  const desired = visibleHeight > 0 ? Math.min(contentHeight, visibleHeight) : contentHeight;
+
+  const spaceBelow = viewport.height - anchor.bottom - SELECT_DROPDOWN_GAP;
+  const spaceAbove = anchor.top - SELECT_DROPDOWN_GAP;
+  const roomBelow = spaceBelow - SELECT_DROPDOWN_VIEWPORT_MARGIN;
+  const roomAbove = spaceAbove - SELECT_DROPDOWN_VIEWPORT_MARGIN;
+
+  const placement: SelectDropdownPlan['placement'] =
+    desired > roomBelow && roomAbove > roomBelow ? 'top' : 'bottom';
+
+  const room = placement === 'bottom' ? roomBelow : roomAbove;
+  const maxHeight = Math.max(Math.min(desired, room), 0);
+
+  const top =
+    placement === 'bottom'
+      ? anchor.bottom + SELECT_DROPDOWN_GAP
+      : anchor.top - SELECT_DROPDOWN_GAP - maxHeight;
+
+  const left = clamp(
+    anchor.left,
+    SELECT_DROPDOWN_VIEWPORT_MARGIN,
+    viewport.width - anchor.width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
+  );
+
+  return { left, top, width: anchor.width, maxHeight, placement };
 };
 
 /** Нормализует value под вариант: multi / multi-search → string[], иначе → string | undefined. */

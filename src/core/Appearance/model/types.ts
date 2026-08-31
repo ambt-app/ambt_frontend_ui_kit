@@ -31,7 +31,7 @@ export interface AppearancePreference {
 }
 
 /**
- * Четырнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
+ * Пятнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
  * `--`: генератор просто дописывает его.
  */
 export interface AppearanceColors {
@@ -40,6 +40,15 @@ export interface AppearanceColors {
   /** Сплошной фолбэк фона там, где градиент неуместен. */
   bgS: string;
   surface: string;
+  /**
+   * Поверхность всплывающей панели (список селекта).
+   *
+   * У плоских стилистик совпадает с `surface`. У Инея и Линзы — своя, более
+   * прозрачная: панель висит порталом над страницей, а не внутри карточки, и
+   * карточная полупрозрачность на таком фоне читалась бы мутным пятном.
+   * Выводится `resolveSchemeColors`, в данных не задаётся.
+   */
+  sfDD: string;
   /** Вторая поверхность: инпуты, подложки. */
   s2: string;
   /** Основной текст. */
@@ -64,14 +73,14 @@ export interface AppearanceColors {
  * `resolveSchemeColors` из `bg` и `accent`. Фолбэк применяется **после** слияния
  * со схемой — иначе запечённое в базу значение перебило бы акцент палитры.
  */
-export type AppearanceColorsInput = Omit<AppearanceColors, 'bgS' | 'accT'> &
+export type AppearanceColorsInput = Omit<AppearanceColors, 'bgS' | 'accT' | 'sfDD'> &
   Partial<Pick<AppearanceColors, 'bgS' | 'accT'>>;
 
 /** Схемы 1–2 переопределяют базу частично (ADR-026, решение 2). */
 export type AppearanceColorsOverride = Partial<AppearanceColorsInput>;
 
 /**
- * Двадцать четыре токена формы: зависят только от стилистики, поэтому
+ * Двадцать пять токенов формы: зависят только от стилистики, поэтому
  * объявляются четырьмя блоками `:root[data-style]`.
  */
 export interface AppearanceForm {
@@ -115,6 +124,14 @@ export interface AppearanceForm {
   hcy: string;
   /** `backdrop-filter` стеклянных поверхностей. */
   bf: string;
+  /**
+   * `backdrop-filter` всплывающей панели (список селекта).
+   *
+   * Отдельный токен, а не `bf`: панель лежит порталом над всем документом и
+   * размывает не соседнюю карточку, а страницу целиком — Линзе такой блюр нужен
+   * слабее карточного, иначе фон под списком превращается в кашу.
+   */
+  bfDD: string;
   /** Анимация появления модалки. */
   mAnim: string;
   /** Анимация появления оверлея. */

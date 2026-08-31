@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowIcon, SearchIcon } from '@ambt-app/icons/vue';
 import {
+  type CSSProperties,
   computed,
   getCurrentInstance,
   nextTick,
@@ -18,8 +19,10 @@ import {
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
+  measureSelectDropdown,
   normalizeSelectValue,
   resolveSelectView,
+  type SelectDropdownPlan,
   type SelectOption,
   toggleSelectValue,
 } from '../../core';
@@ -53,7 +56,10 @@ const attrs = useAttrs();
 const instance = getCurrentInstance();
 const generatedId = useId();
 const rootRef = ref<HTMLElement | null>(null);
+const fieldRef = ref<HTMLElement | null>(null);
+const dropdownRef = ref<HTMLElement | null>(null);
 const searchRef = ref<HTMLInputElement | null>(null);
+const plan = ref<SelectDropdownPlan | null>(null);
 const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
 const uncontrolledOpen = ref(props.defaultOpen);
@@ -291,10 +297,49 @@ const onOutsidePointerDown = (event: MouseEvent) => {
   if (!open.value) {
     return;
   }
-  if (!rootRef.value?.contains(event.target as Node)) {
+  const target = event.target as Node;
+  // Панель уехала телепортом и корнем больше не накрывается — проверяем обе.
+  if (!rootRef.value?.contains(target) && !dropdownRef.value?.contains(target)) {
     setOpen(false);
   }
 };
+
+// Скролл страницы уводит поле из-под панели: та посчитана по координатам
+// вьюпорта и вслед за полем не поедет. Прототип в этом месте закрывает —
+// закрываем и мы. Прокрутка внутри самой панели наверх не всплывает.
+const onDocumentScroll = (event: Event) => {
+  if (!open.value || dropdownRef.value?.contains(event.target as Node)) {
+    return;
+  }
+  setOpen(false);
+};
+
+/**
+ * Замер панели: сразу после вставки в документ и на каждом ресайзе.
+ *
+ * nextTick обязателен — до него телепорт ещё не вставил панель, мерить нечего.
+ */
+const measure = () => {
+  const field = fieldRef.value;
+  const list = dropdownRef.value;
+  if (field && list) {
+    plan.value = measureSelectDropdown(field, list);
+  }
+};
+
+const onWindowResize = () => measure();
+
+const dropdownStyle = computed<CSSProperties>(() =>
+  // Пока панель не измерена, координат ещё нет: показывать её в углу нельзя.
+  plan.value
+    ? {
+        left: `${plan.value.left}px`,
+        top: `${plan.value.top}px`,
+        width: `${plan.value.width}px`,
+        maxHeight: `${plan.value.maxHeight}px`,
+      }
+    : { visibility: 'hidden' },
+);
 
 const onDocumentKeyDown = (event: KeyboardEvent) => {
   if (!open.value) {
@@ -315,9 +360,13 @@ watch(
     }
     document.addEventListener('mousedown', onOutsidePointerDown);
     document.addEventListener('keydown', onDocumentKeyDown);
+    window.addEventListener('scroll', onDocumentScroll, true);
+    window.addEventListener('resize', onWindowResize);
     onCleanup(() => {
       document.removeEventListener('mousedown', onOutsidePointerDown);
       document.removeEventListener('keydown', onDocumentKeyDown);
+      window.removeEventListener('scroll', onDocumentScroll, true);
+      window.removeEventListener('resize', onWindowResize);
     });
   },
   { immediate: true },
@@ -326,7 +375,24 @@ watch(
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onOutsidePointerDown);
   document.removeEventListener('keydown', onDocumentKeyDown);
+  window.removeEventListener('scroll', onDocumentScroll, true);
+  window.removeEventListener('resize', onWindowResize);
 });
+
+// Координаты панели пересчитываются и при открытии, и при смене состава списка:
+// от числа пунктов зависит и высота, и то, хватает ли места снизу.
+watch(
+  [open, filteredOptions],
+  async ([isOpen]) => {
+    if (!isOpen) {
+      plan.value = null;
+      return;
+    }
+    await nextTick();
+    measure();
+  },
+  { immediate: true },
+);
 
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
@@ -365,6 +431,7 @@ const optionClass = (option: SelectOption, index: number) =>
   [
     view.value.optionClassName,
     index === activeIndex.value ? view.value.optionActiveClassName : null,
+    isSelected(option.value) && !isMulti.value ? view.value.optionSelectedClassName : null,
     option.disabled ? view.value.optionDisabledClassName : null,
   ]
     .filter(Boolean)
@@ -384,7 +451,12 @@ const optionClass = (option: SelectOption, index: number) =>
 
     <!-- Hit-area для padding/иконки; клавиатура — у nested input[role=combobox]. -->
     <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input -->
-    <div v-if="view.showSearchInput" :class="view.fieldClassName" @click="onFieldClick">
+    <div
+      v-if="view.showSearchInput"
+      ref="fieldRef"
+      :class="view.fieldClassName"
+      @click="onFieldClick"
+    >
       <input
         :id="id"
         ref="searchRef"
@@ -413,6 +485,7 @@ const optionClass = (option: SelectOption, index: number) =>
     <div
       v-else
       :id="id"
+      ref="fieldRef"
       :class="view.fieldClassName"
       role="combobox"
       :tabindex="view.isDisabled ? -1 : 0"
@@ -440,7 +513,15 @@ const optionClass = (option: SelectOption, index: number) =>
         <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
       </template>
       <template v-else>
-        <span v-if="singleSelected" :class="view.valueClassName">{{ singleSelected.label }}</span>
+        <template v-if="singleSelected">
+          <span
+            v-if="singleSelected.swatch"
+            :class="view.swatchClassName"
+            :style="{ background: singleSelected.swatch }"
+            aria-hidden="true"
+          />
+          <span :class="view.valueClassName">{{ singleSelected.label }}</span>
+        </template>
         <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
       </template>
       <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
@@ -451,43 +532,65 @@ const optionClass = (option: SelectOption, index: number) =>
       </span>
     </div>
 
-    <div
-      v-if="open"
-      :id="listboxId"
-      :class="view.dropdownClassName"
-      role="listbox"
-      :aria-multiselectable="isMulti || undefined"
-    >
-      <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
-      <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
-        {{ emptyText }}
-      </div>
-      <template v-else>
-        <div
-          v-for="(option, index) in filteredOptions"
-          :id="`${id}-option-${option.value}`"
-          :key="option.value"
-          role="option"
-          tabindex="-1"
-          :aria-selected="isSelected(option.value)"
-          :aria-disabled="option.disabled || undefined"
-          :class="optionClass(option, index)"
-          @mouseenter="activeIndex = index"
-          @click.stop="selectOption(option.value)"
-          @keydown.enter.prevent="selectOption(option.value)"
-          @keydown.space.prevent="selectOption(option.value)"
-        >
-          <Checkbox
-            v-if="isMulti"
-            :label="option.label"
-            :checked="isSelected(option.value)"
-            :disabled="option.disabled || view.isDisabled"
-            presentation
-          />
-          <template v-else>{{ option.label }}</template>
+    <Teleport to="body">
+      <div
+        v-if="open"
+        :id="listboxId"
+        ref="dropdownRef"
+        :class="view.dropdownClassName"
+        :style="dropdownStyle"
+        role="listbox"
+        :aria-multiselectable="isMulti || undefined"
+      >
+        <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
+        <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
+          {{ emptyText }}
         </div>
-      </template>
-    </div>
+        <template v-else>
+          <div
+            v-for="(option, index) in filteredOptions"
+            :id="`${id}-option-${option.value}`"
+            :key="option.value"
+            role="option"
+            tabindex="-1"
+            :aria-selected="isSelected(option.value)"
+            :aria-disabled="option.disabled || undefined"
+            :class="optionClass(option, index)"
+            @mouseenter="activeIndex = index"
+            @click.stop="selectOption(option.value)"
+            @keydown.enter.prevent="selectOption(option.value)"
+            @keydown.space.prevent="selectOption(option.value)"
+          >
+            <span
+              v-if="option.swatch"
+              :class="view.swatchClassName"
+              :style="{ background: option.swatch }"
+              aria-hidden="true"
+            />
+            <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
+                 индикатором того же самого; пояснение под подписью остаётся. -->
+            <span :class="view.optionTextClassName">
+              <Checkbox
+                v-if="isMulti"
+                :label="option.label"
+                :checked="isSelected(option.value)"
+                :disabled="option.disabled || view.isDisabled"
+                presentation
+              />
+              <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
+              <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
+            </span>
+            <span
+              v-if="view.showSelectedMark && isSelected(option.value)"
+              :class="view.optionMarkClassName"
+              aria-hidden="true"
+            >
+              ●
+            </span>
+          </div>
+        </template>
+      </div>
+    </Teleport>
 
     <p v-if="hasError" :id="errorId" :class="view.errorClassName" role="alert">
       {{ error }}

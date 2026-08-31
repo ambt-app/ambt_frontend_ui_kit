@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { selectClassNames } from '../../../core';
@@ -8,6 +8,12 @@ const options = [
   { value: '1', label: 'Option 1' },
   { value: '2', label: 'Option 2' },
   { value: '3', label: 'Option 3' },
+];
+
+/** Опции нового языка: свотч, пояснение и метка выбранного. */
+const styleOptions = [
+  { value: 'tool', label: 'Верстак', hint: 'плоскость, тонкие линии', swatch: '#2F7D46' },
+  { value: 'glass', label: 'Линза', hint: 'мягкое стекло, округлость', swatch: '#527A8A' },
 ];
 
 describe('Select', () => {
@@ -242,5 +248,63 @@ describe('Select', () => {
     expect(screen.getByRole('combobox').closest(`.${selectClassNames.root}`)).toHaveClass(
       selectClassNames.error,
     );
+  });
+
+  it('renders swatch, hint and the selected mark in the listbox', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="Стилистика" options={styleOptions} defaultValue="tool" />);
+
+    await user.click(screen.getByRole('combobox'));
+
+    const selected = screen.getByRole('option', { name: /Верстак/ });
+    expect(selected).toHaveClass(selectClassNames.optionSelected);
+    expect(selected.textContent).toContain('плоскость, тонкие линии');
+    expect(selected.querySelector(`.${selectClassNames.optionMark}`)).not.toBeNull();
+    expect(selected.querySelector(`.${selectClassNames.swatch}`)).not.toBeNull();
+
+    const other = screen.getByRole('option', { name: /Линза/ });
+    expect(other).not.toHaveClass(selectClassNames.optionSelected);
+    expect(other.querySelector(`.${selectClassNames.optionMark}`)).toBeNull();
+  });
+
+  it('shows the swatch of the selected option in the field', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="Стилистика" options={styleOptions} defaultValue="glass" />);
+
+    const field = screen.getByRole('combobox');
+    expect(field.querySelector(`.${selectClassNames.swatch}`)).not.toBeNull();
+
+    // Опции без свотча поле не подкрашивают.
+    await user.click(field);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('renders the listbox outside the select root so the card cannot clip it', async () => {
+    const user = userEvent.setup();
+
+    const { container } = render(<Select label="City" options={options} />);
+
+    await user.click(screen.getByRole('combobox'));
+
+    const listbox = screen.getByRole('listbox');
+    expect(container.contains(listbox)).toBe(false);
+    expect(document.body.contains(listbox)).toBe(true);
+  });
+
+  it('closes on page scroll: the panel is pinned to viewport coordinates', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="City" options={options} />);
+
+    await user.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    // Прокрутка страницы, а не самой панели: слушатель висит на window в capture.
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });

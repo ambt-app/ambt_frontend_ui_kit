@@ -7,6 +7,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'bg',
   'bgS',
   'surface',
+  'sfDD',
   's2',
   'ink',
   'sub',
@@ -61,7 +62,7 @@ describe('resolveSchemeColors', () => {
     expect(frost.bgS).not.toBe(frost.bg);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из четырнадцати токенов', () => {
+  it('каждое из 24 сочетаний даёт полный набор из пятнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {

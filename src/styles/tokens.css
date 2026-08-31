@@ -13,6 +13,7 @@
   --bg: #eceae4;
   --bgS: #eceae4;
   --surface: #f3f1eb;
+  --sfDD: #f3f1eb;
   --s2: #e4e1d8;
   --ink: #1a1917;
   --sub: #6b675e;
@@ -46,6 +47,7 @@
   --hcx: 0px;
   --hcy: -2px;
   --bf: none;
+  --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
   --oAnim: omFade 0.15s ease-out;
   --sbW: 10px;
@@ -81,6 +83,7 @@
   --hcx: 0px;
   --hcy: -2px;
   --bf: none;
+  --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
   --oAnim: omFade 0.15s ease-out;
   --sbW: 10px;
@@ -108,6 +111,7 @@
   --hcx: -2px;
   --hcy: -2px;
   --bf: none;
+  --bfDD: none;
   --mAnim: omBrut 0.18s linear;
   --oAnim: none;
   --sbW: 12px;
@@ -135,6 +139,7 @@
   --hcx: 0px;
   --hcy: -2px;
   --bf: blur(24px) saturate(1.6);
+  --bfDD: blur(24px) saturate(1.6);
   --mAnim: omFrost 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
   --oAnim: omFade 0.3s ease-out;
   --sbW: 9px;
@@ -162,6 +167,7 @@
   --hcx: 0px;
   --hcy: -2px;
   --bf: blur(18px) saturate(1.5);
+  --bfDD: blur(10px) saturate(1.4);
   --mAnim: omGlass 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
   --oAnim: omFade 0.28s ease-out;
   --sbW: 9px;
@@ -232,6 +238,7 @@
   --bg: #eceae4;
   --bgS: #eceae4;
   --surface: #f3f1eb;
+  --sfDD: #f3f1eb;
   --s2: #e4e1d8;
   --ink: #1a1917;
   --sub: #6b675e;
@@ -251,6 +258,7 @@
   --bg: #191816;
   --bgS: #191816;
   --surface: #201f1c;
+  --sfDD: #201f1c;
   --s2: #282621;
   --ink: #e9e7e0;
   --sub: #918d82;
@@ -270,6 +278,7 @@
   --bg: #e7eaec;
   --bgS: #e7eaec;
   --surface: #eff2f4;
+  --sfDD: #eff2f4;
   --s2: #dee3e7;
   --ink: #161b1f;
   --sub: #5f6b74;
@@ -289,6 +298,7 @@
   --bg: #14181b;
   --bgS: #14181b;
   --surface: #1b2024;
+  --sfDD: #1b2024;
   --s2: #232930;
   --ink: #e4e9ed;
   --sub: #8a96a0;
@@ -308,6 +318,7 @@
   --bg: #ede8df;
   --bgS: #ede8df;
   --surface: #f4f0e8;
+  --sfDD: #f4f0e8;
   --s2: #e5dfd2;
   --ink: #1c1813;
   --sub: #6f6759;
@@ -327,6 +338,7 @@
   --bg: #1a1713;
   --bgS: #1a1713;
   --surface: #211e19;
+  --sfDD: #211e19;
   --s2: #2a251e;
   --ink: #eae5dc;
   --sub: #968d7d;
@@ -346,6 +358,7 @@
   --bg: #f2ecdb;
   --bgS: #f2ecdb;
   --surface: #fffdf4;
+  --sfDD: #fffdf4;
   --s2: #f7f2e3;
   --ink: #141414;
   --sub: #4a4a44;
@@ -363,6 +376,7 @@
   --bg: #151515;
   --bgS: #151515;
   --surface: #1e1e1e;
+  --sfDD: #1e1e1e;
   --s2: #262626;
   --ink: #f2ecdb;
   --sub: #a5a199;
@@ -380,6 +394,7 @@
   --bg: #f4e7e0;
   --bgS: #f4e7e0;
   --surface: #fffbf6;
+  --sfDD: #fffbf6;
   --s2: #fbede4;
   --ink: #141414;
   --sub: #54463f;
@@ -397,6 +412,7 @@
   --bg: #181212;
   --bgS: #181212;
   --surface: #211a1a;
+  --sfDD: #211a1a;
   --s2: #2a2020;
   --ink: #f4e7e0;
   --sub: #a89a93;
@@ -414,6 +430,7 @@
   --bg: #e2ecf4;
   --bgS: #e2ecf4;
   --surface: #f8fbff;
+  --sfDD: #f8fbff;
   --s2: #eaf2f9;
   --ink: #10161c;
   --sub: #44525e;
@@ -431,6 +448,7 @@
   --bg: #101418;
   --bgS: #101418;
   --surface: #181e24;
+  --sfDD: #181e24;
   --s2: #202830;
   --ink: #e2ecf4;
   --sub: #93a2b0;
@@ -448,6 +466,7 @@
   --bg: linear-gradient(150deg, #efece4 0%, #e2e6e0 48%, #ebe6db 100%);
   --bgS: #e9e7e1;
   --surface: rgba(255, 255, 255, 0.42);
+  --sfDD: rgba(255, 255, 255, 0.3);
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #1c1b18;
   --sub: #6e6a60;
@@ -467,6 +486,7 @@
   --bg: linear-gradient(150deg, #1f1e1a 0%, #171816 48%, #201d18 100%);
   --bgS: #1c1b18;
   --surface: rgba(255, 255, 255, 0.08);
+  --sfDD: rgba(28, 27, 24, 0.25);
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #e9e7e0;
   --sub: #918d82;
@@ -486,6 +506,7 @@
   --bg: linear-gradient(150deg, #e7ebed 0%, #dfe6eb 48%, #e5e4e9 100%);
   --bgS: #e4e8eb;
   --surface: rgba(255, 255, 255, 0.42);
+  --sfDD: rgba(255, 255, 255, 0.3);
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #191d20;
   --sub: #66707a;
@@ -505,6 +526,7 @@
   --bg: linear-gradient(150deg, #191d21 0%, #15181c 48%, #1b1d23 100%);
   --bgS: #181c20;
   --surface: rgba(255, 255, 255, 0.08);
+  --sfDD: rgba(24, 28, 32, 0.25);
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #e5e9ed;
   --sub: #8b96a1;
@@ -524,6 +546,7 @@
   --bg: linear-gradient(150deg, #efe9e2 0%, #ebe2d6 48%, #ede4de 100%);
   --bgS: #ece5dc;
   --surface: rgba(255, 255, 255, 0.42);
+  --sfDD: rgba(255, 255, 255, 0.3);
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #1e1813;
   --sub: #75695c;
@@ -543,6 +566,7 @@
   --bg: linear-gradient(150deg, #201b16 0%, #1a1512 48%, #221c15 100%);
   --bgS: #1e1914;
   --surface: rgba(255, 255, 255, 0.08);
+  --sfDD: rgba(30, 25, 20, 0.25);
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #ece5dc;
   --sub: #9c8f7f;
@@ -562,6 +586,7 @@
   --bg: linear-gradient(150deg, #ede9e2 0%, #e1e7ec 48%, #eae2ec 100%);
   --bgS: #e9e6e1;
   --surface: rgba(255, 255, 255, 0.55);
+  --sfDD: rgba(255, 255, 255, 0.42);
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #26241f;
   --sub: #7c766b;
@@ -579,6 +604,7 @@
   --bg: linear-gradient(150deg, #23262b 0%, #1b2026 48%, #251f2a 100%);
   --bgS: #20242a;
   --surface: rgba(255, 255, 255, 0.07);
+  --sfDD: rgba(32, 36, 42, 0.4);
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #edebe6;
   --sub: #9b968d;
@@ -596,6 +622,7 @@
   --bg: linear-gradient(150deg, #eae6f0 0%, #e8dfe9 48%, #dfe3ef 100%);
   --bgS: #e7e3ec;
   --surface: rgba(255, 255, 255, 0.55);
+  --sfDD: rgba(255, 255, 255, 0.42);
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #262029;
   --sub: #7d7386;
@@ -613,6 +640,7 @@
   --bg: linear-gradient(150deg, #262330 0%, #1e1b28 48%, #282133 100%);
   --bgS: #232030;
   --surface: rgba(255, 255, 255, 0.07);
+  --sfDD: rgba(35, 32, 48, 0.4);
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #ece7f1;
   --sub: #9e93ab;
@@ -630,6 +658,7 @@
   --bg: linear-gradient(150deg, #e3ebe8 0%, #e9e8de 48%, #dde9ea 100%);
   --bgS: #e4eae6;
   --surface: rgba(255, 255, 255, 0.55);
+  --sfDD: rgba(255, 255, 255, 0.42);
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #20272a;
   --sub: #6e7d7c;
@@ -647,6 +676,7 @@
   --bg: linear-gradient(150deg, #1e2726 0%, #1a211f 48%, #20282a 100%);
   --bgS: #1e2624;
   --surface: rgba(255, 255, 255, 0.07);
+  --sfDD: rgba(30, 38, 36, 0.4);
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #e8eeec;
   --sub: #93a5a2;
