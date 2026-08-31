@@ -552,62 +552,65 @@ const optionClass = (option: SelectOption, index: number) =>
     </div>
 
     <Teleport v-if="portalTarget" :to="portalTarget">
-      <div
-        v-if="open"
-        :id="listboxId"
-        ref="dropdownRef"
-        :class="view.dropdownClassName"
-        :style="dropdownStyle"
-        role="listbox"
-        :aria-multiselectable="isMulti || undefined"
-      >
-        <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
-        <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
-          {{ emptyText }}
-        </div>
-        <template v-else>
-          <div
-            v-for="(option, index) in filteredOptions"
-            :id="`${id}-option-${option.value}`"
-            :key="option.value"
-            role="option"
-            tabindex="-1"
-            :aria-selected="isSelected(option.value)"
-            :aria-disabled="option.disabled || undefined"
-            :class="optionClass(option, index)"
-            @mouseenter="activeIndex = index"
-            @click.stop="selectOption(option.value)"
-            @keydown.enter.prevent="selectOption(option.value)"
-            @keydown.space.prevent="selectOption(option.value)"
-          >
-            <span
-              v-if="option.swatch"
-              :class="view.swatchClassName"
-              :style="{ background: option.swatch }"
-              aria-hidden="true"
-            />
-            <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
-                 индикатором того же самого; пояснение под подписью остаётся. -->
-            <span :class="view.optionTextClassName">
-              <Checkbox
-                v-if="isMulti"
-                :label="option.label"
-                :checked="isSelected(option.value)"
-                :disabled="option.disabled || view.isDisabled"
-                presentation
-              />
-              <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
-              <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
-            </span>
-            <span
-              v-if="view.showSelectedMark && isSelected(option.value)"
-              :class="view.optionMarkClassName"
-              aria-hidden="true"
-            >
-              ●
-            </span>
+      <!-- Панель и listbox — разные узлы. Прокрутка живёт на внутреннем списке:
+           скроллбар самой панели не подчиняется её радиусу и торчит за
+           скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы listbox
+           по-прежнему владел пунктами напрямую. -->
+      <div v-if="open" ref="dropdownRef" :class="view.dropdownClassName" :style="dropdownStyle">
+        <div
+          :id="listboxId"
+          :class="view.listClassName"
+          role="listbox"
+          :aria-multiselectable="isMulti || undefined"
+        >
+          <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
+          <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
+            {{ emptyText }}
           </div>
-        </template>
+          <template v-else>
+            <div
+              v-for="(option, index) in filteredOptions"
+              :id="`${id}-option-${option.value}`"
+              :key="option.value"
+              role="option"
+              tabindex="-1"
+              :aria-selected="isSelected(option.value)"
+              :aria-disabled="option.disabled || undefined"
+              :class="optionClass(option, index)"
+              @mouseenter="activeIndex = index"
+              @click.stop="selectOption(option.value)"
+              @keydown.enter.prevent="selectOption(option.value)"
+              @keydown.space.prevent="selectOption(option.value)"
+            >
+              <span
+                v-if="option.swatch"
+                :class="view.swatchClassName"
+                :style="{ background: option.swatch }"
+                aria-hidden="true"
+              />
+              <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
+                   индикатором того же самого; пояснение под подписью остаётся. -->
+              <span :class="view.optionTextClassName">
+                <Checkbox
+                  v-if="isMulti"
+                  :label="option.label"
+                  :checked="isSelected(option.value)"
+                  :disabled="option.disabled || view.isDisabled"
+                  presentation
+                />
+                <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
+                <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
+              </span>
+              <span
+                v-if="view.showSelectedMark && isSelected(option.value)"
+                :class="view.optionMarkClassName"
+                aria-hidden="true"
+              >
+                ●
+              </span>
+            </div>
+          </template>
+        </div>
       </div>
     </Teleport>
 

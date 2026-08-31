@@ -66,6 +66,7 @@ export interface SelectView {
   chipsOverflowClassName: string;
   iconClassName: string;
   dropdownClassName: string;
+  listClassName: string;
   optionClassName: string;
   optionActiveClassName: string;
   optionSelectedClassName: string;

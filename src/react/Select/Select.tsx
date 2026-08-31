@@ -475,90 +475,94 @@ export const Select: FC<SelectProps> = ({
 
       {open && portalTarget
         ? createPortal(
-            <div
-              ref={dropdownRef}
-              id={listboxId}
-              className={view.dropdownClassName}
-              style={dropdownStyle}
-              role="listbox"
-              aria-multiselectable={isMulti || undefined}
-            >
-              {filteredOptions.length === 0 ? (
-                // role=status: анонс пустого результата для screen reader (listbox без option).
-                <div className={view.emptyClassName} role="status">
-                  {emptyText}
-                </div>
-              ) : (
-                filteredOptions.map((option, index) => {
-                  const selected = isSelectOptionSelected(variant, value, option.value);
-                  const isActive = index === activeIndex;
-                  return (
-                    // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
-                    <div
-                      key={option.value}
-                      id={`${id}-option-${option.value}`}
-                      role="option"
-                      tabIndex={-1}
-                      aria-selected={selected}
-                      aria-disabled={option.disabled || undefined}
-                      className={[
-                        view.optionClassName,
-                        isActive ? view.optionActiveClassName : null,
-                        selected && !isMulti ? view.optionSelectedClassName : null,
-                        option.disabled ? view.optionDisabledClassName : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        selectOption(option.value);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
+            // Панель и listbox — разные узлы. Прокрутка живёт на внутреннем
+            // списке: скроллбар самой панели не подчиняется её радиусу и торчит
+            // за скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы
+            // listbox по-прежнему владел пунктами напрямую.
+            <div ref={dropdownRef} className={view.dropdownClassName} style={dropdownStyle}>
+              <div
+                id={listboxId}
+                className={view.listClassName}
+                role="listbox"
+                aria-multiselectable={isMulti || undefined}
+              >
+                {filteredOptions.length === 0 ? (
+                  // role=status: анонс пустого результата для screen reader (listbox без option).
+                  <div className={view.emptyClassName} role="status">
+                    {emptyText}
+                  </div>
+                ) : (
+                  filteredOptions.map((option, index) => {
+                    const selected = isSelectOptionSelected(variant, value, option.value);
+                    const isActive = index === activeIndex;
+                    return (
+                      // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
+                      <div
+                        key={option.value}
+                        id={`${id}-option-${option.value}`}
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={selected}
+                        aria-disabled={option.disabled || undefined}
+                        className={[
+                          view.optionClassName,
+                          isActive ? view.optionActiveClassName : null,
+                          selected && !isMulti ? view.optionSelectedClassName : null,
+                          option.disabled ? view.optionDisabledClassName : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        onClick={(event) => {
+                          event.stopPropagation();
                           selectOption(option.value);
-                        }
-                      }}
-                    >
-                      {option.swatch ? (
-                        <span
-                          className={view.swatchClassName}
-                          style={{ background: option.swatch }}
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      {isMulti ? (
-                        // У multi выбор показывает Checkbox — метка `●` была бы вторым
-                        // индикатором того же самого; пояснение под подписью остаётся.
-                        <span className={view.optionTextClassName}>
-                          <Checkbox
-                            label={option.label}
-                            checked={selected}
-                            disabled={option.disabled || view.isDisabled}
-                            presentation
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            selectOption(option.value);
+                          }
+                        }}
+                      >
+                        {option.swatch ? (
+                          <span
+                            className={view.swatchClassName}
+                            style={{ background: option.swatch }}
+                            aria-hidden="true"
                           />
-                          {option.hint ? (
-                            <span className={view.optionHintClassName}>{option.hint}</span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        <span className={view.optionTextClassName}>
-                          <span className={view.optionLabelClassName}>{option.label}</span>
-                          {option.hint ? (
-                            <span className={view.optionHintClassName}>{option.hint}</span>
-                          ) : null}
-                        </span>
-                      )}
-                      {view.showSelectedMark && selected ? (
-                        <span className={view.optionMarkClassName} aria-hidden="true">
-                          ●
-                        </span>
-                      ) : null}
-                    </div>
-                  );
-                })
-              )}
+                        ) : null}
+                        {isMulti ? (
+                          // У multi выбор показывает Checkbox — метка `●` была бы вторым
+                          // индикатором того же самого; пояснение под подписью остаётся.
+                          <span className={view.optionTextClassName}>
+                            <Checkbox
+                              label={option.label}
+                              checked={selected}
+                              disabled={option.disabled || view.isDisabled}
+                              presentation
+                            />
+                            {option.hint ? (
+                              <span className={view.optionHintClassName}>{option.hint}</span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className={view.optionTextClassName}>
+                            <span className={view.optionLabelClassName}>{option.label}</span>
+                            {option.hint ? (
+                              <span className={view.optionHintClassName}>{option.hint}</span>
+                            ) : null}
+                          </span>
+                        )}
+                        {view.showSelectedMark && selected ? (
+                          <span className={view.optionMarkClassName} aria-hidden="true">
+                            ●
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>,
             portalTarget,
           )

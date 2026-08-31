@@ -56,6 +56,7 @@ export const resolveSelectView = ({
       .filter(Boolean)
       .join(' '),
     dropdownClassName: selectClassNames.dropdown,
+    listClassName: selectClassNames.list,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
     optionSelectedClassName: selectClassNames.optionSelected,

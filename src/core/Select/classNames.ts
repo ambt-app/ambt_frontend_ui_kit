@@ -23,6 +23,7 @@ export const selectClassNames = {
   iconOpen: 'ambt-select__icon--open',
   searchInput: 'ambt-select__search',
   dropdown: 'ambt-select__dropdown',
+  list: 'ambt-select__list',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
   optionSelected: 'ambt-select__option--selected',

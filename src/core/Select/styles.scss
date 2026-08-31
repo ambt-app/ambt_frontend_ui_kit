@@ -174,9 +174,25 @@
   background: var(--sfDD);
   box-shadow: var(--sh);
   backdrop-filter: var(--bfDD);
+  /* Панель сама не прокручивается: её скроллбар рисуется прямоугольником по
+   * правому краю border-box и радиус --rc его не режет — полоса торчала за
+   * скруглённый угол. Прокрутка ушла внутрь, а hidden тут дорезает всё, что
+   * вылезет за радиус. */
+  overflow: hidden;
+  animation: omFade 0.13s ease-out;
+}
+
+/* Прокручиваемый список. Живёт внутри паддинга панели, поэтому скроллбар
+ * отступает от рамки на те же 5px и до скруглений не достаёт.
+ * `min-height: 0` обязателен: без него flex-элемент не даёт себя сжать, и
+ * max-height панели (его считает planSelectDropdownPosition) ни на что не
+ * влияет — список растёт, а лишнее просто обрезается. */
+.ambt-select__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow-x: clip;
   overflow-y: auto;
-  animation: omFade 0.13s ease-out;
 }
 
 .ambt-select__option {
