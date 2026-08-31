@@ -7,11 +7,29 @@ import type {
 } from '../model/types';
 
 /**
+ * Вуаль панели списка по стилистикам: `null` — своей поверхности нет.
+ *
+ * Таблица, а не ветвление по `bf`: у стеклянных стилистик значения разные, и
+ * ветка `frost ? … : …` молча отдала бы пятой стилистике числа Линзы. Здесь
+ * `satisfies` требует запись для каждой стилистики — забыть её нельзя, а
+ * добавить со значением `null` осмысленно: плоская поверхность.
+ *
+ * Не токены формы, поэтому и не в `AppearanceForm`: наружу уезжает уже
+ * посчитанный `--sfDD`, а эта пара — только вход для расчёта.
+ */
+const DROPDOWN_VEIL = {
+  tool: null,
+  brut: null,
+  frost: { light: 'rgba(255,255,255,0.3)', darkAlpha: 0.25 },
+  glass: { light: 'rgba(255,255,255,0.42)', darkAlpha: 0.4 },
+} satisfies Record<AppearanceStyle, { light: string; darkAlpha: number } | null>;
+
+/**
  * Поверхность всплывающей панели.
  *
- * Плоские стилистики (`bf` пуст или `none`) отдают обычную `surface`. Стеклянные
- * считают её сами: панель порталом висит над страницей, поэтому в светлом режиме
- * это белая вуаль, а в тёмном — сплошной фон схемы с той же прозрачностью.
+ * Плоские стилистики отдают обычную `surface`. Стеклянные считают её сами:
+ * панель порталом висит над страницей, поэтому в светлом режиме это белая
+ * вуаль, а в тёмном — сплошной фон схемы с той же прозрачностью.
  * Транскрипция `--sfDD` из прототипа.
  */
 const dropdownSurface = (
@@ -20,17 +38,16 @@ const dropdownSurface = (
   surface: string,
   bgS: string,
 ): string => {
-  const { bf } = APPEARANCE_STYLES[style].form;
-  if (!bf || bf === 'none') {
+  const veil = DROPDOWN_VEIL[style];
+  if (!veil) {
     return surface;
   }
-  const alpha = style === 'frost' ? 0.25 : 0.4;
   if (mode === 'light') {
-    return style === 'frost' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.42)';
+    return veil.light;
   }
   // Схемы задают bgS шестизначным hex — другого формата в данных нет.
   const int = Number.parseInt(bgS.replace('#', ''), 16);
-  return `rgba(${(int >> 16) & 255},${(int >> 8) & 255},${int & 255},${alpha})`;
+  return `rgba(${(int >> 16) & 255},${(int >> 8) & 255},${int & 255},${veil.darkAlpha})`;
 };
 
 /**
