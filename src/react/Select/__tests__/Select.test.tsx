@@ -293,6 +293,26 @@ describe('Select', () => {
     expect(document.body.contains(listbox)).toBe(true);
   });
 
+  /**
+   * Прокрутка обязана жить на внутреннем списке: скроллбар панели рисуется
+   * прямоугольником по её border-box и радиус --rc его не режет — полоса
+   * вылезала за скруглённый угол. Разметку проверяем здесь, потому что в jsdom
+   * нет ни радиусов, ни скроллбаров.
+   */
+  it('keeps the scrollable list inside the panel, not on the panel itself', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="City" options={options} />);
+    await user.click(screen.getByRole('combobox'));
+
+    const listbox = screen.getByRole('listbox');
+    const panel = document.body.querySelector(`.${selectClassNames.dropdown}`);
+    expect(panel).not.toBeNull();
+    expect(listbox).not.toBe(panel);
+    expect(listbox.className).toBe(selectClassNames.list);
+    expect(panel?.contains(listbox)).toBe(true);
+  });
+
   it('closes on page scroll: the panel is pinned to viewport coordinates', async () => {
     const user = userEvent.setup();
 

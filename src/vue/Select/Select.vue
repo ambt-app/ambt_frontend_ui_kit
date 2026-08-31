@@ -27,6 +27,7 @@ import {
   resolveSelectView,
   type SelectDropdownPlan,
   type SelectOption,
+  scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
 import Checkbox from '../Checkbox/Checkbox.vue';
@@ -213,6 +214,16 @@ const removeValue = (optionValue: string) => {
 const isSelected = (optionValue: string) =>
   isSelectOptionSelected(props.variant, value.value, optionValue);
 
+/**
+ * Просьба довести активный пункт до видимой зоны. Флаг, а не watcher по
+ * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
+ * неподвижным курсором раздражает — при наведении пункт и так виден.
+ */
+let shouldScrollActive = false;
+/** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
+let syncedOpen = false;
+let syncedQuery = '';
+
 const moveActive = (delta: number) => {
   if (filteredOptions.value.length === 0) {
     return;
@@ -239,6 +250,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
         setOpen(true);
       } else {
         moveActive(1);
+        shouldScrollActive = true;
       }
       break;
     case 'ArrowUp':
@@ -247,6 +259,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
         setOpen(true);
       } else {
         moveActive(-1);
+        shouldScrollActive = true;
       }
       break;
     case 'Enter':
@@ -415,14 +428,49 @@ watch(
   [open, filteredOptions, value, () => props.variant],
   ([isOpen]) => {
     if (!isOpen) {
+      syncedOpen = false;
       return;
     }
     const selectedIdx = filteredOptions.value.findIndex((option) =>
       isSelectOptionSelected(props.variant, value.value, option.value),
     );
     activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
+    // Прокрутку просим только на открытии и смене строки поиска: там пункт
+    // может лежать далеко внизу, а панель всегда открывается в начале списка.
+    // На смене value просить нельзя — в multi выбор не закрывает панель,
+    // activeIndex уезжает на первый выбранный, и список прыгал бы к нему
+    // из-под курсора, подставляя под следующий клик чужой пункт.
+    //
+    // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
+    // вправе передавать инлайновый массив `options`, и тогда каждый рендер
+    // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
+    if ((!syncedOpen || syncedQuery !== query.value) && filteredOptions.value.length > 0) {
+      shouldScrollActive = true;
+    }
+    syncedOpen = true;
+    syncedQuery = query.value;
   },
   { immediate: true },
+);
+
+/**
+ * Прокрутка к активному пункту зависит и от плана: до него у панели нет
+ * max-height, список не ограничен, и «пункт уже виден» верно для любого пункта.
+ * `flush: 'post'` — чтобы класс активного пункта уже стоял в разметке.
+ */
+watch(
+  [plan, activeIndex],
+  () => {
+    if (!open.value || !plan.value || !shouldScrollActive) {
+      return;
+    }
+    // Флаг снимаем только когда пункт нашёлся: разметка активного пункта могла
+    // ещё не появиться, и тогда просьба должна дожить до следующего срабатывания.
+    if (scrollActiveOptionIntoView(dropdownRef.value)) {
+      shouldScrollActive = false;
+    }
+  },
+  { flush: 'post' },
 );
 
 watch(
@@ -552,62 +600,65 @@ const optionClass = (option: SelectOption, index: number) =>
     </div>
 
     <Teleport v-if="portalTarget" :to="portalTarget">
-      <div
-        v-if="open"
-        :id="listboxId"
-        ref="dropdownRef"
-        :class="view.dropdownClassName"
-        :style="dropdownStyle"
-        role="listbox"
-        :aria-multiselectable="isMulti || undefined"
-      >
-        <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
-        <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
-          {{ emptyText }}
-        </div>
-        <template v-else>
-          <div
-            v-for="(option, index) in filteredOptions"
-            :id="`${id}-option-${option.value}`"
-            :key="option.value"
-            role="option"
-            tabindex="-1"
-            :aria-selected="isSelected(option.value)"
-            :aria-disabled="option.disabled || undefined"
-            :class="optionClass(option, index)"
-            @mouseenter="activeIndex = index"
-            @click.stop="selectOption(option.value)"
-            @keydown.enter.prevent="selectOption(option.value)"
-            @keydown.space.prevent="selectOption(option.value)"
-          >
-            <span
-              v-if="option.swatch"
-              :class="view.swatchClassName"
-              :style="{ background: option.swatch }"
-              aria-hidden="true"
-            />
-            <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
-                 индикатором того же самого; пояснение под подписью остаётся. -->
-            <span :class="view.optionTextClassName">
-              <Checkbox
-                v-if="isMulti"
-                :label="option.label"
-                :checked="isSelected(option.value)"
-                :disabled="option.disabled || view.isDisabled"
-                presentation
-              />
-              <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
-              <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
-            </span>
-            <span
-              v-if="view.showSelectedMark && isSelected(option.value)"
-              :class="view.optionMarkClassName"
-              aria-hidden="true"
-            >
-              ●
-            </span>
+      <!-- Панель и listbox — разные узлы. Прокрутка живёт на внутреннем списке:
+           скроллбар самой панели не подчиняется её радиусу и торчит за
+           скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы listbox
+           по-прежнему владел пунктами напрямую. -->
+      <div v-if="open" ref="dropdownRef" :class="view.dropdownClassName" :style="dropdownStyle">
+        <div
+          :id="listboxId"
+          :class="view.listClassName"
+          role="listbox"
+          :aria-multiselectable="isMulti || undefined"
+        >
+          <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
+          <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
+            {{ emptyText }}
           </div>
-        </template>
+          <template v-else>
+            <div
+              v-for="(option, index) in filteredOptions"
+              :id="`${id}-option-${option.value}`"
+              :key="option.value"
+              role="option"
+              tabindex="-1"
+              :aria-selected="isSelected(option.value)"
+              :aria-disabled="option.disabled || undefined"
+              :class="optionClass(option, index)"
+              @mouseenter="activeIndex = index"
+              @click.stop="selectOption(option.value)"
+              @keydown.enter.prevent="selectOption(option.value)"
+              @keydown.space.prevent="selectOption(option.value)"
+            >
+              <span
+                v-if="option.swatch"
+                :class="view.swatchClassName"
+                :style="{ background: option.swatch }"
+                aria-hidden="true"
+              />
+              <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
+                   индикатором того же самого; пояснение под подписью остаётся. -->
+              <span :class="view.optionTextClassName">
+                <Checkbox
+                  v-if="isMulti"
+                  :label="option.label"
+                  :checked="isSelected(option.value)"
+                  :disabled="option.disabled || view.isDisabled"
+                  presentation
+                />
+                <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
+                <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
+              </span>
+              <span
+                v-if="view.showSelectedMark && isSelected(option.value)"
+                :class="view.optionMarkClassName"
+                aria-hidden="true"
+              >
+                ●
+              </span>
+            </div>
+          </template>
+        </div>
       </div>
     </Teleport>
 

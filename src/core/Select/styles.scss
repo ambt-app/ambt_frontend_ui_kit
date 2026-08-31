@@ -168,15 +168,37 @@
   inset: auto;
   margin: 0;
   color: inherit;
-  padding: 5px;
+  /* Паддинг живёт на списке, а не здесь: полоса в 5px, по которой панель не
+   * прокручивается, ловила бы жест колеса и отдавала его странице — а прокрутка
+   * страницы закрывает панель (onDocumentScroll). Внутри панели прокручивается
+   * всё, ровно как до переноса скролла. */
+  padding: 0;
   border: var(--bw) solid var(--line);
   border-radius: var(--rc);
   background: var(--sfDD);
   box-shadow: var(--sh);
   backdrop-filter: var(--bfDD);
+  /* Панель сама не прокручивается: её скроллбар рисуется прямоугольником по
+   * правому краю border-box и радиус --rc его не режет — полоса торчала за
+   * скруглённый угол. Прокрутка ушла внутрь, а hidden тут дорезает всё, что
+   * вылезет за радиус. */
+  overflow: hidden;
+  animation: omFade 0.13s ease-out;
+}
+
+/* Прокручиваемый список: занимает панель целиком и несёт её отступ, поэтому
+ * прокручивается любая точка внутри рамки, а скроллбар обрезается скруглением
+ * панели, а не торчит за него.
+ * `min-height: 0` обязателен: без него flex-элемент не даёт себя сжать, и
+ * max-height панели (его считает planSelectDropdownPosition) ни на что не
+ * влияет — список растёт, а лишнее просто обрезается. */
+.ambt-select__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 5px;
   overflow-x: clip;
   overflow-y: auto;
-  animation: omFade 0.13s ease-out;
 }
 
 .ambt-select__option {

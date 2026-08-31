@@ -11,6 +11,7 @@ export {
   normalizeSelectValue,
   planSelectChipsOverflow,
   planSelectDropdownPosition,
+  resolveActiveOptionScrollTop,
   resolveSelectView,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
@@ -24,11 +25,13 @@ export type {
   SelectDropdownPlanInput,
   SelectDropdownViewport,
   SelectOption,
+  SelectOptionScrollInput,
   SelectVariant,
   SelectView,
   SelectViewInput,
 } from './model/types';
 export { measureSelectDropdown } from './utils/measureSelectDropdown';
+export { scrollActiveOptionIntoView } from './utils/scrollActiveOptionIntoView';
 export {
   raiseSelectDropdown,
   resolveSelectDropdownTarget,

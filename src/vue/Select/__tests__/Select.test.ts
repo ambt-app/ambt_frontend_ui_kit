@@ -353,6 +353,28 @@ describe('Select', () => {
     wrapper.unmount();
   });
 
+  /**
+   * Прокрутка обязана жить на внутреннем списке: скроллбар панели рисуется
+   * прямоугольником по её border-box и радиус --rc его не режет — полоса
+   * вылезала за скруглённый угол. Разметку проверяем здесь, потому что в jsdom
+   * нет ни радиусов, ни скроллбаров.
+   */
+  it('keeps the scrollable list inside the panel, not on the panel itself', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'City', options, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    const panel = document.body.querySelector(`.${selectClassNames.dropdown}`);
+    const list = listbox();
+    expect(panel).not.toBeNull();
+    expect(list).not.toBe(panel);
+    expect((list as HTMLElement).className).toBe(selectClassNames.list);
+    expect(panel?.contains(list as Node)).toBe(true);
+    wrapper.unmount();
+  });
+
   it('closes on page scroll: the panel is pinned to viewport coordinates', async () => {
     const wrapper = mount(Select, {
       props: { label: 'City', options, defaultOpen: true },

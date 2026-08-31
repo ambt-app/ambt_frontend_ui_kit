@@ -20,15 +20,25 @@ export const measureSelectDropdown = (
   field: HTMLElement,
   list: HTMLElement,
 ): SelectDropdownPlan => {
+  // Отступ снимаем с прокручиваемого узла, а рамку — с панели: с переносом
+  // прокрутки внутрь они разъехались по разным элементам, а в высоту нужны оба.
+  const scroller = list.querySelector<HTMLElement>(`.${selectClassNames.list}`) ?? list;
+  // Прокрутку списка снимаем ДО max-height и возвращаем руками: пока панель без
+  // ограничения, список разжимается до полной высоты, и браузер обнуляет его
+  // scrollTop — иначе перезамер (смена фильтра, ресайз) сбрасывал бы список в
+  // начало из-под пользователя.
+  const previousScrollTop = scroller.scrollTop;
   const previousMaxHeight = list.style.maxHeight;
   list.style.maxHeight = '';
 
-  const styles = getComputedStyle(list);
+  const scrollerStyles = getComputedStyle(scroller);
   const padding =
-    Number.parseFloat(styles.paddingTop || '0') + Number.parseFloat(styles.paddingBottom || '0');
+    Number.parseFloat(scrollerStyles.paddingTop || '0') +
+    Number.parseFloat(scrollerStyles.paddingBottom || '0');
+  const panelStyles = getComputedStyle(list);
   const borders =
-    Number.parseFloat(styles.borderTopWidth || '0') +
-    Number.parseFloat(styles.borderBottomWidth || '0');
+    Number.parseFloat(panelStyles.borderTopWidth || '0') +
+    Number.parseFloat(panelStyles.borderBottomWidth || '0');
 
   // scrollHeight уже включает паддинги, но не рамки; план считаем по border-box.
   const contentHeight = list.scrollHeight + borders;
@@ -36,6 +46,7 @@ export const measureSelectDropdown = (
   const visibleHeight = items > 0 ? items + padding + borders : 0;
 
   list.style.maxHeight = previousMaxHeight;
+  scroller.scrollTop = previousScrollTop;
 
   const rect = field.getBoundingClientRect();
 
