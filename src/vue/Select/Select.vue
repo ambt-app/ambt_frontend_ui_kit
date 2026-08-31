@@ -220,6 +220,9 @@ const isSelected = (optionValue: string) =>
  * неподвижным курсором раздражает — при наведении пункт и так виден.
  */
 let shouldScrollActive = false;
+/** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
+let syncedOpen = false;
+let syncedQuery = '';
 
 const moveActive = (delta: number) => {
   if (filteredOptions.value.length === 0) {
@@ -423,23 +426,29 @@ onMounted(syncDropdown);
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
   [open, filteredOptions, value, () => props.variant],
-  ([isOpen, options], previous) => {
+  ([isOpen]) => {
     if (!isOpen) {
+      syncedOpen = false;
       return;
     }
     const selectedIdx = filteredOptions.value.findIndex((option) =>
       isSelectOptionSelected(props.variant, value.value, option.value),
     );
     activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
-    // Прокрутку просим только на открытии и смене фильтра: там пункт может
-    // лежать далеко внизу, а панель всегда открывается в начале списка. На
-    // смене value просить нельзя — в multi выбор не закрывает панель,
+    // Прокрутку просим только на открытии и смене строки поиска: там пункт
+    // может лежать далеко внизу, а панель всегда открывается в начале списка.
+    // На смене value просить нельзя — в multi выбор не закрывает панель,
     // activeIndex уезжает на первый выбранный, и список прыгал бы к нему
     // из-под курсора, подставляя под следующий клик чужой пункт.
-    // `previous` пуст на immediate-прогоне, и это как раз открытие.
-    if (!previous?.[0] || previous[1] !== options) {
+    //
+    // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
+    // вправе передавать инлайновый массив `options`, и тогда каждый рендер
+    // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
+    if ((!syncedOpen || syncedQuery !== query.value) && filteredOptions.value.length > 0) {
       shouldScrollActive = true;
     }
+    syncedOpen = true;
+    syncedQuery = query.value;
   },
   { immediate: true },
 );
@@ -455,8 +464,11 @@ watch(
     if (!open.value || !plan.value || !shouldScrollActive) {
       return;
     }
-    shouldScrollActive = false;
-    scrollActiveOptionIntoView(dropdownRef.value);
+    // Флаг снимаем только когда пункт нашёлся: разметка активного пункта могла
+    // ещё не появиться, и тогда просьба должна дожить до следующего срабатывания.
+    if (scrollActiveOptionIntoView(dropdownRef.value)) {
+      shouldScrollActive = false;
+    }
   },
   { flush: 'post' },
 );

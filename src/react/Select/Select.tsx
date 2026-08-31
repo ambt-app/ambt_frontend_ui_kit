@@ -24,7 +24,6 @@ import {
   resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
-  type SelectOption,
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
@@ -65,7 +64,7 @@ export const Select: FC<SelectProps> = ({
   const scrollActiveRef = useRef(false);
   /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
   const syncedOpenRef = useRef(false);
-  const syncedOptionsRef = useRef<SelectOption[]>([]);
+  const syncedQueryRef = useRef('');
   const searchRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -254,17 +253,24 @@ export const Select: FC<SelectProps> = ({
       isSelectOptionSelected(variant, value, option.value),
     );
     setActiveIndex(selectedIdx >= 0 ? selectedIdx : filteredOptions.length > 0 ? 0 : -1);
-    // Прокрутку просим только на открытии и смене фильтра: там пункт может
-    // лежать далеко внизу, а панель всегда открывается в начале списка. На
-    // смене value просить нельзя — в multi выбор не закрывает панель,
+    // Прокрутку просим только на открытии и смене строки поиска: там пункт
+    // может лежать далеко внизу, а панель всегда открывается в начале списка.
+    // На смене value просить нельзя — в multi выбор не закрывает панель,
     // activeIndex уезжает на первый выбранный, и список прыгал бы к нему
     // из-под курсора, подставляя под следующий клик чужой пункт.
-    if (!syncedOpenRef.current || syncedOptionsRef.current !== filteredOptions) {
+    //
+    // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
+    // вправе передавать инлайновый массив `options`, и тогда каждый рендер
+    // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
+    if (
+      (!syncedOpenRef.current || syncedQueryRef.current !== query) &&
+      filteredOptions.length > 0
+    ) {
       scrollActiveRef.current = true;
     }
     syncedOpenRef.current = true;
-    syncedOptionsRef.current = filteredOptions;
-  }, [open, filteredOptions, variant, value]);
+    syncedQueryRef.current = query;
+  }, [open, filteredOptions, query, variant, value]);
 
   /**
    * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
@@ -282,8 +288,11 @@ export const Select: FC<SelectProps> = ({
     if (!open || !plan || !scrollActiveRef.current) {
       return;
     }
-    scrollActiveRef.current = false;
-    scrollActiveOptionIntoView(dropdownRef.current);
+    // Флаг снимаем только когда пункт нашёлся: класс активного появляется тем
+    // же рендером, который коммитит индекс, и в промежуток попасть можно.
+    if (scrollActiveOptionIntoView(dropdownRef.current)) {
+      scrollActiveRef.current = false;
+    }
   }, [open, plan, activeIndex]);
 
   const moveActive = (delta: number) => {

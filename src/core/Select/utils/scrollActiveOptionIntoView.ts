@@ -10,12 +10,16 @@ import { resolveActiveOptionScrollTop } from '../logic';
  *
  * Панель передаётся целиком, а не список: адаптеры держат ref именно на неё,
  * и знание о том, какой узел внутри прокручивается, остаётся в ядре.
+ *
+ * Возвращает, нашёлся ли активный пункт. Адаптеру это нужно, чтобы не снимать
+ * просьбу о прокрутке впустую: класс активного пункта появляется в разметке
+ * тем рендером, который коммитит новый индекс, и попасть в промежуток можно.
  */
-export const scrollActiveOptionIntoView = (panel: HTMLElement | null): void => {
+export const scrollActiveOptionIntoView = (panel: HTMLElement | null): boolean => {
   const list = panel?.querySelector<HTMLElement>(`.${selectClassNames.list}`);
   const option = list?.querySelector<HTMLElement>(`.${selectClassNames.optionActive}`);
   if (!list || !option) {
-    return;
+    return false;
   }
 
   const styles = getComputedStyle(list);
@@ -32,4 +36,6 @@ export const scrollActiveOptionIntoView = (panel: HTMLElement | null): void => {
     optionTop: optionRect.top - listRect.top + list.scrollTop,
     optionHeight: optionRect.height,
   });
+
+  return true;
 };
