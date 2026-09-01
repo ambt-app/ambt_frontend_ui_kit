@@ -12,6 +12,11 @@ export interface ModalViewInput {
   hasActions?: boolean;
   /** Лист уезжает вниз: пока идёт выход, гаснет и затемнение. */
   closing?: boolean;
+  /**
+   * Лист раскрыт до потолка. На десктопе признак ни на что не влияет: высоту
+   * раскрытого листа задаёт мобильная ветка медиазапроса.
+   */
+  expanded?: boolean;
   className?: string;
 }
 

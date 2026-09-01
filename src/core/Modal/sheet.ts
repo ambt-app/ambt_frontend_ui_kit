@@ -1,26 +1,41 @@
 /**
- * Поведение листа снизу: выход и жест «ручки». Живёт в ядре, а не в адаптерах,
- * — обе обёртки делают ровно это, и числа порогов разъезжаться не должны.
+ * Поведение листа снизу: два положения, жест «ручки» и выход. Живёт в ядре, а
+ * не в адаптерах, — обе обёртки делают ровно это, и числа порогов разъезжаться
+ * не должны.
  *
- * Все значения из прототипа: выезд 110% за 220мс, зона захвата — верхние 42px
- * панели, порог закрытия — 96px, движение вверх гасится делением на 6.
+ * Модель листа (ADR-028, решение 4). Свёрнутый лист высок по содержимому, но не
+ * выше половины экрана; дальше содержимое прокручивается внутри. Ручка вверх
+ * раскрывает лист до потолка — независимо от того, сколько содержимого есть.
+ * Ручка вниз из раскрытого возвращает в свёрнутое, из свёрнутого — закрывает,
+ * как клик по затемнению. Поэтому крестика у листа нет вовсе: вход и выход у
+ * него один орган.
+ *
+ * Числа: потолок и свёрнутая высота — в стилях, скрипт их читает; пороги — тут.
  */
 
 /** Длительность выезда листа; состояние меняется на 10мс раньше конца. */
 export const SHEET_EXIT_MS = 220;
 
+/** Длительность перехода между положениями — и жестом, и нажатием на ручку. */
+export const SHEET_DETENT_MS = 300;
+
 const SHEET_EXIT_EASING = 'cubic-bezier(.4,0,.9,.6)';
-const SHEET_RETURN_EASING = 'cubic-bezier(.2,.9,.25,1)';
-const SHEET_RETURN_MS = 300;
+const SHEET_DETENT_EASING = 'cubic-bezier(.2,.9,.25,1)';
 
 /** Верхняя полоса панели, за которую лист тянут. Ниже неё жест не начинается. */
 const GRAB_ZONE_PX = 42;
 
-/** Сколько нужно протащить, чтобы лист закрылся, а не вернулся на место. */
+/** Сколько нужно протащить ниже свёрнутого листа, чтобы он закрылся. */
 const DISMISS_PX = 96;
 
-/** Во сколько раз гасится движение вверх: лист не улетает за свой край. */
-const UPWARD_DAMPING = 6;
+/** Сколько нужно протащить, чтобы лист сменил положение, а не вернулся назад. */
+const SNAP_PX = 64;
+
+/** За этим порогом протяжка перестаёт быть нажатием: клик по ручке гасим. */
+const TAP_SLOP_PX = 4;
+
+/** Положение листа. Раскрытый занимает потолок, свёрнутый — высоту содержимого. */
+export type SheetDetent = 'collapsed' | 'expanded';
 
 /**
  * Увести лист вниз. Инлайновый переход, а не кадры: жест мог оставить панель
@@ -43,6 +58,8 @@ export const resetSheetTransform = (panel: HTMLElement | null): void => {
   panel.style.animation = '';
   panel.style.transition = '';
   panel.style.transform = '';
+  panel.style.height = '';
+  panel.style.maxHeight = '';
 };
 
 /**
@@ -59,11 +76,134 @@ export const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * Потолок раскрытого листа. Число живёт в стилях — это `max-height` диалога, —
+ * а скрипт его только читает, как читает по граберу и брейкпоинт. Движок отдаёт
+ * вычисленное значение уже в пикселях, поэтому `92vh` пересчитывать не нужно.
+ */
+export const readSheetCeiling = (dialog: HTMLElement | null): number => {
+  if (!dialog) {
+    return 0;
+  }
+  const declared = Number.parseFloat(getComputedStyle(dialog).maxHeight);
+  return Number.isFinite(declared) ? declared : dialog.getBoundingClientRect().height;
+};
+
+/**
+ * Довести лист до положения переходом. Высота едет в пикселях, а не от `auto`:
+ * от него переход не играет вовсе. По окончании инлайновые высота и сдвиг
+ * снимаются — дальше листом снова распоряжаются стили, и значения там те же,
+ * так что скачка на стыке нет.
+ *
+ * `animation` при этом остаётся погашенной: снять её значило бы назначить
+ * элементу входные кадры заново, и лист въехал бы снизу второй раз. Её вернёт
+ * `resetSheetTransform` при следующем открытии.
+ *
+ * Просит система меньше движения — лист встаёт в новое положение сразу. Сама
+ * протяжка при этом не гасится: она не анимация, а прямое движение за пальцем.
+ */
+export const glideSheetDetent = (
+  panel: HTMLElement | null,
+  from: number,
+  to: number,
+  fromShift = 0,
+): (() => void) => {
+  if (!panel) {
+    return () => undefined;
+  }
+  panel.style.animation = 'none';
+  panel.style.transition = 'none';
+  // Потолок свёрнутого положения снимаем: пока лист едет, его высотой
+  // распоряжается скрипт, иначе `max-height` из стилей обрежет переход.
+  panel.style.maxHeight = 'none';
+  panel.style.height = `${from}px`;
+  panel.style.transform = `translateY(${fromShift}px)`;
+  // Принудительный пересчёт: без него движок склеит обе высоты в один кадр и
+  // перехода не будет.
+  void panel.offsetHeight;
+  const duration = prefersReducedMotion() ? 0 : SHEET_DETENT_MS;
+  if (duration > 0) {
+    panel.style.transition = `height ${duration}ms ${SHEET_DETENT_EASING}, transform ${duration}ms ${SHEET_DETENT_EASING}`;
+  }
+  panel.style.height = `${to}px`;
+  panel.style.transform = 'translateY(0)';
+
+  const timer = setTimeout(() => {
+    panel.style.transition = '';
+    panel.style.height = '';
+    panel.style.maxHeight = '';
+    panel.style.transform = '';
+  }, duration);
+
+  return () => {
+    clearTimeout(timer);
+  };
+};
+
+export interface SheetToggleInput {
+  panel: HTMLElement | null;
+  dialog: HTMLElement | null;
+  /** Текущее положение листа. */
+  detent: SheetDetent;
+  /** Уже измеренная высота свёрнутого листа; 0 — ещё не измеряли. */
+  collapsedHeight: number;
+}
+
+export interface SheetToggleResult {
+  detent: SheetDetent;
+  /** Высоту свёрнутого листа помнит адаптер: раскрытым её уже не измерить. */
+  collapsedHeight: number;
+  cancel: () => void;
+}
+
+/**
+ * Переключить положение нажатием на ручку — клавиатурный и скринридерный путь
+ * к тому же, что делает жест. Возвращает новое состояние: держит его адаптер,
+ * ядро только считает и двигает.
+ */
+export const toggleSheetDetent = ({
+  panel,
+  dialog,
+  detent,
+  collapsedHeight,
+}: SheetToggleInput): SheetToggleResult => {
+  if (!panel) {
+    return { detent, collapsedHeight, cancel: () => undefined };
+  }
+  const from = panel.getBoundingClientRect().height;
+
+  if (detent === 'expanded') {
+    const to = collapsedHeight || from;
+    return {
+      detent: 'collapsed',
+      collapsedHeight,
+      cancel: glideSheetDetent(panel, from, to),
+    };
+  }
+
+  return {
+    detent: 'expanded',
+    collapsedHeight: from,
+    cancel: glideSheetDetent(panel, from, Math.max(readSheetCeiling(dialog), from)),
+  };
+};
+
 export interface SheetDragOptions {
   /** Жест живёт только там, где панель — лист снизу. */
   isSheet: () => boolean;
-  /** Протащили дальше порога: закрытие остаётся решением потребителя. */
+  /** Текущее положение: от него зависит, куда ведёт протяжка вниз. */
+  detent: () => SheetDetent;
+  /** Потолок раскрытого листа в пикселях. */
+  ceiling: () => number;
+  /** Высота свёрнутого листа, запомненная адаптером. */
+  collapsed: () => number;
+  /** Протащили ниже свёрнутого: закрытие остаётся решением потребителя. */
   onDismiss: () => void;
+  /**
+   * Лист сменил положение. Вторым доводом идёт измеренная высота свёрнутого
+   * листа: раскрытым её уже не измерить, а вернуться в неё нужно точно.
+   */
+  onDetent: (next: SheetDetent, collapsedHeight: number) => void;
 }
 
 /**
@@ -72,16 +212,26 @@ export interface SheetDragOptions {
  */
 export const createSheetDrag = (
   panel: HTMLElement | null,
-  { isSheet, onDismiss }: SheetDragOptions,
+  { isSheet, detent, ceiling, collapsed, onDismiss, onDetent }: SheetDragOptions,
 ): (() => void) => {
   if (!panel) {
     return () => undefined;
   }
 
   let startY: number | null = null;
+  let startHeight = 0;
+  let collapsedPx = 0;
+  let ceilingPx = 0;
+  let height = 0;
   let shift = 0;
+  let dragged = false;
+  let draggedReset: ReturnType<typeof setTimeout> | null = null;
+  let cancelGlide: (() => void) | null = null;
 
   const onPointerDown = (event: PointerEvent): void => {
+    // Флаг снимаем до любого выхода: клик всегда идёт следом за нажатием, и
+    // протяжка, начатая мимо зоны захвата, не должна гасить чужой клик.
+    dragged = false;
     if (!isSheet() || event.button !== 0) {
       return;
     }
@@ -90,8 +240,16 @@ export const createSheetDrag = (
     if (event.clientY - panel.getBoundingClientRect().top > GRAB_ZONE_PX) {
       return;
     }
+    cancelGlide?.();
+    cancelGlide = null;
     startY = event.clientY;
+    startHeight = panel.getBoundingClientRect().height;
+    height = startHeight;
     shift = 0;
+    // Свёрнутую высоту меряем ровно тогда, когда лист свёрнут: раскрытым её уже
+    // не узнать, а вернуться в неё нужно в тот же пиксель.
+    collapsedPx = detent() === 'collapsed' ? startHeight : collapsed() || startHeight;
+    ceilingPx = Math.max(ceiling(), startHeight);
     // Захват — усиление, а не условие: без него жест теряется, если палец ушёл
     // за край панели, но там, где его нет (jsdom, старые движки), тянуть всё
     // равно можно.
@@ -100,6 +258,7 @@ export const createSheetDrag = (
     }
     panel.style.animation = 'none';
     panel.style.transition = 'none';
+    panel.style.maxHeight = 'none';
   };
 
   const onPointerMove = (event: PointerEvent): void => {
@@ -107,7 +266,21 @@ export const createSheetDrag = (
       return;
     }
     const delta = event.clientY - startY;
-    shift = delta < 0 ? delta / UPWARD_DAMPING : delta;
+    if (Math.abs(delta) > TAP_SLOP_PX) {
+      dragged = true;
+    }
+    // Одна ось на весь жест: верхний край листа идёт за пальцем. Выше свёрнутой
+    // высоты лист растёт до потолка, ниже — растёт уже расстояние до низа
+    // экрана, то есть лист уезжает целиком.
+    const reach = startHeight - delta;
+    if (reach >= collapsedPx) {
+      height = Math.min(reach, ceilingPx);
+      shift = 0;
+    } else {
+      height = collapsedPx;
+      shift = collapsedPx - reach;
+    }
+    panel.style.height = `${height}px`;
     panel.style.transform = `translateY(${shift}px)`;
   };
 
@@ -116,6 +289,17 @@ export const createSheetDrag = (
       return;
     }
     startY = null;
+    // Признак протяжки живёт до конца текущей задачи, не дольше: клик по итогам
+    // жеста приходит в ней же, сразу за `pointerup`, а вот активация ручки с
+    // клавиатуры идёт вообще без нажатия указателя — залипший признак съел бы
+    // её. Ради этого пути ручка кнопкой и сделана.
+    if (draggedReset !== null) {
+      clearTimeout(draggedReset);
+    }
+    draggedReset = setTimeout(() => {
+      draggedReset = null;
+      dragged = false;
+    }, 0);
 
     if (shift > DISMISS_PX) {
       playSheetExit(panel);
@@ -123,19 +307,49 @@ export const createSheetDrag = (
       return;
     }
 
-    panel.style.transition = `transform ${SHEET_RETURN_MS}ms ${SHEET_RETURN_EASING}`;
-    panel.style.transform = 'translateY(0)';
+    const expanded = detent() === 'expanded';
+    if (expanded && height < ceilingPx - SNAP_PX) {
+      cancelGlide = glideSheetDetent(panel, height, collapsedPx, shift);
+      onDetent('collapsed', collapsedPx);
+      return;
+    }
+    if (!expanded && height > collapsedPx + SNAP_PX) {
+      cancelGlide = glideSheetDetent(panel, height, ceilingPx, shift);
+      onDetent('expanded', collapsedPx);
+      return;
+    }
+    cancelGlide = glideSheetDetent(panel, height, expanded ? ceilingPx : collapsedPx, shift);
+  };
+
+  /**
+   * Протяжка, начатая на ручке, заканчивается кликом по ней же — и переключила
+   * бы положение второй раз, отменив только что сделанное жестом. Гасим на
+   * перехвате, до того как клик дойдёт до кнопки.
+   */
+  const onClickCapture = (event: MouseEvent): void => {
+    if (!dragged) {
+      return;
+    }
+    dragged = false;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   panel.addEventListener('pointerdown', onPointerDown);
   panel.addEventListener('pointermove', onPointerMove);
   panel.addEventListener('pointerup', onPointerUp);
   panel.addEventListener('pointercancel', onPointerUp);
+  panel.addEventListener('click', onClickCapture, true);
 
   return () => {
+    cancelGlide?.();
+    if (draggedReset !== null) {
+      clearTimeout(draggedReset);
+    }
     panel.removeEventListener('pointerdown', onPointerDown);
     panel.removeEventListener('pointermove', onPointerMove);
     panel.removeEventListener('pointerup', onPointerUp);
     panel.removeEventListener('pointercancel', onPointerUp);
+    panel.removeEventListener('click', onClickCapture, true);
   };
 };

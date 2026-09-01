@@ -37,6 +37,27 @@ describe('Modal (vue)', () => {
   // узнать: без синхронизации повторное открытие не сработает. Нажатие тут не
   // сыграть — jsdom закрытие по Esc не реализует, — поэтому шлём ровно то
   // событие, которым платформа об этом и сообщает.
+  // Ручка — единственный орган листа: жестом её тянут, нажатием переключают
+  // положение, и этот путь обязан быть доступен с клавиатуры.
+  it('switches the sheet detent from the handle', async () => {
+    const wrapper = mountModal(true);
+    const handle = wrapper.get(`.${modalClassNames.grabber}`);
+
+    expect(handle.element.tagName).toBe('BUTTON');
+    expect(handle.attributes('aria-expanded')).toBe('false');
+    expect(handle.attributes('aria-label')).toBe('Развернуть');
+
+    await handle.trigger('click');
+
+    expect(handle.attributes('aria-expanded')).toBe('true');
+    expect(handle.attributes('aria-label')).toBe('Свернуть');
+    expect(wrapper.classes()).toContain(modalClassNames.expanded);
+
+    await handle.trigger('click');
+
+    expect(wrapper.classes()).not.toContain(modalClassNames.expanded);
+  });
+
   it('asks to close when the platform cancels', async () => {
     const wrapper = mountModal(true);
 

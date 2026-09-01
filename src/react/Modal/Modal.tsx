@@ -12,10 +12,13 @@ import {
   isSheetLayout,
   playSheetExit,
   prefersReducedMotion,
+  readSheetCeiling,
   resetSheetTransform,
   resolveModalView,
   SHEET_EXIT_MS,
+  type SheetDetent,
   syncModalDialog,
+  toggleSheetDetent,
 } from '../../core';
 import type { ModalProps } from './model/types';
 
@@ -24,6 +27,8 @@ export const Modal: FC<ModalProps> = ({
   title,
   closeLabel,
   size = 'default',
+  expandLabel = 'Развернуть',
+  collapseLabel = 'Свернуть',
   actions,
   closeIcon = '✕',
   onClose,
@@ -34,11 +39,33 @@ export const Modal: FC<ModalProps> = ({
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const grabberRef = useRef<HTMLDivElement>(null);
+  const grabberRef = useRef<HTMLButtonElement>(null);
   const [closing, setClosing] = useState(false);
+  const [detent, setDetent] = useState<SheetDetent>('collapsed');
+  /** Высота свёрнутого листа: раскрытым её уже не измерить, а вернуться нужно в неё. */
+  const collapsedHeight = useRef(0);
+  const cancelDetent = useRef<(() => void) | null>(null);
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
-  const view = resolveModalView({ size, hasActions: actions != null, closing, className });
+  const view = resolveModalView({
+    size,
+    hasActions: actions != null,
+    closing,
+    expanded: detent === 'expanded',
+    className,
+  });
+
+  /**
+   * Свежий `onClose` в ссылке: жест вешается один раз за жизнь панели, а
+   * потребитель почти всегда передаёт инлайновую стрелку — эффект с ним в
+   * зависимостях пересоздавал бы слушателей на каждый перерендер родителя и
+   * ронял бы жест, начатый до него.
+   */
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  /** По той же причине жест читает положение из ссылки, а не из замыкания. */
+  const detentRef = useRef(detent);
+  detentRef.current = detent;
 
   /**
    * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог
@@ -48,6 +75,12 @@ export const Modal: FC<ModalProps> = ({
   useEffect(() => {
     if (open) {
       setClosing(false);
+      // Лист всегда открывается свёрнутым: раскрытие — намерение пользователя,
+      // а не состояние, которое компонент помнит между показами.
+      setDetent('collapsed');
+      collapsedHeight.current = 0;
+      cancelDetent.current?.();
+      cancelDetent.current = null;
       resetSheetTransform(panelRef.current);
       syncModalDialog(dialogRef.current, true);
       return;
@@ -75,10 +108,35 @@ export const Modal: FC<ModalProps> = ({
     () =>
       createSheetDrag(panelRef.current, {
         isSheet: () => isSheetLayout(grabberRef.current),
-        onDismiss: onClose,
+        detent: () => detentRef.current,
+        ceiling: () => readSheetCeiling(dialogRef.current),
+        collapsed: () => collapsedHeight.current,
+        onDismiss: () => closeRef.current(),
+        onDetent: (next, collapsed) => {
+          collapsedHeight.current = collapsed;
+          setDetent(next);
+        },
       }),
-    [onClose],
+    [],
   );
+
+  /**
+   * Нажатие на ручку — тот же переход между положениями, что и жест. Нужен не
+   * только для мыши: жест недоступен ни с клавиатуры, ни скринридеру, а другого
+   * органа у листа нет.
+   */
+  const onToggleDetent = (): void => {
+    const result = toggleSheetDetent({
+      panel: panelRef.current,
+      dialog: dialogRef.current,
+      detent,
+      collapsedHeight: collapsedHeight.current,
+    });
+    cancelDetent.current?.();
+    cancelDetent.current = result.cancel;
+    collapsedHeight.current = result.collapsedHeight;
+    setDetent(result.detent);
+  };
 
   useEffect(() => {
     // Узел захватываем в замыкание, а не читаем из ref в клинапе: React
@@ -138,9 +196,16 @@ export const Modal: FC<ModalProps> = ({
           `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
           содержащим блоком для портала списка `Select` (см. styles.scss). */}
       <div ref={panelRef} className={view.panelClassName}>
-        <div ref={grabberRef} className={view.grabberClassName}>
+        <button
+          ref={grabberRef}
+          type="button"
+          className={view.grabberClassName}
+          aria-expanded={detent === 'expanded'}
+          aria-label={detent === 'expanded' ? collapseLabel : expandLabel}
+          onClick={onToggleDetent}
+        >
           <span className={view.handleClassName} />
-        </div>
+        </button>
 
         <div className={view.headerClassName}>
           <h2 id={titleId} className={view.titleClassName}>

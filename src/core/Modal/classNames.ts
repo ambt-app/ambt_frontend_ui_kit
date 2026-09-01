@@ -10,6 +10,7 @@ export const modalClassNames = {
   sizeDefault: 'ambt-modal--default',
   sizeWide: 'ambt-modal--wide',
   closing: 'ambt-modal--closing',
+  expanded: 'ambt-modal--expanded',
   panel: 'ambt-modal__panel',
   grabber: 'ambt-modal__grabber',
   handle: 'ambt-modal__handle',

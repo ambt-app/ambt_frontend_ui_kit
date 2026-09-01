@@ -11,12 +11,14 @@ export const resolveModalView = ({
   size = 'default',
   hasActions = false,
   closing = false,
+  expanded = false,
   className,
 }: ModalViewInput): ModalView => ({
   className: [
     modalClassNames.root,
     sizeClass[size],
     closing ? modalClassNames.closing : null,
+    expanded ? modalClassNames.expanded : null,
     className,
   ]
     .filter(Boolean)

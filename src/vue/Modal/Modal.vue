@@ -15,10 +15,13 @@ import {
   isSheetLayout,
   playSheetExit,
   prefersReducedMotion,
+  readSheetCeiling,
   resetSheetTransform,
   resolveModalView,
   SHEET_EXIT_MS,
+  type SheetDetent,
   syncModalDialog,
+  toggleSheetDetent,
 } from '../../core';
 import type { ModalProps } from './model/types';
 
@@ -28,6 +31,8 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ModalProps>(), {
   size: 'default',
+  expandLabel: 'Развернуть',
+  collapseLabel: 'Свернуть',
 });
 
 const emit = defineEmits<{
@@ -41,7 +46,11 @@ const dialogRef = ref<HTMLDialogElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const grabberRef = ref<HTMLElement | null>(null);
 const closing = ref(false);
+const detent = ref<SheetDetent>('collapsed');
+/** Высота свёрнутого листа: раскрытым её уже не измерить, а вернуться нужно в неё. */
+let collapsedHeight = 0;
 let detachDrag: (() => void) | null = null;
+let cancelDetent: (() => void) | null = null;
 let exitTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
@@ -53,6 +62,7 @@ const view = computed(() => {
     size: props.size,
     hasActions: Boolean(slots.actions),
     closing: closing.value,
+    expanded: detent.value === 'expanded',
     className: consumerClass || undefined,
   });
 });
@@ -72,10 +82,35 @@ onMounted(() => {
   dialogRef.value?.addEventListener('click', onBackdropClick);
   detachDrag = createSheetDrag(panelRef.value, {
     isSheet: () => isSheetLayout(grabberRef.value),
+    detent: () => detent.value,
+    ceiling: () => readSheetCeiling(dialogRef.value),
+    collapsed: () => collapsedHeight,
     onDismiss: () => emit('close'),
+    onDetent: (next, collapsed) => {
+      collapsedHeight = collapsed;
+      detent.value = next;
+    },
   });
   syncModalDialog(dialogRef.value, props.open);
 });
+
+/**
+ * Нажатие на ручку — тот же переход между положениями, что и жест. Нужен не
+ * только для мыши: жест недоступен ни с клавиатуры, ни скринридеру, а другого
+ * органа у листа нет.
+ */
+const onToggleDetent = (): void => {
+  const result = toggleSheetDetent({
+    panel: panelRef.value,
+    dialog: dialogRef.value,
+    detent: detent.value,
+    collapsedHeight,
+  });
+  cancelDetent?.();
+  cancelDetent = result.cancel;
+  collapsedHeight = result.collapsedHeight;
+  detent.value = result.detent;
+};
 
 /**
  * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог платформе.
@@ -105,6 +140,12 @@ watch(
         exitTimer = null;
       }
       closing.value = false;
+      // Лист всегда открывается свёрнутым: раскрытие — намерение пользователя,
+      // а не состояние, которое компонент помнит между показами.
+      detent.value = 'collapsed';
+      collapsedHeight = 0;
+      cancelDetent?.();
+      cancelDetent = null;
       resetSheetTransform(panelRef.value);
       syncModalDialog(dialogRef.value, true);
       return;
@@ -122,6 +163,7 @@ onBeforeUnmount(() => {
   if (exitTimer !== null) {
     clearTimeout(exitTimer);
   }
+  cancelDetent?.();
   detachDrag?.();
   dialogRef.value?.removeEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.removeEventListener('click', onBackdropClick);
@@ -176,9 +218,16 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
     <div ref="panelRef" :class="view.panelClassName">
-      <div ref="grabberRef" :class="view.grabberClassName">
+      <button
+        ref="grabberRef"
+        type="button"
+        :class="view.grabberClassName"
+        :aria-expanded="detent === 'expanded'"
+        :aria-label="detent === 'expanded' ? collapseLabel : expandLabel"
+        @click="onToggleDetent"
+      >
         <span :class="view.handleClassName" />
-      </div>
+      </button>
 
       <div :class="view.headerClassName">
         <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
