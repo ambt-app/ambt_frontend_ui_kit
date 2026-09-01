@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import { modalClassNames } from '../../../core/Modal';
 import Modal from '../Modal.vue';
 
@@ -46,6 +47,13 @@ describe('Modal (vue)', () => {
     expect(handle.element.tagName).toBe('BUTTON');
     expect(handle.attributes('aria-expanded')).toBe('false');
     expect(handle.attributes('aria-label')).toBe('Развернуть');
+
+    // Указателем ручка только тянется: нажатие пальцем положение не меняет.
+    // `trigger` не даёт задать `detail` — событие собираем сами.
+    handle.element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await nextTick();
+
+    expect(handle.attributes('aria-expanded')).toBe('false');
 
     await handle.trigger('click');
 

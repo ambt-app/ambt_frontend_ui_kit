@@ -14,6 +14,7 @@ export const modalClassNames = {
   panel: 'ambt-modal__panel',
   grabber: 'ambt-modal__grabber',
   handle: 'ambt-modal__handle',
+  scroll: 'ambt-modal__scroll',
   header: 'ambt-modal__header',
   title: 'ambt-modal__title',
   close: 'ambt-modal__close',

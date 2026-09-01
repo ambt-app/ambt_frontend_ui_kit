@@ -108,8 +108,9 @@ export const Modal: FC<ModalProps> = ({
     () =>
       createSheetDrag(panelRef.current, {
         isSheet: () => isSheetLayout(grabberRef.current),
+        grabZone: () => grabberRef.current?.getBoundingClientRect().height ?? 0,
         detent: () => detentRef.current,
-        ceiling: () => readSheetCeiling(dialogRef.current),
+        ceiling: () => readSheetCeiling(dialogRef.current, panelRef.current),
         collapsed: () => collapsedHeight.current,
         onDismiss: () => closeRef.current(),
         onDetent: (next, collapsed) => {
@@ -207,21 +208,23 @@ export const Modal: FC<ModalProps> = ({
           <span className={view.handleClassName} />
         </button>
 
-        <div className={view.headerClassName}>
-          <h2 id={titleId} className={view.titleClassName}>
-            {title}
-          </h2>
-          <button
-            type="button"
-            className={view.closeClassName}
-            aria-label={closeLabel}
-            onClick={onClose}
-          >
-            {closeIcon}
-          </button>
-        </div>
+        <div className={view.scrollClassName}>
+          <div className={view.headerClassName}>
+            <h2 id={titleId} className={view.titleClassName}>
+              {title}
+            </h2>
+            <button
+              type="button"
+              className={view.closeClassName}
+              aria-label={closeLabel}
+              onClick={onClose}
+            >
+              {closeIcon}
+            </button>
+          </div>
 
-        <div className={view.bodyClassName}>{children}</div>
+          <div className={view.bodyClassName}>{children}</div>
+        </div>
 
         {view.showActions ? <div className={view.actionsClassName}>{actions}</div> : null}
       </div>

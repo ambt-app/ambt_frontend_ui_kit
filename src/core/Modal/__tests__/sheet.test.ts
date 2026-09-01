@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { modalClassNames } from '../classNames';
 import {
   createSheetDrag,
   glideSheetDetent,
@@ -12,7 +13,7 @@ import {
   toggleSheetDetent,
 } from '../sheet';
 
-const GRAB_ZONE_PX = 42;
+const GRAB_ZONE_PX = 26;
 const DISMISS_PX = 96;
 const SNAP_PX = 64;
 
@@ -23,10 +24,27 @@ const CEILING = 800;
 /** jsdom не считает раскладку: рект задаём сами, высота в нём — подвижная. */
 const makePanel = (height = COLLAPSED): HTMLElement => {
   const panel = document.createElement('div');
+  const scroll = document.createElement('div');
+  scroll.className = modalClassNames.scroll;
+  panel.append(scroll);
   panel.getBoundingClientRect = () =>
     ({ top: PANEL_TOP, bottom: PANEL_TOP + height, left: 0, right: 300, height }) as DOMRect;
+  const grabber = document.createElement('button');
+  grabber.className = modalClassNames.grabber;
+  panel.append(grabber);
   document.body.append(panel);
   return panel;
+};
+
+const scrollOf = (panel: HTMLElement): HTMLElement =>
+  panel.querySelector(`.${modalClassNames.scroll}`) as HTMLElement;
+
+const grabberOf = (panel: HTMLElement): HTMLElement =>
+  panel.querySelector(`.${modalClassNames.grabber}`) as HTMLElement;
+
+/** `detail` отличает клик от указателя (1) от активации с клавиатуры (0). */
+const clickOnGrabber = (panel: HTMLElement, detail: number): void => {
+  grabberOf(panel).dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
 };
 
 const pointer = (type: string, clientY: number): Event => {
@@ -90,6 +108,18 @@ describe('readSheetCeiling', () => {
     expect(readSheetCeiling(null)).toBe(0);
   });
 
+  // Юбка — часть высоты панели: лист продолжается за нижний край экрана, и без
+  // неё раскрытое положение оказалось бы ниже потолка ровно на неё.
+  it('adds the skirt the sheet hangs below the screen', () => {
+    const dialog = document.createElement('dialog');
+    dialog.style.maxHeight = `${CEILING}px`;
+    const panel = document.createElement('div');
+    panel.style.paddingBottom = '96px';
+    document.body.append(dialog, panel);
+
+    expect(readSheetCeiling(dialog, panel)).toBe(CEILING + 96);
+  });
+
   // Потолка в стилях может не быть вовсе — тогда лист меряется по себе.
   it('falls back to the measured height when nothing is declared', () => {
     const dialog = document.createElement('dialog');
@@ -119,9 +149,13 @@ describe('glideSheetDetent', () => {
     // Потолок свёрнутого положения снят, иначе переход обрезало бы.
     expect(panel.style.maxHeight).toBe('none');
     expect(panel.style.transition).toContain(`${SHEET_DETENT_MS}ms`);
+    // Полоса прокрутки на время перехода снята: иначе она мигала бы в точке,
+    // где содержимое начинает помещаться, перекладывая текст.
+    expect(scrollOf(panel).style.overflowY).toBe('hidden');
 
     vi.advanceTimersByTime(SHEET_DETENT_MS);
 
+    expect(scrollOf(panel).style.overflowY).toBe('');
     expect(panel.style.height).toBe('');
     expect(panel.style.maxHeight).toBe('');
     expect(panel.style.transition).toBe('');
@@ -217,6 +251,7 @@ describe('createSheetDrag', () => {
   const attach = (panelNode: HTMLElement, isSheet = true): (() => void) =>
     createSheetDrag(panelNode, {
       isSheet: () => isSheet,
+      grabZone: () => GRAB_ZONE_PX,
       detent: () => detent,
       ceiling: () => CEILING,
       collapsed: () => collapsedMemo,
@@ -236,6 +271,15 @@ describe('createSheetDrag', () => {
 
   afterEach(() => {
     detach();
+  });
+
+  // Нажатие само по себе ничего не двигает: снятый раньше времени потолок
+  // распрямлял лист во всю высоту содержимого от одного касания ручки.
+  it('changes nothing until the pointer actually moves', () => {
+    panel.dispatchEvent(pointer('pointerdown', 120));
+
+    expect(panel.style.height).toBe('');
+    expect(panel.style.maxHeight).toBe('');
   });
 
   // Верхний край листа идёт за пальцем: тянут вверх — лист растёт.
@@ -328,44 +372,61 @@ describe('createSheetDrag', () => {
     expect(panel.style.transform).toBe('');
   });
 
-  // Протяжка заканчивается кликом по той же ручке: он переключил бы положение
-  // второй раз, отменив сделанное жестом.
-  it('swallows the click that ends a drag', () => {
-    const onClick = vi.fn<() => void>();
-    panel.addEventListener('click', onClick);
-
-    panel.dispatchEvent(pointer('pointerdown', 120));
-    panel.dispatchEvent(pointer('pointermove', 60));
-    panel.dispatchEvent(pointer('pointerup', 60));
-    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
-  // Активация ручки с клавиатуры идёт без нажатия указателя: признак протяжки
-  // не должен дожить до неё и съесть её.
-  it('keeps a later keyboard activation of the handle', async () => {
-    const onClick = vi.fn<() => void>();
-    panel.addEventListener('click', onClick);
-
-    panel.dispatchEvent(pointer('pointerdown', 120));
-    panel.dispatchEvent(pointer('pointermove', 60));
-    panel.dispatchEvent(pointer('pointerup', 60));
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
+  // Ручку могло не быть чем измерить — тогда работает запасная полоса.
+  it('falls back to a fixed strip when the handle cannot be measured', () => {
+    detach();
+    detach = createSheetDrag(panel, {
+      isSheet: () => true,
+      grabZone: () => 0,
+      detent: () => detent,
+      ceiling: () => CEILING,
+      collapsed: () => collapsedMemo,
+      onDismiss,
+      onDetent,
     });
-    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(onClick).toHaveBeenCalledTimes(1);
+    panel.dispatchEvent(pointer('pointerdown', PANEL_TOP + 40));
+    panel.dispatchEvent(pointer('pointermove', PANEL_TOP + 10));
+
+    expect(panel.style.height).toBe(`${COLLAPSED + 30}px`);
   });
 
-  it('lets a press without movement through to the handle', () => {
+  // Указателем ручка только тянется: короткое нажатие не должно швырять лист в
+  // потолок, а клик по итогам протяжки — отменять сделанное жестом.
+  it('swallows a pointer click on the handle', () => {
     const onClick = vi.fn<() => void>();
     panel.addEventListener('click', onClick);
 
     panel.dispatchEvent(pointer('pointerdown', 120));
     panel.dispatchEvent(pointer('pointerup', 120));
-    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    clickOnGrabber(panel, 1);
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // У клика от Enter и пробела нет счётчика нажатий — по нему и отличаем.
+  it('keeps a keyboard activation of the handle', () => {
+    const onClick = vi.fn<() => void>();
+    panel.addEventListener('click', onClick);
+
+    panel.dispatchEvent(pointer('pointerdown', 120));
+    panel.dispatchEvent(pointer('pointermove', 60));
+    panel.dispatchEvent(pointer('pointerup', 60));
+    clickOnGrabber(panel, 0);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Кнопки в подвале живут своей жизнью: гасить их клики жест не имеет права.
+  it('leaves clicks outside the handle alone', () => {
+    const onClick = vi.fn<() => void>();
+    panel.addEventListener('click', onClick);
+    const action = document.createElement('button');
+    panel.append(action);
+
+    panel.dispatchEvent(pointer('pointerdown', 120));
+    panel.dispatchEvent(pointer('pointerup', 120));
+    action.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
 
     expect(onClick).toHaveBeenCalledTimes(1);
   });

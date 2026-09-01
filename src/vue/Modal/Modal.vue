@@ -82,8 +82,9 @@ onMounted(() => {
   dialogRef.value?.addEventListener('click', onBackdropClick);
   detachDrag = createSheetDrag(panelRef.value, {
     isSheet: () => isSheetLayout(grabberRef.value),
+    grabZone: () => grabberRef.value?.getBoundingClientRect().height ?? 0,
     detent: () => detent.value,
-    ceiling: () => readSheetCeiling(dialogRef.value),
+    ceiling: () => readSheetCeiling(dialogRef.value, panelRef.value),
     collapsed: () => collapsedHeight,
     onDismiss: () => emit('close'),
     onDetent: (next, collapsed) => {
@@ -229,20 +230,22 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
         <span :class="view.handleClassName" />
       </button>
 
-      <div :class="view.headerClassName">
-        <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
-        <button
-          type="button"
-          :class="view.closeClassName"
-          :aria-label="closeLabel"
-          @click="emit('close')"
-        >
-          <slot name="close-icon">✕</slot>
-        </button>
-      </div>
+      <div :class="view.scrollClassName">
+        <div :class="view.headerClassName">
+          <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+          <button
+            type="button"
+            :class="view.closeClassName"
+            :aria-label="closeLabel"
+            @click="emit('close')"
+          >
+            <slot name="close-icon">✕</slot>
+          </button>
+        </div>
 
-      <div :class="view.bodyClassName">
-        <slot />
+        <div :class="view.bodyClassName">
+          <slot />
+        </div>
       </div>
 
       <div v-if="view.showActions" :class="view.actionsClassName">

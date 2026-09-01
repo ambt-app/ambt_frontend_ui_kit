@@ -26,6 +26,7 @@ export interface ModalView {
   panelClassName: string;
   grabberClassName: string;
   handleClassName: string;
+  scrollClassName: string;
   headerClassName: string;
   titleClassName: string;
   closeClassName: string;

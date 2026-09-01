@@ -52,13 +52,19 @@ describe('Modal (react)', () => {
     expect(handle.getAttribute('aria-expanded')).toBe('false');
     expect(handle.getAttribute('aria-label')).toBe('Развернуть');
 
+    // Указателем ручка только тянется: нажатие пальцем положение не меняет.
     await user.click(handle);
+
+    expect(handle.getAttribute('aria-expanded')).toBe('false');
+
+    handle.focus();
+    await user.keyboard('{Enter}');
 
     expect(handle.getAttribute('aria-expanded')).toBe('true');
     expect(handle.getAttribute('aria-label')).toBe('Свернуть');
     expect(container.querySelector('dialog')?.className).toContain(modalClassNames.expanded);
 
-    await user.click(handle);
+    await user.keyboard('{Enter}');
 
     expect(container.querySelector('dialog')?.className).not.toContain(modalClassNames.expanded);
   });
