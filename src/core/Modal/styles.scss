@@ -1,0 +1,189 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Модалка — нативный `<dialog>` в верхнем слое (ADR-028). Затемнение рисует
+ * `::backdrop`: он не предок панели, поэтому её `backdrop-filter` сэмплирует
+ * сцену, а не собственную подложку — та же причина, по которой затемнение
+ * шторки живёт на псевдоэлементе.
+ *
+ * На самом диалоге — только раскладка. Ни `backdrop-filter`, ни `--mAnim`
+ * (она двигает `transform`), ни `overflow` тут стоять не могут: любое из них
+ * делает диалог содержащим блоком для `position: fixed`, а внутрь диалога
+ * портирует свой список `Select` — `resolveSelectDropdownTarget` целится в
+ * `closest('dialog')` и прямо требует, чтобы на открытом диалоге этих свойств
+ * не было. Поверхность поэтому живёт на вложенной панели, а диалог остаётся
+ * чистым содержащим блоком.
+ *
+ * Отступов у диалога нет тоже, и это условие: клик по его собственному паддингу
+ * дал бы `target === dialog`, то есть закрытие формы кликом внутрь неё.
+ *
+ * Числа — из прототипа: панель 440 (`--mdFull`), высота 88vh (`--mdMH`),
+ * паддинг 24/26. */
+.ambt-modal {
+  box-sizing: border-box;
+  max-height: 88vh;
+  padding: 0;
+  border: 0;
+  margin: auto;
+  background: transparent;
+
+  /* Колонка только у открытого диалога: закрытому UA-стили ставят
+   * `display: none`, и безусловная колонка показывала бы его всегда. */
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    /* Литерал, а не токен: в прототипе затемнение одно и то же во всех четырёх
+     * стилистиках и обеих модах, имени в словаре под него нет. */
+    background: rgb(18 16 13 / 42%);
+    animation: var(--oAnim);
+  }
+}
+
+/* Поверхность языка целиком: рамка, скругления, стекло и входная анимация.
+ * Всё, что делает содержащий блок, живёт здесь, а не на диалоге. */
+.ambt-modal__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  color: var(--ink);
+  font-family: var(--fb);
+  overflow: hidden;
+  animation: var(--mAnim);
+}
+
+/* Ширины из трекера, где ось уже прижилась; `default` — это 440 прототипа плюс
+ * поля, узкий для подтверждений, широкий для форм с таблицей. */
+.ambt-modal--narrow {
+  width: min(420px, 100vw - 32px);
+}
+
+.ambt-modal--default {
+  width: min(480px, 100vw - 32px);
+}
+
+.ambt-modal--wide {
+  width: min(640px, 100vw - 32px);
+}
+
+/* Лист снизу до 768 (ADR-028, решение 3). DOM у обеих раскладок один: решение
+ * шириной в скрипте перемонтировало бы панель на повороте планшета и стёрло бы
+ * набранное в форме. Рамка только сверху — боковые края листа совпадают с
+ * краями экрана, как у `ActionSheet`. */
+@media (max-width: 767px) {
+  .ambt-modal,
+  .ambt-modal--narrow,
+  .ambt-modal--default,
+  .ambt-modal--wide {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    margin: auto auto 0;
+  }
+
+  .ambt-modal__panel {
+    border: 0;
+    border-top: var(--bw) solid var(--line);
+    border-radius: var(--rc) var(--rc) 0 0;
+  }
+}
+
+/* Грабер рисуется всегда и прячется от 768: в прототипе это псевдоэлемент,
+ * показ которого переключает переменная `--grabD`, то есть часть листа, а не
+ * булево свойство компонента. */
+.ambt-modal__grabber {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 0 0;
+
+  @media (max-width: 767px) {
+    display: flex;
+  }
+}
+
+.ambt-modal__handle {
+  width: 44px;
+  height: 4px;
+  border-radius: var(--rp);
+  background: var(--line);
+}
+
+.ambt-modal__header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 24px 26px 0;
+}
+
+/* Заголовок — дисплейный, как у панелей прототипа: 18 с множителем стилистики. */
+.ambt-modal__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--fd);
+  font-size: calc(18px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.3;
+  text-transform: var(--tt);
+}
+
+.ambt-modal__close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  margin: -4px -4px 0 0;
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Прокрутка — у тела, а не у диалога: шапка с заголовком и подвал с кнопками
+ * остаются на месте, когда содержимое длиннее экрана. */
+.ambt-modal__body {
+  min-height: 0;
+  padding: 18px 26px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ambt-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 0 26px 24px;
+}
+
+/* Страж живёт здесь, а не в animations.scss, и обязательно ПОСЛЕ базового
+ * правила: селекторы равной специфичности, медиа-запрос её не повышает. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-modal__panel,
+  .ambt-modal::backdrop {
+    animation: none;
+  }
+}

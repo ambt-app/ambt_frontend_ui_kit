@@ -110,6 +110,8 @@ export {
   keyChipClassNames,
   resolveKeyChipView,
 } from './KeyChip';
+export type { ModalSize, ModalView, ModalViewInput } from './Modal';
+export { modalClassNames, resolveModalView, syncModalDialog } from './Modal';
 export {
   type PopupItemTone,
   type PopupItemView,
@@ -120,14 +122,12 @@ export {
   resolvePopupItemView,
   resolvePopupView,
 } from './Popup';
-
 export {
   type RadioView,
   type RadioViewInput,
   radioClassNames,
   resolveRadioView,
 } from './Radio';
-
 export {
   filterSelectOptions,
   findSelectOption,
@@ -162,14 +162,12 @@ export {
   shouldFilterSelectOptionsLocally,
   toggleSelectValue,
 } from './Select';
-
 export {
   resolveSeparatorView,
   type SeparatorView,
   type SeparatorViewInput,
   separatorClassNames,
 } from './Separator';
-
 export {
   resolveSkeletonView,
   type SkeletonBlockClassNames,
@@ -192,7 +190,6 @@ export {
   type SwitchViewInput,
   switchClassNames,
 } from './Switch';
-
 export {
   resolveTableEmptyView,
   resolveTableRowView,
@@ -205,7 +202,6 @@ export {
   type TableViewInput,
   tableClassNames,
 } from './Table';
-
 export {
   resolveTextView,
   type TextTag,
@@ -214,14 +210,12 @@ export {
   type TextViewInput,
   textClassNames,
 } from './Text';
-
 export {
   resolveTextareaView,
   type TextareaView,
   type TextareaViewInput,
   textareaClassNames,
 } from './Textarea';
-
 export {
   resolveToastView,
   resolveToastViewportView,

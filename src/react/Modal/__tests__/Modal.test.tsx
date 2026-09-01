@@ -1,0 +1,119 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { modalClassNames } from '../../../core/Modal';
+import { Modal } from '../Modal';
+
+const renderModal = (open: boolean, onClose = vi.fn()) => {
+  const view = render(
+    <Modal open={open} title="Окно" closeLabel="Закрыть" onClose={onClose}>
+      <p>Содержимое</p>
+    </Modal>,
+  );
+  return { ...view, onClose };
+};
+
+describe('Modal (react)', () => {
+  it('opens the native dialog when asked', () => {
+    renderModal(true);
+
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    expect(dialog.tagName).toBe('DIALOG');
+    expect((dialog as HTMLDialogElement).open).toBe(true);
+    expect(screen.getByText('Содержимое')).toBeInTheDocument();
+  });
+
+  it('keeps the dialog closed while open is false', () => {
+    const { container } = renderModal(false);
+
+    expect(container.querySelector('dialog')?.open).toBe(false);
+  });
+
+  it('asks to close from the header button', async () => {
+    const { onClose } = renderModal(true);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Esc закрывает диалог силами платформы, и состояние снаружи обязано об этом
+  // узнать: без синхронизации повторное открытие не сработает. Нажатие тут не
+  // сыграть — jsdom закрытие по Esc не реализует, — поэтому шлём ровно то
+  // событие, которым платформа об этом и сообщает.
+  it('asks to close when the platform cancels', () => {
+    const { container, onClose } = renderModal(true);
+
+    container
+      .querySelector('dialog')
+      ?.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Подложка у `<dialog>` — его собственный `::backdrop`, и клик по ней приходит
+  // на сам диалог. Клик по содержимому закрывать не должен.
+  it('closes on a backdrop click and ignores clicks inside', async () => {
+    const { container, onClose } = renderModal(true);
+
+    await userEvent.click(container.querySelector('dialog') as HTMLDialogElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByText('Содержимое'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Выделение текста в форме с отпусканием кнопки над затемнением: браузер шлёт
+  // `click` ближайшему общему предку, то есть самому диалогу. Закрывать по нему
+  // значило бы терять набранное.
+  it('ignores a click that started inside the panel', () => {
+    const { container, onClose } = renderModal(true);
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+
+    screen.getByText('Содержимое').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the surface on an inner panel, not on the dialog node', () => {
+    const { container } = renderModal(true);
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+    const panel = container.querySelector(`.${modalClassNames.panel}`);
+
+    // Поверхность на диалоге сделала бы его содержащим блоком для портала
+    // списка `Select` — контракт `resolveSelectDropdownTarget` это запрещает.
+    expect(panel).not.toBeNull();
+    expect(panel?.parentElement).toBe(dialog);
+  });
+
+  it('renders the actions footer only when actions are passed', () => {
+    const { container, unmount } = renderModal(true);
+    expect(container.querySelector(`.${modalClassNames.actions}`)).toBeNull();
+    unmount();
+
+    const withActions = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        actions={<button type="button">Ок</button>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+    expect(withActions.container.querySelector(`.${modalClassNames.actions}`)).not.toBeNull();
+  });
+
+  // Диалог, размонтированный открытым, оставил бы страницу инертной: верхний
+  // слой снимает не размонтирование узла, а close().
+  it('closes the dialog on unmount', () => {
+    const { container, unmount } = renderModal(true);
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+
+    unmount();
+
+    expect(dialog.open).toBe(false);
+  });
+});
