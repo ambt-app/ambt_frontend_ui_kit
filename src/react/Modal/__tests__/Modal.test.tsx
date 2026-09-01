@@ -63,6 +63,30 @@ describe('Modal (react)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  // Выделение текста в форме с отпусканием кнопки над затемнением: браузер шлёт
+  // `click` ближайшему общему предку, то есть самому диалогу. Закрывать по нему
+  // значило бы терять набранное.
+  it('ignores a click that started inside the panel', () => {
+    const { container, onClose } = renderModal(true);
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+
+    screen.getByText('Содержимое').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the surface on an inner panel, not on the dialog node', () => {
+    const { container } = renderModal(true);
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+    const panel = container.querySelector(`.${modalClassNames.panel}`);
+
+    // Поверхность на диалоге сделала бы его содержащим блоком для портала
+    // списка `Select` — контракт `resolveSelectDropdownTarget` это запрещает.
+    expect(panel).not.toBeNull();
+    expect(panel?.parentElement).toBe(dialog);
+  });
+
   it('renders the actions footer only when actions are passed', () => {
     const { container, unmount } = renderModal(true);
     expect(container.querySelector(`.${modalClassNames.actions}`)).toBeNull();

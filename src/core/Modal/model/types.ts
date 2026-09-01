@@ -16,6 +16,7 @@ export interface ModalViewInput {
 /** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
 export interface ModalView {
   className: string;
+  panelClassName: string;
   grabberClassName: string;
   handleClassName: string;
   headerClassName: string;

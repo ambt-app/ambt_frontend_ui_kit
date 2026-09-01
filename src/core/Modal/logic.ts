@@ -13,6 +13,7 @@ export const resolveModalView = ({
   className,
 }: ModalViewInput): ModalView => ({
   className: [modalClassNames.root, sizeClass[size], className].filter(Boolean).join(' '),
+  panelClassName: modalClassNames.panel,
   grabberClassName: modalClassNames.grabber,
   handleClassName: modalClassNames.handle,
   headerClassName: modalClassNames.header,

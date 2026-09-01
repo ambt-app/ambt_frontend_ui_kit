@@ -16,6 +16,8 @@ export const Modal: FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
+  const pressedOnBackdrop = useRef(false);
   const view = resolveModalView({ size, hasActions: actions != null, className });
 
   useEffect(() => {
@@ -47,9 +49,20 @@ export const Modal: FC<ModalProps> = ({
   /**
    * Клик мимо панели закрывает: у `<dialog>` подложка — это его собственный
    * `::backdrop`, поэтому клик по ней приходит на сам диалог, а не на обёртку.
+   *
+   * Одного `click` мало. Если выделять текст в форме и отпустить кнопку над
+   * затемнением, браузер шлёт `click` ближайшему общему предку нажатия и
+   * отпускания — то есть самому диалогу, и модалка закрылась бы вместе с
+   * набранным. Поэтому закрываем, только если и нажатие было на затемнении.
    */
+  const onMouseDown = (event: MouseEvent<HTMLDialogElement>): void => {
+    pressedOnBackdrop.current = event.target === dialogRef.current;
+  };
+
   const onClick = (event: MouseEvent<HTMLDialogElement>): void => {
-    if (event.target === dialogRef.current) {
+    const startedOnBackdrop = pressedOnBackdrop.current;
+    pressedOnBackdrop.current = false;
+    if (startedOnBackdrop && event.target === dialogRef.current) {
       onClose();
     }
   };
@@ -63,28 +76,34 @@ export const Modal: FC<ModalProps> = ({
       className={view.className}
       onCancel={onCancel}
       onClick={onClick}
+      onMouseDown={onMouseDown}
     >
-      <div className={view.grabberClassName}>
-        <span className={view.handleClassName} />
+      {/* Поверхность — на вложенной панели: у самого диалога не должно быть ни
+          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
+          содержащим блоком для портала списка `Select` (см. styles.scss). */}
+      <div className={view.panelClassName}>
+        <div className={view.grabberClassName}>
+          <span className={view.handleClassName} />
+        </div>
+
+        <div className={view.headerClassName}>
+          <h2 id={titleId} className={view.titleClassName}>
+            {title}
+          </h2>
+          <button
+            type="button"
+            className={view.closeClassName}
+            aria-label={closeLabel}
+            onClick={onClose}
+          >
+            {closeIcon}
+          </button>
+        </div>
+
+        <div className={view.bodyClassName}>{children}</div>
+
+        {view.showActions ? <div className={view.actionsClassName}>{actions}</div> : null}
       </div>
-
-      <div className={view.headerClassName}>
-        <h2 id={titleId} className={view.titleClassName}>
-          {title}
-        </h2>
-        <button
-          type="button"
-          className={view.closeClassName}
-          aria-label={closeLabel}
-          onClick={onClose}
-        >
-          {closeIcon}
-        </button>
-      </div>
-
-      <div className={view.bodyClassName}>{children}</div>
-
-      {view.showActions ? <div className={view.actionsClassName}>{actions}</div> : null}
     </dialog>
   );
 };

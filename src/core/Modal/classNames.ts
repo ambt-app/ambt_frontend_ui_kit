@@ -9,6 +9,7 @@ export const modalClassNames = {
   sizeNarrow: 'ambt-modal--narrow',
   sizeDefault: 'ambt-modal--default',
   sizeWide: 'ambt-modal--wide',
+  panel: 'ambt-modal__panel',
   grabber: 'ambt-modal__grabber',
   handle: 'ambt-modal__handle',
   header: 'ambt-modal__header',

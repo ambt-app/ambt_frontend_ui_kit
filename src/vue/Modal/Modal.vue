@@ -30,6 +30,9 @@ const slots = useSlots();
 const titleId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 
+/** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
+let pressedOnBackdrop = false;
+
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveModalView({
@@ -50,6 +53,7 @@ const rootAttrs = computed(() => {
 // Открытие при монтировании — в onMounted, а не в immediate-watch: на момент
 // setup ссылки на узел ещё нет, и диалог мигнул бы закрытым лишний тик.
 onMounted(() => {
+  dialogRef.value?.addEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.addEventListener('click', onBackdropClick);
   syncModalDialog(dialogRef.value, props.open);
 });
@@ -67,6 +71,7 @@ watch(
  * снимает не размонтирование узла, а `close()`.
  */
 onBeforeUnmount(() => {
+  dialogRef.value?.removeEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.removeEventListener('click', onBackdropClick);
   syncModalDialog(dialogRef.value, false);
 });
@@ -95,36 +100,53 @@ const onCancel = (event: Event): void => {
  * потребителя означал бы разное в разных сборках.
  */
 const onBackdropClick = (event: MouseEvent): void => {
-  if (event.target === dialogRef.value) {
+  const startedOnBackdrop = pressedOnBackdrop;
+  pressedOnBackdrop = false;
+  if (startedOnBackdrop && event.target === dialogRef.value) {
     emit('close');
   }
+};
+
+/**
+ * Одного `click` мало. Если выделять текст в форме и отпустить кнопку над
+ * затемнением, браузер шлёт `click` ближайшему общему предку нажатия и
+ * отпускания — то есть самому диалогу, и модалка закрылась бы вместе с
+ * набранным. Поэтому закрываем, только если и нажатие было на затемнении.
+ */
+const onBackdropMouseDown = (event: MouseEvent): void => {
+  pressedOnBackdrop = event.target === dialogRef.value;
 };
 </script>
 
 <template>
   <dialog ref="dialogRef" v-bind="rootAttrs" :aria-labelledby="titleId" @cancel="onCancel">
-    <div :class="view.grabberClassName">
-      <span :class="view.handleClassName" />
-    </div>
+    <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
+         `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
+         содержащим блоком для портала списка `Select` (см. styles.scss). -->
+    <div :class="view.panelClassName">
+      <div :class="view.grabberClassName">
+        <span :class="view.handleClassName" />
+      </div>
 
-    <div :class="view.headerClassName">
-      <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
-      <button
-        type="button"
-        :class="view.closeClassName"
-        :aria-label="closeLabel"
-        @click="emit('close')"
-      >
-        <slot name="close-icon">✕</slot>
-      </button>
-    </div>
+      <div :class="view.headerClassName">
+        <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+        <button
+          type="button"
+          :class="view.closeClassName"
+          :aria-label="closeLabel"
+          @click="emit('close')"
+        >
+          <slot name="close-icon">✕</slot>
+        </button>
+      </div>
 
-    <div :class="view.bodyClassName">
-      <slot />
-    </div>
+      <div :class="view.bodyClassName">
+        <slot />
+      </div>
 
-    <div v-if="view.showActions" :class="view.actionsClassName">
-      <slot name="actions" />
+      <div v-if="view.showActions" :class="view.actionsClassName">
+        <slot name="actions" />
+      </div>
     </div>
   </dialog>
 </template>

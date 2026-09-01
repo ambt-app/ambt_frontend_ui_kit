@@ -7,25 +7,29 @@
  * сцену, а не собственную подложку — та же причина, по которой затемнение
  * шторки живёт на псевдоэлементе.
  *
+ * На самом диалоге — только раскладка. Ни `backdrop-filter`, ни `--mAnim`
+ * (она двигает `transform`), ни `overflow` тут стоять не могут: любое из них
+ * делает диалог содержащим блоком для `position: fixed`, а внутрь диалога
+ * портирует свой список `Select` — `resolveSelectDropdownTarget` целится в
+ * `closest('dialog')` и прямо требует, чтобы на открытом диалоге этих свойств
+ * не было. Поверхность поэтому живёт на вложенной панели, а диалог остаётся
+ * чистым содержащим блоком.
+ *
+ * Отступов у диалога нет тоже, и это условие: клик по его собственному паддингу
+ * дал бы `target === dialog`, то есть закрытие формы кликом внутрь неё.
+ *
  * Числа — из прототипа: панель 440 (`--mdFull`), высота 88vh (`--mdMH`),
  * паддинг 24/26. */
 .ambt-modal {
   box-sizing: border-box;
   max-height: 88vh;
   padding: 0;
-  border: var(--bw) solid var(--line);
-  border-radius: var(--rc);
+  border: 0;
   margin: auto;
-  background: var(--surface);
-  box-shadow: var(--sh);
-  backdrop-filter: var(--bf);
-  color: var(--ink);
-  font-family: var(--fb);
-  overflow: hidden;
-  animation: var(--mAnim);
+  background: transparent;
 
   /* Колонка только у открытого диалога: закрытому UA-стили ставят
-   * `display: none`, и безусловный `display: flex` показал бы его всегда. */
+   * `display: none`, и безусловная колонка показывала бы его всегда. */
   &[open] {
     display: flex;
     flex-direction: column;
@@ -37,6 +41,26 @@
     background: rgb(18 16 13 / 42%);
     animation: var(--oAnim);
   }
+}
+
+/* Поверхность языка целиком: рамка, скругления, стекло и входная анимация.
+ * Всё, что делает содержащий блок, живёт здесь, а не на диалоге. */
+.ambt-modal__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  color: var(--ink);
+  font-family: var(--fb);
+  overflow: hidden;
+  animation: var(--mAnim);
 }
 
 /* Ширины из трекера, где ось уже прижилась; `default` — это 440 прототипа плюс
@@ -65,10 +89,13 @@
     width: 100%;
     max-width: 100%;
     max-height: 92vh;
+    margin: auto auto 0;
+  }
+
+  .ambt-modal__panel {
     border: 0;
     border-top: var(--bw) solid var(--line);
     border-radius: var(--rc) var(--rc) 0 0;
-    margin: auto auto 0;
   }
 }
 
@@ -155,7 +182,7 @@
 /* Страж живёт здесь, а не в animations.scss, и обязательно ПОСЛЕ базового
  * правила: селекторы равной специфичности, медиа-запрос её не повышает. */
 @media (prefers-reduced-motion: reduce) {
-  .ambt-modal,
+  .ambt-modal__panel,
   .ambt-modal::backdrop {
     animation: none;
   }

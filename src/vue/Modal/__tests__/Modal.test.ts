@@ -51,13 +51,39 @@ describe('Modal (vue)', () => {
   it('closes on a backdrop click and ignores clicks inside', async () => {
     const wrapper = mountModal(true);
 
+    // Нажатие и клик оба на затемнении — так выглядит настоящий щелчок мимо.
+    wrapper.element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wrapper.vm.$nextTick();
     expect(wrapper.emitted('close')).toHaveLength(1);
 
+    wrapper.get('p').element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     wrapper.get('p').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wrapper.vm.$nextTick();
     expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  // Выделение текста в форме с отпусканием кнопки над затемнением: браузер шлёт
+  // `click` ближайшему общему предку, то есть самому диалогу. Закрывать по нему
+  // значило бы терять набранное.
+  it('ignores a click that started inside the panel', async () => {
+    const wrapper = mountModal(true);
+    const inside = wrapper.get('p').element;
+
+    inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('keeps the surface on an inner panel, not on the dialog node', () => {
+    const wrapper = mountModal(true);
+
+    // Поверхность на диалоге сделала бы его содержащим блоком для портала
+    // списка `Select` — контракт `resolveSelectDropdownTarget` это запрещает.
+    expect(wrapper.find(`.${modalClassNames.panel}`).exists()).toBe(true);
+    expect(wrapper.get(`.${modalClassNames.panel}`).element.parentElement).toBe(wrapper.element);
   });
 
   it('renders the actions footer only with a slot', () => {
