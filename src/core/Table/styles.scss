@@ -2,19 +2,16 @@
  * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
  * От классов приложения-потребителя изолирует префикс `ambt-`. */
 
-/* Контейнер таблицы — поверхность нового языка: карточный паттерн целиком,
- * включая тень и стекло, — их наличие решает стилистика, а не компонент. */
+/* Таблица языка — сетка на чужой подложке, а не поверхность: в прототипе
+ * (`redesign-v3.dc.html:809–840`) строки лежат прямо на панели и разделены
+ * линиями. Ни рамки, ни скругления, ни тени, ни стекла у таблицы нет — их
+ * приносит то, во что её положили. Контейнер остаётся только ради
+ * горизонтальной прокрутки на узких экранах. */
 .ambt-table {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  overflow: hidden;
-  border: var(--bw) solid var(--line);
-  border-radius: var(--rc);
-  background: var(--surface);
-  box-shadow: var(--sh);
-  backdrop-filter: var(--bf);
 }
 
 .ambt-table__scroll {
@@ -29,54 +26,61 @@
   table-layout: auto;
 }
 
+/* Линия под каждой строкой, включая последнюю: контейнерной рамки больше нет,
+ * дублировать нечего, а список должен быть закрыт снизу. */
 .ambt-table__row {
   border-bottom: var(--bw) solid var(--line);
 }
 
-/* Подложка ховера — микс от чернил, как у строк участников в прототипе.
- * Только строки тела: шапка — не интерактивная зона, ей ховер не положен. */
-.ambt-table__body .ambt-table__row:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
+/* Ховер — только у строк, которые действительно нажимаются, и подложкой `--s2`:
+ * в прототипе подсвечивается кликабельная строка доски, а строки участников
+ * шторки ховера не имеют вовсе. */
 .ambt-table__row--interactive {
   cursor: pointer;
-}
 
-/* Последний ряд тела не рисует линию — иначе двойной бордер с рамкой контейнера. */
-.ambt-table__body .ambt-table__row:last-child {
-  border-bottom: none;
-}
-
-.ambt-table__head,
-.ambt-table__cell {
-  box-sizing: border-box;
-  padding: 12px 16px 12px 0;
-  vertical-align: middle;
-  text-align: left;
-
-  &:first-child {
-    padding-left: 16px;
+  &:hover {
+    background: var(--s2);
   }
 }
 
-/* Шапка — моно-лейбл секции: без собственного фона, колонку называет
- * приглушённый верхний регистр, а не заливка. */
+/* Зазор колонок — 12 из прототипа, отданный правым отступом ячейки: `gap` в
+ * таблице не работает, а последняя колонка должна прижиматься к краю. */
+.ambt-table__head,
+.ambt-table__cell {
+  box-sizing: border-box;
+  /* padding-left гасим явно: у `th` он приходит из UA-стилей в 1px и сдвигает
+     шапку относительно ячеек. */
+  padding-left: 0;
+  padding-right: 12px;
+  vertical-align: middle;
+  text-align: left;
+
+  &:last-child {
+    padding-right: 0;
+  }
+}
+
+/* Шапка — моно-лейбл секции: колонку называет приглушённый верхний регистр,
+ * а не заливка. */
 .ambt-table__head {
+  padding-top: 10px;
+  padding-bottom: 8px;
   background: transparent;
   color: var(--sub);
   font-family: var(--fl);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: var(--flw);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   line-height: 1.4;
   text-transform: uppercase;
 }
 
 .ambt-table__cell {
+  padding-top: 12px;
+  padding-bottom: 12px;
   color: var(--ink);
   font-family: var(--fb);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 400;
   line-height: 1.4;
 }
