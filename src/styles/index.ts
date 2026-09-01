@@ -17,6 +17,7 @@ import '../core/ClickableCard/styles.scss';
 import '../core/Chip/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/KeyChip/styles.scss';
+import '../core/Modal/styles.scss';
 import '../core/Popup/styles.scss';
 import '../core/Radio/styles.scss';
 import '../core/Select/styles.scss';

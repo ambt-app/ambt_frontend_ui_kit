@@ -1,0 +1,27 @@
+/**
+ * Ширина панели на десктопе. Ось из прототипа: `--mdFull` со значением 440 —
+ * это `default`; узкий и широкий варианты добавлены под подтверждение и формы
+ * с таблицами соответственно.
+ */
+export type ModalSize = 'narrow' | 'default' | 'wide';
+
+/** Всё, что нужно ядру для расчёта вида модалки, без типов конкретного фреймворка. */
+export interface ModalViewInput {
+  size?: ModalSize;
+  /** Подвал с кнопками необязателен: у подтверждения он есть, у формы просмотра — нет. */
+  hasActions?: boolean;
+  className?: string;
+}
+
+/** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
+export interface ModalView {
+  className: string;
+  grabberClassName: string;
+  handleClassName: string;
+  headerClassName: string;
+  titleClassName: string;
+  closeClassName: string;
+  bodyClassName: string;
+  actionsClassName: string;
+  showActions: boolean;
+}

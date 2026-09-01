@@ -1,0 +1,85 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import { modalClassNames } from '../../../core/Modal';
+import Modal from '../Modal.vue';
+
+const mountModal = (open = true) =>
+  mount(Modal, {
+    props: { open, title: 'Окно', closeLabel: 'Закрыть' },
+    slots: { default: '<p>Содержимое</p>' },
+    attachTo: document.body,
+  });
+
+describe('Modal (vue)', () => {
+  it('opens the native dialog when asked', () => {
+    const wrapper = mountModal(true);
+
+    expect(wrapper.element.tagName).toBe('DIALOG');
+    expect((wrapper.element as HTMLDialogElement).open).toBe(true);
+    expect(wrapper.text()).toContain('Содержимое');
+  });
+
+  it('keeps the dialog closed while open is false', () => {
+    const wrapper = mountModal(false);
+
+    expect((wrapper.element as HTMLDialogElement).open).toBe(false);
+  });
+
+  it('asks to close from the header button', async () => {
+    const wrapper = mountModal(true);
+
+    await wrapper.get(`.${modalClassNames.close}`).trigger('click');
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  // Esc закрывает диалог силами платформы, и состояние снаружи обязано об этом
+  // узнать: без синхронизации повторное открытие не сработает. Нажатие тут не
+  // сыграть — jsdom закрытие по Esc не реализует, — поэтому шлём ровно то
+  // событие, которым платформа об этом и сообщает.
+  it('asks to close when the platform cancels', async () => {
+    const wrapper = mountModal(true);
+
+    wrapper.element.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  // Подложка у `<dialog>` — его собственный `::backdrop`, и клик по ней приходит
+  // на сам диалог. Клик по содержимому закрывать не должен.
+  it('closes on a backdrop click and ignores clicks inside', async () => {
+    const wrapper = mountModal(true);
+
+    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+
+    wrapper.get('p').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  it('renders the actions footer only with a slot', () => {
+    const without = mountModal(true);
+    expect(without.find(`.${modalClassNames.actions}`).exists()).toBe(false);
+
+    const withActions = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+      slots: { actions: '<button type="button">Ок</button>' },
+      attachTo: document.body,
+    });
+    expect(withActions.find(`.${modalClassNames.actions}`).exists()).toBe(true);
+  });
+
+  // Диалог, размонтированный открытым, оставил бы страницу инертной: верхний
+  // слой снимает не размонтирование узла, а close().
+  it('closes the dialog on unmount', () => {
+    const wrapper = mountModal(true);
+    const element = wrapper.element as HTMLDialogElement;
+
+    wrapper.unmount();
+
+    expect(element.open).toBe(false);
+  });
+});

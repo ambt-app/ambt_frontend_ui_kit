@@ -1,0 +1,44 @@
+import { modalClassNames } from './classNames';
+import type { ModalSize, ModalView, ModalViewInput } from './model/types';
+
+const sizeClass: Record<ModalSize, string> = {
+  narrow: modalClassNames.sizeNarrow,
+  default: modalClassNames.sizeDefault,
+  wide: modalClassNames.sizeWide,
+};
+
+export const resolveModalView = ({
+  size = 'default',
+  hasActions = false,
+  className,
+}: ModalViewInput): ModalView => ({
+  className: [modalClassNames.root, sizeClass[size], className].filter(Boolean).join(' '),
+  grabberClassName: modalClassNames.grabber,
+  handleClassName: modalClassNames.handle,
+  headerClassName: modalClassNames.header,
+  titleClassName: modalClassNames.title,
+  closeClassName: modalClassNames.close,
+  bodyClassName: modalClassNames.body,
+  actionsClassName: modalClassNames.actions,
+  showActions: hasActions,
+});
+
+/**
+ * Свести намерение потребителя (`open`) с состоянием платформы (`dialog.open`).
+ *
+ * Живёт в ядре, а не в адаптерах: обе обёртки делают ровно это, и разъехаться
+ * им нельзя — `showModal()` на уже открытом диалоге бросает исключение, а
+ * `close()` на закрытом молча стреляет событием `close` в потребителя.
+ */
+export const syncModalDialog = (dialog: HTMLDialogElement | null, open: boolean): void => {
+  if (!dialog) {
+    return;
+  }
+  if (open && !dialog.open) {
+    dialog.showModal();
+    return;
+  }
+  if (!open && dialog.open) {
+    dialog.close();
+  }
+};

@@ -23,6 +23,24 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   });
 }
 
+/**
+ * jsdom не реализует `<dialog>`: `showModal` и `close` там просто отсутствуют, и
+ * любой рендер модалки падает с TypeError. Полифилл минимальный — открывает и
+ * закрывает, отдавая `close`-событие, — потому что ловушку фокуса, инертность
+ * фона и верхний слой проверяет не он, а браузер. Тот же полифилл стоит в
+ * трекере: разъезжаться двум подменам одного пробела в jsdom незачем.
+ */
+const dialogPrototype = globalThis.HTMLDialogElement?.prototype;
+if (dialogPrototype && typeof dialogPrototype.showModal !== 'function') {
+  dialogPrototype.showModal = function showModal(this: HTMLDialogElement): void {
+    this.open = true;
+  };
+  dialogPrototype.close = function close(this: HTMLDialogElement): void {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
 afterEach(() => {
   cleanup();
 });
