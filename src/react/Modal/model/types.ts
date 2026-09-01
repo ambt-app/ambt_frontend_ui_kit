@@ -3,7 +3,17 @@ import type { ModalSize } from '../../../core/Modal';
 
 export type { ModalSize };
 
-export interface ModalProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, 'onClose'> {
+/**
+ * Хендлеры уровня диалога компонент держит сам: `onClick` и `onMouseDown` вместе
+ * решают, был ли щелчок по затемнению, а `onCancel` переводит Esc в просьбу
+ * закрыть. Раскладка `{...rest}` идёт до них, поэтому переданные потребителем
+ * одноимённые пропы молча терялись бы — вместо этого их нет в типе вовсе.
+ */
+export interface ModalProps
+  extends Omit<
+    DialogHTMLAttributes<HTMLDialogElement>,
+    'onClose' | 'onClick' | 'onMouseDown' | 'onCancel'
+  > {
   /** Намерение потребителя. Состояние платформы синхронизируется с ним в ядре. */
   open: boolean;
   /** Заголовок панели; он же подпись диалога для скринридера. */
