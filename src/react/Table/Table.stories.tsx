@@ -76,7 +76,7 @@ export const Default: Story = {
   render: () => <FilledTable />,
 };
 
-/** Hover в CSS `:hover`; фон ряда форсируем для скриншота (модификатора в ядре нет). */
+/** Ховер живёт только у `interactive`-строк; фон первой форсируем для скриншота. */
 export const Hover: Story = {
   render: () => (
     <Table>
@@ -88,14 +88,14 @@ export const Hover: Story = {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {/* Тот же микс, что у :hover строки в styles.scss: стори показывает
-            hover-состояние статично, у токенов отдельного имени для него нет. */}
-        <TableRow style={{ background: 'color-mix(in srgb, var(--ink) 6%, transparent)' }}>
+        {/* Та же подложка, что у :hover в styles.scss: стори показывает состояние
+            статично, отдельного имени под ховер в токенах нет. */}
+        <TableRow interactive style={{ background: 'var(--s2)' }}>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>
         </TableRow>
-        <TableRow>
+        <TableRow interactive>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>
           <TableCell>Value</TableCell>

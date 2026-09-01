@@ -45,6 +45,7 @@ export const Default: Story = {
   }),
 };
 
+/** Ховер живёт только у `interactive`-строк; фон первой форсируем для скриншота. */
 export const Hover: Story = {
   render: () => ({
     components: { Table, TableHeader, TableBody, TableRow, TableHead, TableCell },
@@ -59,7 +60,12 @@ export const Hover: Story = {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="(row, i) in rows" :key="i">
+          <TableRow
+            v-for="(row, i) in rows"
+            :key="i"
+            interactive
+            :style="i === 0 ? { background: 'var(--s2)' } : undefined"
+          >
             <TableCell v-for="(cell, j) in row" :key="j">{{ cell }}</TableCell>
           </TableRow>
         </TableBody>
