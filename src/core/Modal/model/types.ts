@@ -10,6 +10,8 @@ export interface ModalViewInput {
   size?: ModalSize;
   /** Подвал с кнопками необязателен: у подтверждения он есть, у формы просмотра — нет. */
   hasActions?: boolean;
+  /** Лист уезжает вниз: пока идёт выход, гаснет и затемнение. */
+  closing?: boolean;
   className?: string;
 }
 

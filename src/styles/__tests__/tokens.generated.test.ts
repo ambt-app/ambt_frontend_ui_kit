@@ -14,7 +14,9 @@ import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER } from '../../core/Appe
 const css = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 
 const COLOR_TOKENS = 15;
-const FORM_TOKENS = 25;
+// 27, а не 25: у формы появились `mSheet` (появление листа снизу) и `scrimBf`
+// (размытие затемнения) — обе оси стилистика различает.
+const FORM_TOKENS = 27;
 const SHADOW_TOKENS = 3;
 const MODES = ['light', 'dark'] as const;
 
@@ -38,7 +40,7 @@ describe('tokens.css', () => {
     );
   });
 
-  it('`:root` несёт полный набор из 43 токенов и светлую схему контролов', () => {
+  it('`:root` несёт полный набор из 45 токенов и светлую схему контролов', () => {
     const body = ruleBody(':root');
 
     expect(body).not.toBeNull();

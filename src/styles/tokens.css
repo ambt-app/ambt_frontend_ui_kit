@@ -49,6 +49,8 @@
   --bf: none;
   --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
+  --mSheet: omSheetTool 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+  --scrimBf: none;
   --oAnim: omFade 0.15s ease-out;
   --sbW: 10px;
   --sbB: 2px;
@@ -85,6 +87,8 @@
   --bf: none;
   --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
+  --mSheet: omSheetTool 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+  --scrimBf: none;
   --oAnim: omFade 0.15s ease-out;
   --sbW: 10px;
   --sbB: 2px;
@@ -113,6 +117,8 @@
   --bf: none;
   --bfDD: none;
   --mAnim: omBrut 0.18s linear;
+  --mSheet: omSheetBrut 0.2s linear;
+  --scrimBf: none;
   --oAnim: none;
   --sbW: 12px;
   --sbB: 0px;
@@ -141,6 +147,8 @@
   --bf: blur(24px) saturate(1.6);
   --bfDD: blur(24px) saturate(1.6);
   --mAnim: omFrost 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mSheet: omSheetFrost 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --scrimBf: blur(10px) saturate(1.15);
   --oAnim: omFade 0.3s ease-out;
   --sbW: 9px;
   --sbB: 2px;
@@ -169,6 +177,8 @@
   --bf: blur(18px) saturate(1.5);
   --bfDD: blur(10px) saturate(1.4);
   --mAnim: omGlass 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mSheet: omSheetGlass 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --scrimBf: blur(8px) saturate(1.15);
   --oAnim: omFade 0.28s ease-out;
   --sbW: 9px;
   --sbB: 2px;

@@ -10,7 +10,16 @@ import {
   useSlots,
   watch,
 } from 'vue';
-import { resolveModalView, syncModalDialog } from '../../core';
+import {
+  createSheetDrag,
+  isSheetLayout,
+  playSheetExit,
+  prefersReducedMotion,
+  resetSheetTransform,
+  resolveModalView,
+  SHEET_EXIT_MS,
+  syncModalDialog,
+} from '../../core';
 import type { ModalProps } from './model/types';
 
 // Class потребителя мержится в ядре, последним в списке классов. С inheritAttrs
@@ -29,6 +38,11 @@ const attrs = useAttrs();
 const slots = useSlots();
 const titleId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
+const grabberRef = ref<HTMLElement | null>(null);
+const closing = ref(false);
+let detachDrag: (() => void) | null = null;
+let exitTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
 let pressedOnBackdrop = false;
@@ -38,6 +52,7 @@ const view = computed(() => {
   return resolveModalView({
     size: props.size,
     hasActions: Boolean(slots.actions),
+    closing: closing.value,
     className: consumerClass || undefined,
   });
 });
@@ -55,13 +70,46 @@ const rootAttrs = computed(() => {
 onMounted(() => {
   dialogRef.value?.addEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.addEventListener('click', onBackdropClick);
+  detachDrag = createSheetDrag(panelRef.value, {
+    isSheet: () => isSheetLayout(grabberRef.value),
+    onDismiss: () => emit('close'),
+  });
   syncModalDialog(dialogRef.value, props.open);
 });
+
+/**
+ * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог платформе.
+ * У диалога по центру выхода нет: в прототипе анимируется лист, не модалка.
+ */
+const closeWithExit = (): void => {
+  if (!isSheetLayout(grabberRef.value) || prefersReducedMotion()) {
+    syncModalDialog(dialogRef.value, false);
+    return;
+  }
+  closing.value = true;
+  playSheetExit(panelRef.value);
+  exitTimer = setTimeout(() => {
+    exitTimer = null;
+    closing.value = false;
+    syncModalDialog(dialogRef.value, false);
+    resetSheetTransform(panelRef.value);
+  }, SHEET_EXIT_MS - 10);
+};
 
 watch(
   () => props.open,
   (open) => {
-    syncModalDialog(dialogRef.value, open);
+    if (open) {
+      if (exitTimer !== null) {
+        clearTimeout(exitTimer);
+        exitTimer = null;
+      }
+      closing.value = false;
+      resetSheetTransform(panelRef.value);
+      syncModalDialog(dialogRef.value, true);
+      return;
+    }
+    closeWithExit();
   },
   { flush: 'post' },
 );
@@ -71,6 +119,10 @@ watch(
  * снимает не размонтирование узла, а `close()`.
  */
 onBeforeUnmount(() => {
+  if (exitTimer !== null) {
+    clearTimeout(exitTimer);
+  }
+  detachDrag?.();
   dialogRef.value?.removeEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.removeEventListener('click', onBackdropClick);
   syncModalDialog(dialogRef.value, false);
@@ -123,8 +175,8 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
     <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
-    <div :class="view.panelClassName">
-      <div :class="view.grabberClassName">
+    <div ref="panelRef" :class="view.panelClassName">
+      <div ref="grabberRef" :class="view.grabberClassName">
         <span :class="view.handleClassName" />
       </div>
 

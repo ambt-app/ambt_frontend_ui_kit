@@ -36,9 +36,11 @@
   }
 
   &::backdrop {
-    /* Литерал, а не токен: в прототипе затемнение одно и то же во всех четырёх
-     * стилистиках и обеих модах, имени в словаре под него нет. */
+    /* Цвет — литерал: в прототипе затемнение одно и то же во всех четырёх
+     * стилистиках и обеих модах, имени в словаре под него нет. А вот размытие
+     * стилистику различает, и у него имя есть — `--scrimBf`. */
     background: rgb(18 16 13 / 42%);
+    backdrop-filter: var(--scrimBf);
     animation: var(--oAnim);
   }
 }
@@ -96,6 +98,24 @@
     border: 0;
     border-top: var(--bw) solid var(--line);
     border-radius: var(--rc) var(--rc) 0 0;
+    /* Лист въезжает снизу, а не масштабируется от центра. Подменяем анимацию
+     * здесь, а не токен `--mAnim` на всю страницу: шторка организации на мобиле
+     * остаётся панелью и должна появляться по-своему. */
+    animation: var(--mSheet);
+  }
+
+  /* Затемнение гаснет вместе с уезжающим листом. Панель в это время едет
+   * инлайновым переходом из ядра — жест мог оставить её на середине пути, и
+   * кадры от нуля дали бы скачок; у `::backdrop` инлайнового стиля нет, поэтому
+   * ему нужен класс. */
+  .ambt-modal--closing::backdrop {
+    animation: ambt-modal-scrim-out 240ms ease-out forwards;
+  }
+}
+
+@keyframes ambt-modal-scrim-out {
+  to {
+    opacity: 0;
   }
 }
 
@@ -108,6 +128,10 @@
   justify-content: center;
   width: 100%;
   padding: 10px 0 0;
+  /* Верхняя полоса листа принадлежит жесту: без этого браузер на тач-экране
+   * увёл бы вертикальное движение в прокрутку, и лист не потянулся бы. Зона
+   * захвата в ядре — 42px, поэтому её берут на себя грабер и шапка. */
+  touch-action: none;
 
   @media (max-width: 767px) {
     display: flex;
@@ -123,6 +147,7 @@
 
 .ambt-modal__header {
   display: flex;
+  touch-action: none;
   gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
@@ -183,7 +208,8 @@
  * правила: селекторы равной специфичности, медиа-запрос её не повышает. */
 @media (prefers-reduced-motion: reduce) {
   .ambt-modal__panel,
-  .ambt-modal::backdrop {
+  .ambt-modal::backdrop,
+  .ambt-modal--closing::backdrop {
     animation: none;
   }
 }

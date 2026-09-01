@@ -54,3 +54,40 @@
     transform: scale(0.94) translateY(18px);
   }
 }
+
+/* Появление листа снизу — по кадру на стилистику, как у модалок. Лист въезжает
+ * снизу, а не масштабируется от центра: у Бетона это ещё и перелёт на 10px,
+ * у Инея — проявление с размытием. Значения из прототипа. */
+@keyframes omSheetTool {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes omSheetBrut {
+  0% {
+    transform: translateY(100%);
+  }
+
+  60% {
+    transform: translateY(-10px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes omSheetFrost {
+  from {
+    opacity: 0;
+    transform: translateY(36%);
+    filter: blur(14px);
+  }
+}
+
+@keyframes omSheetGlass {
+  from {
+    transform: translateY(100%);
+  }
+}

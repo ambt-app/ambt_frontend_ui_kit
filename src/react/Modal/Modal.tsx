@@ -1,5 +1,22 @@
-import { type FC, type MouseEvent, type SyntheticEvent, useEffect, useId, useRef } from 'react';
-import { resolveModalView, syncModalDialog } from '../../core';
+import {
+  type FC,
+  type MouseEvent,
+  type SyntheticEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import {
+  createSheetDrag,
+  isSheetLayout,
+  playSheetExit,
+  prefersReducedMotion,
+  resetSheetTransform,
+  resolveModalView,
+  SHEET_EXIT_MS,
+  syncModalDialog,
+} from '../../core';
 import type { ModalProps } from './model/types';
 
 export const Modal: FC<ModalProps> = ({
@@ -16,13 +33,52 @@ export const Modal: FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const grabberRef = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
-  const view = resolveModalView({ size, hasActions: actions != null, className });
+  const view = resolveModalView({ size, hasActions: actions != null, closing, className });
 
+  /**
+   * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог
+   * платформе. У диалога по центру выхода нет: в прототипе анимируется лист,
+   * не модалка.
+   */
   useEffect(() => {
-    syncModalDialog(dialogRef.current, open);
+    if (open) {
+      setClosing(false);
+      resetSheetTransform(panelRef.current);
+      syncModalDialog(dialogRef.current, true);
+      return;
+    }
+
+    if (!isSheetLayout(grabberRef.current) || prefersReducedMotion()) {
+      syncModalDialog(dialogRef.current, false);
+      return;
+    }
+
+    setClosing(true);
+    playSheetExit(panelRef.current);
+    const timer = setTimeout(() => {
+      setClosing(false);
+      syncModalDialog(dialogRef.current, false);
+      resetSheetTransform(panelRef.current);
+    }, SHEET_EXIT_MS - 10);
+
+    return () => {
+      clearTimeout(timer);
+    };
   }, [open]);
+
+  useEffect(
+    () =>
+      createSheetDrag(panelRef.current, {
+        isSheet: () => isSheetLayout(grabberRef.current),
+        onDismiss: onClose,
+      }),
+    [onClose],
+  );
 
   useEffect(() => {
     // Узел захватываем в замыкание, а не читаем из ref в клинапе: React
@@ -81,8 +137,8 @@ export const Modal: FC<ModalProps> = ({
       {/* Поверхность — на вложенной панели: у самого диалога не должно быть ни
           `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
           содержащим блоком для портала списка `Select` (см. styles.scss). */}
-      <div className={view.panelClassName}>
-        <div className={view.grabberClassName}>
+      <div ref={panelRef} className={view.panelClassName}>
+        <div ref={grabberRef} className={view.grabberClassName}>
           <span className={view.handleClassName} />
         </div>
 
