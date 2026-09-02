@@ -114,6 +114,35 @@ export const Loading: Story = {
   ),
 };
 
+/**
+ * Загрузка не меняет размеров: подпись остаётся на месте и только гаснет, а
+ * спиннер встаёт над ней. Верхний ряд — покой, нижний — та же кнопка в
+ * загрузке; ширины совпадают.
+ */
+export const LoadingKeepsWidth: Story = {
+  args: {},
+  render: (args) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Row>
+        <Button {...args} variant="primary">
+          Создать ссылку
+        </Button>
+        <Button {...args} variant="secondary" icon={<HomeIcon />}>
+          С иконкой
+        </Button>
+      </Row>
+      <Row>
+        <Button {...args} loading variant="primary">
+          Создать ссылку
+        </Button>
+        <Button {...args} loading variant="secondary" icon={<HomeIcon />}>
+          С иконкой
+        </Button>
+      </Row>
+    </div>
+  ),
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
   render: (args) => (

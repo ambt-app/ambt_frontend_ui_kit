@@ -43,12 +43,15 @@ describe('resolveButtonView', () => {
     expect(view.showLabel).toBe(true);
   });
 
-  it('replaces the icon with a spinner while loading', () => {
+  // Загрузка не должна менять размеров: иконка и подпись остаются в потоке,
+  // спиннер встаёт над ними — иначе кнопка на время запроса теряет их ширину.
+  it('keeps the icon and the label in place while loading', () => {
     const view = resolveButtonView({ hasIcon: true, hasChildren: true, loading: true });
 
     expect(view.showSpinner).toBe(true);
-    expect(view.iconBefore).toBe(false);
-    expect(view.iconAfter).toBe(false);
+    expect(view.iconBefore).toBe(true);
+    expect(view.showLabel).toBe(true);
+    expect(view.className).toContain(buttonClassNames.loading);
     expect(view.isDisabled).toBe(true);
     expect(view.ariaBusy).toBe(true);
   });
