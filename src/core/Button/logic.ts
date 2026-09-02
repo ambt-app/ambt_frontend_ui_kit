@@ -43,7 +43,9 @@ export const resolveButtonView = ({
 }: ButtonViewInput): ButtonView => {
   const isIconOnly = iconOnly || (hasIcon && !hasChildren);
   const isDisabled = disabled || loading;
-  const showIcon = hasIcon && !loading;
+  // Иконка остаётся в потоке и на время загрузки — иначе кнопка теряет её
+  // ширину и прыгает. Гасит её стиль, спиннер встаёт сверху по центру.
+  const showIcon = hasIcon;
 
   return {
     className: [
@@ -51,6 +53,7 @@ export const resolveButtonView = ({
       variantClass[variant],
       sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
+      loading ? buttonClassNames.loading : null,
       className,
     ]
       .filter(Boolean)
