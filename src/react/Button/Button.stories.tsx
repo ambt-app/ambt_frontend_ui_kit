@@ -139,6 +139,19 @@ export const LoadingKeepsWidth: Story = {
           С иконкой
         </Button>
       </Row>
+      {/* Спиннер у трёх размеров разный — 14 / 16 / 20; центр не должен зависеть
+          от того, какой именно. */}
+      <Row>
+        <Button {...args} loading size="small" variant="primary">
+          Мелкая
+        </Button>
+        <Button {...args} loading size="normal" variant="primary">
+          Обычная
+        </Button>
+        <Button {...args} loading size="large" variant="primary">
+          Крупная
+        </Button>
+      </Row>
     </div>
   ),
 };
