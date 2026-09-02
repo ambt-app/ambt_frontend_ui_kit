@@ -158,6 +158,32 @@ export const MultiSearch: Story = {
   },
 };
 
+/**
+ * Селект в узкой прокручиваемой коробке — как в модалке отдела. Скрытая строка
+ * замера чипов абсолютная и шириной `max-content`: без отсечения она вылезала за
+ * поле и давала коробке горизонтальную прокрутку. Полоски внизу быть не должно.
+ */
+export const MultiSearchInNarrowBox: Story = {
+  args: {
+    variant: 'multi-search',
+    defaultValue: ['1', '2', '3', '4'],
+  },
+  render: (args) => (
+    <div
+      style={{
+        boxSizing: 'border-box',
+        flexShrink: 0,
+        width: 340,
+        overflow: 'auto',
+        padding: 8,
+        border: '1px solid currentColor',
+      }}
+    >
+      <Select {...args} options={options} label="Участники" />
+    </div>
+  ),
+};
+
 export const MultiSearchError: Story = {
   args: {
     variant: 'multi-search',
