@@ -48,12 +48,25 @@ export type SheetDetent = 'collapsed' | 'expanded';
  */
 const pendingReset = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
+/**
+ * Замок прокрутки ставится на время движения, поэтому снимается вместе с ним —
+ * и когда движение доиграло, и когда его оборвали. Иначе лист, закрытый посреди
+ * перехода, откроется снова непрокручиваемым.
+ */
+const releaseSheetScroll = (panel: HTMLElement): void => {
+  const scroll = panel.querySelector<HTMLElement>(`.${modalClassNames.scroll}`);
+  if (scroll) {
+    scroll.style.overflowY = '';
+  }
+};
+
 const cancelPendingReset = (panel: HTMLElement): void => {
   const timer = pendingReset.get(panel);
   if (timer !== undefined) {
     clearTimeout(timer);
     pendingReset.delete(panel);
   }
+  releaseSheetScroll(panel);
 };
 
 /**
@@ -152,6 +165,7 @@ export const glideSheetDetent = (
   if (scroll) {
     scroll.style.overflowY = 'hidden';
   }
+
   panel.style.transform = `translateY(${fromShift}px)`;
   // Принудительный пересчёт: без него движок склеит обе высоты в один кадр и
   // перехода не будет.
@@ -169,14 +183,17 @@ export const glideSheetDetent = (
     panel.style.height = '';
     panel.style.maxHeight = '';
     panel.style.transform = '';
-    if (scroll) {
-      scroll.style.overflowY = '';
-    }
+    releaseSheetScroll(panel);
   }, duration);
   pendingReset.set(panel, timer);
 
+  // Отмена привязана к своему таймеру: адаптеры зовут прошлую отмену уже после
+  // того, как начали новое движение, и не привязанная она убила бы именно его,
+  // оставив панель с инлайновой высотой и снятым потолком навсегда.
   return () => {
-    cancelPendingReset(panel);
+    if (pendingReset.get(panel) === timer) {
+      cancelPendingReset(panel);
+    }
   };
 };
 

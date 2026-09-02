@@ -193,6 +193,34 @@ describe('glideSheetDetent', () => {
     expect(panel.style.transform).toBe('translateY(110%)');
   });
 
+  // Замок прокрутки ставится на время движения: оборванное движение — тоже его
+  // конец, иначе лист откроется снова непрокручиваемым.
+  it('unlocks the scroller when the move is cut short', () => {
+    const panel = makePanel();
+
+    glideSheetDetent(panel, COLLAPSED, CEILING);
+    expect(scrollOf(panel).style.overflowY).toBe('hidden');
+
+    playSheetExit(panel);
+
+    expect(scrollOf(panel).style.overflowY).toBe('');
+  });
+
+  // Адаптеры зовут прошлую отмену уже после начала нового движения: не
+  // привязанная к своему таймеру, она убила бы именно его.
+  it('ignores a stale cancel from the previous move', () => {
+    const panel = makePanel();
+
+    const cancelFirst = glideSheetDetent(panel, COLLAPSED, CEILING);
+    glideSheetDetent(panel, CEILING, COLLAPSED);
+    cancelFirst();
+    vi.advanceTimersByTime(SHEET_DETENT_MS);
+
+    expect(panel.style.height).toBe('');
+    expect(panel.style.maxHeight).toBe('');
+    expect(scrollOf(panel).style.overflowY).toBe('');
+  });
+
   it('drops the pending hand-back when cancelled', () => {
     const panel = makePanel();
 
