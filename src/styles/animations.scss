@@ -91,3 +91,35 @@
     transform: translateY(100%);
   }
 }
+
+/* Выход шторки справа. Прототип задаёт его отдельной таблицей, а не зеркалит
+ * появление: уходит панель быстрее и с ускорением — `ease-in` там, где вход
+ * был `ease-out`. Числа и сдвиги оттуда же. */
+@keyframes omOvOutTool {
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes omOvOutBrut {
+  to {
+    opacity: 0;
+    transform: translate(14px, 14px);
+  }
+}
+
+@keyframes omOvOutFrost {
+  to {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateX(28px);
+  }
+}
+
+@keyframes omOvOutGlass {
+  to {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+  }
+}
