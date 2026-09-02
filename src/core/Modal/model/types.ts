@@ -10,6 +10,13 @@ export interface ModalViewInput {
   size?: ModalSize;
   /** Подвал с кнопками необязателен: у подтверждения он есть, у формы просмотра — нет. */
   hasActions?: boolean;
+  /** Лист уезжает вниз: пока идёт выход, гаснет и затемнение. */
+  closing?: boolean;
+  /**
+   * Лист раскрыт до потолка. На десктопе признак ни на что не влияет: высоту
+   * раскрытого листа задаёт мобильная ветка медиазапроса.
+   */
+  expanded?: boolean;
   className?: string;
 }
 
@@ -19,6 +26,7 @@ export interface ModalView {
   panelClassName: string;
   grabberClassName: string;
   handleClassName: string;
+  scrollClassName: string;
   headerClassName: string;
   titleClassName: string;
   closeClassName: string;

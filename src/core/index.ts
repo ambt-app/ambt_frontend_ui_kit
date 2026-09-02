@@ -110,8 +110,30 @@ export {
   keyChipClassNames,
   resolveKeyChipView,
 } from './KeyChip';
-export type { ModalSize, ModalView, ModalViewInput } from './Modal';
-export { modalClassNames, resolveModalView, syncModalDialog } from './Modal';
+export type {
+  ModalSize,
+  ModalView,
+  ModalViewInput,
+  SheetDetent,
+  SheetDragOptions,
+  SheetToggleInput,
+  SheetToggleResult,
+} from './Modal';
+export {
+  createSheetDrag,
+  glideSheetDetent,
+  isSheetLayout,
+  modalClassNames,
+  playSheetExit,
+  prefersReducedMotion,
+  readSheetCeiling,
+  resetSheetTransform,
+  resolveModalView,
+  SHEET_DETENT_MS,
+  SHEET_EXIT_MS,
+  syncModalDialog,
+  toggleSheetDetent,
+} from './Modal';
 export {
   type PopupItemTone,
   type PopupItemView,
