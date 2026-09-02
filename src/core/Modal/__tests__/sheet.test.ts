@@ -181,6 +181,18 @@ describe('glideSheetDetent', () => {
     matchMedia.mockRestore();
   });
 
+  // Движений у листа несколько, а сброс инлайновых стилей один: таймер смены
+  // положения не должен стереть след выезда, если закрыли сразу после неё.
+  it('does not wipe the exit that started mid-glide', () => {
+    const panel = makePanel();
+
+    glideSheetDetent(panel, COLLAPSED, CEILING);
+    playSheetExit(panel);
+    vi.advanceTimersByTime(SHEET_DETENT_MS);
+
+    expect(panel.style.transform).toBe('translateY(110%)');
+  });
+
   it('drops the pending hand-back when cancelled', () => {
     const panel = makePanel();
 
@@ -334,13 +346,16 @@ describe('createSheetDrag', () => {
     expect(panel.style.height).toBe(`${COLLAPSED}px`);
   });
 
-  it('dismisses when dragged below the collapsed sheet', () => {
+  // Выезд играет только путь `open`→false: закрытие остаётся решением
+  // потребителя, и отказ не должен оставлять панель за экраном.
+  it('asks to close without playing the exit', () => {
     panel.dispatchEvent(pointer('pointerdown', 120));
     panel.dispatchEvent(pointer('pointermove', 120 + DISMISS_PX + 1));
     panel.dispatchEvent(pointer('pointerup', 120 + DISMISS_PX + 1));
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(panel.style.transform).toBe('translateY(110%)');
+    expect(panel.style.transform).toBe('translateY(0)');
+    expect(panel.style.height).toBe(`${COLLAPSED}px`);
   });
 
   // Ниже свёрнутой высоты уезжает уже весь лист, а не сжимается его тело.

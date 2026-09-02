@@ -41,6 +41,22 @@ const SNAP_PX = 64;
 export type SheetDetent = 'collapsed' | 'expanded';
 
 /**
+ * Отложенный сброс инлайновых стилей — один на панель. Движений у листа
+ * несколько (переход между положениями, выход), и таймер предыдущего не должен
+ * стирать следы следующего: закрытие через 300мс после смены положения иначе
+ * получало бы `transform: ''` посреди выезда, и лист выпрыгивал бы обратно.
+ */
+const pendingReset = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+const cancelPendingReset = (panel: HTMLElement): void => {
+  const timer = pendingReset.get(panel);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    pendingReset.delete(panel);
+  }
+};
+
+/**
  * Увести лист вниз. Инлайновый переход, а не кадры: жест мог оставить панель
  * на середине пути, и анимация от нуля дала бы скачок.
  */
@@ -48,6 +64,7 @@ export const playSheetExit = (panel: HTMLElement | null): void => {
   if (!panel) {
     return;
   }
+  cancelPendingReset(panel);
   panel.style.animation = 'none';
   panel.style.transition = `transform ${SHEET_EXIT_MS}ms ${SHEET_EXIT_EASING}`;
   panel.style.transform = 'translateY(110%)';
@@ -58,6 +75,7 @@ export const resetSheetTransform = (panel: HTMLElement | null): void => {
   if (!panel) {
     return;
   }
+  cancelPendingReset(panel);
   panel.style.animation = '';
   panel.style.transition = '';
   panel.style.transform = '';
@@ -120,6 +138,7 @@ export const glideSheetDetent = (
   if (!panel) {
     return () => undefined;
   }
+  cancelPendingReset(panel);
   panel.style.animation = 'none';
   panel.style.transition = 'none';
   // Потолок свёрнутого положения снимаем: пока лист едет, его высотой
@@ -145,6 +164,7 @@ export const glideSheetDetent = (
   panel.style.transform = 'translateY(0)';
 
   const timer = setTimeout(() => {
+    pendingReset.delete(panel);
     panel.style.transition = '';
     panel.style.height = '';
     panel.style.maxHeight = '';
@@ -153,9 +173,10 @@ export const glideSheetDetent = (
       scroll.style.overflowY = '';
     }
   }, duration);
+  pendingReset.set(panel, timer);
 
   return () => {
-    clearTimeout(timer);
+    cancelPendingReset(panel);
   };
 };
 
@@ -307,13 +328,21 @@ export const createSheetDrag = (
     }
     startY = null;
 
+    const expanded = detent() === 'expanded';
+
+    // Протащили ниже порога — просим закрыть, но выход не играем: закрытие
+    // остаётся решением потребителя, и он вправе его не принять (спросить о
+    // несохранённом). Уехавшая заранее панель в этом случае осталась бы за
+    // экраном при открытом диалоге, и добраться до неё было бы нечем. Лист
+    // поэтому возвращается на место, а выезд играет путь `open`→false — тот же,
+    // которым закрывают затемнение, Esc и крестик. Отказа не будет — возврат
+    // никто и не увидит: выход перебьёт его в том же кадре.
     if (shift > DISMISS_PX) {
-      playSheetExit(panel);
+      cancelGlide = glideSheetDetent(panel, height, expanded ? ceilingPx : collapsedPx, shift);
       onDismiss();
       return;
     }
 
-    const expanded = detent() === 'expanded';
     if (expanded && height < ceilingPx - SNAP_PX) {
       cancelGlide = glideSheetDetent(panel, height, collapsedPx, shift);
       onDetent('collapsed', collapsedPx);
