@@ -16,7 +16,7 @@ const css = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 const COLOR_TOKENS = 15;
 // 27, а не 25: у формы появились `mSheet` (появление листа снизу) и `scrimBf`
 // (размытие затемнения) — обе оси стилистика различает.
-const FORM_TOKENS = 27;
+const FORM_TOKENS = 28;
 const SHADOW_TOKENS = 3;
 const MODES = ['light', 'dark'] as const;
 
