@@ -69,6 +69,74 @@ describe('Modal (react)', () => {
     expect(container.querySelector('dialog')?.className).not.toContain(modalClassNames.expanded);
   });
 
+  // Вторая строка шапки: чей это диалог. Без пропа её быть не должно вовсе.
+  it('shows the subtitle only when it is given', () => {
+    const { container, unmount } = renderModal(true);
+    expect(container.querySelector(`.${modalClassNames.subtitle}`)).toBeNull();
+    unmount();
+
+    render(
+      <Modal open title="Окно" subtitle="a@test.test" closeLabel="Закрыть" onClose={vi.fn()}>
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    const subtitle = screen.getByText('a@test.test');
+    expect(subtitle).toBeInTheDocument();
+    // Подзаголовок описывает диалог: без связки скринридер объявил бы одно имя.
+    expect(screen.getByRole('dialog', { hidden: true })).toHaveAttribute(
+      'aria-describedby',
+      subtitle.id,
+    );
+  });
+
+  it('keeps the dialog undescribed when there is no subtitle', () => {
+    const { container } = renderModal(true);
+
+    expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('appends the subtitle to a consumer-supplied description', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        subtitle="mail@ambt.app"
+        closeLabel="Закрыть"
+        aria-describedby="consumer-desc"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    const dialog = container.querySelector('dialog');
+    const ids = dialog?.getAttribute('aria-describedby')?.split(' ') ?? [];
+
+    expect(ids[0]).toBe('consumer-desc');
+    expect(ids[1]).toBe(container.querySelector('.ambt-modal__subtitle')?.id);
+  });
+
+  // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
+  // описание, и затирать его значением `undefined` компонент не вправе.
+  it('leaves a consumer-supplied description alone', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        aria-describedby="consumer-desc"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBe(
+      'consumer-desc',
+    );
+  });
+
   it('asks to close when the platform cancels', () => {
     const { container, onClose } = renderModal(true);
 

@@ -25,6 +25,7 @@ import type { ModalProps } from './model/types';
 export const Modal: FC<ModalProps> = ({
   open,
   title,
+  subtitle,
   closeLabel,
   size = 'default',
   expandLabel = 'Развернуть',
@@ -34,9 +35,15 @@ export const Modal: FC<ModalProps> = ({
   onClose,
   className,
   children,
+  'aria-describedby': ariaDescribedBy,
   ...rest
 }) => {
   const titleId = useId();
+  const subtitleId = useId();
+  // Описание потребителя не вытесняется подзаголовком, а дополняется им — как в
+  // `Input`, где к чужому идентификатору так же приклеивается свой.
+  const describedBy =
+    [ariaDescribedBy, subtitle ? subtitleId : undefined].filter(Boolean).join(' ') || undefined;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const grabberRef = useRef<HTMLButtonElement>(null);
@@ -188,6 +195,7 @@ export const Modal: FC<ModalProps> = ({
       {...rest}
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       className={view.className}
       onCancel={onCancel}
       onClick={onClick}
@@ -210,9 +218,16 @@ export const Modal: FC<ModalProps> = ({
 
         <div className={view.scrollClassName}>
           <div className={view.headerClassName}>
-            <h2 id={titleId} className={view.titleClassName}>
-              {title}
-            </h2>
+            <div>
+              <h2 id={titleId} className={view.titleClassName}>
+                {title}
+              </h2>
+              {subtitle ? (
+                <p id={subtitleId} className={view.subtitleClassName}>
+                  {subtitle}
+                </p>
+              ) : null}
+            </div>
             <button
               type="button"
               className={view.closeClassName}

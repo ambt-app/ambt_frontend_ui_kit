@@ -42,6 +42,7 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const slots = useSlots();
 const titleId = useId();
+const subtitleId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const grabberRef = ref<HTMLElement | null>(null);
@@ -67,11 +68,26 @@ const view = computed(() => {
   });
 });
 
+/**
+ * Описание потребителя не вытесняется подзаголовком, а дополняется им — как в
+ * `Input`, где к чужому идентификатору так же приклеивается свой.
+ */
+const describedBy = computed(
+  () =>
+    [
+      typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined,
+      props.subtitle ? subtitleId : undefined,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined,
+);
+
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
   return {
     ...rest,
     class: view.value.className,
+    'aria-describedby': describedBy.value,
   };
 });
 
@@ -232,7 +248,13 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 
       <div :class="view.scrollClassName">
         <div :class="view.headerClassName">
-          <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+          <div>
+            <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+            <!-- Подзаголовок описывает диалог, а не просто лежит в шапке: без
+                 `aria-describedby` скринридер объявил бы одно имя, а почту
+                 прочитал бы лишь при обходе содержимого. -->
+            <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
+          </div>
           <button
             type="button"
             :class="view.closeClassName"

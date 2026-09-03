@@ -242,6 +242,17 @@ $sheet-skirt: 12vh;
   text-transform: var(--tt);
 }
 
+/* Вторая строка шапки: чей это диалог. В прототипе — почта под именем
+ * участника, моно 11.5 приглушённым, в четырёх пикселях под заголовком. Живёт в
+ * шапке, а не в теле: между телом и заголовком 18px, и там пара распалась бы. */
+.ambt-modal__subtitle {
+  margin: 4px 0 0;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
 .ambt-modal__close {
   display: inline-flex;
   flex-shrink: 0;

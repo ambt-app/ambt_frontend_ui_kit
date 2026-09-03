@@ -26,6 +26,51 @@ describe('Modal (vue)', () => {
     expect((wrapper.element as HTMLDialogElement).open).toBe(false);
   });
 
+  // Вторая строка шапки: чей это диалог. Без пропа её быть не должно вовсе —
+  // у диалогов о действии подписывать нечего.
+  it('shows the subtitle only when it is given', () => {
+    expect(mountModal(true).find(`.${modalClassNames.subtitle}`).exists()).toBe(false);
+
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', subtitle: 'a@test.test', closeLabel: 'Закрыть' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.get(`.${modalClassNames.subtitle}`).text()).toBe('a@test.test');
+    // Подзаголовок описывает диалог: без связки скринридер объявил бы одно имя.
+    const describedBy = wrapper.attributes('aria-describedby');
+    expect(describedBy).toBe(wrapper.get(`.${modalClassNames.subtitle}`).attributes('id'));
+  });
+
+  it('keeps the dialog undescribed when there is no subtitle', () => {
+    expect(mountModal(true).attributes('aria-describedby')).toBeUndefined();
+  });
+
+  it('appends the subtitle to a consumer-supplied description', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', subtitle: 'mail@ambt.app', closeLabel: 'Закрыть' },
+      attrs: { 'aria-describedby': 'consumer-desc' },
+      attachTo: document.body,
+    });
+
+    const ids = wrapper.attributes('aria-describedby')?.split(' ') ?? [];
+
+    expect(ids[0]).toBe('consumer-desc');
+    expect(ids[1]).toBe(wrapper.find('.ambt-modal__subtitle').attributes('id'));
+  });
+
+  // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
+  // описание, и затирать его значением `undefined` компонент не вправе.
+  it('leaves a consumer-supplied description alone', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+      attrs: { 'aria-describedby': 'consumer-desc' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.attributes('aria-describedby')).toBe('consumer-desc');
+  });
+
   it('asks to close from the header button', async () => {
     const wrapper = mountModal(true);
 
