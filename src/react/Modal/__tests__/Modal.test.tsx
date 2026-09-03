@@ -96,6 +96,26 @@ describe('Modal (react)', () => {
     expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBeNull();
   });
 
+  // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
+  // описание, и затирать его значением `undefined` компонент не вправе.
+  it('leaves a consumer-supplied description alone', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        aria-describedby="consumer-desc"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBe(
+      'consumer-desc',
+    );
+  });
+
   it('asks to close when the platform cancels', () => {
     const { container, onClose } = renderModal(true);
 

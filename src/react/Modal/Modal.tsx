@@ -185,12 +185,15 @@ export const Modal: FC<ModalProps> = ({
   };
 
   return (
+    // `aria-describedby` приходит расширением, а не атрибутом со значением
+    // `undefined`: тот стоял бы после `{...rest}` и стёр бы описание, которое
+    // связал сам потребитель.
     // biome-ignore lint/a11y/useKeyWithClickEvents: клик по `::backdrop` закрывает диалог, клавиатурный путь — Esc, и его отдаёт платформа событием cancel
     <dialog
       {...rest}
       ref={dialogRef}
       aria-labelledby={titleId}
-      aria-describedby={subtitle ? subtitleId : undefined}
+      {...(subtitle ? { 'aria-describedby': subtitleId } : {})}
       className={view.className}
       onCancel={onCancel}
       onClick={onClick}

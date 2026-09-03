@@ -46,6 +46,18 @@ describe('Modal (vue)', () => {
     expect(mountModal(true).attributes('aria-describedby')).toBeUndefined();
   });
 
+  // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
+  // описание, и затирать его значением `undefined` компонент не вправе.
+  it('leaves a consumer-supplied description alone', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+      attrs: { 'aria-describedby': 'consumer-desc' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.attributes('aria-describedby')).toBe('consumer-desc');
+  });
+
   it('asks to close from the header button', async () => {
     const wrapper = mountModal(true);
 

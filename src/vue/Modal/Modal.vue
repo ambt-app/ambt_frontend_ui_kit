@@ -73,6 +73,13 @@ const rootAttrs = computed(() => {
   return {
     ...rest,
     class: view.value.className,
+    /**
+     * Описание добавляется только вместе с подзаголовком — и здесь, среди
+     * проброшенных атрибутов, а не отдельным биндингом: тот стоял бы после
+     * `v-bind` и значением `undefined` стёр бы описание, которое связал сам
+     * потребитель.
+     */
+    ...(props.subtitle ? { 'aria-describedby': subtitleId } : {}),
   };
 });
 
@@ -215,13 +222,7 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 </script>
 
 <template>
-  <dialog
-    ref="dialogRef"
-    v-bind="rootAttrs"
-    :aria-labelledby="titleId"
-    :aria-describedby="subtitle ? subtitleId : undefined"
-    @cancel="onCancel"
-  >
+  <dialog ref="dialogRef" v-bind="rootAttrs" :aria-labelledby="titleId" @cancel="onCancel">
     <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
