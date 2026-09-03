@@ -46,6 +46,19 @@ describe('Modal (vue)', () => {
     expect(mountModal(true).attributes('aria-describedby')).toBeUndefined();
   });
 
+  it('appends the subtitle to a consumer-supplied description', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', subtitle: 'mail@ambt.app', closeLabel: 'Закрыть' },
+      attrs: { 'aria-describedby': 'consumer-desc' },
+      attachTo: document.body,
+    });
+
+    const ids = wrapper.attributes('aria-describedby')?.split(' ') ?? [];
+
+    expect(ids[0]).toBe('consumer-desc');
+    expect(ids[1]).toBe(wrapper.find('.ambt-modal__subtitle').attributes('id'));
+  });
+
   // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
   // описание, и затирать его значением `undefined` компонент не вправе.
   it('leaves a consumer-supplied description alone', () => {

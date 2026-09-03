@@ -35,10 +35,15 @@ export const Modal: FC<ModalProps> = ({
   onClose,
   className,
   children,
+  'aria-describedby': ariaDescribedBy,
   ...rest
 }) => {
   const titleId = useId();
   const subtitleId = useId();
+  // Описание потребителя не вытесняется подзаголовком, а дополняется им — как в
+  // `Input`, где к чужому идентификатору так же приклеивается свой.
+  const describedBy =
+    [ariaDescribedBy, subtitle ? subtitleId : undefined].filter(Boolean).join(' ') || undefined;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const grabberRef = useRef<HTMLButtonElement>(null);
@@ -185,15 +190,12 @@ export const Modal: FC<ModalProps> = ({
   };
 
   return (
-    // `aria-describedby` приходит расширением, а не атрибутом со значением
-    // `undefined`: тот стоял бы после `{...rest}` и стёр бы описание, которое
-    // связал сам потребитель.
     // biome-ignore lint/a11y/useKeyWithClickEvents: клик по `::backdrop` закрывает диалог, клавиатурный путь — Esc, и его отдаёт платформа событием cancel
     <dialog
       {...rest}
       ref={dialogRef}
       aria-labelledby={titleId}
-      {...(subtitle ? { 'aria-describedby': subtitleId } : {})}
+      aria-describedby={describedBy}
       className={view.className}
       onCancel={onCancel}
       onClick={onClick}

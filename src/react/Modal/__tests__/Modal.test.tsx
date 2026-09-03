@@ -96,6 +96,27 @@ describe('Modal (react)', () => {
     expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBeNull();
   });
 
+  it('appends the subtitle to a consumer-supplied description', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        subtitle="mail@ambt.app"
+        closeLabel="Закрыть"
+        aria-describedby="consumer-desc"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    const dialog = container.querySelector('dialog');
+    const ids = dialog?.getAttribute('aria-describedby')?.split(' ') ?? [];
+
+    expect(ids[0]).toBe('consumer-desc');
+    expect(ids[1]).toBe(container.querySelector('.ambt-modal__subtitle')?.id);
+  });
+
   // Без подзаголовка атрибут вообще не наш: потребитель мог связать своё
   // описание, и затирать его значением `undefined` компонент не вправе.
   it('leaves a consumer-supplied description alone', () => {

@@ -68,18 +68,26 @@ const view = computed(() => {
   });
 });
 
+/**
+ * Описание потребителя не вытесняется подзаголовком, а дополняется им — как в
+ * `Input`, где к чужому идентификатору так же приклеивается свой.
+ */
+const describedBy = computed(
+  () =>
+    [
+      typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined,
+      props.subtitle ? subtitleId : undefined,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined,
+);
+
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
   return {
     ...rest,
     class: view.value.className,
-    /**
-     * Описание добавляется только вместе с подзаголовком — и здесь, среди
-     * проброшенных атрибутов, а не отдельным биндингом: тот стоял бы после
-     * `v-bind` и значением `undefined` стёр бы описание, которое связал сам
-     * потребитель.
-     */
-    ...(props.subtitle ? { 'aria-describedby': subtitleId } : {}),
+    'aria-describedby': describedBy.value,
   };
 });
 
