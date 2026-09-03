@@ -126,7 +126,9 @@ describe('Select', () => {
     wrapper.unmount();
   });
 
-  it('removes a chip without relying on controlled modelValue', async () => {
+  // Крестика у чипа больше нет: выбор снимается тем же пунктом в панели, что
+  // его поставил — так это устроено в прототипе.
+  it('drops a value through its option, not through a chip cross', async () => {
     const wrapper = mount(Select, {
       props: {
         label: 'Tags',
@@ -137,11 +139,14 @@ describe('Select', () => {
       attachTo: document.body,
     });
 
-    await wrapper.get('button[aria-label="Remove Option 1"]').trigger('click');
+    expect(wrapper.find('button[aria-label="Remove Option 1"]').exists()).toBe(false);
+
+    await wrapper.get('[role="combobox"]').trigger('click');
+    const option = listbox()?.querySelector('[role="option"]') as HTMLElement | null;
+    option?.click();
+    await nextTick();
+
     expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual(['2']);
-    expect(wrapper.text()).not.toContain('Option 1');
-    expect(wrapper.text()).toContain('Option 2');
-    expect(listbox()).toBeNull();
     wrapper.unmount();
   });
 

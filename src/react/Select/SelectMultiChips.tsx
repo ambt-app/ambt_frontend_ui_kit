@@ -10,7 +10,6 @@ interface SelectMultiChipsProps {
   chipsClassName: string;
   chipsMeasureClassName: string;
   chipsOverflowClassName: string;
-  onRemove: (value: string) => void;
 }
 
 /** Однострочные чипы multi-select: лишние сворачиваются в `+N`. */
@@ -20,7 +19,6 @@ export const SelectMultiChips: FC<SelectMultiChipsProps> = ({
   chipsClassName,
   chipsMeasureClassName,
   chipsOverflowClassName,
-  onRemove,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -71,15 +69,10 @@ export const SelectMultiChips: FC<SelectMultiChipsProps> = ({
   return (
     <>
       <div ref={containerRef} className={chipsClassName}>
-        {/* Клик по телу чипа всплывает к field и открывает Select; stop — только на dismiss. */}
+        {/* Чип неинтерактивен: в прототипе крестика у него нет, участник
+            снимается пунктом в панели. Клик по телу открывает Select. */}
         {visibleOptions.map((option) => (
-          <Chip
-            key={option.value}
-            dismissible
-            disabled={disabled}
-            dismissLabel={`Remove ${option.label}`}
-            onDismiss={() => onRemove(option.value)}
-          >
+          <Chip key={option.value} dot disabled={disabled}>
             {option.label}
           </Chip>
         ))}
@@ -98,7 +91,7 @@ export const SelectMultiChips: FC<SelectMultiChipsProps> = ({
       <div ref={measureRef} className={chipsMeasureClassName} aria-hidden="true">
         {options.map((option) => (
           <span key={option.value} data-select-chip-measure="">
-            <Chip dismissible disabled={disabled}>
+            <Chip dot disabled={disabled}>
               {option.label}
             </Chip>
           </span>

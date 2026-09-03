@@ -9,6 +9,8 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childr
   dismissible?: boolean;
   /** Колбэк удаления; без него кнопка закрытия неактивна/скрыта (см. `dismissible`). */
   onDismiss?: () => void;
+  /** Точка состояния перед подписью — так чип участника нарисован в прототипе. */
+  dot?: boolean;
   /** Отключает чип и кнопку закрытия. */
   disabled?: boolean;
   /** `aria-label` кнопки закрытия. По умолчанию `Remove`. */

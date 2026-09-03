@@ -7,6 +7,7 @@
 export const chipClassNames = {
   root: 'ambt-chip',
   disabled: 'ambt-chip--disabled',
+  dot: 'ambt-chip__dot',
   label: 'ambt-chip__label',
   dismiss: 'ambt-chip__dismiss',
 } as const;

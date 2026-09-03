@@ -7,6 +7,7 @@ import type { ChipProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ChipProps>(), {
+  dot: false,
   disabled: false,
   dismissLabel: 'Remove',
   // Иначе Vue Boolean-проп без значения станет `false`, и «авто»-dismiss сломается.
@@ -36,6 +37,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveChipView({
     dismissible: showDismiss.value,
+    dot: props.dot,
     disabled: props.disabled,
     className: consumerClass || undefined,
   });
@@ -58,6 +60,7 @@ const onDismissClick = () => {
 
 <template>
   <span v-bind="rootAttrs">
+    <span v-if="view.showDot" :class="view.dotClassName" aria-hidden="true" />
     <span :class="view.labelClassName">
       <slot />
     </span>

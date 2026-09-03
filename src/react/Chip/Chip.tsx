@@ -7,6 +7,7 @@ export const Chip: FC<ChipProps> = ({
   children,
   dismissible,
   onDismiss,
+  dot = false,
   disabled = false,
   dismissLabel = 'Remove',
   dismissButtonProps,
@@ -16,12 +17,14 @@ export const Chip: FC<ChipProps> = ({
   const showDismiss = dismissible ?? Boolean(onDismiss);
   const view = resolveChipView({
     dismissible: showDismiss,
+    dot,
     disabled,
     className,
   });
 
   return (
     <span {...rest} className={view.rootClassName}>
+      {view.showDot ? <span className={view.dotClassName} aria-hidden="true" /> : null}
       <span className={view.labelClassName}>{children}</span>
       {view.showDismiss ? (
         <button

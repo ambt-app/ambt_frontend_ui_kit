@@ -19,6 +19,16 @@
   overflow: clip;
 }
 
+/* Точка состояния перед подписью: 6px кружок --ok, как у чипа участника в
+ * прототипе. */
+.ambt-chip__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--rr);
+  background: var(--ok);
+}
+
 .ambt-chip__label {
   min-width: 0;
   font-family: var(--fb);

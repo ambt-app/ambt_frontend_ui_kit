@@ -97,10 +97,10 @@ export interface SelectView {
   isOpen: boolean;
   isMulti: boolean;
   isSearch: boolean;
-  /** Чипы в поле: multi всегда; multi-search — только когда закрыт. */
+  /** Чипы в поле: у любого множественного варианта, открыт он или закрыт. */
   showChips: boolean;
-  /** Search-input в поле: search всегда; multi-search — только когда открыт. */
+  /** Search-input в поле: search всегда; multi-search — когда открыт, рядом с чипами. */
   showSearchInput: boolean;
+  /** Каретка справа: есть у всех вариантов, лупы в этом языке нет. */
   showChevron: boolean;
-  showSearchIcon: boolean;
 }

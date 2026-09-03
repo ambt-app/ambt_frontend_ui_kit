@@ -43,8 +43,10 @@ export const resolveSelectView = ({
 }: SelectViewInput): SelectView => {
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
-  // multi-search: закрыт → чипы, открыт → search input; multi/search без переключения.
-  const showChips = isMulti && (!isSearch || !open);
+  // Чипы в поле стоят всегда, когда выбор множественный: в прототипе поле — это
+  // кнопка с чипами и кареткой, а панель открывается под ней, ничего в поле не
+  // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
+  const showChips = isMulti;
   const showSearchInput = isSearch && (!isMulti || open);
 
   return {
@@ -66,11 +68,7 @@ export const resolveSelectView = ({
     chipsClassName: selectClassNames.chips,
     chipsMeasureClassName: selectClassNames.chipsMeasure,
     chipsOverflowClassName: selectClassNames.chipsOverflow,
-    iconClassName: [
-      selectClassNames.icon,
-      // Поворот только у шеврона; лупа в search не переворачивается.
-      open && !isSearch ? selectClassNames.iconOpen : null,
-    ]
+    iconClassName: [selectClassNames.icon, open ? selectClassNames.iconOpen : null]
       .filter(Boolean)
       .join(' '),
     dropdownClassName: selectClassNames.dropdown,
@@ -93,8 +91,8 @@ export const resolveSelectView = ({
     isSearch,
     showChips,
     showSearchInput,
-    showChevron: !isSearch,
-    showSearchIcon: isSearch,
+    // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы там нет.
+    showChevron: true,
   };
 };
 
