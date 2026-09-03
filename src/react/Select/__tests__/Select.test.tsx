@@ -217,6 +217,21 @@ describe('Select', () => {
     expect(container.querySelectorAll(`.${chipClassNames.dot}`).length).toBeGreaterThan(0);
   });
 
+  // Плейсхолдер гасят только чипы: у одиночного search открытие панели уносит
+  // выбранное значение в пустой запрос, и без подсказки поле остаётся голым.
+  it('keeps the placeholder of a single search with a value selected', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="City" variant="search" options={options} defaultValue="1" />);
+
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('placeholder', 'Search...');
+
+    await user.click(input);
+
+    expect(input).toHaveAttribute('placeholder', 'Search...');
+  });
+
   it('keeps chips in the field when a multi-search opens', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

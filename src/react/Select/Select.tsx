@@ -382,7 +382,9 @@ export const Select: FC<SelectProps> = ({
       type="text"
       className={view.searchClassName}
       disabled={view.isDisabled}
-      placeholder={selectedOptions.length > 0 ? '' : defaultPlaceholder}
+      // Плейсхолдер гасят только чипы: у одиночного search выбранное значение
+      // уезжает из поля вместе с открытием панели, и без подсказки оно пустое.
+      placeholder={view.showChips && selectedOptions.length > 0 ? '' : defaultPlaceholder}
       value={
         // multi-search открыт → только query; search закрыт → label выбранной опции.
         open || isMulti ? query : (singleSelected?.label ?? '')
