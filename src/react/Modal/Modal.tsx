@@ -38,6 +38,7 @@ export const Modal: FC<ModalProps> = ({
   ...rest
 }) => {
   const titleId = useId();
+  const subtitleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const grabberRef = useRef<HTMLButtonElement>(null);
@@ -189,6 +190,7 @@ export const Modal: FC<ModalProps> = ({
       {...rest}
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
       className={view.className}
       onCancel={onCancel}
       onClick={onClick}
@@ -215,7 +217,11 @@ export const Modal: FC<ModalProps> = ({
               <h2 id={titleId} className={view.titleClassName}>
                 {title}
               </h2>
-              {subtitle ? <p className={view.subtitleClassName}>{subtitle}</p> : null}
+              {subtitle ? (
+                <p id={subtitleId} className={view.subtitleClassName}>
+                  {subtitle}
+                </p>
+              ) : null}
             </div>
             <button
               type="button"

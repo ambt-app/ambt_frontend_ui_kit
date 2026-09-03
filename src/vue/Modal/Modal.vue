@@ -42,6 +42,7 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const slots = useSlots();
 const titleId = useId();
+const subtitleId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const grabberRef = ref<HTMLElement | null>(null);
@@ -214,7 +215,13 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 </script>
 
 <template>
-  <dialog ref="dialogRef" v-bind="rootAttrs" :aria-labelledby="titleId" @cancel="onCancel">
+  <dialog
+    ref="dialogRef"
+    v-bind="rootAttrs"
+    :aria-labelledby="titleId"
+    :aria-describedby="subtitle ? subtitleId : undefined"
+    @cancel="onCancel"
+  >
     <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
@@ -234,7 +241,10 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
         <div :class="view.headerClassName">
           <div>
             <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
-            <p v-if="subtitle" :class="view.subtitleClassName">{{ subtitle }}</p>
+            <!-- Подзаголовок описывает диалог, а не просто лежит в шапке: без
+                 `aria-describedby` скринридер объявил бы одно имя, а почту
+                 прочитал бы лишь при обходе содержимого. -->
+            <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
           </div>
           <button
             type="button"

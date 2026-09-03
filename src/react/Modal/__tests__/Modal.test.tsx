@@ -81,7 +81,19 @@ describe('Modal (react)', () => {
       </Modal>,
     );
 
-    expect(screen.getByText('a@test.test')).toBeInTheDocument();
+    const subtitle = screen.getByText('a@test.test');
+    expect(subtitle).toBeInTheDocument();
+    // Подзаголовок описывает диалог: без связки скринридер объявил бы одно имя.
+    expect(screen.getByRole('dialog', { hidden: true })).toHaveAttribute(
+      'aria-describedby',
+      subtitle.id,
+    );
+  });
+
+  it('keeps the dialog undescribed when there is no subtitle', () => {
+    const { container } = renderModal(true);
+
+    expect(container.querySelector('dialog')?.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('asks to close when the platform cancels', () => {

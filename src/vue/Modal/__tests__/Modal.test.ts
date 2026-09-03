@@ -37,6 +37,13 @@ describe('Modal (vue)', () => {
     });
 
     expect(wrapper.get(`.${modalClassNames.subtitle}`).text()).toBe('a@test.test');
+    // Подзаголовок описывает диалог: без связки скринридер объявил бы одно имя.
+    const describedBy = wrapper.attributes('aria-describedby');
+    expect(describedBy).toBe(wrapper.get(`.${modalClassNames.subtitle}`).attributes('id'));
+  });
+
+  it('keeps the dialog undescribed when there is no subtitle', () => {
+    expect(mountModal(true).attributes('aria-describedby')).toBeUndefined();
   });
 
   it('asks to close from the header button', async () => {
