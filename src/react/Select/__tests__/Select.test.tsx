@@ -2,6 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { selectClassNames } from '../../../core';
+// Chip снят с публичного API кита, поэтому классы берём из модуля напрямую.
+import { chipClassNames } from '../../../core/Chip';
 import { Select } from '../Select';
 
 const options = [
@@ -203,14 +205,19 @@ describe('Select', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
-  it('exposes per-value dismiss labels on multi chips', () => {
-    render(<Select label="Tags" variant="multi" options={options} defaultValue={['1', '2']} />);
+  // Чип неинтерактивен: в прототипе у него нет крестика, зато есть точка
+  // состояния, а снимается выбор пунктом в панели.
+  it('renders multi chips as plain marks without a dismiss button', () => {
+    const { container } = render(
+      <Select label="Tags" variant="multi" options={options} defaultValue={['1', '2']} />,
+    );
 
-    expect(screen.getByRole('button', { name: 'Remove Option 1' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove Option 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Option 1' })).not.toBeInTheDocument();
+    expect(container.querySelectorAll(`.${chipClassNames.dismiss}`)).toHaveLength(0);
+    expect(container.querySelectorAll(`.${chipClassNames.dot}`).length).toBeGreaterThan(0);
   });
 
-  it('shows chips when multi-search is closed and search when open', async () => {
+  it('keeps chips in the field when a multi-search opens', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
@@ -228,8 +235,11 @@ describe('Select', () => {
     expect(screen.queryByPlaceholderText('Search...')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('combobox'));
-    const input = screen.getByPlaceholderText('Search...');
-    expect(input).toBeInTheDocument();
+    // Строка поиска приезжает к чипам, а не вместо них: выбранное видно и с
+    // открытой панелью. Плейсхолдер у неё при этом снят — его роль играют чипы.
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('placeholder', '');
+    expect(screen.getAllByText('Option 1').length).toBeGreaterThan(0);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
 
     await user.type(input, '3');

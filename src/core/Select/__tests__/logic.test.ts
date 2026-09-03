@@ -51,21 +51,20 @@ describe('resolveSelectView', () => {
     expect(view.iconClassName).toContain(selectClassNames.iconOpen);
   });
 
-  it('shows search icon instead of chevron for search variant', () => {
-    const view = resolveSelectView({ variant: 'search' });
-
-    expect(view.showSearchIcon).toBe(true);
-    expect(view.showChevron).toBe(false);
+  // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы нет.
+  it('keeps the chevron for search variants too', () => {
+    expect(resolveSelectView({ variant: 'search' }).showChevron).toBe(true);
+    expect(resolveSelectView({ variant: 'multi-search' }).showChevron).toBe(true);
   });
 
-  it('does not rotate the search icon when open', () => {
+  it('rotates the chevron of a search variant when open', () => {
     const view = resolveSelectView({ variant: 'search', open: true });
 
-    expect(view.iconClassName).toBe(selectClassNames.icon);
-    expect(view.iconClassName).not.toContain(selectClassNames.iconOpen);
+    expect(view.iconClassName).toContain(selectClassNames.iconOpen);
   });
 
-  it('toggles chips and search input for multi-search by open state', () => {
+  // Чипы в поле стоят всегда: строка поиска приезжает к ним, а не вместо них.
+  it('keeps chips in the field of an open multi-search', () => {
     const closed = resolveSelectView({ variant: 'multi-search', open: false });
     expect(closed.isMulti).toBe(true);
     expect(closed.isSearch).toBe(true);
@@ -75,7 +74,7 @@ describe('resolveSelectView', () => {
     expect(closed.rootClassName).toContain(selectClassNames.search);
 
     const opened = resolveSelectView({ variant: 'multi-search', open: true });
-    expect(opened.showChips).toBe(false);
+    expect(opened.showChips).toBe(true);
     expect(opened.showSearchInput).toBe(true);
   });
 });

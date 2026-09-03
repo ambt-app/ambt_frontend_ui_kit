@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowIcon, SearchIcon } from '@ambt-app/icons/vue';
+import { ArrowIcon } from '@ambt-app/icons/vue';
 import {
   type CSSProperties,
   computed,
@@ -201,14 +201,6 @@ const selectOption = (optionValue: string) => {
     setOpen(false);
     // setOpen уже сбрасывает search при закрытии.
   }
-};
-
-const removeValue = (optionValue: string) => {
-  if (!isMulti.value || view.value.isDisabled) {
-    return;
-  }
-  const current = (normalizeSelectValue(props.variant, value.value) as string[]) ?? [];
-  setValue(current.filter((item) => item !== optionValue));
 };
 
 const isSelected = (optionValue: string) =>
@@ -527,13 +519,23 @@ const optionClass = (option: SelectOption, index: number) =>
       :class="view.fieldClassName"
       @click="onFieldClick"
     >
+      <!-- Чипы остаются в поле и с открытой панелью: строка поиска приезжает к
+           ним, а не вместо них. -->
+      <SelectMultiChips
+        v-if="view.showChips && selectedOptions.length > 0"
+        :options="selectedOptions"
+        :disabled="view.isDisabled"
+        :chips-class-name="view.chipsClassName"
+        :chips-measure-class-name="view.chipsMeasureClassName"
+        :chips-overflow-class-name="view.chipsOverflowClassName"
+      />
       <input
         :id="id"
         ref="searchRef"
         type="text"
         :class="view.searchClassName"
         :disabled="view.isDisabled"
-        :placeholder="defaultPlaceholder"
+        :placeholder="view.showChips && selectedOptions.length > 0 ? '' : defaultPlaceholder"
         :value="searchInputValue"
         role="combobox"
         :aria-expanded="open"
@@ -547,8 +549,8 @@ const optionClass = (option: SelectOption, index: number) =>
         @keydown="onTriggerKeyDown"
         @click.stop="setOpen(true)"
       />
-      <span v-if="view.showSearchIcon" :class="view.iconClassName" aria-hidden="true">
-        <SearchIcon :width="20" :height="20" />
+      <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
+        <ArrowIcon :width="24" :height="24" />
       </span>
     </div>
     <!-- Combobox-триггер: div + role (внутри multi — кнопки Chip). -->
@@ -578,7 +580,6 @@ const optionClass = (option: SelectOption, index: number) =>
           :chips-class-name="view.chipsClassName"
           :chips-measure-class-name="view.chipsMeasureClassName"
           :chips-overflow-class-name="view.chipsOverflowClassName"
-          @remove="removeValue"
         />
         <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
       </template>
@@ -596,9 +597,6 @@ const optionClass = (option: SelectOption, index: number) =>
       </template>
       <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
         <ArrowIcon :width="24" :height="24" />
-      </span>
-      <span v-else-if="view.showSearchIcon" :class="view.iconClassName" aria-hidden="true">
-        <SearchIcon :width="20" :height="20" />
       </span>
     </div>
 

@@ -1,4 +1,4 @@
-import { ArrowIcon, SearchIcon } from '@ambt-app/icons/react';
+import { ArrowIcon } from '@ambt-app/icons/react';
 import {
   type CSSProperties,
   type FC,
@@ -156,14 +156,6 @@ export const Select: FC<SelectProps> = ({
       setOpen(false);
       // setOpen уже сбрасывает search при закрытии.
     }
-  };
-
-  const removeValue = (optionValue: string) => {
-    if (!isMulti || view.isDisabled) {
-      return;
-    }
-    const current = (normalizeSelectValue(variant, value) as string[]) ?? [];
-    setValue(current.filter((item) => item !== optionValue));
   };
 
   // Закрытие по outside/Escape только пока open.
@@ -367,7 +359,10 @@ export const Select: FC<SelectProps> = ({
 
   const renderChipsOrPlaceholder = () => {
     if (selectedOptions.length === 0) {
-      return <span className={view.placeholderClassName}>{defaultPlaceholder}</span>;
+      // Со строкой поиска плейсхолдер уже стоит в ней — второго не нужно.
+      return view.showSearchInput ? null : (
+        <span className={view.placeholderClassName}>{defaultPlaceholder}</span>
+      );
     }
     return (
       <SelectMultiChips
@@ -376,7 +371,6 @@ export const Select: FC<SelectProps> = ({
         chipsClassName={view.chipsClassName}
         chipsMeasureClassName={view.chipsMeasureClassName}
         chipsOverflowClassName={view.chipsOverflowClassName}
-        onRemove={removeValue}
       />
     );
   };
@@ -388,7 +382,7 @@ export const Select: FC<SelectProps> = ({
       type="text"
       className={view.searchClassName}
       disabled={view.isDisabled}
-      placeholder={defaultPlaceholder}
+      placeholder={selectedOptions.length > 0 ? '' : defaultPlaceholder}
       value={
         // multi-search открыт → только query; search закрыт → label выбранной опции.
         open || isMulti ? query : (singleSelected?.label ?? '')
@@ -418,8 +412,15 @@ export const Select: FC<SelectProps> = ({
   );
 
   const renderFieldContent = () => {
+    // Чипы остаются в поле и с открытой панелью: строка поиска приезжает к ним,
+    // а не вместо них.
     if (view.showChips) {
-      return renderChipsOrPlaceholder();
+      return (
+        <>
+          {renderChipsOrPlaceholder()}
+          {view.showSearchInput ? renderSearchInput() : null}
+        </>
+      );
     }
 
     if (view.showSearchInput) {
@@ -480,9 +481,9 @@ export const Select: FC<SelectProps> = ({
           }}
         >
           {renderFieldContent()}
-          {view.showSearchIcon ? (
+          {view.showChevron ? (
             <span className={view.iconClassName} aria-hidden="true">
-              <SearchIcon width={20} height={20} />
+              <ArrowIcon width={24} height={24} />
             </span>
           ) : null}
         </div>
@@ -513,10 +514,6 @@ export const Select: FC<SelectProps> = ({
           {view.showChevron ? (
             <span className={view.iconClassName} aria-hidden="true">
               <ArrowIcon width={24} height={24} />
-            </span>
-          ) : view.showSearchIcon ? (
-            <span className={view.iconClassName} aria-hidden="true">
-              <SearchIcon width={20} height={20} />
             </span>
           ) : null}
         </div>

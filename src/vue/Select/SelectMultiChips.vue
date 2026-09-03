@@ -18,10 +18,6 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{
-  remove: [value: string];
-}>();
-
 const containerRef = ref<HTMLElement | null>(null);
 const measureRef = ref<HTMLElement | null>(null);
 const visibleCount = ref(props.options.length);
@@ -76,15 +72,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="containerRef" :class="chipsClassName">
-    <!-- Клик по телу чипа всплывает к field и открывает Select; stop — только на dismiss. -->
-    <Chip
-      v-for="option in visibleOptions"
-      :key="option.value"
-      dismissible
-      :disabled="disabled"
-      :dismiss-label="`Remove ${option.label}`"
-      @dismiss="emit('remove', option.value)"
-    >
+    <!-- Чип неинтерактивен: в прототипе крестика у него нет, участник снимается
+         пунктом в панели. Клик по телу всплывает к field и открывает Select. -->
+    <Chip v-for="option in visibleOptions" :key="option.value" dot :disabled="disabled">
       {{ option.label }}
     </Chip>
     <Chip
@@ -100,7 +90,7 @@ onBeforeUnmount(() => {
 
   <div ref="measureRef" :class="chipsMeasureClassName" aria-hidden="true">
     <span v-for="option in options" :key="option.value" data-select-chip-measure>
-      <Chip dismissible :disabled="disabled">{{ option.label }}</Chip>
+      <Chip dot :disabled="disabled">{{ option.label }}</Chip>
     </span>
     <span data-select-overflow-measure>
       <Chip :dismissible="false" :disabled="disabled">+{{ options.length }}</Chip>
