@@ -17,6 +17,23 @@ export const isSelectMultiVariant = (variant: SelectVariant = 'default'): boolea
 export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boolean =>
   variant === 'search' || variant === 'multi-search';
 
+/**
+ * Метка выбора в опции. У одиночного списка помечена только выбранная строка, у
+ * множественного — каждая: заполненный кружок против полого. Так это устроено в
+ * прототипе, и индикатор там один и всегда справа — чекбокс слева был бы вторым
+ * тем же самым.
+ *
+ * Сами глифы контрактом пакета не являются: `core` не значится в `exports`, и
+ * наружу метка попадает только отрисованной. Меняется она вместе с прототипом,
+ * так что сверять её текст в тестах потребителя нечем и незачем.
+ */
+export const resolveOptionMark = (selected: boolean, multiple: boolean): string => {
+  if (selected) {
+    return '●';
+  }
+  return multiple ? '○' : '';
+};
+
 export const resolveSelectView = ({
   variant = 'default',
   disabled = false,
@@ -78,7 +95,6 @@ export const resolveSelectView = ({
     showSearchInput,
     showChevron: !isSearch,
     showSearchIcon: isSearch,
-    showSelectedMark: !isMulti,
   };
 };
 

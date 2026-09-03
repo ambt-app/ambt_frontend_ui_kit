@@ -21,13 +21,13 @@ import {
   measureSelectDropdown,
   normalizeSelectValue,
   raiseSelectDropdown,
+  resolveOptionMark,
   resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
-import { Checkbox } from '../Checkbox';
 import type { SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
 
@@ -556,7 +556,7 @@ export const Select: FC<SelectProps> = ({
                         className={[
                           view.optionClassName,
                           isActive ? view.optionActiveClassName : null,
-                          selected && !isMulti ? view.optionSelectedClassName : null,
+                          selected ? view.optionSelectedClassName : null,
                           option.disabled ? view.optionDisabledClassName : null,
                         ]
                           .filter(Boolean)
@@ -580,31 +580,18 @@ export const Select: FC<SelectProps> = ({
                             aria-hidden="true"
                           />
                         ) : null}
-                        {isMulti ? (
-                          // У multi выбор показывает Checkbox — метка `●` была бы вторым
-                          // индикатором того же самого; пояснение под подписью остаётся.
-                          <span className={view.optionTextClassName}>
-                            <Checkbox
-                              label={option.label}
-                              checked={selected}
-                              disabled={option.disabled || view.isDisabled}
-                              presentation
-                            />
-                            {option.hint ? (
-                              <span className={view.optionHintClassName}>{option.hint}</span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          <span className={view.optionTextClassName}>
-                            <span className={view.optionLabelClassName}>{option.label}</span>
-                            {option.hint ? (
-                              <span className={view.optionHintClassName}>{option.hint}</span>
-                            ) : null}
-                          </span>
-                        )}
-                        {view.showSelectedMark && selected ? (
+                        <span className={view.optionTextClassName}>
+                          <span className={view.optionLabelClassName}>{option.label}</span>
+                          {option.hint ? (
+                            <span className={view.optionHintClassName}>{option.hint}</span>
+                          ) : null}
+                        </span>
+                        {/* Индикатор один и справа: у множественного выбора полый
+                            кружок означает «не выбрано», заполненный — «выбрано».
+                            Состояние для скринридера несёт `aria-selected`. */}
+                        {resolveOptionMark(selected, isMulti) ? (
                           <span className={view.optionMarkClassName} aria-hidden="true">
-                            ●
+                            {resolveOptionMark(selected, isMulti)}
                           </span>
                         ) : null}
                       </div>

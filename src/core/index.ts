@@ -164,6 +164,7 @@ export {
   planSelectDropdownPosition,
   raiseSelectDropdown,
   resolveActiveOptionScrollTop,
+  resolveOptionMark,
   resolveSelectDropdownTarget,
   resolveSelectView,
   SELECT_DROPDOWN_GAP,

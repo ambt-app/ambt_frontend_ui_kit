@@ -8,6 +8,7 @@ import {
   isSelectSearchVariant,
   normalizeSelectValue,
   planSelectChipsOverflow,
+  resolveOptionMark,
   resolveSelectView,
   shouldFilterSelectOptionsLocally,
   toggleSelectValue,
@@ -197,5 +198,19 @@ describe('planSelectChipsOverflow', () => {
       visibleCount: 0,
       overflowCount: 2,
     });
+  });
+});
+
+describe('resolveOptionMark', () => {
+  // Индикатор в опции один и стоит справа: заполненный кружок — выбрано.
+  it('marks the chosen option in a single select and leaves the rest bare', () => {
+    expect(resolveOptionMark(true, false)).toBe('●');
+    expect(resolveOptionMark(false, false)).toBe('');
+  });
+
+  // У множественного выбора помечены все строки: полый кружок — «не выбрано».
+  it('marks every option in a multi select', () => {
+    expect(resolveOptionMark(true, true)).toBe('●');
+    expect(resolveOptionMark(false, true)).toBe('○');
   });
 });

@@ -103,6 +103,4 @@ export interface SelectView {
   showSearchInput: boolean;
   showChevron: boolean;
   showSearchIcon: boolean;
-  /** Метка `●` у выбранного пункта: у multi её роль играет Checkbox. */
-  showSelectedMark: boolean;
 }
