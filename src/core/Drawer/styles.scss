@@ -1,0 +1,153 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Шторка справа (ADR-030). Не `<dialog>` намеренно: правило «Esc поверх модалки
+ * второго слоя не закрывает шторку» проверяется селектором `dialog:modal`, и
+ * будь шторка сама модальным диалогом, селектор находил бы её — Esc не закрывал
+ * бы её никогда.
+ *
+ * `--ovL` отдаёт кит (layout.scss): затемнение начинается после сайдбара,
+ * поэтому он остаётся живым, а на `max-width: 767px` токен схлопывается в 0 и
+ * панель занимает экран целиком.
+ *
+ * Затемнение рисует псевдоэлемент, а не сам слой: у элемента с `opacity < 1`
+ * (входная анимация) панель попала бы в его backdrop root, и её
+ * `backdrop-filter` сэмплировал бы затемнение вместо страницы. */
+.ambt-drawer {
+  position: fixed;
+  inset: 0 0 0 var(--ovL);
+  z-index: 900;
+  display: flex;
+  justify-content: flex-end;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: rgb(18 16 13 / 42%);
+    backdrop-filter: var(--scrimBf);
+    animation: var(--oAnim);
+    content: '';
+  }
+}
+
+/* Выход: панель уезжает кадрами стилистики, затемнение гаснет тем же
+ * появлением, проигранным назад, — своего токена ему не нужно, а длительности
+ * у Инея и Линзы совпадают с панелью. У Бетона появления нет вовсе, и
+ * затемнение честно исчезает вместе со шторкой. */
+.ambt-drawer--closing {
+  > .ambt-drawer__panel {
+    animation: var(--ovOut);
+  }
+
+  &::before {
+    animation: var(--oAnim) reverse forwards;
+  }
+}
+
+/* Панель — поверхность языка с рамкой только слева. Ширина 760 из макета; на
+ * узком экране `--ovL` равен нулю, и панель занимает всё, что осталось от окна,
+ * то есть весь экран. */
+.ambt-drawer__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: 100%;
+  padding: 26px 30px 0;
+  border-left: var(--bw) solid var(--line);
+  outline: none;
+  background: var(--surface);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  animation: var(--mAnim);
+}
+
+/* На мобиле панель занимает экран целиком, и рамка слева превратилась бы в
+ * постороннюю линию у самого края. Паддинг там же мельче — прототип. */
+@media (max-width: 767px) {
+  .ambt-drawer__panel {
+    padding: 20px 16px 0;
+    border-left: 0;
+  }
+}
+
+/* Просит система меньше движения — шторка и появляется, и уходит без кадров.
+ * Адаптер это видит по вычисленному `animation-name` (isDrawerAnimated) и
+ * закрывает сразу, не дожидаясь события, которого не будет. */
+@media (prefers-reduced-motion: reduce) {
+  .ambt-drawer::before,
+  .ambt-drawer--closing::before,
+  .ambt-drawer__panel,
+  .ambt-drawer--closing > .ambt-drawer__panel {
+    animation: none;
+  }
+}
+
+.ambt-drawer__header {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.ambt-drawer__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.ambt-drawer__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--fd);
+  font-size: calc(19px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.35;
+  text-transform: var(--tt);
+}
+
+.ambt-drawer__subtitle {
+  margin: 0;
+  color: var(--sub);
+  font-family: var(--fb);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Кнопка текстовая, а не иконка: в макете это моно-капс «Закрыть ✕», и крестик
+ * в ней — знак, а не иконка кита. */
+.ambt-drawer__close {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  font-family: var(--fm);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ambt-drawer__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Прокручивается содержимое панели, а не слой: слой `fixed` не прокручивается
+ * вовсе, и без этого всё, что выше вьюпорта, оказалось бы недоступно
+ * (ADR-027, решение 2). `min-height: 0` обязателен — без него flex-элемент не
+ * сжимается ниже содержимого и прокрутка не появляется. */
+.ambt-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+  overflow-y: auto;
+}

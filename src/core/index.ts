@@ -91,9 +91,15 @@ export {
   clickableCardClassNames,
   resolveClickableCardView,
 } from './ClickableCard';
-
+export {
+  type DrawerView,
+  type DrawerViewInput,
+  drawerClassNames,
+  hasModalDialogOpen,
+  isDrawerAnimated,
+  resolveDrawerView,
+} from './Drawer';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
-
 export {
   type InputType,
   type InputVariant,
@@ -225,6 +231,21 @@ export {
   type TableViewInput,
   tableClassNames,
 } from './Table';
+export {
+  edgeEnabledTabIndex,
+  nextEnabledTabIndex,
+  resolveTabsItemView,
+  resolveTabsView,
+  type TabsDot,
+  type TabsItem,
+  type TabsItemView,
+  type TabsItemViewInput,
+  type TabsVariant,
+  type TabsView,
+  type TabsViewInput,
+  tabsClassNames,
+  tabsItemElementId,
+} from './Tabs';
 export {
   resolveTextView,
   type TextTag,

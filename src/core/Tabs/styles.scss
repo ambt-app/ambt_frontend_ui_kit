@@ -1,0 +1,126 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Ряд переключателей. Один компонент на три облика прототипа: ряд разделов
+ * трекера, сегментированный переключатель архива и лента колонок канбана.
+ * Различает их `variant` плюс начинка пункта (точка и счётчик). */
+.ambt-tabs {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+/* Прокручиваемый ряд — лента колонок на мобиле. `flex-shrink: 0` на пунктах
+ * обязателен: без него flex сожмёт подписи вместо того, чтобы дать прокрутку,
+ * и «БЭКЛОГ» превратится в «БЭК…». */
+.ambt-tabs--scrollable {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+
+  > .ambt-tabs__tab {
+    flex-shrink: 0;
+  }
+}
+
+.ambt-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  font-family: var(--fm);
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Фокус — рецепт, а не токен: в словаре из сорока одного имени переменной под
+ * него нет. Только видимый фокус: рамка вокруг пункта, по которому щёлкнули
+ * мышью, выглядит артефактом. */
+.ambt-tabs__tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ambt-tabs__tab--disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ambt-tabs__count {
+  color: var(--sub);
+  font-family: var(--fm);
+  /* margin-left: auto здесь НЕ нужен: пункт — inline-flex по содержимому, и
+   * счётчик обязан стоять сразу за подписью, а не улетать к правому краю. */
+}
+
+/* Точка категории. Круг задаётся var(--rr), а не 50%: в Бетоне круги
+ * квадратные, и литерал сломал бы стилистику. */
+.ambt-tabs__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rr);
+}
+
+.ambt-tabs__dot--neutral {
+  background: var(--sub);
+}
+
+.ambt-tabs__dot--accent {
+  background: var(--accent);
+}
+
+.ambt-tabs__dot--ok {
+  background: var(--ok);
+}
+
+/* Подчёркнутый ряд: ряд разделов и лента колонок.
+ *
+ * Активный пункт отличается ТОЛЬКО цветом текста и линией снизу — подложки у
+ * него нет. Так нарисовано в прототипе, и это не мелочь: подложка сделала бы
+ * ряд похожим на сегментированный переключатель, а они значат разное — разделы
+ * против двух видов одного списка. */
+.ambt-tabs--underline {
+  gap: 2px;
+
+  > .ambt-tabs__tab {
+    padding: 8px 14px;
+    /* Прозрачная линия у всех, а не только у активного: иначе появление линии
+     * двигало бы ряд на 2px при каждом переключении. */
+    border-bottom: 2px solid transparent;
+    font-size: 11.5px;
+  }
+
+  > .ambt-tabs__tab--active {
+    border-bottom-color: var(--accent);
+    color: var(--ink);
+  }
+}
+
+/* Сегментированный переключатель: рамка-контейнер с подложкой, внутри —
+ * пункты, активный на поверхности. */
+.ambt-tabs--segmented {
+  gap: 0;
+  padding: 2px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+
+  > .ambt-tabs__tab {
+    padding: 5px 12px;
+    border-radius: var(--ri);
+    font-size: 11px;
+  }
+
+  > .ambt-tabs__tab--active {
+    background: var(--surface);
+    box-shadow: var(--shS);
+    color: var(--ink);
+  }
+}

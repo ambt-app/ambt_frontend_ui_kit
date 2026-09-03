@@ -1,0 +1,17 @@
+/**
+ * Имена классов продублированы литералами, а не импортированы из CSS-модуля:
+ * импорт `*.module.scss` затянул бы стили в тот вход пакета, который его сделал,
+ * и каждый фреймворковый вход эмитил бы свою копию одного и того же CSS.
+ * Источник правды по самим правилам — `styles.scss` рядом; классы там ровно эти.
+ */
+export const drawerClassNames = {
+  layer: 'ambt-drawer',
+  layerClosing: 'ambt-drawer--closing',
+  panel: 'ambt-drawer__panel',
+  header: 'ambt-drawer__header',
+  info: 'ambt-drawer__info',
+  title: 'ambt-drawer__title',
+  subtitle: 'ambt-drawer__subtitle',
+  close: 'ambt-drawer__close',
+  body: 'ambt-drawer__body',
+} as const;
