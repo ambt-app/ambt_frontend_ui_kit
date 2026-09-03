@@ -88,6 +88,28 @@ describe('Select', () => {
     wrapper.unmount();
   });
 
+  // Индикатор один и справа: чекбокса в опции больше нет, состояние несут
+  // метка и `aria-selected`.
+  it('marks multi options with a filled or hollow circle', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Tags',
+        variant: 'multi' as const,
+        options,
+        defaultValue: ['1'],
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+
+    const marks = document.querySelectorAll(`.${selectClassNames.optionMark}`);
+
+    expect(marks[0]?.textContent?.trim()).toBe('●');
+    expect(marks[1]?.textContent?.trim()).toBe('○');
+    expect(document.querySelector('.ambt-checkbox')).toBeNull();
+    wrapper.unmount();
+  });
+
   it('opens multi select when clicking a chip body', async () => {
     const wrapper = mount(Select, {
       props: {

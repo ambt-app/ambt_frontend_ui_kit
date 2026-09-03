@@ -23,6 +23,7 @@ import {
   measureSelectDropdown,
   normalizeSelectValue,
   raiseSelectDropdown,
+  resolveOptionMark,
   resolveSelectDropdownTarget,
   resolveSelectView,
   type SelectDropdownPlan,
@@ -30,7 +31,6 @@ import {
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
-import Checkbox from '../Checkbox/Checkbox.vue';
 import type { SelectProps } from './model/types';
 import SelectMultiChips from './SelectMultiChips.vue';
 
@@ -494,11 +494,14 @@ watch(
   { immediate: true },
 );
 
+/** Метка выбора: `●` у выбранной, `○` у остальных в множественном (ядро). */
+const optionMark = (value: string): string => resolveOptionMark(isSelected(value), isMulti.value);
+
 const optionClass = (option: SelectOption, index: number) =>
   [
     view.value.optionClassName,
     index === activeIndex.value ? view.value.optionActiveClassName : null,
-    isSelected(option.value) && !isMulti.value ? view.value.optionSelectedClassName : null,
+    isSelected(option.value) ? view.value.optionSelectedClassName : null,
     option.disabled ? view.value.optionDisabledClassName : null,
   ]
     .filter(Boolean)
@@ -636,25 +639,19 @@ const optionClass = (option: SelectOption, index: number) =>
                 :style="{ background: option.swatch }"
                 aria-hidden="true"
               />
-              <!-- У multi выбор показывает Checkbox — метка `●` была бы вторым
-                   индикатором того же самого; пояснение под подписью остаётся. -->
               <span :class="view.optionTextClassName">
-                <Checkbox
-                  v-if="isMulti"
-                  :label="option.label"
-                  :checked="isSelected(option.value)"
-                  :disabled="option.disabled || view.isDisabled"
-                  presentation
-                />
-                <span v-else :class="view.optionLabelClassName">{{ option.label }}</span>
+                <span :class="view.optionLabelClassName">{{ option.label }}</span>
                 <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
               </span>
+              <!-- Индикатор один и справа: у множественного выбора полый кружок
+                   означает «не выбрано», заполненный — «выбрано». Состояние для
+                   скринридера несёт `aria-selected` на самой опции. -->
               <span
-                v-if="view.showSelectedMark && isSelected(option.value)"
+                v-if="optionMark(option.value)"
                 :class="view.optionMarkClassName"
                 aria-hidden="true"
               >
-                ●
+                {{ optionMark(option.value) }}
               </span>
             </div>
           </template>

@@ -17,6 +17,19 @@ export const isSelectMultiVariant = (variant: SelectVariant = 'default'): boolea
 export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boolean =>
   variant === 'search' || variant === 'multi-search';
 
+/**
+ * Метка выбора в опции. У одиночного списка помечена только выбранная строка, у
+ * множественного — каждая: заполненный кружок против полого. Так это устроено в
+ * прототипе, и индикатор там один и всегда справа — чекбокс слева был бы вторым
+ * тем же самым.
+ */
+export const resolveOptionMark = (selected: boolean, multiple: boolean): string => {
+  if (selected) {
+    return '●';
+  }
+  return multiple ? '○' : '';
+};
+
 export const resolveSelectView = ({
   variant = 'default',
   disabled = false,
@@ -78,7 +91,6 @@ export const resolveSelectView = ({
     showSearchInput,
     showChevron: !isSearch,
     showSearchIcon: isSearch,
-    showSelectedMark: !isMulti,
   };
 };
 

@@ -12,6 +12,7 @@ export {
   planSelectChipsOverflow,
   planSelectDropdownPosition,
   resolveActiveOptionScrollTop,
+  resolveOptionMark,
   resolveSelectView,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
