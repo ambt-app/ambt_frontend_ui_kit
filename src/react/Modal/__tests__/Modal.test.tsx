@@ -69,6 +69,21 @@ describe('Modal (react)', () => {
     expect(container.querySelector('dialog')?.className).not.toContain(modalClassNames.expanded);
   });
 
+  // Вторая строка шапки: чей это диалог. Без пропа её быть не должно вовсе.
+  it('shows the subtitle only when it is given', () => {
+    const { container, unmount } = renderModal(true);
+    expect(container.querySelector(`.${modalClassNames.subtitle}`)).toBeNull();
+    unmount();
+
+    render(
+      <Modal open title="Окно" subtitle="a@test.test" closeLabel="Закрыть" onClose={vi.fn()}>
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    expect(screen.getByText('a@test.test')).toBeInTheDocument();
+  });
+
   it('asks to close when the platform cancels', () => {
     const { container, onClose } = renderModal(true);
 

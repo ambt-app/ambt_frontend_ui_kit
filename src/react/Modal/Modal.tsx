@@ -25,6 +25,7 @@ import type { ModalProps } from './model/types';
 export const Modal: FC<ModalProps> = ({
   open,
   title,
+  subtitle,
   closeLabel,
   size = 'default',
   expandLabel = 'Развернуть',
@@ -210,9 +211,12 @@ export const Modal: FC<ModalProps> = ({
 
         <div className={view.scrollClassName}>
           <div className={view.headerClassName}>
-            <h2 id={titleId} className={view.titleClassName}>
-              {title}
-            </h2>
+            <div>
+              <h2 id={titleId} className={view.titleClassName}>
+                {title}
+              </h2>
+              {subtitle ? <p className={view.subtitleClassName}>{subtitle}</p> : null}
+            </div>
             <button
               type="button"
               className={view.closeClassName}

@@ -232,7 +232,10 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 
       <div :class="view.scrollClassName">
         <div :class="view.headerClassName">
-          <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+          <div>
+            <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+            <p v-if="subtitle" :class="view.subtitleClassName">{{ subtitle }}</p>
+          </div>
           <button
             type="button"
             :class="view.closeClassName"

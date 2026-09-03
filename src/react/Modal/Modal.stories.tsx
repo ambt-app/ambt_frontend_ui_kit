@@ -45,6 +45,16 @@ export const Default: Story = {
   },
 };
 
+/** Диалог об объекте: под именем — чем он опознаётся. */
+export const WithSubtitle: Story = {
+  args: {
+    ...Default.args,
+    title: 'А. Соколов',
+    subtitle: 'a.sokolov@ambt.dev',
+    children: <p>Отдел, роль и должность участника.</p>,
+  },
+};
+
 export const WithActions: Story = {
   args: {
     ...Default.args,

@@ -26,6 +26,19 @@ describe('Modal (vue)', () => {
     expect((wrapper.element as HTMLDialogElement).open).toBe(false);
   });
 
+  // Вторая строка шапки: чей это диалог. Без пропа её быть не должно вовсе —
+  // у диалогов о действии подписывать нечего.
+  it('shows the subtitle only when it is given', () => {
+    expect(mountModal(true).find(`.${modalClassNames.subtitle}`).exists()).toBe(false);
+
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', subtitle: 'a@test.test', closeLabel: 'Закрыть' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.get(`.${modalClassNames.subtitle}`).text()).toBe('a@test.test');
+  });
+
   it('asks to close from the header button', async () => {
     const wrapper = mountModal(true);
 

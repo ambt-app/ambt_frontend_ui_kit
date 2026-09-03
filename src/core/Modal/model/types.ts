@@ -29,6 +29,7 @@ export interface ModalView {
   scrollClassName: string;
   headerClassName: string;
   titleClassName: string;
+  subtitleClassName: string;
   closeClassName: string;
   bodyClassName: string;
   actionsClassName: string;

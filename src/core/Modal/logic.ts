@@ -29,6 +29,7 @@ export const resolveModalView = ({
   scrollClassName: modalClassNames.scroll,
   headerClassName: modalClassNames.header,
   titleClassName: modalClassNames.title,
+  subtitleClassName: modalClassNames.subtitle,
   closeClassName: modalClassNames.close,
   bodyClassName: modalClassNames.body,
   actionsClassName: modalClassNames.actions,
