@@ -8,10 +8,10 @@ const meta = {
   title: 'UI/KeyChip',
   component: KeyChip,
   parameters: { layout: 'centered' },
-  args: { default: 'DEV', variant: 'bordered', size: 12 },
+  args: { default: 'DEV', variant: 'bordered', size: 11.5 },
   argTypes: {
     variant: { control: 'inline-radio', options: ['bordered', 'plain'] },
-    size: { control: 'inline-radio', options: [12, 11] },
+    size: { control: 'inline-radio', options: [11.5, 11] },
   },
   render: (args) => ({
     components: { KeyChip },

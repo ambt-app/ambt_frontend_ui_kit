@@ -5,7 +5,7 @@ import { resolveKeyChipView } from '../logic';
 describe('resolveKeyChipView', () => {
   it('defaults to bordered 12px', () => {
     expect(resolveKeyChipView({}).className).toBe(
-      `${keyChipClassNames.root} ${keyChipClassNames.bordered} ${keyChipClassNames.size12}`,
+      `${keyChipClassNames.root} ${keyChipClassNames.bordered} ${keyChipClassNames.size115}`,
     );
   });
 

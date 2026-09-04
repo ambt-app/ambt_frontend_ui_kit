@@ -8,7 +8,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<KeyChipProps>(), {
   variant: 'bordered',
-  size: 12,
+  size: 11.5,
 });
 const attrs = useAttrs();
 

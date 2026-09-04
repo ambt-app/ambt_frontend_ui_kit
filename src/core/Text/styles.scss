@@ -10,10 +10,14 @@
   color: inherit;
 }
 
-/* Display/H1 · 28/140 — заголовок экрана. */
+/* Display/H1 · 26/140 — заголовок экрана.
+ *
+ * 26, а не 28: в прототипе заголовок экрана набран `calc(26px * --fdx)` на всех
+ * девяти экранах, где он есть, а кегля 28 нет ни одного вхождения. Прежнее
+ * значение взято не из прототипа. */
 .ambt-text--display-h1 {
   font-family: var(--fd);
-  font-size: calc(28px * var(--fdx));
+  font-size: calc(26px * var(--fdx));
   font-weight: var(--fwd);
   line-height: 1.4;
   text-transform: var(--tt);

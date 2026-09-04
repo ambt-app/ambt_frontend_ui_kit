@@ -11,7 +11,10 @@
   align-items: stretch;
   box-sizing: border-box;
   gap: 16px;
-  padding: 20px 22px;
+  /* Нижнее поле меньше боковых и верхнего: так набрана карточка контента в
+   * прототипе (11 вхождений, все на карточках). Прежние `20px 22px` в прототипе
+   * не встречаются ни разу и жили только здесь. */
+  padding: 18px 18px 16px;
   border: var(--bw) solid var(--line);
   border-radius: var(--rc);
   background: var(--surface);

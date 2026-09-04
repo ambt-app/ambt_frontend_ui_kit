@@ -4,7 +4,7 @@ import type { KeyChipProps } from './model/types';
 
 export const KeyChip: FC<PropsWithChildren<KeyChipProps>> = ({
   variant = 'bordered',
-  size = 12,
+  size = 11.5,
   className,
   children,
   ...rest
