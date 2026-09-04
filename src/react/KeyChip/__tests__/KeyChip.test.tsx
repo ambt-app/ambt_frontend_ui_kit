@@ -16,7 +16,7 @@ describe('KeyChip', () => {
     expect(screen.getByText('DEV')).toHaveClass(
       keyChipClassNames.root,
       keyChipClassNames.bordered,
-      keyChipClassNames.size12,
+      keyChipClassNames.size115,
     );
   });
 

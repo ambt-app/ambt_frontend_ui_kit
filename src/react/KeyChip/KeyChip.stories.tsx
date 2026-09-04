@@ -6,10 +6,10 @@ const meta: Meta<typeof KeyChip> = {
   title: 'UI/KeyChip',
   component: KeyChip,
   parameters: { layout: 'centered' },
-  args: { children: 'DEV', variant: 'bordered', size: 12 },
+  args: { children: 'DEV', variant: 'bordered', size: 11.5 },
   argTypes: {
     variant: { control: 'inline-radio', options: ['bordered', 'plain'] },
-    size: { control: 'inline-radio', options: [12, 11] },
+    size: { control: 'inline-radio', options: [11.5, 11] },
   },
 };
 

@@ -8,6 +8,6 @@ export const keyChipClassNames = {
   root: 'ambt-key-chip',
   bordered: 'ambt-key-chip--bordered',
   plain: 'ambt-key-chip--plain',
-  size12: 'ambt-key-chip--12',
+  size115: 'ambt-key-chip--115',
   size11: 'ambt-key-chip--11',
 } as const;

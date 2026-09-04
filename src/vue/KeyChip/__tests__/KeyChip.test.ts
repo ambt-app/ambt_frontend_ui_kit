@@ -15,7 +15,7 @@ describe('KeyChip (vue)', () => {
 
     expect(wrapper.classes()).toContain(keyChipClassNames.root);
     expect(wrapper.classes()).toContain(keyChipClassNames.bordered);
-    expect(wrapper.classes()).toContain(keyChipClassNames.size12);
+    expect(wrapper.classes()).toContain(keyChipClassNames.size115);
   });
 
   it('applies variant and size', () => {

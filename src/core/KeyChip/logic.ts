@@ -7,13 +7,13 @@ const variantClass: Record<KeyChipVariant, string> = {
 };
 
 const sizeClass: Record<KeyChipSize, string> = {
-  12: keyChipClassNames.size12,
+  11.5: keyChipClassNames.size115,
   11: keyChipClassNames.size11,
 };
 
 export const resolveKeyChipView = ({
   variant = 'bordered',
-  size = 12,
+  size = 11.5,
   className,
 }: KeyChipViewInput): KeyChipView => ({
   className: [keyChipClassNames.root, variantClass[variant], sizeClass[size], className]
