@@ -78,3 +78,27 @@ export const TitleAsDiv: Story = {
     children: <p style={{ margin: 0, color: 'var(--sub)' }}>Card body content</p>,
   },
 };
+
+/**
+ * Отклик на наведение и на фокус ссылки внутри. Кликабельность даёт не проп, а
+ * потребитель — здесь это ссылка, растянутая по карточке псевдоэлементом, как
+ * на карточке доски трекера.
+ */
+export const Interactive: Story = {
+  args: {
+    title: undefined,
+    interactive: true,
+    children: (
+      <a
+        href="#board"
+        style={{
+          color: 'inherit',
+          textDecoration: 'none',
+          font: 'inherit',
+        }}
+      >
+        Разработка
+      </a>
+    ),
+  },
+};

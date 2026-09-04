@@ -8,6 +8,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CardProps>(), {
   titleAs: 'p',
+  // Дефолт обязателен: без него Vue кастит отсутствующий Boolean-проп сам, и
+  // ядро получало бы не то, что написал потребитель.
+  interactive: false,
 });
 const slots = useSlots();
 const attrs = useAttrs();
@@ -18,6 +21,7 @@ const view = computed(() => {
     hasTitle: Boolean(slots.title || props.title),
     hasActions: Boolean(slots.actions),
     hasContent: Boolean(slots.default),
+    interactive: props.interactive,
     titleAs: props.titleAs,
     className: consumerClass || undefined,
   });

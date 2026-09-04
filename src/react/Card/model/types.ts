@@ -13,4 +13,10 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
   titleAs?: CardTitleTag;
   /** Экшены шапки справа от заголовка. Без значения блок actions не рендерится. */
   actions?: ReactNode;
+  /**
+   * Карточка отвечает на наведение и на фокус контрола внутри. Саму
+   * кликабельность проп не даёт: чем открывается карточка — растянутой ссылкой
+   * или обработчиком — решает потребитель.
+   */
+  interactive?: boolean;
 }

@@ -85,4 +85,12 @@ describe('Card (vue)', () => {
 
     expect(wrapper.get(`.${cardClassNames.title}`).element.tagName).toBe('DIV');
   });
+
+  it('marks the root interactive only when asked', () => {
+    const plain = mount(Card, { props: { title: 'Title' } });
+    const interactive = mount(Card, { props: { title: 'Title', interactive: true } });
+
+    expect(plain.classes()).not.toContain(cardClassNames.interactive);
+    expect(interactive.classes()).toContain(cardClassNames.interactive);
+  });
 });
