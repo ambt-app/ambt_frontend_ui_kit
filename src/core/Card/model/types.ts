@@ -6,6 +6,13 @@ export interface CardViewInput {
   hasTitle?: boolean;
   hasActions?: boolean;
   hasContent?: boolean;
+  /**
+   * Карточка отвечает на наведение и на фокус контрола внутри. Саму
+   * кликабельность ось не даёт: чем открывается карточка — растянутой ссылкой
+   * или обработчиком — знает потребитель, а как отзывается поверхность,
+   * знает язык.
+   */
+  interactive?: boolean;
   /** Тег заголовка. По умолчанию `p`. */
   titleAs?: CardTitleTag;
   className?: string;

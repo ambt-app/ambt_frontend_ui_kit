@@ -6,6 +6,7 @@
  */
 export const cardClassNames = {
   root: 'ambt-card',
+  interactive: 'ambt-card--interactive',
   header: 'ambt-card__header',
   title: 'ambt-card__title',
   actions: 'ambt-card__actions',

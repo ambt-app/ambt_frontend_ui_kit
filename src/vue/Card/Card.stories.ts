@@ -114,3 +114,24 @@ export const TitleAsDiv: Story = {
     `,
   }),
 };
+
+/**
+ * Отклик на наведение и на фокус ссылки внутри. Кликабельность даёт не проп, а
+ * потребитель — здесь это ссылка внутри карточки.
+ */
+export const Interactive: Story = {
+  args: {
+    title: undefined,
+    interactive: true,
+    default: 'Разработка',
+  },
+  render: (args) => ({
+    components: { Card },
+    setup: () => ({ args }),
+    template: `
+      <Card :interactive="args.interactive">
+        <a href="#board" style="color: inherit; text-decoration: none; font: inherit">{{ args.default }}</a>
+      </Card>
+    `,
+  }),
+};

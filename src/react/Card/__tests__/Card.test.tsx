@@ -65,6 +65,19 @@ describe('Card', () => {
     expect(container.querySelector(`.${cardClassNames.actions}`)).toHaveTextContent('Edit');
   });
 
+  it('marks the root interactive only when asked', () => {
+    const { container, rerender } = render(<Card title="Title" />);
+
+    expect(container.firstElementChild).not.toHaveClass(cardClassNames.interactive);
+
+    rerender(<Card title="Title" interactive />);
+
+    expect(container.firstElementChild).toHaveClass(
+      cardClassNames.root,
+      cardClassNames.interactive,
+    );
+  });
+
   it('renders titleAs="div" instead of the default p', () => {
     render(<Card title="Title" titleAs="div" />);
 
