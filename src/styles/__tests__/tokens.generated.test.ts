@@ -14,10 +14,14 @@ import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER } from '../../core/Appe
 const css = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 
 const COLOR_TOKENS = 15;
-// 27, а не 25: у формы появились `mSheet` (появление листа снизу) и `scrimBf`
-// (размытие затемнения) — обе оси стилистика различает.
-const FORM_TOKENS = 28;
+// 32, а не 28: к форме добавились четыре токена ховера карточной поверхности
+// (`chT`/`chO`/`chBf`/`chTr`) — стилистики отзываются на наведение разными
+// свойствами, и списком свойств с кривой тоже управляет стилистика.
+const FORM_TOKENS = 32;
 const SHADOW_TOKENS = 3;
+// Три ховер-токена, которым мало стилистики: тень, заливка и цвет рамки зависят
+// ещё и от режима. Едут в блоке теней, своих селекторов не заводят.
+const HOVER_TOKENS = 3;
 const MODES = ['light', 'dark'] as const;
 
 /** Тела правил по селектору: `:root[…] { … }`. */
@@ -40,11 +44,13 @@ describe('tokens.css', () => {
     );
   });
 
-  it('`:root` несёт полный набор из 45 токенов и светлую схему контролов', () => {
+  it('`:root` несёт полный набор из 53 токенов и светлую схему контролов', () => {
     const body = ruleBody(':root');
 
     expect(body).not.toBeNull();
-    expect(countTokens(body as string)).toBe(COLOR_TOKENS + FORM_TOKENS + SHADOW_TOKENS);
+    expect(countTokens(body as string)).toBe(
+      COLOR_TOKENS + FORM_TOKENS + SHADOW_TOKENS + HOVER_TOKENS,
+    );
     expect(body).toContain('color-scheme: light;');
   });
 
@@ -57,13 +63,13 @@ describe('tokens.css', () => {
     }
   });
 
-  it('каждая пара стилистика × режим объявляет все тени', () => {
+  it('каждая пара стилистика × режим объявляет все тени и ховер режима', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const mode of MODES) {
         const body = ruleBody(`:root[data-style="${style}"][data-mode="${mode}"]`);
 
         expect(body, `${style}·${mode}`).not.toBeNull();
-        expect(countTokens(body as string), `${style}·${mode}`).toBe(SHADOW_TOKENS);
+        expect(countTokens(body as string), `${style}·${mode}`).toBe(SHADOW_TOKENS + HOVER_TOKENS);
       }
     }
   });
@@ -96,6 +102,23 @@ describe('tokens.css', () => {
     expect(ruleBody(':root[data-style="brut"][data-mode="dark"]')).toContain(
       '4px 4px 0 var(--accent)',
     );
+  });
+
+  it('ховер Бетона ссылается на цветовые токены, как и его тень', () => {
+    expect(ruleBody(':root[data-style="brut"][data-mode="light"]')).toContain(
+      '7px 7px 0 var(--ink)',
+    );
+    expect(ruleBody(':root[data-style="brut"][data-mode="dark"]')).toContain(
+      '7px 7px 0 var(--accent)',
+    );
+  });
+
+  it('ховер Верстака — обводка вместо движения, и перехода у него нет', () => {
+    const body = ruleBody(':root[data-style="tool"]');
+
+    expect(body).toContain('--chT: none;');
+    expect(body).toContain('--chO: 1px dashed var(--sub);');
+    expect(body).toContain('--chTr: none;');
   });
 
   it('в файле нет незаполненных значений', () => {

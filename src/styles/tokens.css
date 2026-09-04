@@ -46,6 +46,10 @@
   --hy: -1px;
   --hcx: 0px;
   --hcy: -2px;
+  --chT: none;
+  --chO: 1px dashed var(--sub);
+  --chBf: var(--bf);
+  --chTr: none;
   --bf: none;
   --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -58,6 +62,9 @@
   --sh: none;
   --shS: none;
   --shI: none;
+  --chSh: var(--sh);
+  --chBg: var(--surface);
+  --chBr: var(--ink);
   color-scheme: light;
 }
 
@@ -85,6 +92,10 @@
   --hy: -1px;
   --hcx: 0px;
   --hcy: -2px;
+  --chT: none;
+  --chO: 1px dashed var(--sub);
+  --chBf: var(--bf);
+  --chTr: none;
   --bf: none;
   --bfDD: none;
   --mAnim: omTool 0.18s cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -116,6 +127,10 @@
   --hy: -1px;
   --hcx: -2px;
   --hcy: -2px;
+  --chT: translate(-3px, -3px);
+  --chO: none;
+  --chBf: var(--bf);
+  --chTr: transform 0.12s steps(2, end), box-shadow 0.12s steps(2, end);
   --bf: none;
   --bfDD: none;
   --mAnim: omBrut 0.18s linear;
@@ -147,6 +162,11 @@
   --hy: -1px;
   --hcx: 0px;
   --hcy: -2px;
+  --chT: translateY(-2px);
+  --chO: none;
+  --chBf: blur(34px) saturate(2);
+  --chTr:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.35s ease, backdrop-filter 0.35s ease, border-color 0.35s ease;
   --bf: blur(24px) saturate(1.6);
   --bfDD: blur(24px) saturate(1.6);
   --mAnim: omFrost 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -178,6 +198,12 @@
   --hy: -1px;
   --hcx: 0px;
   --hcy: -2px;
+  --chT: scale(1.02);
+  --chO: none;
+  --chBf: blur(22px) saturate(1.8);
+  --chTr:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, background 0.3s ease,
+    border-color 0.3s ease;
   --bf: blur(18px) saturate(1.5);
   --bfDD: blur(10px) saturate(1.4);
   --mAnim: omGlass 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -193,24 +219,36 @@
   --sh: none;
   --shS: none;
   --shI: none;
+  --chSh: var(--sh);
+  --chBg: var(--surface);
+  --chBr: var(--ink);
 }
 
 :root[data-style="tool"][data-mode="dark"] {
   --sh: none;
   --shS: none;
   --shI: none;
+  --chSh: var(--sh);
+  --chBg: var(--surface);
+  --chBr: var(--ink);
 }
 
 :root[data-style="brut"][data-mode="light"] {
   --sh: 4px 4px 0 var(--ink);
   --shS: 2px 2px 0 var(--ink);
   --shI: none;
+  --chSh: 7px 7px 0 var(--ink);
+  --chBg: var(--surface);
+  --chBr: var(--line);
 }
 
 :root[data-style="brut"][data-mode="dark"] {
   --sh: 4px 4px 0 var(--accent);
   --shS: 2px 2px 0 var(--accent);
   --shI: none;
+  --chSh: 7px 7px 0 var(--accent);
+  --chBg: var(--surface);
+  --chBr: var(--line);
 }
 
 :root[data-style="frost"][data-mode="light"] {
@@ -219,6 +257,11 @@
     0 2px 6px rgba(28, 27, 24, 0.06), 0 16px 40px rgba(28, 27, 24, 0.15);
   --shS: 0 1px 2px rgba(28, 27, 24, 0.08), 0 3px 8px rgba(28, 27, 24, 0.08);
   --shI: inset 0 1px 2px rgba(28, 27, 24, 0.06);
+  --chSh:
+    inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(28, 27, 24, 0.05),
+    0 4px 10px rgba(28, 27, 24, 0.09), 0 26px 60px rgba(28, 27, 24, 0.22);
+  --chBg: rgba(255, 255, 255, 0.66);
+  --chBr: rgba(255, 255, 255, 0.98);
 }
 
 :root[data-style="frost"][data-mode="dark"] {
@@ -227,6 +270,11 @@
     0 2px 6px rgba(0, 0, 0, 0.3), 0 18px 44px rgba(0, 0, 0, 0.55);
   --shS: 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.35);
   --shI: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  --chSh:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 4px 10px rgba(0, 0, 0, 0.35), 0 26px 60px rgba(0, 0, 0, 0.6);
+  --chBg: rgba(255, 255, 255, 0.14);
+  --chBr: rgba(255, 255, 255, 0.32);
 }
 
 :root[data-style="glass"][data-mode="light"] {
@@ -237,6 +285,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(38, 36, 31, 0.06),
     0 5px 12px rgba(38, 36, 31, 0.1);
   --shI: inset 0 1px 3px rgba(38, 36, 31, 0.08);
+  --chSh:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 4px rgba(38, 36, 31, 0.06),
+    0 20px 44px rgba(38, 36, 31, 0.2);
+  --chBg: rgba(255, 255, 255, 0.72);
+  --chBr: rgba(255, 255, 255, 0.9);
 }
 
 :root[data-style="glass"][data-mode="dark"] {
@@ -247,6 +300,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.3),
     0 5px 12px rgba(0, 0, 0, 0.4);
   --shI: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  --chSh:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 4px rgba(0, 0, 0, 0.3),
+    0 22px 48px rgba(0, 0, 0, 0.6);
+  --chBg: rgba(255, 255, 255, 0.11);
+  --chBr: rgba(255, 255, 255, 0.22);
 }
 
 :root[data-style="tool"][data-scheme="0"][data-mode="light"] {
