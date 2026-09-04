@@ -1,13 +1,16 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
 /**
- * Хендлеры уровня слоя компонент держит сам: `onClick` решает, был ли щелчок по
- * затемнению, а `onAnimationEnd` завершает выход. Раскладка `{...rest}` идёт до
- * них, поэтому переданные потребителем одноимённые пропы молча терялись бы —
- * вместо этого их нет в типе вовсе.
+ * Хендлеры уровня слоя компонент держит сам: `onMouseDown` и `onClick` вместе
+ * решают, был ли щелчок по затемнению, а `onAnimationEnd` завершает выход.
+ * Раскладка `{...rest}` идёт до них, поэтому переданные потребителем одноимённые
+ * пропы молча терялись бы — вместо этого их нет в типе вовсе.
  */
 export interface DrawerProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onClose' | 'onClick' | 'onAnimationEnd'> {
+  extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'onClose' | 'onClick' | 'onMouseDown' | 'onAnimationEnd'
+  > {
   /** Намерение потребителя. Выход шторка доигрывает сама и только потом исчезает. */
   open: boolean;
   /** Заголовок панели; он же её подпись для скринридера. */

@@ -50,10 +50,14 @@ describe('Drawer (vue)', () => {
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
 
-  it('asks to close on a backdrop click', async () => {
+  // Нажатие И щелчок — оба на затемнении. Одного `click` недостаточно: он
+  // приходит на общего предка целей нажатия и отпускания (см. группу ниже).
+  it('asks to close on a backdrop press and click', async () => {
     const wrapper = mountDrawer();
+    const layer = wrapper.find(`.${drawerClassNames.layer}`);
 
-    await wrapper.find(`.${drawerClassNames.layer}`).trigger('click');
+    await layer.trigger('mousedown');
+    await layer.trigger('click');
 
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
@@ -99,5 +103,32 @@ describe('Drawer (vue)', () => {
 
     expect(wrapper.text()).toContain('DEV-14');
     expect(wrapper.text()).toContain('Сохранить');
+  });
+});
+
+// Замечания ревью PR #40.
+describe('Drawer (vue) — закрытие по затемнению', () => {
+  // Одного `.self` недостаточно: `click` приходит на общего предка целей
+  // нажатия и отпускания, и щелчок, начатый в панели и отпущенный над
+  // затемнением, закрывал бы шторку вместе с набранной правкой.
+  it('keeps open when the press started inside the panel', async () => {
+    const wrapper = mountDrawer();
+
+    await wrapper.find(`.${drawerClassNames.body}`).trigger('mousedown');
+    await wrapper.find(`.${drawerClassNames.layer}`).trigger('click');
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('does not carry the backdrop press over to the next click', async () => {
+    const wrapper = mountDrawer();
+    const layer = wrapper.find(`.${drawerClassNames.layer}`);
+
+    await layer.trigger('mousedown');
+    await layer.trigger('click');
+    await wrapper.find(`.${drawerClassNames.body}`).trigger('mousedown');
+    await layer.trigger('click');
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
   });
 });

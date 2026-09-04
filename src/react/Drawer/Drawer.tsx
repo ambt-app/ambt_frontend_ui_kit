@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { hasModalDialogOpen, prefersReducedMotion, resolveDrawerView } from '../../core';
+import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -42,6 +42,11 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  /** Смонтирована ли шторка — эффекту по `open` это нужно, а в зависимостях не нужно. */
+  const mountedRef = useRef(open);
+  mountedRef.current = mounted;
+  /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
+  const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const subtitleId = useId();
   const view = resolveDrawerView({ closing, className });
@@ -61,24 +66,35 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       return;
     }
     // Закрывать нечего: шторка и так не смонтирована.
-    setMounted((wasMounted) => {
-      if (!wasMounted) {
-        return false;
-      }
-      // Кадров не будет — исчезаем сразу, иначе ждали бы события, которого нет.
-      if (prefersReducedMotion()) {
-        return false;
-      }
-      setClosing(true);
-      return true;
-    });
+    if (!mountedRef.current) {
+      return;
+    }
+    setClosing(true);
   }, [open]);
 
-  // Страховка от неприходящего `animationend`.
+  /**
+   * Выход: ждём кадры, а если их нет — исчезаем сразу.
+   *
+   * Проверка живёт ЗДЕСЬ, а не в эффекте по `open`, и это не перестановка ради
+   * порядка. `animationName` читается с уже применённого класса выхода; до него
+   * `getComputedStyle` вернул бы анимацию ВХОДА (`--mAnim`), которая непуста
+   * всегда, и «кадров нет» не определилось бы никогда.
+   *
+   * Кадров может не быть по двум причинам: `prefers-reduced-motion` снимает их
+   * медиазапросом, и потребитель вправе переопределить `--ovOut` в `none`. Обе
+   * закрывает одна проверка.
+   */
   useEffect(() => {
     if (!closing) {
       return;
     }
+    if (!isDrawerAnimated(panelRef.current)) {
+      setClosing(false);
+      setMounted(false);
+      return;
+    }
+    // Страховка от неприходящего `animationend`: кадры объявлены, но событие
+    // может не дойти — например, если панель убрали из потока по ходу выхода.
     const timer = setTimeout(() => {
       setClosing(false);
       setMounted(false);
@@ -121,9 +137,22 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     return null;
   }
 
-  /** Щелчок пришёл на затемнение, а не в панель. */
+  /**
+   * Нажатие пришло на затемнение, а не в панель.
+   *
+   * Одной цели `click` недостаточно, и это не перестраховка: `click` приходит на
+   * ОБЩЕГО предка целей нажатия и отпускания. Выделил текст в панели, отпустил
+   * над затемнением — общим предком оказывается слой, и шторка закрылась бы
+   * вместе с набранной правкой. Тот же флаг и по той же причине держит `Modal`.
+   */
+  const onMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
+    pressedOnBackdrop.current = event.target === event.currentTarget;
+  };
+
   const onLayerClick = (event: MouseEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget) {
+    const startedOnBackdrop = pressedOnBackdrop.current;
+    pressedOnBackdrop.current = false;
+    if (startedOnBackdrop && event.target === event.currentTarget) {
       onClose();
     }
   };
@@ -131,7 +160,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
-    <div {...rest} className={view.className} onClick={onLayerClick}>
+    <div {...rest} className={view.className} onMouseDown={onMouseDown} onClick={onLayerClick}>
       <section
         ref={panelRef}
         className={view.panelClassName}

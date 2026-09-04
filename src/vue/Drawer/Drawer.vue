@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
-import { hasModalDialogOpen, prefersReducedMotion, resolveDrawerView } from '../../core';
+import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -33,16 +33,23 @@ const mounted = ref(props.open);
 const closing = ref(false);
 const panelRef = ref<HTMLElement | null>(null);
 let exitTimer: ReturnType<typeof setTimeout> | null = null;
+/** Нажатие пришло на затемнение, а не в панель — см. `onLayerMouseDown`. */
+let pressedOnBackdrop = false;
+
+/** Снять страховочный таймер выхода, если он висит. */
+const clearExitTimer = (): void => {
+  if (exitTimer !== null) {
+    clearTimeout(exitTimer);
+    exitTimer = null;
+  }
+};
 
 const view = computed(() => resolveDrawerView({ closing: closing.value }));
 
 const finish = (): void => {
   closing.value = false;
   mounted.value = false;
-  if (exitTimer !== null) {
-    clearTimeout(exitTimer);
-    exitTimer = null;
-  }
+  clearExitTimer();
 };
 
 /**
@@ -56,10 +63,43 @@ const focusPanel = async (): Promise<void> => {
   panelRef.value?.focus();
 };
 
+/**
+ * Выход: ждём кадры, а если их нет — исчезаем сразу.
+ *
+ * Проверка идёт ПОСЛЕ `nextTick`, когда класс выхода уже на слое: до него
+ * `getComputedStyle` вернул бы анимацию ВХОДА (`--mAnim`), которая непуста
+ * всегда, и «кадров нет» не определилось бы никогда.
+ *
+ * Кадров может не быть по двум причинам: `prefers-reduced-motion` снимает их
+ * медиазапросом, и потребитель вправе переопределить `--ovOut` в `none`. Обе
+ * закрывает одна проверка.
+ */
+const startExit = async (): Promise<void> => {
+  await nextTick();
+  if (!closing.value) {
+    return;
+  }
+  if (!isDrawerAnimated(panelRef.value)) {
+    finish();
+    return;
+  }
+  clearExitTimer();
+  exitTimer = setTimeout(finish, EXIT_FALLBACK_MS);
+};
+
 watch(
   () => props.open,
   (open) => {
     if (open) {
+      // Таймер прошлого выхода снимается ЗДЕСЬ, и это не уборка ради порядка.
+      // Открыли шторку раньше, чем доиграл выход предыдущей (в профиле — закрыл
+      // одну карточку и сразу открыл другую), — и висящий таймер вызвал бы
+      // `finish()` у уже открытой панели. `props.open` при этом остался бы `true`,
+      // watch больше не сработал бы, и вернуть шторку было бы нечем.
+      //
+      // React той же ошибки не допускает по устройству: у него страховка живёт в
+      // эффекте по `closing`, и его cleanup снимает таймер сам.
+      clearExitTimer();
       closing.value = false;
       mounted.value = true;
       void focusPanel();
@@ -68,13 +108,8 @@ watch(
     if (!mounted.value) {
       return;
     }
-    // Кадров не будет — исчезаем сразу, иначе ждали бы события, которого нет.
-    if (prefersReducedMotion()) {
-      finish();
-      return;
-    }
     closing.value = true;
-    exitTimer = setTimeout(finish, EXIT_FALLBACK_MS);
+    void startExit();
   },
   { immediate: true },
 );
@@ -103,25 +138,44 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', onKeydown);
 }
 
+/**
+ * Нажатие пришло на затемнение, а не в панель.
+ *
+ * Одного `.self` на `click` недостаточно, и это не перестраховка: `click`
+ * приходит на ОБЩЕГО предка целей нажатия и отпускания. Выделил текст в панели,
+ * отпустил над затемнением — общим предком оказывается слой, `.self` совпадает,
+ * и шторка закрылась бы вместе с набранной правкой. Тот же флаг и по той же
+ * причине держит `Modal`.
+ */
+const onLayerMouseDown = (event: MouseEvent): void => {
+  pressedOnBackdrop = event.target === event.currentTarget;
+};
+
+const onLayerClick = (event: MouseEvent): void => {
+  const startedOnBackdrop = pressedOnBackdrop;
+  pressedOnBackdrop = false;
+  if (startedOnBackdrop && event.target === event.currentTarget) {
+    emit('close');
+  }
+};
+
 onBeforeUnmount(() => {
   if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onKeydown);
   }
-  if (exitTimer !== null) {
-    clearTimeout(exitTimer);
-  }
+  clearExitTimer();
 });
 </script>
 
 <template>
   <!--
-    Щелчок по затемнению закрывает так же, как «Закрыть». `.self` отсекает
-    щелчки, всплывшие из панели: без него любая правка внутри шторки закрывала
-    бы её.
+    Щелчок по затемнению закрывает так же, как «Закрыть». Решают ДВА события:
+    `click` один сказал бы «да» и на щелчке, начатом внутри панели (см.
+    `onLayerMouseDown`).
   -->
   <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
   <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
-  <div v-if="mounted" :class="view.className" @click.self="emit('close')">
+  <div v-if="mounted" :class="view.className" @mousedown="onLayerMouseDown" @click="onLayerClick">
     <section
       ref="panelRef"
       :class="view.panelClassName"

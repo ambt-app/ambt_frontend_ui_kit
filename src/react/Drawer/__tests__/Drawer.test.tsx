@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
@@ -142,5 +142,72 @@ describe('Drawer (react)', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeInTheDocument();
+  });
+});
+
+// Замечания ревью PR #40.
+
+// Выход без кадров завершается сразу, не дожидаясь `animationend`.
+//
+// Раньше решение принимал `prefersReducedMotion()`, и «кадров нет по другой
+// причине» под него не попадало: слой оставался в разметке до страховочного
+// таймера, перехватывая щелчки по странице. Теперь решает вычисленный
+// `animation-name` — он покрывает и снятые медиазапросом кадры, и
+// переопределённый потребителем `--ovOut: none`.
+//
+// В jsdom стили пакета не применены и `animationName` равен `none`, поэтому
+// здесь проверяется именно ветка «кадров нет».
+it('unmounts at once when the exit has no frames', () => {
+  const { container, rerender } = renderDrawer(true);
+  expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
+
+  rerender(
+    <Drawer open={false} title="Организация" closeLabel="Закрыть" onClose={vi.fn()}>
+      <p>Содержимое</p>
+    </Drawer>,
+  );
+
+  expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
+});
+
+describe('Drawer (react) — закрытие по затемнению', () => {
+  // Одной цели `click` недостаточно: `click` приходит на общего предка целей
+  // нажатия и отпускания. Выделил текст в панели, отпустил над затемнением —
+  // общим предком оказывается слой, и шторка закрылась бы вместе с правкой.
+  it('keeps open when the press started inside the panel', () => {
+    const onClose = vi.fn();
+    const { container } = renderDrawer(true, onClose);
+    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+
+    fireEvent.mouseDown(screen.getByText('Содержимое'));
+    fireEvent.click(layer);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes when both the press and the click landed on the backdrop', () => {
+    const onClose = vi.fn();
+    const { container } = renderDrawer(true, onClose);
+    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+
+    fireEvent.mouseDown(layer);
+    fireEvent.click(layer);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Флаг обязан сбрасываться: иначе одно нажатие по затемнению разрешало бы
+  // закрытие и на следующем щелчке, начатом внутри панели.
+  it('does not carry the backdrop press over to the next click', () => {
+    const onClose = vi.fn();
+    const { container } = renderDrawer(true, onClose);
+    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+
+    fireEvent.mouseDown(layer);
+    fireEvent.click(layer);
+    fireEvent.mouseDown(screen.getByText('Содержимое'));
+    fireEvent.click(layer);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
