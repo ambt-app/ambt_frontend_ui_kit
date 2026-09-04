@@ -13,6 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../src/core/Appearance/model/data.ts';
 import type {
+  AppearanceForm,
   AppearanceMode,
   AppearanceScheme,
   AppearanceStyle,
@@ -81,11 +82,26 @@ const FORM_ORDER = [
   'ovOut',
   'sbW',
   'sbB',
-] as const;
+] as const satisfies readonly (keyof AppearanceForm)[];
 const SHADOW_ORDER = ['sh', 'shS', 'shI'] as const;
 
-const declarations = (order: readonly string[], values: Record<string, string>): string =>
-  order.map((name) => `  --${name}: ${values[name]};`).join('\n');
+/**
+ * Страж полноты порядка. Генератор ходит по массиву, а не по ключам объекта:
+ * поле, добавленное в `types.ts` и `data.ts`, но забытое в `*_ORDER`, иначе
+ * исчезает молча — дифф в `tokens.css` нулевой, и `tokens:check`, тесты токенов
+ * и `styles:check` все зелёные. Расхождение видно только здесь, поэтому здесь
+ * оно и падает — с именем потерянного токена.
+ *
+ * `satisfies` у `FORM_ORDER` ловит обратную ошибку: имя, которого в форме нет.
+ * Одно без другого не закрывает ни одну из двух сторон.
+ */
+const declarations = (order: readonly string[], values: Record<string, string>): string => {
+  const missing = Object.keys(values).filter((name) => !order.includes(name));
+  if (missing.length > 0) {
+    throw new Error(`tokens-gen: порядок не перечисляет токены: ${missing.join(', ')}`);
+  }
+  return order.map((name) => `  --${name}: ${values[name]};`).join('\n');
+};
 
 const rule = (selector: string, body: string): string => `${selector} {\n${body}\n}`;
 
