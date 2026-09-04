@@ -4,9 +4,9 @@
  * Запуск — `pnpm tokens:gen`, сверка — `pnpm tokens:check` (в CI и pre-commit),
  * ровно как у иконок: результат коммитится, дрейф ловится диффом.
  *
- * Тридцать шесть блоков по сорок три значения руками не живут: первая же
- * правка дизайна разъедется молча, а увидеть это можно только глазами на всех
- * двадцати четырёх сочетаниях (ADR-026, решение 3).
+ * Тридцать восемь блоков руками не живут: первая же правка дизайна разъедется
+ * молча, а увидеть это можно только глазами на всех двадцати четырёх
+ * сочетаниях (ADR-026, решение 3).
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../src/core/Appearance/model/data.ts';
 import type {
   AppearanceForm,
+  AppearanceHoverSet,
   AppearanceMode,
   AppearanceScheme,
   AppearanceStyle,
@@ -73,6 +74,10 @@ const FORM_ORDER = [
   'hy',
   'hcx',
   'hcy',
+  'chT',
+  'chO',
+  'chBf',
+  'chTr',
   'bf',
   'bfDD',
   'mAnim',
@@ -84,6 +89,12 @@ const FORM_ORDER = [
   'sbB',
 ] as const satisfies readonly (keyof AppearanceForm)[];
 const SHADOW_ORDER = ['sh', 'shS', 'shI'] as const;
+// Ховер-токены, зависящие от режима, — в тех же блоках, что и тени.
+const HOVER_ORDER = [
+  'chSh',
+  'chBg',
+  'chBr',
+] as const satisfies readonly (keyof AppearanceHoverSet)[];
 
 /**
  * Страж полноты порядка. Генератор ходит по массиву, а не по ключам объекта:
@@ -114,6 +125,9 @@ const formOf = (style: AppearanceStyle) =>
 const shadowsOf = (style: AppearanceStyle, mode: AppearanceMode) =>
   APPEARANCE_STYLES[style].shadows[mode] as unknown as Record<string, string>;
 
+const hoverOf = (style: AppearanceStyle, mode: AppearanceMode) =>
+  APPEARANCE_STYLES[style].hover[mode] as unknown as Record<string, string>;
+
 const blocks: string[] = [];
 
 // Полный набор значений по умолчанию. Документ без атрибутов вовсе — первый визит
@@ -126,6 +140,7 @@ blocks.push(
       declarations(COLOR_ORDER, colorsOf(DEFAULT_STYLE, DEFAULT_SCHEME, DEFAULT_MODE)),
       declarations(FORM_ORDER, formOf(DEFAULT_STYLE)),
       declarations(SHADOW_ORDER, shadowsOf(DEFAULT_STYLE, DEFAULT_MODE)),
+      declarations(HOVER_ORDER, hoverOf(DEFAULT_STYLE, DEFAULT_MODE)),
       '  color-scheme: light;',
     ].join('\n'),
   ),
@@ -140,13 +155,18 @@ for (const style of APPEARANCE_STYLE_ORDER) {
   blocks.push(rule(`:root[data-style="${style}"]`, declarations(FORM_ORDER, formOf(style))));
 }
 
-// Тени — тоже форма, но зависят и от режима.
+// Тени — тоже форма, но зависят и от режима. Тем же блоком едут три ховер-токена
+// (`chSh`/`chBg`/`chBr`): у них та же зависимость, и отдельный селектор с тем же
+// весом добавил бы восемь правил, ничего не разделив.
 for (const style of APPEARANCE_STYLE_ORDER) {
   for (const mode of MODES) {
     blocks.push(
       rule(
         `:root[data-style="${style}"][data-mode="${mode}"]`,
-        declarations(SHADOW_ORDER, shadowsOf(style, mode)),
+        [
+          declarations(SHADOW_ORDER, shadowsOf(style, mode)),
+          declarations(HOVER_ORDER, hoverOf(style, mode)),
+        ].join('\n'),
       ),
     );
   }

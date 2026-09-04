@@ -12,6 +12,7 @@
  */
 import type {
   AppearanceForm,
+  AppearanceHover,
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
@@ -52,6 +53,10 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
       hy: '-1px',
       hcx: '0px',
       hcy: '-2px',
+      chT: 'none',
+      chO: '1px dashed var(--sub)',
+      chBf: 'var(--bf)',
+      chTr: 'none',
       bf: 'none',
       bfDD: 'none',
       mAnim: 'omTool .18s cubic-bezier(.2,.9,.25,1)',
@@ -74,6 +79,18 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         shI: 'none',
       },
     } satisfies AppearanceShadows,
+    hover: {
+      light: {
+        chSh: 'var(--sh)',
+        chBg: 'var(--surface)',
+        chBr: 'var(--ink)',
+      },
+      dark: {
+        chSh: 'var(--sh)',
+        chBg: 'var(--surface)',
+        chBr: 'var(--ink)',
+      },
+    } satisfies AppearanceHover,
     colors: {
       light: {
         bg: '#ECEAE4',
@@ -191,6 +208,10 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
       hy: '-1px',
       hcx: '-2px',
       hcy: '-2px',
+      chT: 'translate(-3px,-3px)',
+      chO: 'none',
+      chBf: 'var(--bf)',
+      chTr: 'transform .12s steps(2,end), box-shadow .12s steps(2,end)',
       bf: 'none',
       bfDD: 'none',
       mAnim: 'omBrut .18s linear',
@@ -213,6 +234,18 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         shI: 'none',
       },
     } satisfies AppearanceShadows,
+    hover: {
+      light: {
+        chSh: '7px 7px 0 var(--ink)',
+        chBg: 'var(--surface)',
+        chBr: 'var(--line)',
+      },
+      dark: {
+        chSh: '7px 7px 0 var(--accent)',
+        chBg: 'var(--surface)',
+        chBr: 'var(--line)',
+      },
+    } satisfies AppearanceHover,
     colors: {
       light: {
         bg: '#F2ECDB',
@@ -327,6 +360,10 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
       hy: '-1px',
       hcx: '0px',
       hcy: '-2px',
+      chT: 'translateY(-2px)',
+      chO: 'none',
+      chBf: 'blur(34px) saturate(2)',
+      chTr: 'transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s cubic-bezier(.2,.8,.2,1), background .35s ease, backdrop-filter .35s ease, border-color .35s ease',
       bf: 'blur(24px) saturate(1.6)',
       bfDD: 'blur(24px) saturate(1.6)',
       mAnim: 'omFrost .34s cubic-bezier(.2,.8,.2,1)',
@@ -349,6 +386,18 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         shI: 'inset 0 1px 2px rgba(0,0,0,0.3)',
       },
     } satisfies AppearanceShadows,
+    hover: {
+      light: {
+        chSh: 'inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(28,27,24,0.05), 0 4px 10px rgba(28,27,24,0.09), 0 26px 60px rgba(28,27,24,0.22)',
+        chBg: 'rgba(255,255,255,0.66)',
+        chBr: 'rgba(255,255,255,0.98)',
+      },
+      dark: {
+        chSh: 'inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(0,0,0,0.25), 0 4px 10px rgba(0,0,0,0.35), 0 26px 60px rgba(0,0,0,0.6)',
+        chBg: 'rgba(255,255,255,0.14)',
+        chBr: 'rgba(255,255,255,0.32)',
+      },
+    } satisfies AppearanceHover,
     colors: {
       light: {
         bg: 'linear-gradient(150deg,#EFECE4 0%,#E2E6E0 48%,#EBE6DB 100%)',
@@ -460,6 +509,10 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
       hy: '-1px',
       hcx: '0px',
       hcy: '-2px',
+      chT: 'scale(1.02)',
+      chO: 'none',
+      chBf: 'blur(22px) saturate(1.8)',
+      chTr: 'transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease, background .3s ease, border-color .3s ease',
       bf: 'blur(18px) saturate(1.5)',
       bfDD: 'blur(10px) saturate(1.4)',
       mAnim: 'omGlass .34s cubic-bezier(.34,1.56,.64,1)',
@@ -482,6 +535,18 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         shI: 'inset 0 1px 3px rgba(0,0,0,0.35)',
       },
     } satisfies AppearanceShadows,
+    hover: {
+      light: {
+        chSh: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 2px 4px rgba(38,36,31,0.06), 0 20px 44px rgba(38,36,31,0.2)',
+        chBg: 'rgba(255,255,255,0.72)',
+        chBr: 'rgba(255,255,255,0.9)',
+      },
+      dark: {
+        chSh: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 4px rgba(0,0,0,0.3), 0 22px 48px rgba(0,0,0,0.6)',
+        chBg: 'rgba(255,255,255,0.11)',
+        chBr: 'rgba(255,255,255,0.22)',
+      },
+    } satisfies AppearanceHover,
     colors: {
       light: {
         bg: 'linear-gradient(150deg,#EDE9E2 0%,#E1E7EC 48%,#EAE2EC 100%)',
