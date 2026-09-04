@@ -54,6 +54,8 @@ export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
+export type { DrawerProps } from './Drawer';
+export { Drawer } from './Drawer';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
@@ -92,6 +94,8 @@ export {
   TableHeader,
   TableRow,
 } from './Table';
+export type { TabsDot, TabsItem, TabsProps, TabsVariant } from './Tabs';
+export { Tabs } from './Tabs';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
 export type { TextareaProps } from './Textarea';

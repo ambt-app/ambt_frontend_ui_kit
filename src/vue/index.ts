@@ -54,6 +54,8 @@ export type { CheckboxProps } from './Checkbox';
 export { default as Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
+export type { DrawerProps } from './Drawer';
+export { Drawer } from './Drawer';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
