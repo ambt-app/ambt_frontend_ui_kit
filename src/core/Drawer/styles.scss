@@ -51,6 +51,19 @@
 .ambt-drawer__panel {
   position: relative;
   z-index: 1;
+  /* Панель — контейнер прокрутки, который не прокручивается: колесо над её
+   * шапкой и подвалом иначе уходит по цепочке на документ, и страница за
+   * шторкой едет, пока курсор стоит на самой шторке.
+   *
+   * Клиппинга портала это не создаёт: панель — не `<dialog>` (решение 1
+   * ADR-030), а `resolveSelectDropdownTarget` уносит панель `Select` в
+   * `field.closest('dialog') ?? document.body`, то есть наружу слоя. Оговорка
+   * ADR-028 про `overflow: visible` относилась именно к `<dialog>`, внутри
+   * которого портал и остаётся.
+   *
+   * Прокрутка самого содержимого живёт на `__body` — см. ниже. */
+  overflow: hidden;
+  overscroll-behavior: contain;
   display: flex;
   box-sizing: border-box;
   flex-direction: column;
