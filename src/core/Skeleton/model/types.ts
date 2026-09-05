@@ -22,6 +22,7 @@ export interface SkeletonBlockClassNames {
   key: string;
   line: string;
   lineShort: string;
+  assigneeAvatar: string;
   assignee: string;
   /* Table Row */
   avatar: string;

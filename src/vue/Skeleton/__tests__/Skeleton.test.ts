@@ -41,7 +41,14 @@ const expectedOutline = (shape: SkeletonShape): string[] => {
   }
 
   if (shape === 'kanban-card') {
-    return [`div.${b.key}`, `div.${b.line}`, `div.${b.lineShort}`, `div.${b.assignee}`];
+    return [
+      `div.${b.key}`,
+      `div.${b.line}`,
+      `div.${b.lineShort}`,
+      `div.${rowClassName}`,
+      `  div.${b.assigneeAvatar}`,
+      `  div.${b.assignee}`,
+    ];
   }
 
   return [

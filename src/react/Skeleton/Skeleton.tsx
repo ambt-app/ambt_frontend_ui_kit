@@ -16,13 +16,17 @@ const boardTile = (view: SkeletonView): ReactNode => (
   </>
 );
 
-/** Карточка канбана: ключ задачи, две строки заголовка, исполнитель. */
+/** Карточка канбана: ключ задачи, две строки заголовка, плашка и имя
+ * исполнителя одной строкой. */
 const kanbanCard = (view: SkeletonView): ReactNode => (
   <>
     <div className={view.blockClassNames.key} />
     <div className={view.blockClassNames.line} />
     <div className={view.blockClassNames.lineShort} />
-    <div className={view.blockClassNames.assignee} />
+    <div className={view.rowClassName}>
+      <div className={view.blockClassNames.assigneeAvatar} />
+      <div className={view.blockClassNames.assignee} />
+    </div>
   </>
 );
 

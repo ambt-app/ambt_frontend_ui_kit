@@ -45,12 +45,16 @@ const rootAttrs = computed(() => {
       <div :class="view.blockClassNames.date" />
     </template>
 
-    <!-- Карточка канбана: ключ задачи, две строки заголовка, исполнитель. -->
+    <!-- Карточка канбана: ключ задачи, две строки заголовка, плашка и имя
+         исполнителя одной строкой. -->
     <template v-else-if="view.shape === 'kanban-card'">
       <div :class="view.blockClassNames.key" />
       <div :class="view.blockClassNames.line" />
       <div :class="view.blockClassNames.lineShort" />
-      <div :class="view.blockClassNames.assignee" />
+      <div :class="view.rowClassName">
+        <div :class="view.blockClassNames.assigneeAvatar" />
+        <div :class="view.blockClassNames.assignee" />
+      </div>
     </template>
 
     <!-- Строка участников: аватар, имя, роль и дата вступления у правого края.

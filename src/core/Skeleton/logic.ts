@@ -28,6 +28,7 @@ const blockClassNames: SkeletonBlockClassNames = {
   key: block(skeletonClassNames.blockKey),
   line: block(skeletonClassNames.blockLine),
   lineShort: block(skeletonClassNames.blockLineShort),
+  assigneeAvatar: block(skeletonClassNames.blockAssigneeAvatar),
   assignee: block(skeletonClassNames.blockAssignee),
   avatar: block(skeletonClassNames.blockAvatar, skeletonClassNames.blockCircle),
   name: block(skeletonClassNames.blockName),

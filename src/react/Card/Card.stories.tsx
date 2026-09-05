@@ -107,3 +107,23 @@ export const Interactive: Story = {
     ),
   },
 };
+
+/**
+ * Вторая плотность языка: поля 12/13 вместо 18/18/16. Просторная карточка
+ * стоит под содержимое страницы, плотная — под элемент списка: карточку задачи
+ * на канбане, плитку в ряду. Всё остальное — поверхность, рамка, радиус, тень,
+ * стекло и отклик — у них общее, поэтому это ось, а не второй компонент.
+ */
+export const Compact: Story = {
+  args: {
+    title: undefined,
+    compact: true,
+    interactive: true,
+    children: (
+      <>
+        <div style={{ marginBottom: 7, color: 'var(--accT)', fontFamily: 'var(--fm)' }}>DEV-14</div>
+        <div style={{ fontSize: 13.5, fontWeight: 500 }}>Починить импорт CSV с BOM</div>
+      </>
+    ),
+  },
+};

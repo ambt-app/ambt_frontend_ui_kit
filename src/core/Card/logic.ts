@@ -6,10 +6,16 @@ export const resolveCardView = ({
   hasActions = false,
   hasContent = false,
   interactive = false,
+  compact = false,
   titleAs,
   className,
 }: CardViewInput): CardView => ({
-  className: [cardClassNames.root, interactive ? cardClassNames.interactive : null, className]
+  className: [
+    cardClassNames.root,
+    interactive ? cardClassNames.interactive : null,
+    compact ? cardClassNames.compact : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' '),
   showHeader: hasTitle || hasActions,
