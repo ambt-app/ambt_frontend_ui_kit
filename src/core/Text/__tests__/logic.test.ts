@@ -7,6 +7,7 @@ const variants: TextVariant[] = [
   'display-h1',
   'display-h2',
   'body-regular',
+  'body-small',
   'body-medium',
   'body-accent',
   'mono-label',

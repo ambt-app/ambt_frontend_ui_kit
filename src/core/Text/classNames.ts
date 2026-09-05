@@ -9,6 +9,7 @@ export const textClassNames = {
   'display-h1': 'ambt-text--display-h1',
   'display-h2': 'ambt-text--display-h2',
   'body-regular': 'ambt-text--body-regular',
+  'body-small': 'ambt-text--body-small',
   'body-medium': 'ambt-text--body-medium',
   'body-accent': 'ambt-text--body-accent',
   'mono-label': 'ambt-text--mono-label',

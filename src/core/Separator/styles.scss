@@ -11,7 +11,8 @@
   align-items: flex-start;
   box-sizing: border-box;
   width: 100%;
-  padding: 4px 10px;
+  /* Боковых полей нет: разделитель идёт во всю ширину меню. */
+  padding: 4px 0;
 }
 
 /* Линия — отдельный элемент, а не border на корне: отступы держит обёртка,
