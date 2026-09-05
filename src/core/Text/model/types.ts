@@ -1,8 +1,9 @@
-/** Семь стилей типографики Ambt–v1 (страница Design System, «00 · Типографика»). */
+/** Восемь стилей типографики: семь из Ambt–v1 плюс вторичный слой 12.5px. */
 export type TextVariant =
   | 'display-h1'
   | 'display-h2'
   | 'body-regular'
+  | 'body-small'
   | 'body-medium'
   | 'body-accent'
   | 'mono-label'

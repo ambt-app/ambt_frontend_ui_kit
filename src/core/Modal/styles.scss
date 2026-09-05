@@ -108,7 +108,7 @@ $sheet-skirt: 12vh;
 }
 
 .ambt-modal--wide {
-  width: min(640px, 100vw - 32px);
+  width: min(560px, 100vw - 32px);
 }
 
 /* Лист снизу до 768 (ADR-028, решение 3). DOM у обеих раскладок один: решение
@@ -318,7 +318,9 @@ $sheet-skirt: 12vh;
 .ambt-modal__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 18px 26px 24px;
+  /* Нижнего поля нет: зазор до подвала целиком отдан ему. Вместе они давали
+   * 42px, а в прототипе зазор 20 (×14) или 16 (×9), больше 22 нет нигде. */
+  padding: 18px 26px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 
@@ -332,12 +334,12 @@ $sheet-skirt: 12vh;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
   /* Верхний отступ обязателен: содержимое прокручивается вплотную к подвалу, и
    * без него строка текста упиралась бы в кнопки. Раньше зазор давал нижний
    * паддинг тела — теперь он уезжает вместе с текстом. */
-  padding: 18px 26px 24px;
+  padding: 20px 26px 24px;
 }
 
 /* Страж живёт здесь, а не в animations.scss, и обязательно ПОСЛЕ базового

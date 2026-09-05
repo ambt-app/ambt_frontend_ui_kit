@@ -8,12 +8,13 @@
 .ambt-banner {
   display: flex;
   gap: 14px;
-  align-items: flex-start;
+  /* По центру, а не по верху: в обоих баннерах прототипа `align-items:center`. */
+  align-items: center;
   box-sizing: border-box;
   padding: 14px 16px;
+  /* Левого маркера нет: литерала 3px в левой рамке в прототипе ноль вхождений,
+   * статус там несёт только краска моно-метки. */
   border: var(--bw) solid var(--line);
-  /* Литерал: маркерная толщина статуса, --mw занят навигацией. */
-  border-left: 3px solid var(--line);
   border-radius: var(--rc);
   color: var(--ink);
   font-family: var(--fb);

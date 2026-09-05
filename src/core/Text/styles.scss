@@ -23,10 +23,14 @@
   text-transform: var(--tt);
 }
 
-/* Display/H2 · 22/140 — заголовки модалок и панелей. */
+/* Display/H2 · 18/140 — заголовки модалок и панелей.
+ *
+ * 18, а не 22: кегля 22 в прототипе нет ни одного вхождения, а роль варианта —
+ * заголовок модалки — набрана там `calc(18px * --fdx)` 37 раз. Тем же числом
+ * уже набран `.ambt-modal__title` собственным литералом. */
 .ambt-text--display-h2 {
   font-family: var(--fd);
-  font-size: calc(22px * var(--fdx));
+  font-size: calc(18px * var(--fdx));
   font-weight: var(--fwd);
   line-height: 1.4;
   text-transform: var(--tt);
@@ -36,6 +40,22 @@
 .ambt-text--body-regular {
   font-family: var(--fb);
   font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* Body/Small · 12.5/140 — вторичный слой: подзаголовок экрана, метастрока
+ * карточки, описание пустого состояния.
+ *
+ * Отдельная ступень, а не «13 приглушённым цветом»: в прототипе 12.5px — своя
+ * роль, а не состояние. Пересечение по тексту между 213 вхождениями 13px и 114
+ * вхождениями 12.5px — ровно одна строка; 13px наполовину интерактив (107 из
+ * 213 — кнопки, селекты, поля), 12.5px на 81% приглушён --sub, а вес 600 у него
+ * не встречается ни разу. Карта переезда предписывала выражать вторичность
+ * цветом, а не кеглем — прототип это опроверг. */
+.ambt-text--body-small {
+  font-family: var(--fb);
+  font-size: 12.5px;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -63,7 +83,7 @@
   font-family: var(--fl);
   font-size: 11px;
   font-weight: var(--flw);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   line-height: 1.4;
   text-transform: uppercase;
 }
