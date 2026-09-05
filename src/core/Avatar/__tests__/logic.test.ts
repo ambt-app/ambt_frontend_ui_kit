@@ -9,6 +9,11 @@ describe('resolveAvatarView', () => {
     );
   });
 
+  it('крупная плашка получает свой класс', () => {
+    expect(resolveAvatarView({ size: 64 }).className).toContain(avatarClassNames.size64);
+    expect(resolveAvatarView({ size: 76 }).className).toContain(avatarClassNames.size76);
+  });
+
   it('applies the 20px size', () => {
     expect(resolveAvatarView({ size: 20 }).className).toContain(avatarClassNames.size20);
   });
