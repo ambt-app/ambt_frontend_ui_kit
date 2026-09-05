@@ -3,9 +3,9 @@ import { avatarClassNames } from '../classNames';
 import { resolveAvatarView } from '../logic';
 
 describe('resolveAvatarView', () => {
-  it('defaults to 24px and the secondary tone', () => {
+  it('defaults to 24px and the primary tone', () => {
     expect(resolveAvatarView({}).className).toBe(
-      `${avatarClassNames.root} ${avatarClassNames.size24} ${avatarClassNames.secondary}`,
+      `${avatarClassNames.root} ${avatarClassNames.size24} ${avatarClassNames.primary}`,
     );
   });
 

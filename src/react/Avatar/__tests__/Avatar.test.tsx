@@ -10,13 +10,13 @@ describe('Avatar', () => {
     expect(screen.getByText('КК')).toBeInTheDocument();
   });
 
-  it('defaults to 24px and the secondary tone', () => {
+  it('defaults to 24px and the primary tone', () => {
     render(<Avatar>КК</Avatar>);
 
     expect(screen.getByText('КК')).toHaveClass(
       avatarClassNames.root,
       avatarClassNames.size24,
-      avatarClassNames.secondary,
+      avatarClassNames.primary,
     );
   });
 

@@ -6,10 +6,10 @@ const meta: Meta<typeof Avatar> = {
   title: 'UI/Avatar',
   component: Avatar,
   parameters: { layout: 'centered' },
-  args: { children: 'КК', size: 24, tone: 'secondary' },
+  args: { children: 'КК', size: 24, tone: 'primary' },
   argTypes: {
     size: { control: 'inline-radio', options: [20, 24, 30] },
-    tone: { control: 'inline-radio', options: ['secondary', 'on-color'] },
+    tone: { control: 'inline-radio', options: ['primary', 'secondary', 'on-color'] },
   },
 };
 

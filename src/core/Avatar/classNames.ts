@@ -9,6 +9,7 @@ export const avatarClassNames = {
   size20: 'ambt-avatar--20',
   size24: 'ambt-avatar--24',
   size30: 'ambt-avatar--30',
+  primary: 'ambt-avatar--primary',
   secondary: 'ambt-avatar--secondary',
   onColor: 'ambt-avatar--on-color',
 } as const;

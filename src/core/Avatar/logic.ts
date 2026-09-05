@@ -8,13 +8,14 @@ const sizeClass: Record<AvatarSize, string> = {
 };
 
 const toneClass: Record<AvatarTone, string> = {
+  primary: avatarClassNames.primary,
   secondary: avatarClassNames.secondary,
   'on-color': avatarClassNames.onColor,
 };
 
 export const resolveAvatarView = ({
   size = 24,
-  tone = 'secondary',
+  tone = 'primary',
   className,
 }: AvatarViewInput): AvatarView => ({
   className: [avatarClassNames.root, sizeClass[size], toneClass[tone], className]

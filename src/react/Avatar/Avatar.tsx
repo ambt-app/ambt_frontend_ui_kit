@@ -4,7 +4,7 @@ import type { AvatarProps } from './model/types';
 
 export const Avatar: FC<PropsWithChildren<AvatarProps>> = ({
   size = 24,
-  tone = 'secondary',
+  tone = 'primary',
   className,
   children,
   ...rest
