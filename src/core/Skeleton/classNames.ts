@@ -27,6 +27,7 @@ export const skeletonClassNames = {
   blockKey: 'ambt-skeleton__block--key',
   blockLine: 'ambt-skeleton__block--line',
   blockLineShort: 'ambt-skeleton__block--line-short',
+  blockAssigneeAvatar: 'ambt-skeleton__block--assignee-avatar',
   blockAssignee: 'ambt-skeleton__block--assignee',
   blockAvatar: 'ambt-skeleton__block--avatar',
   blockName: 'ambt-skeleton__block--name',

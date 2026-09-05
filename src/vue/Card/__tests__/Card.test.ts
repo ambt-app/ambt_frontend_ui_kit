@@ -93,4 +93,12 @@ describe('Card (vue)', () => {
     expect(plain.classes()).not.toContain(cardClassNames.interactive);
     expect(interactive.classes()).toContain(cardClassNames.interactive);
   });
+
+  it('marks the root compact only when asked', () => {
+    const plain = mount(Card, { props: { title: 'Title' } });
+    const compact = mount(Card, { props: { title: 'Title', compact: true } });
+
+    expect(plain.classes()).not.toContain(cardClassNames.compact);
+    expect(compact.classes()).toContain(cardClassNames.compact);
+  });
 });

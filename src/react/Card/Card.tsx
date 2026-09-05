@@ -7,6 +7,7 @@ export const Card: FC<PropsWithChildren<CardProps>> = ({
   titleAs,
   actions,
   interactive = false,
+  compact = false,
   children,
   className,
   ...rest
@@ -17,6 +18,7 @@ export const Card: FC<PropsWithChildren<CardProps>> = ({
     hasActions: actions != null && actions !== false,
     hasContent: children != null && children !== false,
     interactive,
+    compact,
     titleAs,
     className,
   });

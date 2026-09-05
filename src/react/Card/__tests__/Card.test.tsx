@@ -78,6 +78,16 @@ describe('Card', () => {
     );
   });
 
+  it('marks the root compact only when asked', () => {
+    const { container, rerender } = render(<Card title="Title" />);
+
+    expect(container.firstElementChild).not.toHaveClass(cardClassNames.compact);
+
+    rerender(<Card title="Title" compact />);
+
+    expect(container.firstElementChild).toHaveClass(cardClassNames.root, cardClassNames.compact);
+  });
+
   it('renders titleAs="div" instead of the default p', () => {
     render(<Card title="Title" titleAs="div" />);
 

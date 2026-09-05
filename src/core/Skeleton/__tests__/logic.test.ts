@@ -16,6 +16,8 @@ const expectedModifiers: Record<keyof SkeletonBlockClassNames, string[]> = {
   key: [skeletonClassNames.blockKey],
   line: [skeletonClassNames.blockLine],
   lineShort: [skeletonClassNames.blockLineShort],
+  // Квадрат, а не круг: у настоящего аватара размера 20 радиус `--rb`.
+  assigneeAvatar: [skeletonClassNames.blockAssigneeAvatar],
   assignee: [skeletonClassNames.blockAssignee],
   avatar: [skeletonClassNames.blockAvatar, skeletonClassNames.blockCircle],
   name: [skeletonClassNames.blockName],

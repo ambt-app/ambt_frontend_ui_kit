@@ -60,12 +60,28 @@ describe('resolveCardView', () => {
     );
   });
 
-  // Порядок важен не косметически: класс потребителя перекрывает оба класса
-  // кита только стоя последним.
-  it('keeps the consumer className last when interactive', () => {
-    const view = resolveCardView({ interactive: true, className: 'board-card' });
+  it('adds the compact modifier only when asked', () => {
+    expect(resolveCardView({}).className).toBe(cardClassNames.root);
+    expect(resolveCardView({ compact: true }).className).toBe(
+      `${cardClassNames.root} ${cardClassNames.compact}`,
+    );
+  });
 
-    expect(view.className).toBe(`${cardClassNames.root} ${cardClassNames.interactive} board-card`);
+  // Оси независимы: карточка задачи и плотная, и интерактивная одновременно.
+  it('combines the interactive and compact axes', () => {
+    expect(resolveCardView({ interactive: true, compact: true }).className).toBe(
+      `${cardClassNames.root} ${cardClassNames.interactive} ${cardClassNames.compact}`,
+    );
+  });
+
+  // Порядок важен не косметически: класс потребителя перекрывает классы кита
+  // только стоя последним.
+  it('keeps the consumer className last after every axis', () => {
+    const view = resolveCardView({ interactive: true, compact: true, className: 'board-card' });
+
+    expect(view.className).toBe(
+      `${cardClassNames.root} ${cardClassNames.interactive} ${cardClassNames.compact} board-card`,
+    );
   });
 
   it('uses titleAs for the title tag and defaults to p', () => {

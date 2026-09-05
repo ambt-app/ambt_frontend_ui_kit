@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<CardProps>(), {
   // Дефолт обязателен: без него Vue кастит отсутствующий Boolean-проп сам, и
   // ядро получало бы не то, что написал потребитель.
   interactive: false,
+  compact: false,
 });
 const slots = useSlots();
 const attrs = useAttrs();
@@ -22,6 +23,7 @@ const view = computed(() => {
     hasActions: Boolean(slots.actions),
     hasContent: Boolean(slots.default),
     interactive: props.interactive,
+    compact: props.compact,
     titleAs: props.titleAs,
     className: consumerClass || undefined,
   });

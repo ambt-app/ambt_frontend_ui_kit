@@ -19,4 +19,9 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
    * или обработчиком — решает потребитель.
    */
   interactive?: boolean;
+  /**
+   * Плотная карточка: поля 12/13 вместо 18/18/16 — вторая плотность языка.
+   * Просторная под содержимое страницы, плотная под элемент списка.
+   */
+  compact?: boolean;
 }
