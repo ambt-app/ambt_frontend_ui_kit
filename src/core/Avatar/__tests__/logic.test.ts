@@ -3,10 +3,15 @@ import { avatarClassNames } from '../classNames';
 import { resolveAvatarView } from '../logic';
 
 describe('resolveAvatarView', () => {
-  it('defaults to 24px and the secondary tone', () => {
+  it('defaults to 24px and the primary tone', () => {
     expect(resolveAvatarView({}).className).toBe(
-      `${avatarClassNames.root} ${avatarClassNames.size24} ${avatarClassNames.secondary}`,
+      `${avatarClassNames.root} ${avatarClassNames.size24} ${avatarClassNames.primary}`,
     );
+  });
+
+  it('крупная плашка получает свой класс', () => {
+    expect(resolveAvatarView({ size: 64 }).className).toContain(avatarClassNames.size64);
+    expect(resolveAvatarView({ size: 76 }).className).toContain(avatarClassNames.size76);
   });
 
   it('applies the 20px size', () => {

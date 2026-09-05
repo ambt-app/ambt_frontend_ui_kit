@@ -10,12 +10,12 @@ describe('Avatar (vue)', () => {
     expect(wrapper.text()).toBe('КК');
   });
 
-  it('defaults to 24px and the secondary tone', () => {
+  it('defaults to 24px and the primary tone', () => {
     const wrapper = mount(Avatar, { slots: { default: () => 'КК' } });
 
     expect(wrapper.classes()).toContain(avatarClassNames.root);
     expect(wrapper.classes()).toContain(avatarClassNames.size24);
-    expect(wrapper.classes()).toContain(avatarClassNames.secondary);
+    expect(wrapper.classes()).toContain(avatarClassNames.primary);
   });
 
   it('applies size and tone', () => {

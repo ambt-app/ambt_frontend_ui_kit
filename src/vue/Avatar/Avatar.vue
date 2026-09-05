@@ -8,7 +8,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<AvatarProps>(), {
   size: 24,
-  tone: 'secondary',
+  tone: 'primary',
 });
 const attrs = useAttrs();
 

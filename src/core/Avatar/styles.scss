@@ -1,52 +1,95 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
 
-/* Круг на вторичной подложке, инициалы — моно: аватар в новом языке ближе к
- * ключу задачи, чем к фотографии. Радиус — токен круга: у Бетона --rr = 0,
- * и аватар честно становится квадратным вместе с остальными точками. */
+/* Плашка инициалов, а не фотография: в прототипе это ПРЯМОУГОЛЬНИК с радиусом
+ * --rb, а не круг. Прежний рецепт — круг --rr на подложке --s2, с рамкой --line
+ * и моно-инициалами весом 500 — в прототипе не встречается ни разу; 42 плашки
+ * из 44 набраны одинаково, и разночтений между экранами у них нет.
+ *
+ * Гарнитура не задаётся намеренно: прототип её тоже не задаёт, инициалы идут
+ * основной гарнитурой --fb. Моно здесь читалось бы как ключ задачи. */
 .ambt-avatar {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: var(--bw) solid var(--line);
-  border-radius: var(--rr);
-  background: var(--s2);
-  font-family: var(--fm);
-  font-weight: 500;
+  border-radius: var(--rb);
+  font-weight: 600;
   line-height: 1;
   text-transform: uppercase;
   user-select: none;
 }
 
-/* Диаметры из Figma Design System (Верстак): 20 / 24 / 30. */
+/* Лестница из прототипа. Кегль тут не шкала текста, а доля стороны (~0.33):
+ * инициалы обязаны помещаться в плашку, а не читаться как строка. Прежние
+ * 10 / 11 / 12 давали на стороне 20 почти половину. */
 .ambt-avatar--20 {
   width: 20px;
   height: 20px;
-  font-size: 10px;
+  font-size: 8px;
 }
 
 .ambt-avatar--24 {
   width: 24px;
   height: 24px;
-  font-size: 11px;
+  font-size: 9px;
+}
+
+.ambt-avatar--28 {
+  width: 28px;
+  height: 28px;
+  font-size: 9.5px;
 }
 
 .ambt-avatar--30 {
   width: 30px;
   height: 30px;
-  font-size: 12px;
+  font-size: 10px;
 }
 
+/* Крупная плашка — второе семейство, а не следующая ступень того же.
+ * Отличается тремя свойствами разом, и все три подстраиваются под стилистику:
+ * радиус карточки вместо радиуса кнопки, display-гарнитура и её вес. На Бетоне
+ * это даёт 900 и Rubik, тогда как малая плашка остаётся на 600 и основной
+ * гарнитуре. Так набраны обе крупные плашки прототипа — 64 в модалке фото и
+ * 76 в шапке профиля. */
+.ambt-avatar--64,
+.ambt-avatar--76 {
+  border-radius: var(--rc);
+  font-family: var(--fd);
+  font-weight: var(--fwd);
+}
+
+.ambt-avatar--64 {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}
+
+.ambt-avatar--76 {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+}
+
+/* Человек назначен — чернильная плашка со светлым текстом. */
+.ambt-avatar--primary {
+  background: var(--ink);
+  color: var(--bgS);
+}
+
+/* Не назначен — та же геометрия приглушёнными красками. */
 .ambt-avatar--secondary {
-  color: var(--ink);
+  background: var(--s2);
+  color: var(--sub);
 }
 
 /* На заливке акцентной кнопки/бренд-подложке: цвета от чернил акцента,
  * подложка и рамка — их прозрачные миксы, своих токенов у этого слоя нет. */
 .ambt-avatar--on-color {
-  border-color: color-mix(in srgb, var(--accInk) 40%, transparent);
+  /* Рамки у плашки больше нет, поэтому её краска отсюда убрана: правило без
+   * border-style и border-width ничего не рисовало. */
   background: color-mix(in srgb, var(--accInk) 18%, transparent);
   color: var(--accInk);
 }

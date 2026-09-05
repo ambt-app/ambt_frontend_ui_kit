@@ -6,10 +6,10 @@ const meta: Meta<typeof Avatar> = {
   title: 'UI/Avatar',
   component: Avatar,
   parameters: { layout: 'centered' },
-  args: { children: 'КК', size: 24, tone: 'secondary' },
+  args: { children: 'КК', size: 24, tone: 'primary' },
   argTypes: {
-    size: { control: 'inline-radio', options: [20, 24, 30] },
-    tone: { control: 'inline-radio', options: ['secondary', 'on-color'] },
+    size: { control: 'inline-radio', options: [20, 24, 28, 30, 64, 76] },
+    tone: { control: 'inline-radio', options: ['primary', 'secondary', 'on-color'] },
   },
 };
 
@@ -20,6 +20,9 @@ type Story = StoryObj<typeof Avatar>;
 export const Default: Story = {};
 
 export const Large: Story = { args: { size: 30 } };
+
+/** Крупное семейство: радиус карточки, display-гарнитура и её вес. */
+export const Profile: Story = { args: { size: 76 } };
 
 /** Человека нет в справочнике организации — показываем прочерк, а не сырой id. */
 export const Unknown: Story = { args: { children: '—' } };
