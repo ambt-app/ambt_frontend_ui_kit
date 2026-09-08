@@ -149,19 +149,32 @@
 }
 
 /* Кнопка текстовая, а не иконка: в макете это моно-капс «Закрыть ✕», и крестик
- * в ней — знак, а не иконка кита. */
+ * в ней — знак, а не иконка кита.
+ *
+ * Рецепт взят у обеих шторок прототипа — «Организация» и «Карточка задачи»
+ * задают его одинаково: `font-size: 11px; letter-spacing: 0.08em;
+ * padding: 6px 10px`. Паддинг здесь не косметика: он отодвигает подпись от
+ * правого края панели на те же 10px, что и в прототипе, и задаёт высоту шапки,
+ * выровненной по `flex-start`. */
 .ambt-drawer__close {
   flex: none;
+  padding: 6px 10px;
   border: none;
   background: transparent;
   color: var(--sub);
   cursor: pointer;
   font-family: var(--fm);
   font-size: 11px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* Служебная кнопка языка темнеет под курсором — так же ведут себя «Закрыть» у
+ * модалки и моно-капсовые ссылки профиля. */
+.ambt-drawer__close:hover {
+  color: var(--ink);
 }
 
 .ambt-drawer__close:focus-visible {
