@@ -140,8 +140,10 @@
   text-transform: var(--tt);
 }
 
+/* Три пикселя от заголовка — прототип, экран «Организация»: подзаголовок там
+ * прижат к имени, а не стоит на общем шаге шапки. */
 .ambt-drawer__subtitle {
-  margin: 0;
+  margin: 3px 0 0;
   color: var(--sub);
   font-family: var(--fb);
   font-size: 12.5px;
