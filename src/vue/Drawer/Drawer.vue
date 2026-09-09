@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
-import type { DrawerEmits, DrawerProps } from './model/types';
+import type { DrawerProps } from './model/types';
 
 /**
  * Шторка справа (ADR-030).
@@ -21,7 +21,27 @@ import type { DrawerEmits, DrawerProps } from './model/types';
 const EXIT_FALLBACK_MS = 600;
 
 const props = defineProps<DrawerProps>();
-const emit = defineEmits<DrawerEmits>();
+const emit = defineEmits<{
+  /** Просьба закрыть: Esc, щелчок по затемнению или кнопка «Закрыть». */
+  close: [];
+  /**
+   * Выход доигран: панель и затемнение сняты с документа.
+   *
+   * Отдельно от `close`, потому что между ними проходит до 0.3s, и всё это
+   * время страница ещё закрыта затемнением. Потребитель, который держит на
+   * шторке `inert` фона или возврат фокуса, обязан снимать их здесь, а не по
+   * своему же `open === false`: иначе в окне выхода Tab уходит на органы
+   * управления под затемнением. У модалки этот сигнал даёт платформа —
+   * нативное событие `close` у `<dialog>`; шторка сознательно не `dialog`
+   * (ADR-030, решение 1), поэтому объявляет его сама.
+   *
+   * Событие про ВЫХОД, а не про размонтирование: снимут сам `<Drawer>` при
+   * `open === true` — оно не придёт. Так и задумано, потому что снимать
+   * шторку самому и значит отменять выход, ради которого `open` и сделан
+   * пропом; а тот, кто её снял, и без события знает, что её больше нет.
+   */
+  exited: [];
+}>();
 const slots = useSlots();
 // Идентификаторы для связи панели с заголовком и подзаголовком — так же, как в
 // React-адаптере: `aria-labelledby` на видимый заголовок вместо копии текста в

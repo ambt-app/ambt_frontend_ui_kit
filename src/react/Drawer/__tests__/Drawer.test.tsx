@@ -68,6 +68,17 @@ describe('Drawer (react)', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  // Событие про выход, а не про размонтирование: снявший шторку и без него
+  // знает, что её нет, а сам снимок отменяет выход, ради которого `open` и
+  // сделан пропом.
+  it('stays silent when it is unmounted while open', () => {
+    const { onExited, unmount } = renderDrawer(true);
+
+    unmount();
+
+    expect(onExited).not.toHaveBeenCalled();
+  });
+
   // Закрыть уже закрытую нечего: события быть не должно, иначе потребитель
   // снимал бы `inert` на каждом перерендере родителя.
   it('stays silent when it was not on the screen', () => {
