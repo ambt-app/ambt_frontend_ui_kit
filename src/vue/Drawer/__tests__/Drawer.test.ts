@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { drawerClassNames } from '../../../core';
 import Drawer from '../Drawer.vue';
@@ -24,6 +24,81 @@ describe('Drawer (vue)', () => {
     const wrapper = mountDrawer(false);
 
     expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(false);
+  });
+
+  /**
+   * Между просьбой закрыть и уходом шторки с экрана проходит до 0.3s, и всё это
+   * время страница ещё под затемнением. Потребителю нужен отдельный сигнал: по
+   * своему `open === false` он снял бы `inert` фона слишком рано.
+   *
+   * В jsdom стилей нет, `isDrawerAnimated` отвечает `none`, и выход завершается
+   * тем же тактом — значит здесь проверяется факт и однократность события, а не
+   * его задержка.
+   */
+  it('reports that it has left the screen', async () => {
+    const wrapper = mountDrawer();
+
+    expect(wrapper.emitted('exited')).toBeUndefined();
+
+    await wrapper.setProps({ open: false });
+    // Выход стартует через `nextTick` — проверка кадров обязана читать уже
+    // применённый класс выхода, иначе `animationName` вернул бы анимацию входа.
+    await flushPromises();
+
+    expect(wrapper.emitted('exited')).toHaveLength(1);
+    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(false);
+  });
+
+  /**
+   * Контракт события — «панель и затемнение сняты с документа», и он
+   * проверяемый: обработчик обязан не находить слой. Синхронный `emit` из
+   * `finish()` заставал бы его на месте, потому что смена флага лишь планирует
+   * перерисовку. React-адаптер держит тот же момент своим эффектом.
+   */
+  it('has already left the document when the event arrives', async () => {
+    let layerAtEvent: boolean | null = null;
+    // Свой узел, а не поиск по документу: соседние кейсы монтируют шторку в
+    // `document.body` и не размонтируют, и `querySelector` нашёл бы чужой слой.
+    let layer: Element | null = null;
+    const wrapper = mount(Drawer, {
+      props: {
+        open: true,
+        title: 'Организация',
+        closeLabel: 'Закрыть',
+        onExited: () => {
+          layerAtEvent = layer !== null && document.contains(layer);
+        },
+      },
+      attachTo: document.body,
+    });
+    layer = wrapper.get(`.${drawerClassNames.layer}`).element;
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(layerAtEvent).toBe(false);
+  });
+
+  // Событие про выход, а не про размонтирование: снявший шторку и без него
+  // знает, что её нет, а сам снимок отменяет выход, ради которого `open` и
+  // сделан пропом.
+  it('stays silent when it is unmounted while open', () => {
+    const wrapper = mountDrawer();
+
+    wrapper.unmount();
+
+    expect(wrapper.emitted('exited')).toBeUndefined();
+  });
+
+  // Закрыть уже закрытую нечего: события быть не должно, иначе потребитель
+  // снимал бы `inert` на каждом перерендере родителя.
+  it('stays silent when it was not on the screen', async () => {
+    const wrapper = mountDrawer(false);
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(wrapper.emitted('exited')).toBeUndefined();
   });
 
   // НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не

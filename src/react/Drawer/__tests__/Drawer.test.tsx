@@ -4,13 +4,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
 import { Drawer } from '../Drawer';
 
-const renderDrawer = (open: boolean, onClose = vi.fn()) => {
+const renderDrawer = (open: boolean, onClose = vi.fn(), onExited = vi.fn()) => {
   const view = render(
-    <Drawer open={open} title="Организация" closeLabel="Закрыть" onClose={onClose}>
+    <Drawer
+      open={open}
+      title="Организация"
+      closeLabel="Закрыть"
+      onClose={onClose}
+      onExited={onExited}
+    >
       <p>Содержимое</p>
     </Drawer>,
   );
-  return { ...view, onClose };
+  const rerenderDrawer = (nextOpen: boolean): void => {
+    view.rerender(
+      <Drawer
+        open={nextOpen}
+        title="Организация"
+        closeLabel="Закрыть"
+        onClose={onClose}
+        onExited={onExited}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+  };
+  return { ...view, onClose, onExited, rerenderDrawer };
 };
 
 describe('Drawer (react)', () => {
@@ -27,6 +46,67 @@ describe('Drawer (react)', () => {
     const { container } = renderDrawer(false);
 
     expect(container.firstChild).toBeNull();
+  });
+
+  /**
+   * Между просьбой закрыть и уходом шторки с экрана проходит до 0.3s, и всё это
+   * время страница ещё под затемнением. Потребителю нужен отдельный сигнал: по
+   * своему `open === false` он снял бы `inert` фона слишком рано.
+   *
+   * В jsdom стилей нет, `isDrawerAnimated` отвечает `none`, и выход завершается
+   * тем же тактом — значит здесь проверяется факт и однократность события, а не
+   * его задержка.
+   */
+  it('reports that it has left the screen', () => {
+    const { onExited, rerenderDrawer, container } = renderDrawer(true);
+
+    expect(onExited).not.toHaveBeenCalled();
+
+    rerenderDrawer(false);
+
+    expect(onExited).toHaveBeenCalledTimes(1);
+    expect(container.firstChild).toBeNull();
+  });
+
+  /**
+   * Контракт события — «панель и затемнение сняты с документа», и он
+   * проверяемый: обработчик обязан не находить слой. Здесь это даёт эффект,
+   * который бежит после коммита; Vue-адаптер держит тот же момент через
+   * `nextTick`.
+   */
+  it('has already left the document when the event arrives', () => {
+    let layerAtEvent: boolean | null = null;
+    let layer: Element | null = null;
+    const onExited = vi.fn(() => {
+      layerAtEvent = layer !== null && document.contains(layer);
+    });
+    const { rerenderDrawer, container } = renderDrawer(true, vi.fn(), onExited);
+    layer = container.querySelector(`.${drawerClassNames.layer}`);
+
+    rerenderDrawer(false);
+
+    expect(layerAtEvent).toBe(false);
+  });
+
+  // Событие про выход, а не про размонтирование: снявший шторку и без него
+  // знает, что её нет, а сам снимок отменяет выход, ради которого `open` и
+  // сделан пропом.
+  it('stays silent when it is unmounted while open', () => {
+    const { onExited, unmount } = renderDrawer(true);
+
+    unmount();
+
+    expect(onExited).not.toHaveBeenCalled();
+  });
+
+  // Закрыть уже закрытую нечего: события быть не должно, иначе потребитель
+  // снимал бы `inert` на каждом перерендере родителя.
+  it('stays silent when it was not on the screen', () => {
+    const { onExited, rerenderDrawer } = renderDrawer(false);
+
+    rerenderDrawer(false);
+
+    expect(onExited).not.toHaveBeenCalled();
   });
 
   // НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не
