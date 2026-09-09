@@ -35,6 +35,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   closeAriaLabel,
   actions,
   onClose,
+  onExited,
   className,
   children,
   ...rest
@@ -58,6 +59,9 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
    */
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  /** По той же причине в ссылке: `onExited` зовётся из таймера и из эффекта. */
+  const exitedRef = useRef(onExited);
+  exitedRef.current = onExited;
 
   useEffect(() => {
     if (open) {
@@ -103,6 +107,23 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       clearTimeout(timer);
     };
   }, [closing]);
+
+  /**
+   * Конец выхода: панель и затемнение ушли из документа.
+   *
+   * Отдельный эффект по переходу `mounted` из `true` в `false`, а не вызов
+   * рядом с двумя `setMounted(false)`: так событие уходит ровно один раз на
+   * выход, откуда бы тот ни завершился — кадров не было, пришёл `animationend`
+   * или сработала страховка. Заодно это переживает двойной прогон эффектов в
+   * StrictMode: на повторе `wasMountedRef` уже равен `mounted`.
+   */
+  const wasMountedRef = useRef(mounted);
+  useEffect(() => {
+    if (wasMountedRef.current && !mounted) {
+      exitedRef.current?.();
+    }
+    wasMountedRef.current = mounted;
+  }, [mounted]);
 
   /**
    * Фокус уходит на саму панель, а не на первый орган управления: элемент при

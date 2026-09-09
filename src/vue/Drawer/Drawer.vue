@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
-import type { DrawerProps } from './model/types';
+import type { DrawerEmits, DrawerProps } from './model/types';
 
 /**
  * Шторка справа (ADR-030).
@@ -21,7 +21,7 @@ import type { DrawerProps } from './model/types';
 const EXIT_FALLBACK_MS = 600;
 
 const props = defineProps<DrawerProps>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<DrawerEmits>();
 const slots = useSlots();
 // Идентификаторы для связи панели с заголовком и подзаголовком — так же, как в
 // React-адаптере: `aria-labelledby` на видимый заголовок вместо копии текста в
@@ -46,10 +46,21 @@ const clearExitTimer = (): void => {
 
 const view = computed(() => resolveDrawerView({ closing: closing.value }));
 
+/**
+ * Конец выхода: панель и затемнение уходят из документа.
+ *
+ * `exited` шлём только если было что снимать — `finish()` зовут три источника
+ * (кадров нет, `animationend`, страховочный таймер), и повторный вызов не
+ * должен рождать второе событие.
+ */
 const finish = (): void => {
+  const wasMounted = mounted.value;
   closing.value = false;
   mounted.value = false;
   clearExitTimer();
+  if (wasMounted) {
+    emit('exited');
+  }
 };
 
 /**
