@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core';
 import Drawer from '../Drawer.vue';
 
@@ -77,6 +77,44 @@ describe('Drawer (vue)', () => {
     await flushPromises();
 
     expect(layerAtEvent).toBe(false);
+  });
+
+  /**
+   * Вернули `open` до того, как событие дошло до потребителя. Патча в этом
+   * случае не было вовсе — Vue схлопывает `false` → `true` в одну перерисовку,
+   * и панель из документа не уходила. Событие обещает обратное, поэтому его
+   * быть не должно: по нему потребитель разбирает хром вокруг шторки (снимает
+   * `inert` с фона, возвращает фокус), которая осталась на экране.
+   *
+   * Выход здесь настоящий, с кадрами: в jsdom стилей нет, и без подмены
+   * `animationName` он завершался бы раньше, чем окно успевало возникнуть.
+   */
+  it('stays silent when it is reopened before the exit is reported', async () => {
+    const wrapper = mountDrawer();
+    const panel = wrapper.get(`.${drawerClassNames.panel}`).element;
+    const computedStyle = window.getComputedStyle.bind(window);
+    const spy = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element, pseudo) =>
+        element === panel
+          ? ({ animationName: 'omOvOutTool' } as CSSStyleDeclaration)
+          : computedStyle(element, pseudo),
+      );
+
+    wrapper.setProps({ open: false });
+    await flushPromises();
+
+    // `finish()` отрабатывает синхронно внутри обработчика, а `open` возвращаем
+    // тем же тактом — до того, как отложенное событие доберётся до потребителя.
+    panel.dispatchEvent(new Event('animationend'));
+    wrapper.setProps({ open: true });
+    await flushPromises();
+
+    expect(wrapper.emitted('exited')).toBeUndefined();
+    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(true);
+
+    spy.mockRestore();
+    wrapper.unmount();
   });
 
   // Событие про выход, а не про размонтирование: снявший шторку и без него
