@@ -68,6 +68,26 @@ describe('Drawer (react)', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  /**
+   * Контракт события — «панель и затемнение сняты с документа», и он
+   * проверяемый: обработчик обязан не находить слой. Здесь это даёт эффект,
+   * который бежит после коммита; Vue-адаптер держит тот же момент через
+   * `nextTick`.
+   */
+  it('has already left the document when the event arrives', () => {
+    let layerAtEvent: boolean | null = null;
+    let layer: Element | null = null;
+    const onExited = vi.fn(() => {
+      layerAtEvent = layer !== null && document.contains(layer);
+    });
+    const { rerenderDrawer, container } = renderDrawer(true, vi.fn(), onExited);
+    layer = container.querySelector(`.${drawerClassNames.layer}`);
+
+    rerenderDrawer(false);
+
+    expect(layerAtEvent).toBe(false);
+  });
+
   // Событие про выход, а не про размонтирование: снявший шторку и без него
   // знает, что её нет, а сам снимок отменяет выход, ради которого `open` и
   // сделан пропом.

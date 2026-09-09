@@ -49,6 +49,36 @@ describe('Drawer (vue)', () => {
     expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(false);
   });
 
+  /**
+   * Контракт события — «панель и затемнение сняты с документа», и он
+   * проверяемый: обработчик обязан не находить слой. Синхронный `emit` из
+   * `finish()` заставал бы его на месте, потому что смена флага лишь планирует
+   * перерисовку. React-адаптер держит тот же момент своим эффектом.
+   */
+  it('has already left the document when the event arrives', async () => {
+    let layerAtEvent: boolean | null = null;
+    // Свой узел, а не поиск по документу: соседние кейсы монтируют шторку в
+    // `document.body` и не размонтируют, и `querySelector` нашёл бы чужой слой.
+    let layer: Element | null = null;
+    const wrapper = mount(Drawer, {
+      props: {
+        open: true,
+        title: 'Организация',
+        closeLabel: 'Закрыть',
+        onExited: () => {
+          layerAtEvent = layer !== null && document.contains(layer);
+        },
+      },
+      attachTo: document.body,
+    });
+    layer = wrapper.get(`.${drawerClassNames.layer}`).element;
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(layerAtEvent).toBe(false);
+  });
+
   // Событие про выход, а не про размонтирование: снявший шторку и без него
   // знает, что её нет, а сам снимок отменяет выход, ради которого `open` и
   // сделан пропом.

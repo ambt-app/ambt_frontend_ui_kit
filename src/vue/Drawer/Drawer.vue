@@ -72,6 +72,11 @@ const view = computed(() => resolveDrawerView({ closing: closing.value }));
  * `exited` шлём только если было что снимать — `finish()` зовут три источника
  * (кадров нет, `animationend`, страховочный таймер), и повторный вызов не
  * должен рождать второе событие.
+ *
+ * И шлём его ПОСЛЕ патча DOM. `mounted.value = false` лишь планирует перерисовку,
+ * поэтому синхронный `emit` заставал бы слой ещё в документе — а обработчик
+ * читает контракт «шторки больше нет». В React этот же вызов живёт в эффекте,
+ * то есть уже после коммита; `nextTick` выравнивает адаптеры на одном моменте.
  */
 const finish = (): void => {
   const wasMounted = mounted.value;
@@ -79,7 +84,9 @@ const finish = (): void => {
   mounted.value = false;
   clearExitTimer();
   if (wasMounted) {
-    emit('exited');
+    void nextTick(() => {
+      emit('exited');
+    });
   }
 };
 
