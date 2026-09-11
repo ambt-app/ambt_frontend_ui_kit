@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { h, nextTick } from 'vue';
 import { drawerClassNames } from '../../../core';
+import Select from '../../Select/Select.vue';
 import Drawer from '../Drawer.vue';
 
 const mountDrawer = (open = true) =>
@@ -192,6 +194,38 @@ describe('Drawer (vue)', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  // Esc, закрывший открытый список внутри шторки, шторку не закрывает: иначе
+  // одно нажатие уносило бы и список, и набранную правку. Второе — закрывает.
+  it('lets an open select inside take the first Escape', async () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+      slots: {
+        default: () =>
+          h(Select, {
+            label: 'Колонка',
+            options: [
+              { value: 'todo', label: 'Бэклог' },
+              { value: 'done', label: 'Готово' },
+            ],
+            defaultOpen: true,
+          }),
+      },
+      attachTo: document.body,
+    });
+    await nextTick();
+    const combobox = wrapper.find('[role="combobox"]');
+    expect(combobox.attributes('aria-expanded')).toBe('true');
+
+    await combobox.trigger('keydown', { key: 'Escape' });
+    expect(combobox.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.emitted('close')).toBeUndefined();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await nextTick();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
   });
 
   it('shows the subtitle only when it is given', async () => {

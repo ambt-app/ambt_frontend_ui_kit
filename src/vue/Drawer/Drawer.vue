@@ -182,7 +182,11 @@ const onPanelAnimationEnd = (event: AnimationEvent): void => {
 };
 
 const onKeydown = (event: KeyboardEvent): void => {
-  if (event.key !== 'Escape' || !mounted.value || hasModalDialogOpen()) {
+  // Esc, который уже кто-то обработал, — не наш. Открытый `Select` внутри
+  // шторки закрывает свой список на поле и зовёт `preventDefault` раньше, чем
+  // событие доходит до документа: без этой проверки одно нажатие закрывало бы
+  // и список, и шторку вместе с набранной правкой.
+  if (event.key !== 'Escape' || event.defaultPrevented || !mounted.value || hasModalDialogOpen()) {
     return;
   }
   event.preventDefault();

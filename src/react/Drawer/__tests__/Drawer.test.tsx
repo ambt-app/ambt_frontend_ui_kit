@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
+import { Select } from '../../Select/Select';
 import { Drawer } from '../Drawer';
 
 const renderDrawer = (open: boolean, onClose = vi.fn(), onExited = vi.fn()) => {
@@ -159,6 +160,35 @@ describe('Drawer (react)', () => {
 
     await userEvent.keyboard('{Escape}');
 
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Esc, закрывший открытый список внутри шторки, шторку не закрывает: иначе
+  // одно нажатие уносило бы и список, и набранную правку. Второе — закрывает.
+  it('lets an open select inside take the first Escape', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+        <Select
+          label="Колонка"
+          options={[
+            { value: 'todo', label: 'Бэклог' },
+            { value: 'done', label: 'Готово' },
+          ]}
+        />
+      </Drawer>,
+    );
+    const combobox = screen.getByRole('combobox');
+
+    await user.click(combobox);
+    expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
