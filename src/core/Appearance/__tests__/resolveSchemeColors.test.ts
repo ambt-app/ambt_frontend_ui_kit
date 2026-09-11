@@ -8,6 +8,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'bgS',
   'surface',
   'sfDD',
+  'sfM',
   's2',
   'ink',
   'sub',
@@ -78,7 +79,22 @@ describe('resolveSchemeColors', () => {
     expect(frost.bgS).not.toBe(frost.bg);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из пятнадцати токенов', () => {
+  it('поверхность оверлея плотнее карточной только в светлом стекле', () => {
+    // Панель модалки лежит над скримом: в светлом Инее и Линзе карточная
+    // полупрозрачность дала бы серую подложку (ADR-034). В тёмном режиме и у
+    // плоских стилистик панель — обычная поверхность.
+    for (const style of ['frost', 'glass'] as const) {
+      const light = resolveSchemeColors(style, 0, 'light');
+      const dark = resolveSchemeColors(style, 0, 'dark');
+
+      expect(light.sfM, style).not.toBe(light.surface);
+      expect(dark.sfM, style).toBe(dark.surface);
+    }
+    const tool = resolveSchemeColors('tool', 0, 'light');
+    expect(tool.sfM).toBe(tool.surface);
+  });
+
+  it('каждое из 24 сочетаний даёт полный набор из шестнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {

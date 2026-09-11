@@ -17,7 +17,8 @@
   padding-bottom: 14px;
   border-top: var(--bw) solid var(--line);
   border-radius: var(--rc) var(--rc) 0 0;
-  background: var(--surface);
+  /* `--sfM`, а не `--surface`: лист лежит над затемнением экрана (ADR-034). */
+  background: var(--sfM);
   box-shadow: var(--sh);
   backdrop-filter: var(--bf);
   animation: var(--mAnim);

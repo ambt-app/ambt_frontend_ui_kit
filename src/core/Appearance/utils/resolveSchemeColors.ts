@@ -51,6 +51,27 @@ const dropdownSurface = (
 };
 
 /**
+ * Вуаль панели оверлея — модалки, шторки, нижнего листа — по стилистикам:
+ * `null` — своей нет, панель остаётся обычной поверхностью.
+ *
+ * Панель лежит над скримом `rgb(18 16 13 / 42%)`. В светлом стекле карточная
+ * полупрозрачность на уже затемнённой странице выходит серой, и мелкий текст
+ * на ней не держит 4.5:1. 0.8 — наименьшая плотность с запасом, при которой
+ * держит: нужно 0.78 у Инея и 0.79 у Линзы (ADR-034). В тёмном режиме скрим
+ * только углубляет контраст светлого текста, вуаль там не нужна.
+ */
+const OVERLAY_VEIL = {
+  tool: null,
+  brut: null,
+  frost: 'rgba(255,255,255,0.8)',
+  glass: 'rgba(255,255,255,0.8)',
+} satisfies Record<AppearanceStyle, string | null>;
+
+/** Поверхность панели над скримом (`--sfM`). */
+const overlaySurface = (style: AppearanceStyle, mode: AppearanceMode, surface: string): string =>
+  mode === 'light' ? (OVERLAY_VEIL[style] ?? surface) : surface;
+
+/**
  * Собирает полный набор цветовых токенов для сочетания осей.
  *
  * Единственная реализация запекания схем: ею пользуются и генератор токенов, и
@@ -79,6 +100,7 @@ export const resolveSchemeColors = (
     ...merged,
     bgS,
     sfDD: dropdownSurface(style, mode, merged.surface, bgS),
+    sfM: overlaySurface(style, mode, merged.surface),
     accT: merged.accT ?? merged.accent,
     tex: merged.tex ?? 'none',
   };

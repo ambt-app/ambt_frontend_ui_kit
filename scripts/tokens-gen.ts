@@ -42,6 +42,7 @@ const COLOR_ORDER = [
   'bgS',
   'surface',
   'sfDD',
+  'sfM',
   's2',
   'ink',
   'sub',

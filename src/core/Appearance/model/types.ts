@@ -31,7 +31,7 @@ export interface AppearancePreference {
 }
 
 /**
- * Пятнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
+ * Шестнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
  * `--`: генератор просто дописывает его.
  */
 export interface AppearanceColors {
@@ -49,6 +49,16 @@ export interface AppearanceColors {
    * Выводится `resolveSchemeColors`, в данных не задаётся.
    */
   sfDD: string;
+  /**
+   * Поверхность оверлея над скримом: панель модалки, шторки, нижнего листа.
+   *
+   * У плоских стилистик и в тёмном режиме совпадает с `surface`. В светлом
+   * Инее и Линзе — плотнее: панель лежит на странице, уже затемнённой скримом,
+   * и карточная полупрозрачность давала бы серую подложку, на которой мелкий
+   * текст не держит 4.5:1 (ADR-034). Выводится `resolveSchemeColors`, в данных
+   * не задаётся.
+   */
+  sfM: string;
   /** Вторая поверхность: инпуты, подложки. */
   s2: string;
   /** Основной текст. */
@@ -73,7 +83,7 @@ export interface AppearanceColors {
  * `resolveSchemeColors` из `bg` и `accent`. Фолбэк применяется **после** слияния
  * со схемой — иначе запечённое в базу значение перебило бы акцент палитры.
  */
-export type AppearanceColorsInput = Omit<AppearanceColors, 'bgS' | 'accT' | 'sfDD'> &
+export type AppearanceColorsInput = Omit<AppearanceColors, 'bgS' | 'accT' | 'sfDD' | 'sfM'> &
   Partial<Pick<AppearanceColors, 'bgS' | 'accT'>>;
 
 /** Схемы 1–2 переопределяют базу частично (ADR-026, решение 2). */

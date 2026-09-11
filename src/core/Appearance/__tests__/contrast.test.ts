@@ -23,32 +23,45 @@ const threshold = (style: AppearanceStyle): number => (GLASS_STYLES.has(style) ?
 /** Прозрачность тона у баннеров и бейджей: `color-mix(… 12%, transparent)`. */
 const TINT_ALPHA = 0.12;
 
+/** Скрим модалки и шторки — `rgb(18 16 13 / 42%)` в `Modal` и `Drawer`. */
+const SCRIM: [number, number, number, number] = [18, 16, 13, 0.42];
+
 type Plane = { name: string; color: Rgb };
 
+/** Панель оверлея: `--sfM` поверх страницы, уже затемнённой скримом. */
+const overlayOf = (c: AppearanceColors, page: Rgb): Rgb => over(c.sfM, over(SCRIM, page));
+
 /**
- * Подложки, на которых кит рисует текст: страница, поверхность карточки и
- * модалки, вторичная подложка (поле, нейтральная плашка, чип) — и на странице,
- * и внутри поверхности, — и панель выпадающего списка.
+ * Подложки, на которых кит рисует текст: страница, поверхность карточки,
+ * вторичная подложка (поле, нейтральная плашка, чип) — и на странице, и внутри
+ * поверхности, — панель выпадающего списка и панель модалки над скримом.
  */
 const planesOf = (c: AppearanceColors): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => {
     const surface = over(c.surface, page);
+    const overlay = overlayOf(c, page);
     return [
       { name: `bg#${index}`, color: page },
       { name: `surface#${index}`, color: surface },
       { name: `s2#${index}`, color: over(c.s2, page) },
       { name: `s2 на surface#${index}`, color: over(c.s2, surface) },
       { name: `sfDD#${index}`, color: over(c.sfDD, page) },
+      { name: `модалка#${index}`, color: overlay },
+      { name: `s2 в модалке#${index}`, color: over(c.s2, overlay) },
     ];
   });
 
-/** Тонированная подложка 12% — на странице и на поверхности. */
+/** Тонированная подложка 12% — на странице, на поверхности и в модалке. */
 const tintsOf = (c: AppearanceColors, tone: 'accent' | 'warn' | 'err' | 'ok'): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => [
     { name: `${tone} 12% на bg#${index}`, color: over(tint(c[tone], TINT_ALPHA), page) },
     {
       name: `${tone} 12% на surface#${index}`,
       color: over(tint(c[tone], TINT_ALPHA), over(c.surface, page)),
+    },
+    {
+      name: `${tone} 12% в модалке#${index}`,
+      color: over(tint(c[tone], TINT_ALPHA), overlayOf(c, page)),
     },
   ]);
 

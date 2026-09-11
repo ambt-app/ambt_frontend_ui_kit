@@ -69,7 +69,10 @@ $sheet-skirt: 12vh;
   min-height: 0;
   border: var(--bw) solid var(--line);
   border-radius: var(--rc);
-  background: var(--surface);
+  /* `--sfM`, а не `--surface`: панель лежит над скримом, и в светлом стекле
+   * карточная полупрозрачность дала бы серую подложку, на которой мелкий текст
+   * не держит 4.5:1 (ADR-034). */
+  background: var(--sfM);
   box-shadow: var(--sh);
   backdrop-filter: var(--bf);
   color: var(--ink);
