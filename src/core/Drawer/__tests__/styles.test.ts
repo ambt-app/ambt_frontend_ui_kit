@@ -33,12 +33,18 @@ describe('Drawer header styles', () => {
     });
   });
 
+  // Часть шага до содержимого несёт верхнее поле тела (место под выступ
+  // `InlineEdit`), поэтому поле тела — шаг минус это поле, а не сам шаг.
+  const bodyGutter = Number.parseFloat(
+    scssDeclarations(rules, `.${drawerClassNames.body}`).padding ?? '0',
+  );
+
   // От текста названия до тела: поле 3 + рамка 1 + нижнее поле 12 (:1099). Поле
   // правки в `heading` с полями `-4` даёт от своей рамки 16 − 4 = 12 (:1096).
   it('держит от текста заголовка до тела 16 (прототип :1099: 3 + 1 + 12)', () => {
     expect(
       scssDeclarations(rules, `.${drawerClassNames.headerOverline} + .${drawerClassNames.body}`),
-    ).toStrictEqual({ 'margin-top': '16px' });
+    ).toStrictEqual({ 'margin-top': `calc(16px - ${bodyGutter}px)` });
   });
 
   // Без overline шапка — шапка шторки «Организация» (:823), её потребляет профиль.
@@ -48,7 +54,9 @@ describe('Drawer header styles', () => {
       gap: '12px',
       'align-items': 'flex-start',
     });
-    expect(scssDeclarations(rules, `.${drawerClassNames.body}`)['margin-top']).toBe('14px');
+    expect(scssDeclarations(rules, `.${drawerClassNames.body}`).margin).toMatch(
+      new RegExp(`^calc\\(14px - ${bodyGutter}px\\) `),
+    );
   });
 });
 
