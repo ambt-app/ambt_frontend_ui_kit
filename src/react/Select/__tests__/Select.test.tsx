@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { selectClassNames } from '../../../core';
+import { avatarClassNames, SELECT_DROPDOWN_VIEWPORT_MARGIN, selectClassNames } from '../../../core';
 // Chip снят с публичного API кита, поэтому классы берём из модуля напрямую.
 import { chipClassNames } from '../../../core/Chip';
 import { Drawer } from '../../Drawer/Drawer';
+import type { SelectProps } from '../model/types';
 import { Select } from '../Select';
 
 const options = [
@@ -383,6 +384,64 @@ const assignees = [
   { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
 ];
 
+/** Прямоугольник для подмены геометрии: jsdom её не считает. */
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({
+    left,
+    top,
+    width,
+    height,
+    x: left,
+    y: top,
+    right: left + width,
+    bottom: top + height,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
+/**
+ * Геометрия прокручиваемого списка: видимая зона `clientHeight`, пункты по
+ * `optionHeight` друг под другом. Пункт едет вверх вместе с прокруткой, как в
+ * браузере, — иначе довод до видимой зоны нечем проверить.
+ */
+const mockListGeometry = (list: HTMLElement, clientHeight: number, optionHeight: number) => {
+  let scrollTop = 0;
+  Object.defineProperty(list, 'scrollTop', {
+    configurable: true,
+    get: () => scrollTop,
+    set: (next: number) => {
+      scrollTop = next;
+    },
+  });
+  Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => clientHeight });
+  list.getBoundingClientRect = () => rect(0, 0, 200, clientHeight);
+  for (const [index, option] of Array.from(list.querySelectorAll('[role="option"]')).entries()) {
+    option.getBoundingClientRect = () =>
+      rect(0, index * optionHeight - scrollTop, 200, optionHeight);
+  }
+};
+
+/**
+ * Геометрия поля и панели. Естественная ширина панели — `naturalWidth`, пока
+ * ширину не задал план: замер компактного поля её снимает. Функция — если
+ * ширина пунктов меняется по ходу теста.
+ */
+const mockDropdownGeometry = (
+  fieldLeft: number,
+  fieldWidth: number,
+  naturalWidth: number | (() => number),
+) =>
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.classList.contains(selectClassNames.field)) {
+      return rect(fieldLeft, 100, fieldWidth, 30);
+    }
+    if (this.classList.contains(selectClassNames.dropdown)) {
+      const { width } = (this as HTMLElement).style;
+      const natural = typeof naturalWidth === 'function' ? naturalWidth() : naturalWidth;
+      return rect(0, 0, width ? Number.parseFloat(width) : natural, 80);
+    }
+    return rect(0, 0, 0, 0);
+  });
+
 describe('Select embedded', () => {
   it('renders only the search and the listbox in place, with no field, label or portal', () => {
     const { container } = render(
@@ -499,20 +558,139 @@ describe('Select embedded', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Меток пока нет');
   });
 
-  it('renders initials on the left and meta on the right of an option', () => {
+  it('renders initials as a kit Avatar on the left and meta on the right of an option', () => {
     render(<Select embedded aria-label="Исполнитель" options={assignees} />);
 
     const option = screen.getByRole('option', { name: /Мария Смирнова/ });
-    const initials = option.querySelector(`.${selectClassNames.optionInitials}`);
+    const initials = option.querySelector(`.${avatarClassNames.root}`);
     const meta = option.querySelector(`.${selectClassNames.optionMeta}`);
     expect(initials).toHaveTextContent('МС');
+    // Плашка 20 со ступенью 9px — та же, что на карточке канбана (прототип :492, :1152).
+    expect(initials).toHaveClass(
+      avatarClassNames.size20,
+      avatarClassNames.initialsLarge,
+      avatarClassNames.primary,
+    );
     expect(initials).toHaveAttribute('aria-hidden', 'true');
     expect(meta).toHaveTextContent('текущий');
     expect(option.firstElementChild).toBe(initials);
     expect(option.lastElementChild).toBe(meta);
 
     const none = screen.getByRole('option', { name: 'Не назначен' });
-    expect(none.querySelector(`.${selectClassNames.optionInitials}`)).toBeNull();
+    expect(none.querySelector(`.${avatarClassNames.root}`)).toBeNull();
+  });
+
+  it('names the search by label when there is no aria-label', () => {
+    render(<Select embedded label="Исполнитель" options={assignees} />);
+
+    expect(screen.getByRole('combobox', { name: 'Исполнитель' })).toBeInTheDocument();
+    expect(document.querySelector('label')).toBeNull();
+  });
+
+  // Мышь даёт только :hover (прототип :1151): рамка --accT остаётся у пункта клавиатуры.
+  it('keeps the keyboard option when the mouse hovers another one', async () => {
+    const user = userEvent.setup();
+
+    render(<Select embedded aria-label="Список" options={options} />);
+    const first = screen.getByRole('option', { name: 'Option 1' });
+    const third = screen.getByRole('option', { name: 'Option 3' });
+    await user.hover(third);
+
+    expect(first).toHaveClass(selectClassNames.optionActive);
+    expect(third).not.toHaveClass(selectClassNames.optionActive);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-activedescendant', first.id);
+  });
+
+  it('keeps a multiple list open, reports no closing and marks every option', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onOpenChange = vi.fn();
+
+    render(
+      <Select
+        embedded
+        variant="multi"
+        aria-label="Метки"
+        options={options}
+        onChange={onChange}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('option', { name: 'Option 3' }));
+
+    expect(onChange).toHaveBeenNthCalledWith(1, ['1']);
+    expect(onChange).toHaveBeenNthCalledWith(2, ['1', '3']);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+    const marks = screen
+      .getAllByRole('option')
+      .map((option) => option.querySelector(`.${selectClassNames.optionMark}`)?.textContent);
+    expect(marks).toEqual(['●', '○', '●']);
+  });
+
+  // Выбор не уводит клавиатуру к началу: ядро бережёт активный пункт (current/restart).
+  it('moves on from the same keyboard option after a pick', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <Select embedded variant="multi" aria-label="Метки" options={options} onChange={onChange} />,
+    );
+    await user.keyboard('{ArrowDown}{Enter}{ArrowDown}{Enter}');
+
+    expect(onChange).toHaveBeenNthCalledWith(1, ['2']);
+    expect(onChange).toHaveBeenNthCalledWith(2, ['2', '3']);
+  });
+
+  // Встроенный прокручивает свой список: панели портала, от которой считает
+  // отдельный селект, у него нет.
+  it('scrolls its own list to the keyboard option', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      value: String(index + 1),
+      label: `Option ${index + 1}`,
+    }));
+
+    render(<Select embedded aria-label="Список" options={many} />);
+    const list = screen.getByRole('listbox');
+    mockListGeometry(list, 100, 40);
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+
+    // Шестой пункт (40 × 5 = 200) целиком в зоне высотой 100: 200 + 40 − 100.
+    expect(list.scrollTop).toBe(140);
+  });
+});
+
+/**
+ * Щелчок по пункту фокус с combobox не уводит: иначе набор, стрелки, Enter и Esc
+ * переставали доходить до списка — у пункта своих обработчиков нет.
+ */
+describe('Select keeps focus on the combobox', () => {
+  it('keeps focus on the search of an embedded list and lets the arrows go on', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <Select embedded variant="multi" aria-label="Метки" options={options} onChange={onChange} />,
+    );
+    const search = screen.getByRole('combobox');
+    await user.click(screen.getByRole('option', { name: 'Option 3' }));
+
+    expect(search).toHaveFocus();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(['3', '2']);
+  });
+
+  it('keeps focus on the field of a standalone multi select', async () => {
+    const user = userEvent.setup();
+
+    render(<Select label="Метки" variant="multi" options={options} />);
+    const field = screen.getByRole('combobox');
+    await user.click(field);
+    await user.click(screen.getByRole('option', { name: 'Option 2' }));
+
+    expect(field).toHaveFocus();
   });
 });
 
@@ -539,6 +717,9 @@ describe('Select Escape inside a drawer', () => {
     await user.click(screen.getByRole('combobox'));
     const option = screen.getByRole('option', { name: 'Option 2' });
     await user.click(option);
+    // Мышью фокус на пункт больше не попадает (mousedown у списка отменён), но
+    // программно или из режима обзора скринридера — может; capture — страховка.
+    act(() => option.focus());
     expect(option).toHaveFocus();
 
     await user.keyboard('{Escape}');
@@ -553,9 +734,11 @@ describe('Select Escape inside a drawer', () => {
     const user = userEvent.setup();
     const onClose = renderInDrawer(<Select label="Доска" variant="search" options={options} />);
 
-    await user.type(screen.getByRole('combobox'), 'zzz');
-    // Щелчок по «пусто» уносит фокус из поля на body: обработчик поля молчит.
-    await user.click(screen.getByRole('status'));
+    const search = screen.getByRole('combobox');
+    await user.type(search, 'zzz');
+    expect(screen.getByRole('status')).toHaveTextContent('No options');
+    // Фокус ушёл с поля на body при открытом списке — обработчик поля молчит.
+    act(() => search.blur());
     expect(document.body).toHaveFocus();
 
     await user.keyboard('{Escape}');
@@ -586,14 +769,49 @@ describe('Select compact', () => {
     expect(icon?.querySelector('svg')).toBeNull();
   });
 
-  it('marks the compact panel so it can grow to its options', async () => {
+  // Поле уже любого пункта: панель растёт до самого широкого, а край прижимается
+  // по её ширине — у правого края вьюпорта она не вылезает за него.
+  it('grows the compact panel to its widest option inside the viewport', async () => {
     const user = userEvent.setup();
+    mockDropdownGeometry(950, 80, 160);
 
     render(<Select size="compact" aria-label="Статус" options={statuses} />);
     await user.click(screen.getByRole('combobox'));
 
-    const panel = document.body.querySelector(`.${selectClassNames.dropdown}`);
-    expect(panel).toHaveClass(selectClassNames.dropdownCompact);
+    const panel = document.body.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel?.style.width).toBe('160px');
+    expect(panel?.style.left).toBe(
+      `${window.innerWidth - 160 - SELECT_DROPDOWN_VIEWPORT_MARGIN}px`,
+    );
+  });
+
+  it('keeps the panel of a default field as wide as the field', async () => {
+    const user = userEvent.setup();
+    mockDropdownGeometry(200, 80, 160);
+
+    render(<Select aria-label="Статус" options={statuses} />);
+    await user.click(screen.getByRole('combobox'));
+
+    const panel = document.body.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel?.style.width).toBe('80px');
+  });
+
+  // Ширина прошлого плана на время замера снимается: иначе перезамер читал бы
+  // её же, и панель навсегда осталась бы шириной первого замера.
+  it('re-measures the natural width of the compact panel on resize', async () => {
+    const user = userEvent.setup();
+    let natural = 160;
+    mockDropdownGeometry(200, 80, () => natural);
+
+    render(<Select size="compact" aria-label="Статус" options={statuses} />);
+    await user.click(screen.getByRole('combobox'));
+    natural = 200;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    const panel = document.body.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel?.style.width).toBe('200px');
   });
 
   it('keeps the icon chevron and no compact modifier at the default size', () => {
@@ -602,5 +820,31 @@ describe('Select compact', () => {
     expect(container.firstElementChild).not.toHaveClass(selectClassNames.compact);
     const combobox = screen.getByRole('combobox', { name: 'Город' });
     expect(combobox.querySelector(`.${selectClassNames.icon} svg`)).not.toBeNull();
+  });
+});
+
+describe('Select props contract', () => {
+  // Проверяет vue-tsc --noEmit (pnpm typecheck): директива без ошибки под ней — тоже ошибка.
+  it('requires a name where no label is drawn and keeps compact to the default variant', () => {
+    const rejected = [
+      // @ts-expect-error — у компактного поля подписи нет, имя даёт только aria-label
+      <Select key="c" size="compact" options={options} />,
+      // @ts-expect-error — встроенному списку нужно имя: aria-label или label
+      <Select key="e" embedded options={options} />,
+      // @ts-expect-error — компактным бывает только одиночный выбор без поиска
+      <Select key="s" size="compact" variant="search" aria-label="Статус" options={options} />,
+    ];
+
+    expect(rejected).toHaveLength(3);
+  });
+
+  it('warns in development when a compact field has no name', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // Обход типов — ровно тот случай, от которого страхует предупреждение: JS-потребитель.
+    const props = { size: 'compact', options } as unknown as SelectProps;
+
+    render(<Select {...props} />);
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('aria-label'));
   });
 });

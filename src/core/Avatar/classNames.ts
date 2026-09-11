@@ -15,4 +15,6 @@ export const avatarClassNames = {
   primary: 'ambt-avatar--primary',
   secondary: 'ambt-avatar--secondary',
   onColor: 'ambt-avatar--on-color',
+  // Ступень кегля выше доли стороны — есть только у плашки 20.
+  initialsLarge: 'ambt-avatar--initials-large',
 } as const;

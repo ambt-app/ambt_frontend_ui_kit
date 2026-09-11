@@ -28,6 +28,16 @@ describe('Avatar (vue)', () => {
     expect(wrapper.classes()).toContain(avatarClassNames.onColor);
   });
 
+  it('raises the initials of the 20px plate on request', () => {
+    const wrapper = mount(Avatar, {
+      props: { size: 20, initialsSize: 'large' },
+      slots: { default: () => 'МС' },
+    });
+
+    expect(wrapper.classes()).toContain(avatarClassNames.size20);
+    expect(wrapper.classes()).toContain(avatarClassNames.initialsLarge);
+  });
+
   it('merges the consumer class onto the root', () => {
     const wrapper = mount(Avatar, {
       attrs: { class: 'row-avatar' },

@@ -10,6 +10,7 @@ import {
   planSelectChipsOverflow,
   resolveOptionMark,
   resolveSelectActiveIndex,
+  resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
   SELECT_COMPACT_CHEVRON,
@@ -299,16 +300,26 @@ describe('resolveSelectView embedded and compact', () => {
     expect(view.chevronGlyph).toBeNull();
   });
 
-  it('marks the compact field and its panel and swaps the chevron for ▾', () => {
+  // Ширину панели компактного поля считает план (contentWidth), не класс.
+  it('marks the compact field and swaps the chevron for ▾', () => {
     const view = resolveSelectView({ size: 'compact' });
 
     expect(view.rootClassName).toContain(selectClassNames.compact);
-    expect(view.dropdownClassName).toBe(
-      `${selectClassNames.dropdown} ${selectClassNames.dropdownCompact}`,
-    );
+    expect(view.dropdownClassName).toBe(selectClassNames.dropdown);
     expect(view.isCompact).toBe(true);
     expect(view.chevronGlyph).toBe(SELECT_COMPACT_CHEVRON);
     expect(SELECT_COMPACT_CHEVRON).toBe('▾');
+  });
+
+  // Строки поиска и чипов в компактном наборе прототипа нет: поле из двух языков.
+  it('keeps compact to the single select without search', () => {
+    for (const variant of ['search', 'multi', 'multi-search'] as const) {
+      const view = resolveSelectView({ size: 'compact', variant });
+
+      expect(view.isCompact).toBe(false);
+      expect(view.rootClassName).not.toContain(selectClassNames.compact);
+      expect(view.chevronGlyph).toBeNull();
+    }
   });
 
   it('keeps the default size free of compact modifiers', () => {
@@ -318,5 +329,39 @@ describe('resolveSelectView embedded and compact', () => {
     expect(view.dropdownClassName).toBe(selectClassNames.dropdown);
     expect(view.isEmbedded).toBe(false);
     expect(view.chevronGlyph).toBeNull();
+  });
+});
+
+describe('resolveSelectPropsWarnings', () => {
+  // Подписи у компактного поля нет: имя combobox держится только на aria-label.
+  it('asks a compact field for aria-label', () => {
+    expect(resolveSelectPropsWarnings({ size: 'compact' })).toEqual([
+      expect.stringContaining('aria-label'),
+    ]);
+    expect(resolveSelectPropsWarnings({ size: 'compact', ariaLabel: '  ' })).toHaveLength(1);
+    expect(resolveSelectPropsWarnings({ size: 'compact', ariaLabel: 'Статус' })).toEqual([]);
+  });
+
+  // Встроенному годится и label: он ложится в имя строки поиска.
+  it('asks an embedded list for aria-label or label', () => {
+    expect(resolveSelectPropsWarnings({ embedded: true })).toEqual([
+      expect.stringContaining('aria-label'),
+    ]);
+    expect(resolveSelectPropsWarnings({ embedded: true, label: 'Исполнитель' })).toEqual([]);
+    expect(resolveSelectPropsWarnings({ embedded: true, ariaLabel: 'Исполнитель' })).toEqual([]);
+    // Размер встроенному ни к чему — компактных требований у него нет.
+    expect(
+      resolveSelectPropsWarnings({ embedded: true, size: 'compact', label: 'Исполнитель' }),
+    ).toEqual([]);
+  });
+
+  it('flags a compact field with a variant other than default', () => {
+    expect(
+      resolveSelectPropsWarnings({ size: 'compact', variant: 'search', ariaLabel: 'Статус' }),
+    ).toEqual([expect.stringContaining('variant')]);
+  });
+
+  it('leaves a default field with a visible label alone', () => {
+    expect(resolveSelectPropsWarnings({ variant: 'multi' })).toEqual([]);
   });
 });

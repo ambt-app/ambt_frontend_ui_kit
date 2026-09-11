@@ -3,9 +3,13 @@ export type SelectVariant = 'default' | 'multi' | 'search' | 'multi-search';
 /**
  * Размер поля. `compact` — селект статуса в шапке шторки задачи (прототип
  * :1087–1092): моно-капс 11px без подписи, поэтому имя списку даёт только
- * `aria-label`. На листе состояний D3 (:1685) тот же селект нарисован мельче
- * (10.5px, 4px 8px), но это span-макет, а не селект: берётся живая шторка —
- * роль, а не частота (ADR-032, решения 2–3).
+ * `aria-label`. На листе состояний D3 (:1751, кадры DEV-31 и BRD-10847) тот же
+ * селект нарисован мельче (10.5px, 4px 8px), но это span-макет, а не селект:
+ * берётся живая шторка — роль, а не частота (ADR-032, решения 2–3).
+ *
+ * Компактным бывает только одиночный выбор без поиска (`variant: 'default'`):
+ * строки поиска и чипов в этом наборе у прототипа нет. С другим вариантом
+ * размер не действует — поле остаётся обычным.
  */
 export type SelectSize = 'default' | 'compact';
 
@@ -23,8 +27,9 @@ export interface SelectOption {
    */
   meta?: string;
   /**
-   * Инициалы на плашке 20×20 слева — пункт исполнителя (прототип :1152). Своя
-   * роль пункта, а не `Avatar` 20: у того кегль 8, у пункта списка — 9.
+   * Инициалы слева — пункт исполнителя (прототип :1152). Рисуются `Avatar` кита
+   * стороной 20 со ступенью кегля `large` (9px): та же плашка стоит на карточке
+   * канбана (:492, :1563), так что это ступень аватара, а не роль пункта.
    */
   initials?: string;
 }
@@ -52,6 +57,12 @@ export interface SelectDropdownPlanInput {
    * `0` (или меньше) — ограничения по числу пунктов нет.
    */
   visibleHeight?: number;
+  /**
+   * Естественная ширина панели — по самому широкому пункту. Больше поля — панель
+   * растёт до неё, но не шире вьюпорта за вычетом полей. `0` (по умолчанию) —
+   * панель шириной с поле.
+   */
+  contentWidth?: number;
 }
 
 /** Готовые координаты панели: адаптеру остаётся положить их в инлайн-стиль. */
@@ -74,6 +85,15 @@ export interface SelectViewInput {
   /** Встроенный режим: только строка поиска и список, без поля и портала. */
   embedded?: boolean;
   size?: SelectSize;
+}
+
+/** Пропсы, по которым ядро проверяет, что у списка есть имя и понятный облик. */
+export interface SelectPropsCheckInput {
+  variant?: SelectVariant;
+  size?: SelectSize;
+  embedded?: boolean;
+  label?: string;
+  ariaLabel?: string;
 }
 
 /** Всё, что нужно ядру, чтобы решить, какой пункт списка активен. */
@@ -125,7 +145,6 @@ export interface SelectView {
   optionHintClassName: string;
   optionMarkClassName: string;
   optionMetaClassName: string;
-  optionInitialsClassName: string;
   swatchClassName: string;
   emptyClassName: string;
   searchClassName: string;

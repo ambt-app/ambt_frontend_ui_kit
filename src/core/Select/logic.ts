@@ -5,6 +5,7 @@ import type {
   SelectDropdownPlanInput,
   SelectOption,
   SelectOptionScrollInput,
+  SelectPropsCheckInput,
   SelectVariant,
   SelectView,
   SelectViewInput,
@@ -118,7 +119,9 @@ export const resolveSelectView = ({
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
   // Размер — свойство поля; у встроенного поля нет, и размер ему не к чему.
-  const isCompact = !embedded && size === 'compact';
+  // Компактным бывает только одиночный выбор без поиска: строку поиска и чипы
+  // прототип в этом наборе не рисует, и поле собралось бы из двух языков.
+  const isCompact = !embedded && size === 'compact' && variant === 'default';
   // Чипы в поле стоят всегда, когда выбор множественный: в прототипе поле — это
   // кнопка с чипами и кареткой, а панель открывается под ней, ничего в поле не
   // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
@@ -150,12 +153,7 @@ export const resolveSelectView = ({
     iconClassName: [selectClassNames.icon, open ? selectClassNames.iconOpen : null]
       .filter(Boolean)
       .join(' '),
-    dropdownClassName: [
-      selectClassNames.dropdown,
-      isCompact ? selectClassNames.dropdownCompact : null,
-    ]
-      .filter(Boolean)
-      .join(' '),
+    dropdownClassName: selectClassNames.dropdown,
     listClassName: selectClassNames.list,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
@@ -166,7 +164,6 @@ export const resolveSelectView = ({
     optionHintClassName: selectClassNames.optionHint,
     optionMarkClassName: selectClassNames.optionMark,
     optionMetaClassName: selectClassNames.optionMeta,
-    optionInitialsClassName: selectClassNames.optionInitials,
     swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
@@ -208,12 +205,20 @@ const clamp = (value: number, min: number, max: number): number =>
  * Раскрывается вниз; если снизу не помещается, а сверху места больше — вверх.
  * Когда не хватает с обеих сторон, панель садится на большую сторону и
  * ужимается до неё: обрезанный снизу список хуже короткого со скроллом.
+ *
+ * Ширина — с поле. С `contentWidth` панель растёт до самого широкого пункта,
+ * но не шире вьюпорта за вычетом полей, и край прижимается уже по этой ширине:
+ * иначе широкая панель у правого края вылезала бы за него. Рост нужен
+ * компактному полю: оно уже любого пункта. В прототипе там нативный select, и
+ * его список UA и так растёт до пункта — своего значения у прототипа нет, это
+ * решение кита (ADR-032, решение 3).
  */
 export const planSelectDropdownPosition = ({
   anchor,
   viewport,
   contentHeight,
   visibleHeight = 0,
+  contentWidth = 0,
 }: SelectDropdownPlanInput): SelectDropdownPlan => {
   const desired = visibleHeight > 0 ? Math.min(contentHeight, visibleHeight) : contentHeight;
 
@@ -233,13 +238,58 @@ export const planSelectDropdownPosition = ({
       ? anchor.bottom + SELECT_DROPDOWN_GAP
       : anchor.top - SELECT_DROPDOWN_GAP - maxHeight;
 
+  // Не уже поля; шире — только до естественной ширины и не за вьюпорт.
+  const width = Math.max(
+    anchor.width,
+    Math.min(contentWidth, viewport.width - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN),
+  );
+
   const left = clamp(
     anchor.left,
     SELECT_DROPDOWN_VIEWPORT_MARGIN,
-    viewport.width - anchor.width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
+    viewport.width - width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
   );
 
-  return { left, top, width: anchor.width, maxHeight, placement };
+  return { left, top, width, maxHeight, placement };
+};
+
+/**
+ * Проверка пропсов, которую типы Vue не выразят: там `aria-label` — атрибут, а
+ * не проп. Возвращает тексты предупреждений; печатать их в dev-сборке — дело
+ * адаптера.
+ *
+ * - Компактному полю и встроенному списку подписи не положено, и имя combobox
+ *   держится на `aria-label` (встроенному годится и `label` — он ляжет туда же).
+ *   Без имени скринридер прочтёт только плейсхолдер или ничего.
+ * - Компактным бывает только `variant: 'default'` — с другим размер не действует.
+ */
+export const resolveSelectPropsWarnings = ({
+  variant = 'default',
+  size = 'default',
+  embedded = false,
+  label,
+  ariaLabel,
+}: SelectPropsCheckInput): string[] => {
+  const warnings: string[] = [];
+  const named = Boolean(ariaLabel?.trim());
+  if (embedded && !named && !label?.trim()) {
+    warnings.push(
+      '[ambt-ui-kit] Select: an embedded list has no visible label — pass aria-label (or label) to name it.',
+    );
+  }
+  if (!embedded && size === 'compact') {
+    if (!named) {
+      warnings.push(
+        '[ambt-ui-kit] Select: size="compact" has no visible label — pass aria-label to name it.',
+      );
+    }
+    if (variant !== 'default') {
+      warnings.push(
+        `[ambt-ui-kit] Select: size="compact" supports only variant="default"; "${variant}" renders at the default size.`,
+      );
+    }
+  }
+  return warnings;
 };
 
 /** Нормализует value под вариант: multi / multi-search → string[], иначе → string | undefined. */

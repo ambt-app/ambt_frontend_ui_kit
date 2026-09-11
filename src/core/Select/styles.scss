@@ -297,23 +297,6 @@
   letter-spacing: 0.04em;
 }
 
-/* Инициалы пункта исполнителя: плашка 20×20 на --ink, текст --bgS 9/600, радиус
- * --rb (прототип :1152). Не Avatar 20 — у того кегль 8, а пункт списка набран 9. */
-.ambt-select__option-initials {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--rb);
-  background: var(--ink);
-  color: var(--bgS);
-  font-family: var(--fb);
-  font-size: 9px;
-  font-weight: 600;
-}
-
 /* Цветной образец: и в поле, и в пункте — один размер и одна рамка. */
 .ambt-select__swatch {
   flex: none;
@@ -459,7 +442,10 @@
 
 /* Компактное поле — селект статуса в шапке шторки задачи (прототип :1087–1092).
  * Подписи нет, поле по ширине значения. Панель списка остаётся кита: в
- * прототипе там нативный select, и своего облика у открытого списка нет. */
+ * прототипе там нативный select, и своего облика у открытого списка нет.
+ * Поле уже любого пункта, поэтому панель шире поля — ширину до самого широкого
+ * пункта считает ядро (planSelectDropdownPosition, contentWidth), не стили:
+ * так она не вылезает за край вьюпорта. */
 .ambt-select--compact {
   display: inline-flex;
   width: auto;
@@ -496,10 +482,4 @@
     transform: translateY(-50%);
     pointer-events: none;
   }
-}
-
-/* Поле компактного селекта уже любого пункта: без этого «В работе» в панели
- * шириной с поле резалось бы многоточием. Панель растёт до содержимого. */
-.ambt-select__dropdown--compact {
-  min-width: max-content;
 }

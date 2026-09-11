@@ -1,3 +1,9 @@
 export { avatarClassNames } from './classNames';
 export { resolveAvatarView } from './logic';
-export type { AvatarSize, AvatarTone, AvatarView, AvatarViewInput } from './model/types';
+export type {
+  AvatarInitialsSize,
+  AvatarSize,
+  AvatarTone,
+  AvatarView,
+  AvatarViewInput,
+} from './model/types';

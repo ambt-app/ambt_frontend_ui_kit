@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SelectOption, SelectView } from '../../core';
+import Avatar from '../Avatar/Avatar.vue';
 
 /**
  * Listbox селекта. Один и тот же — в панели телепорта у отдельного селекта и
@@ -26,11 +27,15 @@ const emit = defineEmits<{
 </script>
 
 <template>
+  <!-- mousedown.prevent: фокус остаётся на combobox. Щелчок по пункту (или по
+       «пусто») иначе уводил его на div пункта или на body — и набор, стрелки,
+       Enter и Esc переставали доходить до списка. Сам click отменой не гасится. -->
   <div
     :id="listboxId"
     :class="view.listClassName"
     role="listbox"
     :aria-multiselectable="multiple || undefined"
+    @mousedown.prevent
   >
     <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
     <div v-if="options.length === 0" :class="view.emptyClassName" role="status">
@@ -51,10 +56,11 @@ const emit = defineEmits<{
         @keydown.enter.prevent="emit('select', option.value)"
         @keydown.space.prevent="emit('select', option.value)"
       >
-        <!-- Инициалы дублируют подпись — скринридеру хватает её. -->
-        <span v-if="option.initials" :class="view.optionInitialsClassName" aria-hidden="true">
+        <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20 со
+             ступенью 9px — Avatar кита (прототип :1152, :492). -->
+        <Avatar v-if="option.initials" :size="20" initials-size="large" aria-hidden="true">
           {{ option.initials }}
-        </span>
+        </Avatar>
         <span
           v-if="option.swatch"
           :class="view.swatchClassName"

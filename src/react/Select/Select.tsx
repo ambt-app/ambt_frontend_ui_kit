@@ -24,12 +24,14 @@ import {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
   type SelectDropdownPlan,
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
+import { Avatar } from '../Avatar';
 import type { SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
 
@@ -108,6 +110,23 @@ export const Select: FC<SelectProps> = ({
     embedded,
     size,
   });
+
+  // Типы держат это и так, но потребитель на JS их не видит. process.env, а не
+  // import.meta.env: как у Button, значение подставляет бандлер потребителя.
+  useEffect(() => {
+    if (typeof process === 'undefined' || process.env?.NODE_ENV === 'production') {
+      return;
+    }
+    for (const warning of resolveSelectPropsWarnings({
+      variant: variantProp,
+      size,
+      embedded,
+      label,
+      ariaLabel,
+    })) {
+      console.warn(warning);
+    }
+  }, [variantProp, size, embedded, label, ariaLabel]);
 
   const defaultPlaceholder = placeholder ?? (isSearch ? 'Search...' : 'Select an option');
 
@@ -248,13 +267,14 @@ export const Select: FC<SelectProps> = ({
       const field = fieldRef.current;
       const list = dropdownRef.current;
       if (field && list) {
-        setPlan(measureSelectDropdown(field, list));
+        // Компактное поле уже любого пункта: его панель растёт до самого широкого.
+        setPlan(measureSelectDropdown(field, list, { fitContent: view.isCompact }));
       }
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [open, portalTarget, filteredOptions]);
+  }, [open, portalTarget, filteredOptions, view.isCompact]);
 
   useEffect(() => {
     if (open && view.showSearchInput) {
@@ -299,8 +319,9 @@ export const Select: FC<SelectProps> = ({
 
   /**
    * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
-   * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
-   * неподвижным курсором раздражает — при наведении пункт и так виден.
+   * activeIndex: у отдельного селекта наведение мышью тоже меняет индекс, а
+   * прыжок списка под неподвижным курсором раздражает — при наведении пункт и
+   * так виден.
    *
    * Зависимости обязательны и обе. `plan` — потому что до замера у панели нет
    * max-height, список не ограничен, и «пункт уже виден» верно для любого
@@ -429,7 +450,9 @@ export const Select: FC<SelectProps> = ({
         open || isMulti ? query : (singleSelected?.label ?? '')
       }
       role="combobox"
-      aria-label={ariaLabel}
+      // Встроенному подпись не рисуется, но и не теряется: без aria-label она
+      // становится именем строки поиска.
+      aria-label={ariaLabel ?? (embedded ? label : undefined)}
       aria-expanded={open}
       aria-controls={listboxId}
       aria-autocomplete="list"
@@ -501,6 +524,10 @@ export const Select: FC<SelectProps> = ({
       className={view.listClassName}
       role="listbox"
       aria-multiselectable={isMulti || undefined}
+      // Фокус остаётся на combobox: щелчок по пункту (или по «пусто») иначе
+      // уводил его на div пункта или на body — и набор, стрелки, Enter и Esc
+      // переставали доходить до списка. Сам click отменой mousedown не гасится.
+      onMouseDown={(event) => event.preventDefault()}
     >
       {filteredOptions.length === 0 ? (
         // role=status: анонс пустого результата для screen reader (listbox без option).
@@ -529,7 +556,10 @@ export const Select: FC<SelectProps> = ({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              onMouseEnter={() => setActiveIndex(index)}
+              // У встроенного мышь даёт только :hover (--s2, прототип :1151), а
+              // рамка --accT остаётся у пункта клавиатуры: иначе она ездила бы
+              // за курсором, и наведение от клавиатуры было бы не отличить.
+              onMouseEnter={embedded ? undefined : () => setActiveIndex(index)}
               onClick={(event) => {
                 event.stopPropagation();
                 selectOption(option.value);
@@ -541,11 +571,12 @@ export const Select: FC<SelectProps> = ({
                 }
               }}
             >
-              {/* Инициалы дублируют подпись — скринридеру хватает её. */}
+              {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
+                  со ступенью 9px — Avatar кита (прототип :1152, :492). */}
               {option.initials ? (
-                <span className={view.optionInitialsClassName} aria-hidden="true">
+                <Avatar size={20} initialsSize="large" aria-hidden="true">
                   {option.initials}
-                </span>
+                </Avatar>
               ) : null}
               {option.swatch ? (
                 <span

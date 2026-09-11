@@ -12,6 +12,7 @@ import {
   useAttrs,
   useId,
   watch,
+  watchEffect,
 } from 'vue';
 import {
   findSelectOption,
@@ -26,6 +27,7 @@ import {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
   type SelectDropdownPlan,
@@ -162,6 +164,23 @@ const activeOptionId = computed(() => {
 // имя нужно тому элементу, который получает фокус.
 const ariaLabel = computed(() => attrs['aria-label'] as string | undefined);
 
+// У Vue `aria-label` — атрибут, а не проп, и типом его не потребовать: без имени
+// компактное поле и встроенный список предупреждают в dev-сборке. process.env, а
+// не import.meta.env: как у Button, значение подставляет бандлер потребителя.
+if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+  watchEffect(() => {
+    for (const warning of resolveSelectPropsWarnings({
+      variant: props.variant,
+      size: props.size,
+      embedded: props.embedded,
+      label: props.label,
+      ariaLabel: ariaLabel.value,
+    })) {
+      console.warn(warning);
+    }
+  });
+}
+
 const rootAttrs = computed(() => {
   const { class: _class, 'aria-label': _ariaLabel, ...rest } = attrs;
   return {
@@ -231,8 +250,9 @@ const isSelected = (optionValue: string) =>
 
 /**
  * Просьба довести активный пункт до видимой зоны. Флаг, а не watcher по
- * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
- * неподвижным курсором раздражает — при наведении пункт и так виден.
+ * activeIndex: у отдельного селекта наведение мышью тоже меняет индекс, а
+ * прыжок списка под неподвижным курсором раздражает — при наведении пункт и так
+ * виден.
  */
 let shouldScrollActive = false;
 /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
@@ -361,7 +381,8 @@ const measure = () => {
     // В верхний слой — до замера: попадание туда снимает обрезку чужими
     // контекстами, а размеры панели от этого не меняются.
     raiseSelectDropdown(list);
-    plan.value = measureSelectDropdown(field, list);
+    // Компактное поле уже любого пункта: его панель растёт до самого широкого.
+    plan.value = measureSelectDropdown(field, list, { fitContent: view.value.isCompact });
   }
 };
 
@@ -552,7 +573,9 @@ const searchInputAttrs = computed(() => ({
     view.value.showChips && selectedOptions.value.length > 0 ? '' : defaultPlaceholder.value,
   value: searchInputValue.value,
   role: 'combobox',
-  'aria-label': ariaLabel.value,
+  // Встроенному подпись не рисуется, но и не теряется: без aria-label она
+  // становится именем строки поиска.
+  'aria-label': ariaLabel.value ?? (props.embedded ? props.label : undefined),
   'aria-expanded': open.value,
   'aria-controls': listboxId.value,
   'aria-autocomplete': 'list' as const,
@@ -595,9 +618,12 @@ const optionClass = (option: SelectOption, index: number) =>
         :option-class="optionClass"
         :is-selected="isSelected"
         :option-mark="optionMark"
-        @activate="activeIndex = $event"
         @select="selectOption"
       />
+      <!-- @activate не слушаем: у встроенного мышь даёт только :hover (--s2,
+           прототип :1151), а рамка --accT остаётся у пункта клавиатуры. Иначе
+           она ездила бы за курсором, и наведение от клавиатуры было бы не
+           отличить. -->
     </template>
 
     <template v-else>
