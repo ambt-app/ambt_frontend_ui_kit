@@ -40,17 +40,33 @@ describe('resolveSchemeColors', () => {
   });
 
   it('`accT` считается после слияния, а не запекается в схему 0', () => {
-    // У Верстака `accT` не задан нигде, значит он обязан следовать акценту
-    // выбранной схемы. Запеки мы фолбэк в базу — «Сталь» получила бы зелёный
-    // текстовый акцент «Хвои».
+    // В тёмном Верстаке `accT` не задан нигде, значит он обязан следовать
+    // акценту выбранной схемы. Запеки мы фолбэк в базу — «Сталь» получила бы
+    // зелёный текстовый акцент «Хвои».
+    const steel = resolveSchemeColors('tool', 1, 'dark');
+
+    expect(APPEARANCE_STYLES.tool.colors.dark.accT).toBeUndefined();
+    expect(steel.accT).toBe(steel.accent);
+    expect(steel.accT).not.toBe(APPEARANCE_STYLES.tool.colors.dark.accent);
+  });
+
+  it('явный `accT` схемы 0 не протекает в схемы 1–2', () => {
+    // В светлом Верстаке `accT` задан явно — затемнён ради контраста (ADR-034).
+    // Схемам без собственного `accT` его фолбэк на свой акцент закреплён явно:
+    // иначе «Сталь» унаследовала бы зелёный текстовый акцент «Хвои».
     const steel = resolveSchemeColors('tool', 1, 'light');
 
+    expect(APPEARANCE_STYLES.tool.colors.light.accT).toBeDefined();
     expect(steel.accT).toBe(steel.accent);
-    expect(steel.accT).not.toBe(APPEARANCE_STYLES.tool.colors.light.accent);
   });
 
   it('`accT` со своим значением переживает слияние', () => {
-    expect(resolveSchemeColors('brut', 0, 'light').accT).toBe('#8A6D00');
+    expect(resolveSchemeColors('brut', 0, 'light').accT).toBe(
+      APPEARANCE_STYLES.brut.colors.light.accT,
+    );
+    expect(resolveSchemeColors('brut', 0, 'light').accT).not.toBe(
+      APPEARANCE_STYLES.brut.colors.light.accent,
+    );
   });
 
   it('`bgS` подставляется из `bg` там, где сплошного фолбэка нет', () => {
