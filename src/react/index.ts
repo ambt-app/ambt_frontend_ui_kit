@@ -62,6 +62,8 @@ export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
+export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
+export { FieldButton } from './FieldButton';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';

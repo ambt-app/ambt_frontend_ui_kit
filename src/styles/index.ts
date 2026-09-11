@@ -16,6 +16,7 @@ import '../core/Checkbox/styles.scss';
 import '../core/ClickableCard/styles.scss';
 import '../core/Chip/styles.scss';
 import '../core/Drawer/styles.scss';
+import '../core/FieldButton/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/KeyChip/styles.scss';
 import '../core/Modal/styles.scss';

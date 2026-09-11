@@ -1,0 +1,131 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Плашка «подпись / значение ▾» — свойство задачи в шторке (Доска, Исполнитель,
+ * Срок, Метка; прототип :1108–1125). Кнопка, по которой открывается поповер
+ * выбора значения; сама плашка значения не меняет.
+ *
+ * Сетки плашек здесь нет: `grid auto-fit minmax(120px, 1fr)` с зазором 12
+ * (прототип :1108) — раскладка потребителя, а не роль компонента. Поэтому
+ * корень занимает всю ширину своей ячейки и не знает о соседях.
+ *
+ * Поле `Select` — другая роль: у него подпись 11px снаружи поля, значение 13.5,
+ * стрелка-иконка 24 и рамка открытого состояния `--accent`. */
+.ambt-field-button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  /* Поле UA у кнопки сбрасывается, как у Button: в сетке оно сдвигало бы
+   * плашку внутри ячейки. */
+  margin: 0;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* Перехода нет: в прототипе рамка меняется мгновенно. У Select он есть
+   * (.15s), но это чужая роль. */
+}
+
+/* Наведение и открытый поповер красят только рамку — ни фон, ни толщина не
+ * меняются (прототип :1109 style-hover, :2671 bc()). Выключенную и статичную
+ * плашку наведение не трогает. */
+.ambt-field-button:hover:not(:disabled, .ambt-field-button--readonly),
+.ambt-field-button--expanded {
+  border-color: var(--accT);
+}
+
+/* Клавиатурный фокус — общее кольцо кита, как у Button и ClickableCard:
+ * в прототипе фокус плашки не нарисован. */
+.ambt-field-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Недоступность — одной прозрачностью, как у Button: прототип этого состояния
+ * не рисует (ADR-032, решение 3), а мутация в полёте у потребителя есть. */
+.ambt-field-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Архивная задача: плашка — статичный текст. Прецедент — плашки до правки
+ * прототипа, где они были div без отклика (bak-1109 :1098–1109). */
+.ambt-field-button--readonly {
+  cursor: default;
+}
+
+/* Подпись — Mono/Лейбл 10px (прототип :1110, :1114, :1118, :1122). Держится
+ * внутри компонента, а не вариантом Text: у Text подпись 11px, а 10px другой
+ * роли в ките нет. */
+.ambt-field-button__label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 10px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  /* Прототип высоту строки подписи не задаёт — она наследует `normal` от
+   * кнопки. Фиксируем явно, иначе статичный div режима только чтения
+   * унаследовал бы высоту строки контейнера и плашки разошлись бы по высоте. */
+  line-height: normal;
+  text-transform: uppercase;
+}
+
+/* Строка значения: 13/500, высота строки 18 (прототип :1111, :1115, :1119).
+ * Краска — тон значения; каретка красится своим `--sub`. */
+.ambt-field-button__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+/* Тоны значения (прототип :2686–2688; ADR-034 держит `--sub`/`--err`/`--warn`
+ * на 4.5:1 поверх `--s2`). */
+.ambt-field-button--muted .ambt-field-button__row {
+  color: var(--sub);
+}
+
+.ambt-field-button--danger .ambt-field-button__row {
+  color: var(--err);
+}
+
+.ambt-field-button--warning .ambt-field-button__row {
+  color: var(--warn);
+}
+
+/* Метка: значение моноширинным 12px, строка без веса 500 (прототип :1123).
+ * 12/400 — то же начертание, что Text mono-small. */
+.ambt-field-button--mono .ambt-field-button__row {
+  font-weight: 400;
+}
+
+.ambt-field-button--mono .ambt-field-button__value {
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+/* Значение — в одну строку с многоточием (прототип :1111). */
+.ambt-field-button__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Каретка ▾ 9px `--sub`, не поворачивается (прототип :1111; тот же глиф у
+ * статуса в шапке, :1091). */
+.ambt-field-button__caret {
+  flex: none;
+  color: var(--sub);
+  font-size: 9px;
+}
