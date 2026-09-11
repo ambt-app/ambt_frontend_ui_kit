@@ -1,0 +1,239 @@
+<script setup lang="ts">
+import { computed, nextTick, normalizeClass, ref, useAttrs, watch } from 'vue';
+import {
+  measurePopover,
+  type PopoverPlan,
+  raiseSelectDropdown,
+  resolvePopoverPanelStyle,
+  resolvePopoverView,
+  resolveSelectDropdownTarget,
+  shouldPopoverTakeEscape,
+  shouldReturnPopoverFocus,
+} from '../../core';
+import type { PopoverCloseReason, PopoverProps } from './model/types';
+
+/**
+ * Поповер выбора у якоря (прототип :1144–1146): прозрачный перехватчик во весь
+ * экран и панель над ним. Внутрь кладут список с поиском или календарь.
+ *
+ * Слой и цель портала — те же, что у панели `Select`
+ * (`resolveSelectDropdownTarget`, `raiseSelectDropdown`): ближайший `<dialog>`
+ * от якоря, иначе `body`, и верхний слой браузера поверх чужих `z-index`.
+ */
+
+// Атрибуты потребителя — на панель, а не на корневой перехватчик.
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<PopoverProps>();
+const emit = defineEmits<{
+  /**
+   * Просьба закрыть: щелчок мимо панели (`outside`) или Esc (`escape`).
+   * Закрывает потребитель, переводя `open` в `false`.
+   */
+  close: [reason: PopoverCloseReason];
+}>();
+const attrs = useAttrs();
+
+const layerRef = ref<HTMLElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
+const portalTarget = ref<HTMLElement | null>(null);
+const plan = ref<PopoverPlan | null>(null);
+/** Нажатие пришло на перехватчик, а не в панель — см. `onLayerMouseDown`. */
+let pressedOnLayer = false;
+/** Фокус этого открытия уже поставлен: перезамер на ресайзе его не отнимает. */
+let focused = false;
+
+const shown = computed(() => props.open && props.anchor !== null);
+
+const view = computed(() => {
+  const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
+  return resolvePopoverView({ className: consumerClass || undefined });
+});
+
+const panelAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs;
+  return rest;
+});
+
+const panelStyle = computed(() => resolvePopoverPanelStyle(plan.value));
+
+const measure = (): void => {
+  const anchor = props.anchor;
+  const panel = panelRef.value;
+  if (anchor && panel) {
+    plan.value = measurePopover(anchor, panel, props.width);
+  }
+};
+
+/**
+ * Цель портала и замер: при открытии, смене якоря и ширины.
+ *
+ * nextTick обязателен — до него телепорт ещё не вставил панель, мерить нечего.
+ * В верхний слой — до замера: попадание туда снимает обрезку чужими
+ * контекстами, а размеры панели от этого не меняются. Поднимается слой
+ * целиком, а не панель: перехватчик обязан лечь поверх всего, что под ним.
+ */
+const sync = async (): Promise<void> => {
+  if (!shown.value) {
+    plan.value = null;
+    portalTarget.value = null;
+    // Фокус ставится заново только на следующем открытии. Смена якоря или
+    // ширины у открытого поповера — перезамер, и фокус, который пользователь
+    // уже перевёл внутрь панели, он не отнимает (так же в React).
+    focused = false;
+    return;
+  }
+  portalTarget.value = resolveSelectDropdownTarget(props.anchor);
+  await nextTick();
+  if (!shown.value) {
+    return;
+  }
+  raiseSelectDropdown(layerRef.value);
+  measure();
+};
+
+watch([shown, () => props.anchor, () => props.width], sync, { immediate: true });
+
+/**
+ * Esc закрывает поповер и помечается обработанным.
+ *
+ * Основной путь — на самом слое (`@keydown` в шаблоне). Всплывая туда, нажатие
+ * уже прошло всё, что внутри панели, и обработчик внутри успевает первым:
+ * встроенный `Select`, вложенный поповер, поле со своим Esc закрывают своё и
+ * зовут `preventDefault`, а поповер такое нажатие пропускает
+ * (`shouldPopoverTakeEscape`).
+ *
+ * Запасной — на `<html>` в фазе всплытия, для Esc, пришедшего мимо панели:
+ * фокус упал в `body` после нажатия на перехватчик или ушёл Tab'ом в шторку под
+ * поповером. Место выбрано по порядку:
+ * - после захвата на документе — там слушает открытый список `Select`, и его
+ *   Esc закрывает список, а не весь поповер. Захват на документе здесь не
+ *   годится: поповер открыт раньше списка, и его слушатель стоял бы первым;
+ * - раньше всплытия на документе — там слушает шторка: поповер поверх неё
+ *   закрывается первым, а его `preventDefault` она пропускает (1674fde).
+ * Нажатие, которое уже взял слой, приходит туда помеченным и пропускается.
+ *
+ * `stopPropagation` не нужен и вреден: событие должно дойти до документа, иначе
+ * проверку `defaultPrevented` у шторки нечему делать.
+ */
+const onEscape = (event: KeyboardEvent): void => {
+  const anchor = props.anchor;
+  if (!anchor || !shouldPopoverTakeEscape(event, anchor)) {
+    return;
+  }
+  event.preventDefault();
+  emit('close', 'escape');
+};
+
+const onWindowResize = (): void => measure();
+
+// Слушатели и возврат фокуса — на время показа. Очистка срабатывает и на
+// закрытии, и на смене якоря, и на размонтировании открытого поповера.
+watch(
+  [shown, () => props.anchor],
+  ([isShown, anchor], _previous, onCleanup) => {
+    if (!isShown || !anchor) {
+      return;
+    }
+    const root = anchor.ownerDocument.documentElement;
+    root.addEventListener('keydown', onEscape);
+    window.addEventListener('resize', onWindowResize);
+    onCleanup(() => {
+      root.removeEventListener('keydown', onEscape);
+      window.removeEventListener('resize', onWindowResize);
+      // Возврат — после патча: к этому моменту панель снята, и фокус либо упал
+      // в `body` вместе с ней, либо стоит там, куда его перевёл потребитель.
+      void nextTick(() => {
+        if (shouldReturnPopoverFocus(anchor)) {
+          anchor.focus();
+        }
+      });
+    });
+  },
+  { immediate: true },
+);
+
+// Фокус — после замера и патча: до него панель скрыта (`visibility: hidden`),
+// а скрытый элемент фокус не принимает.
+watch(
+  plan,
+  (next) => {
+    if (!next || focused || !shown.value) {
+      return;
+    }
+    focused = true;
+    (props.initialFocus ?? panelRef.value)?.focus();
+  },
+  { flush: 'post' },
+);
+
+/**
+ * Нажатие по самому перехватчику дальше не идёт.
+ *
+ * К предкам по дереву компонентов оно и так не доходит: телепорт всплывает по
+ * DOM, а не по дереву. Остановка здесь — ради документа и ради одинакового
+ * поведения адаптеров: React гасит всплытие по своему дереву только
+ * `stopPropagation`, который глушит и нативное событие, и без этой строки
+ * документные слушатели видели бы щелчок мимо в Vue и не видели в React.
+ * Останавливается вся цепочка щелчка — нажатие, отпускание, `click`, — и только
+ * своя: события из панели идут своим путём.
+ */
+const swallowLayerPress = (event: Event): void => {
+  if (event.target === event.currentTarget) {
+    event.stopPropagation();
+  }
+};
+
+/**
+ * Нажатие пришло на перехватчик, а не в панель.
+ *
+ * Закрывает `click`, а не нажатие: сними слой по `mousedown` — и `click` от
+ * пальца достался бы тому, что под ним (соседняя плашка открылась бы). Одного
+ * `.self` на `click` при этом мало: `click` приходит на ОБЩЕГО предка целей
+ * нажатия и отпускания, и выделение текста в поиске, отпущенное над
+ * перехватчиком, закрывало бы поповер. Тот же флаг и по той же причине держат
+ * шторка и модалка.
+ */
+const onLayerMouseDown = (event: MouseEvent): void => {
+  pressedOnLayer = event.target === event.currentTarget;
+  swallowLayerPress(event);
+};
+
+const onLayerClick = (event: MouseEvent): void => {
+  const startedOnLayer = pressedOnLayer;
+  pressedOnLayer = false;
+  swallowLayerPress(event);
+  if (startedOnLayer && event.target === event.currentTarget) {
+    emit('close', 'outside');
+  }
+};
+</script>
+
+<template>
+  <Teleport v-if="portalTarget" :to="portalTarget">
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions: перехватчик закрывает поповер щелчком мимо, клавиатурный путь — Escape -->
+    <div
+      v-if="shown"
+      ref="layerRef"
+      :class="view.layerClassName"
+      @pointerdown="swallowLayerPress"
+      @pointerup="swallowLayerPress"
+      @mousedown="onLayerMouseDown"
+      @mouseup="swallowLayerPress"
+      @click="onLayerClick"
+      @keydown="onEscape"
+    >
+      <div
+        v-bind="panelAttrs"
+        ref="panelRef"
+        :class="view.panelClassName"
+        :style="panelStyle"
+        role="dialog"
+        :aria-label="label"
+        tabindex="-1"
+      >
+        <slot />
+      </div>
+    </div>
+  </Teleport>
+</template>
