@@ -26,10 +26,11 @@ describe('InlineEdit styles', () => {
     });
   });
 
-  // Нижний отступ блока (12px) — раскладка потребителя, в кит не зашит.
+  // Снизу −4, как сверху: коробка не прибавляет высоты строке заголовка, а шаг
+  // 16 от текста до тела (:1099) несёт шторка — с нулём снизу он вышел бы 20.
   it.each(boxes)('%s заголовка — рецепт заголовка шторки (прототип :1096, :1099)', (part) => {
     expect(scssDeclarations(rules, `.${title} .${part}`)).toStrictEqual({
-      margin: '-4px -8px 0',
+      margin: '-4px -8px',
       padding: '3px 7px',
       'font-family': 'var(--fd)',
       'font-size': 'calc(19px * var(--fdx))',
