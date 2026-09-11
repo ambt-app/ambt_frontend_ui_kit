@@ -89,7 +89,9 @@ describe('FieldButton', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  // Архивная задача: не кнопка, без каретки, щелчок ничего не делает.
+  // Архивная задача: не кнопка, без каретки, щелчок ничего не делает. Трекер
+  // передаёт `disabled` вместе с `readOnly` (архив или мутация в полёте) —
+  // на статичный div атрибут протечь не должен.
   it('renders read-only as a static tile', async () => {
     const onClick = vi.fn();
     const ref = createRef<HTMLElement>();
@@ -100,6 +102,7 @@ describe('FieldButton', () => {
         value="Разработка"
         readOnly
         expanded
+        disabled
         onClick={onClick}
       />,
     );
@@ -112,6 +115,7 @@ describe('FieldButton', () => {
     expect(tile).toHaveClass(fieldButtonClassNames.readOnly);
     expect(tile).not.toHaveAttribute('aria-expanded');
     expect(tile).not.toHaveAttribute('aria-haspopup');
+    expect(tile).not.toHaveAttribute('disabled');
     expect(ref.current).toBe(tile);
 
     await userEvent.click(screen.getByText('Разработка'));
