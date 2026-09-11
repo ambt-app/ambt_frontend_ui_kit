@@ -95,6 +95,13 @@ const pairsOf = (c: AppearanceColors): [keyof AppearanceColors, Plane[]][] => {
         color: over(c.accent, page),
       })),
     ],
+    [
+      'errInk',
+      backdropStops(c.bg).map((page, index) => ({
+        name: `err#${index}`,
+        color: over(c.err, page),
+      })),
+    ],
   ];
 };
 

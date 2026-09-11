@@ -50,6 +50,7 @@ const COLOR_ORDER = [
   'accent',
   'accT',
   'accInk',
+  'errInk',
   'ok',
   'warn',
   'err',

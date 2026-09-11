@@ -16,6 +16,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'accent',
   'accT',
   'accInk',
+  'errInk',
   'ok',
   'warn',
   'err',
@@ -94,7 +95,17 @@ describe('resolveSchemeColors', () => {
     expect(tool.sfM).toBe(tool.surface);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из шестнадцати токенов', () => {
+  it('подпись на заливке ошибки следует `accInk`, пока своя не задана', () => {
+    // У Верстака своей нет — кнопка error подписана тем же, что primary.
+    const tool = resolveSchemeColors('tool', 0, 'light');
+    expect(tool.errInk).toBe(tool.accInk);
+    // У Бетона `accInk` тёмный под жёлтый акцент; на тёмно-красной заливке
+    // подпись своя, светлая (ADR-034).
+    const signal = resolveSchemeColors('brut', 0, 'light');
+    expect(signal.errInk).not.toBe(signal.accInk);
+  });
+
+  it('каждое из 24 сочетаний даёт полный набор из семнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {

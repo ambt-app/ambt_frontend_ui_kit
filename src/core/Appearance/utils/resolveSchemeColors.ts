@@ -79,9 +79,9 @@ const overlaySurface = (style: AppearanceStyle, mode: AppearanceMode, surface: s
  * (ADR-026, решение 2). Превью каскадом обойтись не может: атрибутные блоки
  * матчат только `:root`, а показывать нужно не текущую комбинацию.
  *
- * Схемы 1–2 накладываются частично, ровно как в прототипе; фолбэки `bgS` и
- * `accT` считаются **после** слияния, иначе акцент схемы потерял бы свой
- * текстовый вариант.
+ * Схемы 1–2 накладываются частично, ровно как в прототипе; фолбэки `bgS`,
+ * `accT` и `errInk` считаются **после** слияния, иначе акцент схемы потерял бы
+ * свой текстовый вариант.
  */
 export const resolveSchemeColors = (
   style: AppearanceStyle,
@@ -102,6 +102,7 @@ export const resolveSchemeColors = (
     sfDD: dropdownSurface(style, mode, merged.surface, bgS),
     sfM: overlaySurface(style, mode, merged.surface),
     accT: merged.accT ?? merged.accent,
+    errInk: merged.errInk ?? merged.accInk,
     tex: merged.tex ?? 'none',
   };
 };

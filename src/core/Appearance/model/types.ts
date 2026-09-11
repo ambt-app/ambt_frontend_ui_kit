@@ -31,7 +31,7 @@ export interface AppearancePreference {
 }
 
 /**
- * Шестнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
+ * Семнадцать цветовых токенов. Имена совпадают с CSS-переменными без префикса
  * `--`: генератор просто дописывает его.
  */
 export interface AppearanceColors {
@@ -71,6 +71,12 @@ export interface AppearanceColors {
   accT: string;
   /** Текст на акцентной заливке. */
   accInk: string;
+  /**
+   * Текст на заливке `err` (кнопка error). Следует `accInk`, пока не задан свой:
+   * у Бетона `accInk` тёмный — подобран под жёлтый акцент, — а на тёмно-красной
+   * заливке нужен светлый (ADR-034).
+   */
+  errInk: string;
   ok: string;
   warn: string;
   err: string;
@@ -83,8 +89,11 @@ export interface AppearanceColors {
  * `resolveSchemeColors` из `bg` и `accent`. Фолбэк применяется **после** слияния
  * со схемой — иначе запечённое в базу значение перебило бы акцент палитры.
  */
-export type AppearanceColorsInput = Omit<AppearanceColors, 'bgS' | 'accT' | 'sfDD' | 'sfM'> &
-  Partial<Pick<AppearanceColors, 'bgS' | 'accT'>>;
+export type AppearanceColorsInput = Omit<
+  AppearanceColors,
+  'bgS' | 'accT' | 'errInk' | 'sfDD' | 'sfM'
+> &
+  Partial<Pick<AppearanceColors, 'bgS' | 'accT' | 'errInk'>>;
 
 /** Схемы 1–2 переопределяют базу частично (ADR-026, решение 2). */
 export type AppearanceColorsOverride = Partial<AppearanceColorsInput>;

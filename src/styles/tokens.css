@@ -22,6 +22,7 @@
   --accent: #2f7d46;
   --accT: #1e6e38;
   --accInk: #f4f2eb;
+  --errInk: #f4f2eb;
   --ok: #1b6d37;
   --warn: #765b03;
   --err: #a23e24;
@@ -321,6 +322,7 @@
   --accent: #2f7d46;
   --accT: #1e6e38;
   --accInk: #f4f2eb;
+  --errInk: #f4f2eb;
   --ok: #1b6d37;
   --warn: #765b03;
   --err: #a23e24;
@@ -342,6 +344,7 @@
   --accent: #5fae78;
   --accT: #5fae78;
   --accInk: #141310;
+  --errInk: #141310;
   --ok: #5fae78;
   --warn: #c79a3b;
   --err: #d8795d;
@@ -363,6 +366,7 @@
   --accent: #2b5e8c;
   --accT: #2b5e8c;
   --accInk: #eff3f6;
+  --errInk: #eff3f6;
   --ok: #176b4a;
   --warn: #705d04;
   --err: #9e412a;
@@ -384,6 +388,7 @@
   --accent: #6fa3cf;
   --accT: #6fa3cf;
   --accInk: #10151a;
+  --errInk: #10151a;
   --ok: #5fa88a;
   --warn: #c0a44e;
   --err: #d67a61;
@@ -405,6 +410,7 @@
   --accent: #b4571c;
   --accT: #9e4502;
   --accInk: #fdf5ed;
+  --errInk: #fdf5ed;
   --ok: #4a671d;
   --warn: #785901;
   --err: #a53726;
@@ -426,6 +432,7 @@
   --accent: #d98a4a;
   --accT: #d98a4a;
   --accInk: #1a130c;
+  --errInk: #1a130c;
   --ok: #94ac5c;
   --warn: #cba43f;
   --err: #df735d;
@@ -447,6 +454,7 @@
   --accent: #ffd42b;
   --accT: #816605;
   --accInk: #141414;
+  --errInk: #fffdf4;
   --ok: #086f2c;
   --warn: #924f06;
   --err: #bc051c;
@@ -466,6 +474,7 @@
   --accent: #ffd42b;
   --accT: #ffd42b;
   --accInk: #141414;
+  --errInk: #141414;
   --ok: #4fc06f;
   --warn: #f0a24a;
   --err: #f16161;
@@ -485,6 +494,7 @@
   --accent: #dc3320;
   --accT: #b8220f;
   --accInk: #fffdf4;
+  --errInk: #fffdf4;
   --ok: #056d33;
   --warn: #895105;
   --err: #b32418;
@@ -504,6 +514,7 @@
   --accent: #ff5a47;
   --accT: #ff5a47;
   --accInk: #141414;
+  --errInk: #141414;
   --ok: #4fc06f;
   --warn: #f0a24a;
   --err: #ff7a6a;
@@ -523,6 +534,7 @@
   --accent: #7cc0ff;
   --accT: #1d5d96;
   --accInk: #10161c;
+  --errInk: #f8fbff;
   --ok: #096d41;
   --warn: #815700;
   --err: #b81525;
@@ -542,6 +554,7 @@
   --accent: #69b7ff;
   --accT: #69b7ff;
   --accInk: #101418;
+  --errInk: #101418;
   --ok: #45c284;
   --warn: #f0b44a;
   --err: #ff6b6b;
@@ -561,6 +574,7 @@
   --accent: #2f7d46;
   --accT: #176934;
   --accInk: #f6f4ed;
+  --errInk: #f6f4ed;
   --ok: #146832;
   --warn: #715702;
   --err: #9c391f;
@@ -582,6 +596,7 @@
   --accent: #5fae78;
   --accT: #6dbc85;
   --accInk: #141310;
+  --errInk: #141310;
   --ok: #6dbc85;
   --warn: #d1a446;
   --err: #f39175;
@@ -603,6 +618,7 @@
   --accent: #3d6e96;
   --accT: #2e5f87;
   --accInk: #f0f5f9;
+  --errInk: #f0f5f9;
   --ok: #26654c;
   --warn: #695a0f;
   --err: #934036;
@@ -624,6 +640,7 @@
   --accent: #7fa9cc;
   --accT: #84afd2;
   --accInk: #101519;
+  --errInk: #101519;
   --ok: #7cb69b;
   --warn: #c3a760;
   --err: #eb9380;
@@ -645,6 +662,7 @@
   --accent: #a85a38;
   --accT: #914523;
   --accInk: #fdf4ee;
+  --errInk: #fdf4ee;
   --ok: #4e6028;
   --warn: #725502;
   --err: #9e3425;
@@ -666,6 +684,7 @@
   --accent: #c98a66;
   --accT: #dc9b77;
   --accInk: #1b120c;
+  --errInk: #1b120c;
   --ok: #a1b173;
   --warn: #cca652;
   --err: #f09176;
@@ -687,6 +706,7 @@
   --accent: #527a8a;
   --accT: #3a6271;
   --accInk: #fcfeff;
+  --errInk: #fcfeff;
   --ok: #35643a;
   --warn: #765400;
   --err: #943f33;
@@ -706,6 +726,7 @@
   --accent: #7fa6b8;
   --accT: #8eb5c7;
   --accInk: #0f1418;
+  --errInk: #0f1418;
   --ok: #96bc91;
   --warn: #d1ae64;
   --err: #eb9f91;
@@ -725,6 +746,7 @@
   --accent: #7a5c8f;
   --accT: #6c4e80;
   --accInk: #faf7fd;
+  --errInk: #faf7fd;
   --ok: #36623b;
   --warn: #73530b;
   --err: #8f3d52;
@@ -744,6 +766,7 @@
   --accent: #a98bc0;
   --accT: #c0a2d8;
   --accInk: #171220;
+  --errInk: #171220;
   --ok: #95ba97;
   --warn: #cdac6c;
   --err: #e79caf;
@@ -763,6 +786,7 @@
   --accent: #347b6e;
   --accT: #1d685b;
   --accInk: #f0f8f5;
+  --errInk: #f0f8f5;
   --ok: #276747;
   --warn: #715802;
   --err: #914533;
@@ -782,6 +806,7 @@
   --accent: #79b3a6;
   --accT: #82bdaf;
   --accInk: #0f1715;
+  --errInk: #0f1715;
   --ok: #8ac09d;
   --warn: #cfb26a;
   --err: #eca08f;
