@@ -11,6 +11,7 @@ import '../core/Avatar/styles.scss';
 import '../core/Badge/styles.scss';
 import '../core/Banner/styles.scss';
 import '../core/Button/styles.scss';
+import '../core/Calendar/styles.scss';
 import '../core/Card/styles.scss';
 import '../core/Checkbox/styles.scss';
 import '../core/ClickableCard/styles.scss';
