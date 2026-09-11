@@ -67,6 +67,8 @@ export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
+export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
+export { FieldButton } from './FieldButton';
 export type { InlineEditProps, InlineEditSize } from './InlineEdit';
 export { InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';

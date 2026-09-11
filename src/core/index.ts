@@ -143,6 +143,14 @@ export {
   isDrawerAnimated,
   resolveDrawerView,
 } from './Drawer';
+export {
+  type FieldButtonHaspopup,
+  type FieldButtonTone,
+  type FieldButtonView,
+  type FieldButtonViewInput,
+  fieldButtonClassNames,
+  resolveFieldButtonView,
+} from './FieldButton';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
 export {
   type InlineEditCommitInput,
