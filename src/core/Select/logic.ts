@@ -5,6 +5,7 @@ import type {
   SelectDropdownPlanInput,
   SelectOption,
   SelectOptionScrollInput,
+  SelectOptionTone,
   SelectPropsCheckInput,
   SelectVariant,
   SelectView,
@@ -100,6 +101,30 @@ export const resolveOptionMark = (
   }
   return multiple ? '○' : '';
 };
+
+const optionLabelToneClass: Record<SelectOptionTone, string | null> = {
+  default: null,
+  muted: selectClassNames.optionLabelMuted,
+  accent: selectClassNames.optionLabelAccent,
+};
+
+/**
+ * Классы подписи пункта: базовый и модификаторы тона и моно-гарнитуры. Одинаков
+ * у отдельного списка и у встроенного — оба рисуют один и тот же пункт.
+ * Подложку и рамку пункта (текущий, наведение, клавиатура) это не трогает: они
+ * на самом пункте, а тон — только на подписи.
+ */
+export const resolveSelectOptionLabelClassName = ({
+  tone = 'default',
+  mono = false,
+}: Pick<SelectOption, 'tone' | 'mono'>): string =>
+  [
+    selectClassNames.optionLabel,
+    optionLabelToneClass[tone] ?? null,
+    mono ? selectClassNames.optionLabelMono : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
 /** Каретка компактного поля — текстовый ▾ (прототип :1091). */
 export const SELECT_COMPACT_CHEVRON = '▾';

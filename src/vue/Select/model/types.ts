@@ -1,6 +1,6 @@
-import type { SelectOption, SelectSize, SelectVariant } from '../../../core';
+import type { SelectOption, SelectOptionTone, SelectSize, SelectVariant } from '../../../core';
 
-export type { SelectOption, SelectSize, SelectVariant };
+export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant };
 
 export interface SelectProps {
   /** Вариант: обычный, multi с чипами, search-combobox, multi-search (чипы ↔ search). */

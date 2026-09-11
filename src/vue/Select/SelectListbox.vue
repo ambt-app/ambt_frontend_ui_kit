@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SelectOption, SelectView } from '../../core';
+import { resolveSelectOptionLabelClassName, type SelectOption, type SelectView } from '../../core';
 import Avatar from '../Avatar/Avatar.vue';
 
 /**
@@ -68,7 +68,7 @@ const emit = defineEmits<{
           aria-hidden="true"
         />
         <span :class="view.optionTextClassName">
-          <span :class="view.optionLabelClassName">{{ option.label }}</span>
+          <span :class="resolveSelectOptionLabelClassName(option)">{{ option.label }}</span>
           <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
         </span>
         <span v-if="option.meta" :class="view.optionMetaClassName">{{ option.meta }}</span>

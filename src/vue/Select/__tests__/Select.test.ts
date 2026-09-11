@@ -2,7 +2,12 @@ import userEvent from '@testing-library/user-event';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
-import { avatarClassNames, SELECT_DROPDOWN_VIEWPORT_MARGIN, selectClassNames } from '../../../core';
+import {
+  avatarClassNames,
+  SELECT_DROPDOWN_VIEWPORT_MARGIN,
+  type SelectOption,
+  selectClassNames,
+} from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../Select.vue';
 
@@ -435,6 +440,26 @@ const assignees = [
   { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
 ];
 
+/**
+ * Поповер метки карточки: моно-подписи со счётчиком в мете (прототип :2650),
+ * пункт-действие «Создать метку «…»» (:2651) и пункт «Без метки» (:2652).
+ */
+const labelOptions: SelectOption[] = [
+  { value: 'import', label: 'импорт', mono: true, meta: '12' },
+  { value: 'create', label: 'Создать метку «ui-kit»', tone: 'accent', meta: 'новая' },
+  { value: 'none', label: 'Без метки', tone: 'muted' },
+];
+
+/** Подпись и мета пункта по порядку в списке. */
+const optionParts = (index: number) => {
+  const option = optionAt(index);
+  return {
+    option,
+    label: option.querySelector(`.${selectClassNames.optionLabel}`) as HTMLElement,
+    meta: option.querySelector(`.${selectClassNames.optionMeta}`),
+  };
+};
+
 /** Esc, который можно отменить: без `cancelable` preventDefault ничего не отмечает. */
 const escapeKey = () =>
   new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
@@ -739,6 +764,83 @@ describe('Select embedded', () => {
 
     // Шестой пункт (40 × 5 = 200) целиком в зоне высотой 100: 200 + 40 − 100.
     expect(list.scrollTop).toBe(140);
+  });
+});
+
+describe('Select option tone and mono', () => {
+  // Поповер метки (прототип :2650–:2652): тон и моно ложатся на подпись, мета — своя.
+  it('tones and sets the mono face on the label of an embedded option', () => {
+    mount(Select, {
+      props: { embedded: true, options: labelOptions, modelValue: 'import' },
+      attrs: named,
+      attachTo: document.body,
+    });
+
+    const mono = optionParts(0);
+    expect(mono.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMono}`,
+    );
+    expect(mono.meta?.className).toBe(selectClassNames.optionMeta);
+    expect(mono.meta?.textContent?.trim()).toBe('12');
+
+    const accent = optionParts(1);
+    expect(accent.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelAccent}`,
+    );
+    expect(accent.meta?.className).toBe(selectClassNames.optionMeta);
+
+    const muted = optionParts(2);
+    expect(muted.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMuted}`,
+    );
+  });
+
+  // Текущий, клавиатурный и наведённый пункт тон не меняет: классы — на самом пункте.
+  it('leaves the current and keyboard state on the option itself', async () => {
+    mount(Select, {
+      props: { embedded: true, options: labelOptions, modelValue: 'none' },
+      attrs: named,
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    expect(optionAt(0).classList.contains(selectClassNames.optionActive)).toBe(true);
+    expect(optionAt(2).classList.contains(selectClassNames.optionSelected)).toBe(true);
+    for (const option of optionEls()) {
+      expect(option.className).not.toContain('option-label--');
+    }
+  });
+
+  // Плашка инициалов держит свои краски и гарнитуру и под тоном, и под моно.
+  it('keeps the initials plate apart from the label tone and face', () => {
+    mount(Select, {
+      props: {
+        embedded: true,
+        options: [
+          { value: 'ms', label: 'Мария Смирнова', initials: 'МС', tone: 'muted', mono: true },
+        ],
+      },
+      attrs: named,
+      attachTo: document.body,
+    });
+
+    const { option, label } = optionParts(0);
+    expect(option.querySelector(`.${avatarClassNames.root}`)?.className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
+    );
+    expect(label.classList.contains(selectClassNames.optionLabelMuted)).toBe(true);
+    expect(label.classList.contains(selectClassNames.optionLabelMono)).toBe(true);
+  });
+
+  it('applies the same label classes in the standalone listbox', () => {
+    mount(Select, {
+      props: { label: 'Метка', options: labelOptions, defaultOpen: true },
+      attachTo: document.body,
+    });
+
+    expect(optionParts(0).label.classList.contains(selectClassNames.optionLabelMono)).toBe(true);
+    expect(optionParts(1).label.classList.contains(selectClassNames.optionLabelAccent)).toBe(true);
+    expect(optionParts(2).label.classList.contains(selectClassNames.optionLabelMuted)).toBe(true);
   });
 });
 

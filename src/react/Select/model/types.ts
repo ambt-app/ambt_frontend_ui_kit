@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import type { SelectOption, SelectSize, SelectVariant } from '../../../core';
+import type { SelectOption, SelectOptionTone, SelectSize, SelectVariant } from '../../../core';
 
-export type { SelectOption, SelectSize, SelectVariant };
+export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant };
 
 /**
  * `aria-label` ложится на combobox (поле или строку поиска), а не на корень:

@@ -24,6 +24,7 @@ import {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
@@ -586,7 +587,7 @@ export const Select: FC<SelectProps> = ({
                 />
               ) : null}
               <span className={view.optionTextClassName}>
-                <span className={view.optionLabelClassName}>{option.label}</span>
+                <span className={resolveSelectOptionLabelClassName(option)}>{option.label}</span>
                 {option.hint ? (
                   <span className={view.optionHintClassName}>{option.hint}</span>
                 ) : null}

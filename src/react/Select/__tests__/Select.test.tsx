@@ -384,6 +384,26 @@ const assignees = [
   { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
 ];
 
+/**
+ * Поповер метки карточки: моно-подписи со счётчиком в мете (прототип :2650),
+ * пункт-действие «Создать метку «…»» (:2651) и пункт «Без метки» (:2652).
+ */
+const labelOptions: SelectProps['options'] = [
+  { value: 'import', label: 'импорт', mono: true, meta: '12' },
+  { value: 'create', label: 'Создать метку «ui-kit»', tone: 'accent', meta: 'новая' },
+  { value: 'none', label: 'Без метки', tone: 'muted' },
+];
+
+/** Подпись и мета пункта по порядку в списке. */
+const optionParts = (index: number) => {
+  const option = screen.getAllByRole('option')[index] as HTMLElement;
+  return {
+    option,
+    label: option.querySelector(`.${selectClassNames.optionLabel}`) as HTMLElement,
+    meta: option.querySelector(`.${selectClassNames.optionMeta}`),
+  };
+};
+
 /** Прямоугольник для подмены геометрии: jsdom её не считает. */
 const rect = (left: number, top: number, width: number, height: number) =>
   ({
@@ -657,6 +677,71 @@ describe('Select embedded', () => {
 
     // Шестой пункт (40 × 5 = 200) целиком в зоне высотой 100: 200 + 40 − 100.
     expect(list.scrollTop).toBe(140);
+  });
+});
+
+describe('Select option tone and mono', () => {
+  // Поповер метки (прототип :2650–:2652): тон и моно ложатся на подпись, мета — своя.
+  it('tones and sets the mono face on the label of an embedded option', () => {
+    render(<Select embedded aria-label="Метка" options={labelOptions} value="import" />);
+
+    const mono = optionParts(0);
+    expect(mono.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMono}`,
+    );
+    expect(mono.meta?.className).toBe(selectClassNames.optionMeta);
+    expect(mono.meta).toHaveTextContent('12');
+
+    const accent = optionParts(1);
+    expect(accent.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelAccent}`,
+    );
+    expect(accent.meta?.className).toBe(selectClassNames.optionMeta);
+
+    const muted = optionParts(2);
+    expect(muted.label.className).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMuted}`,
+    );
+  });
+
+  // Текущий, клавиатурный и наведённый пункт тон не меняет: классы — на самом пункте.
+  it('leaves the current and keyboard state on the option itself', () => {
+    render(<Select embedded aria-label="Метка" options={labelOptions} value="none" />);
+
+    const { option: first } = optionParts(0);
+    const { option: current } = optionParts(2);
+    expect(first).toHaveClass(selectClassNames.option, selectClassNames.optionActive);
+    expect(current).toHaveClass(selectClassNames.option, selectClassNames.optionSelected);
+    for (const option of screen.getAllByRole('option')) {
+      expect(option.className).not.toContain('option-label--');
+    }
+  });
+
+  // Плашка инициалов держит свои краски и гарнитуру и под тоном, и под моно.
+  it('keeps the initials plate apart from the label tone and face', () => {
+    render(
+      <Select
+        embedded
+        aria-label="Исполнитель"
+        options={[
+          { value: 'ms', label: 'Мария Смирнова', initials: 'МС', tone: 'muted', mono: true },
+        ]}
+      />,
+    );
+
+    const { option, label } = optionParts(0);
+    expect(option.querySelector(`.${avatarClassNames.root}`)?.className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
+    );
+    expect(label).toHaveClass(selectClassNames.optionLabelMuted, selectClassNames.optionLabelMono);
+  });
+
+  it('applies the same label classes in the standalone listbox', () => {
+    render(<Select label="Метка" options={labelOptions} defaultOpen />);
+
+    expect(optionParts(0).label).toHaveClass(selectClassNames.optionLabelMono);
+    expect(optionParts(1).label).toHaveClass(selectClassNames.optionLabelAccent);
+    expect(optionParts(2).label).toHaveClass(selectClassNames.optionLabelMuted);
   });
 });
 
