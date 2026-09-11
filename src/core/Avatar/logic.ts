@@ -19,9 +19,18 @@ const toneClass: Record<AvatarTone, string> = {
 export const resolveAvatarView = ({
   size = 24,
   tone = 'primary',
+  initialsSize = 'default',
   className,
 }: AvatarViewInput): AvatarView => ({
-  className: [avatarClassNames.root, sizeClass[size], toneClass[tone], className]
+  className: [
+    avatarClassNames.root,
+    sizeClass[size],
+    toneClass[tone],
+    // Ступень выше есть только у стороны 20: на других модификатор был бы
+    // обещанием, которого стили не держат.
+    size === 20 && initialsSize === 'large' ? avatarClassNames.initialsLarge : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' '),
 });

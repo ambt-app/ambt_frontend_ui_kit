@@ -9,6 +9,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<AvatarProps>(), {
   size: 24,
   tone: 'primary',
+  initialsSize: 'default',
 });
 const attrs = useAttrs();
 
@@ -17,6 +18,7 @@ const view = computed(() => {
   return resolveAvatarView({
     size: props.size,
     tone: props.tone,
+    initialsSize: props.initialsSize,
     className: consumerClass || undefined,
   });
 });

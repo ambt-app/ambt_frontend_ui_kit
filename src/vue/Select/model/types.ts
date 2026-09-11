@@ -1,6 +1,6 @@
-import type { SelectOption, SelectVariant } from '../../../core';
+import type { SelectOption, SelectSize, SelectVariant } from '../../../core';
 
-export type { SelectOption, SelectVariant };
+export type { SelectOption, SelectSize, SelectVariant };
 
 export interface SelectProps {
   /** Вариант: обычный, multi с чипами, search-combobox, multi-search (чипы ↔ search). */
@@ -45,4 +45,22 @@ export interface SelectProps {
   filterOptions?: boolean;
   /** `id` триггера / search input. */
   id?: string;
+  /**
+   * Встроенный список: только строка поиска и listbox на месте — без подписи,
+   * поля, телепорта и расчёта позиции. Кладётся внутрь поповера, который и даёт
+   * поверхность, и закрывает (щелчок мимо, прокрутка, Esc на документе —
+   * своих слушателей документа у встроенного списка нет).
+   *
+   * Всегда открыт: `open` / `defaultOpen` не действуют, закрытие только
+   * сообщается — `update:open(false)` после выбора в одиночном списке и по Esc
+   * в строке поиска. Работает как поиск (`default` → `search`, `multi` →
+   * `multi-search`); строка поиска получает фокус при монтировании. Enter
+   * выбирает активный пункт — первый доступный, пока стрелки его не сдвинули.
+   */
+  embedded?: boolean;
+  /**
+   * Размер поля. У компактного подписи нет — задайте атрибут `aria-label`,
+   * он ложится на combobox (поле или строку поиска), а не на корень.
+   */
+  size?: SelectSize;
 }

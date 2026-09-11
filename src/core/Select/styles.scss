@@ -287,6 +287,16 @@
   line-height: 1;
 }
 
+/* Мета справа в строке пункта: «текущий», ключ доски, «новая» (прототип :1154). */
+.ambt-select__option-meta {
+  flex: none;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
 /* Цветной образец: и в поле, и в пункте — один размер и одна рамка. */
 .ambt-select__swatch {
   flex: none;
@@ -351,5 +361,125 @@
     &:focus-within {
       border-color: var(--line);
     }
+  }
+}
+
+/* Встроенный список — поповер выбора значения в карточке задачи (прототип
+ * :1146–1157). Ни поля, ни панели: поверхность и отступ 8px даёт контейнер,
+ * здесь только строка поиска и список. Всё под модификатором: у отдельного
+ * селекта пункты и выбранное остаются как были — его потребители не едут. */
+.ambt-select--embedded {
+  /* Отступ до списка держит сама строка поиска (margin-bottom 6, :1148). */
+  gap: 0;
+
+  .ambt-select__search {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 0 6px;
+    padding: 8px 10px;
+    border: var(--bw) solid var(--line);
+    border-radius: var(--ri);
+    background: var(--s2);
+    box-shadow: var(--shI);
+    color: var(--ink);
+    font-size: 13px;
+    /* У поля прототипа межстрочный не задан — это UA normal (:1148). */
+    line-height: normal;
+
+    &:focus {
+      border-color: var(--accT);
+    }
+  }
+
+  /* Список: предел 256px, зазор 1px (:1149). Паддинг панели селекта (5px) здесь
+   * не нужен — отступ 8px даёт поверхность контейнера (:1146). */
+  .ambt-select__list {
+    gap: 1px;
+    max-height: 256px;
+    padding: 0;
+  }
+
+  /* Пункт: 8px 10px, 13px (:1151). Веса у кнопки прототипа нет — это UA 400,
+   * межстрочного тоже — normal. Подпись кит набирает сам, поэтому перебиваем и её. */
+  .ambt-select__option {
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .ambt-select__option-label,
+  .ambt-select__option--selected .ambt-select__option-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  /* Активный пункт клавиатуры — рамка --accT, как наведение на плашки карточки
+   * (:1109) и дни календаря (:1176). Подложка --s2 занята текущим значением и
+   * наведением (:1151, :2639): на ней активный от текущего было бы не отличить.
+   * Рамка — outline внутрь пункта: геометрию строки она не трогает. */
+  .ambt-select__option--active {
+    background: transparent;
+    outline: var(--bw) solid var(--accT);
+    outline-offset: calc(-1 * var(--bw));
+  }
+
+  .ambt-select__option--selected,
+  .ambt-select__option:hover {
+    background: var(--s2);
+  }
+
+  /* Пусто: 10px, 12.5/1.5, --sub (:1157). */
+  .ambt-select__empty {
+    padding: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+}
+
+/* Компактное поле — селект статуса в шапке шторки задачи (прототип :1087–1092).
+ * Подписи нет, поле по ширине значения. Панель списка остаётся кита: в
+ * прототипе там нативный select, и своего облика у открытого списка нет.
+ * Поле уже любого пункта, поэтому панель шире поля — ширину до самого широкого
+ * пункта считает ядро (planSelectDropdownPosition, contentWidth), не стили:
+ * так она не вылезает за край вьюпорта. */
+.ambt-select--compact {
+  display: inline-flex;
+  width: auto;
+
+  .ambt-select__field {
+    width: auto;
+    min-height: 0;
+    padding: 6px 26px 6px 10px;
+    /* У селекта прототипа тени нет (:1088). */
+    box-shadow: none;
+  }
+
+  /* Моно 11px, трекинг .06em, капс (:1088). Вес и межстрочный — UA select:
+   * 400 и normal. */
+  .ambt-select__value,
+  .ambt-select__placeholder {
+    font-family: var(--fm);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    line-height: normal;
+    text-transform: uppercase;
+  }
+
+  /* Каретка — текстовый ▾ 9px --sub у правого края, в поле паддинга (:1091). */
+  .ambt-select__icon {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    width: auto;
+    height: auto;
+    font-size: 9px;
+    line-height: 1;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 }

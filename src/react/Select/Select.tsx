@@ -22,17 +22,21 @@ import {
   normalizeSelectValue,
   raiseSelectDropdown,
   resolveOptionMark,
+  resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectPropsWarnings,
+  resolveSelectVariant,
   resolveSelectView,
   type SelectDropdownPlan,
   scrollActiveOptionIntoView,
   toggleSelectValue,
 } from '../../core';
+import { Avatar } from '../Avatar';
 import type { SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
 
 export const Select: FC<SelectProps> = ({
-  variant = 'default',
+  variant: variantProp = 'default',
   options,
   value: valueProp,
   defaultValue,
@@ -49,6 +53,9 @@ export const Select: FC<SelectProps> = ({
   onSearchChange,
   filterOptions,
   emptyText = 'No options',
+  embedded = false,
+  size = 'default',
+  'aria-label': ariaLabel,
   className,
   id: idProp,
   ...rest
@@ -69,6 +76,8 @@ export const Select: FC<SelectProps> = ({
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
+  // Встроенный список — всегда поиск: фильтр и клавиатура берутся от этого варианта.
+  const variant = resolveSelectVariant(variantProp, embedded);
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
 
@@ -81,7 +90,8 @@ export const Select: FC<SelectProps> = ({
 
   const isOpenControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = isOpenControlled ? Boolean(openProp) : uncontrolledOpen;
+  // Встроенный открыт всегда: закрывает его контейнер, а сам он только сообщает.
+  const open = embedded || (isOpenControlled ? Boolean(openProp) : uncontrolledOpen);
 
   const isSearchControlled = searchValueProp !== undefined;
   // onSearchChange без searchValue — тоже «внешний» поиск (async): не фильтруем локально.
@@ -97,7 +107,26 @@ export const Select: FC<SelectProps> = ({
     hasError,
     open,
     className,
+    embedded,
+    size,
   });
+
+  // Типы держат это и так, но потребитель на JS их не видит. process.env, а не
+  // import.meta.env: как у Button, значение подставляет бандлер потребителя.
+  useEffect(() => {
+    if (typeof process === 'undefined' || process.env?.NODE_ENV === 'production') {
+      return;
+    }
+    for (const warning of resolveSelectPropsWarnings({
+      variant: variantProp,
+      size,
+      embedded,
+      label,
+      ariaLabel,
+    })) {
+      console.warn(warning);
+    }
+  }, [variantProp, size, embedded, label, ariaLabel]);
 
   const defaultPlaceholder = placeholder ?? (isSearch ? 'Search...' : 'Select an option');
 
@@ -123,6 +152,14 @@ export const Select: FC<SelectProps> = ({
 
   const setOpen = (next: boolean) => {
     if (view.isDisabled) {
+      return;
+    }
+    if (embedded) {
+      // Список на месте не прячется и строку не сбрасывает: закрытие только
+      // сообщается наружу, а убирает список контейнер (прототип :2623, closeP).
+      if (!next) {
+        onOpenChange?.(false);
+      }
       return;
     }
     if (!isOpenControlled) {
@@ -158,10 +195,14 @@ export const Select: FC<SelectProps> = ({
     }
   };
 
-  // Закрытие по outside/Escape только пока open.
+  // Закрытие по outside/Escape/scroll только пока open. Встроенному списку
+  // эти слушатели не положены: щелчок мимо, прокрутку и Esc на документе
+  // обрабатывает контейнер. Иначе первый же оборот колеса над списком (скролл
+  // в capture ловится и изнутри, а панели-исключения у встроенного нет) и
+  // щелчок по отступу поповера закрывали бы его.
   // biome-ignore lint/correctness/useExhaustiveDependencies: setOpen замыкается на актуальный open/variant
   useEffect(() => {
-    if (!open) {
+    if (!open || embedded) {
       return;
     }
     const onPointerDown = (event: MouseEvent) => {
@@ -171,8 +212,15 @@ export const Select: FC<SelectProps> = ({
         setOpen(false);
       }
     };
+    // Esc — в фазе capture и с preventDefault. Фокус может стоять не на поле, а
+    // на пункте списка (после щелчка по пункту multi) или вовсе на body — тогда
+    // обработчик поля молчит, и Esc доходил до документа необработанным. Шторка
+    // слушает документ с монтирования, то есть раньше списка, и в bubble
+    // закрылась бы тем же нажатием вместе с правкой. Capture успевает раньше
+    // неё, а на preventDefault она смотрит (Drawer, коммит 1674fde).
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
       }
     };
@@ -186,22 +234,22 @@ export const Select: FC<SelectProps> = ({
       setOpen(false);
     };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [open]);
+  }, [open, embedded]);
 
   // Цель портала берётся от поля и только на открытии. Эффект стоит ПЕРВЫМ:
   // пока цели нет, панели в документе нет тоже, и мерить ниже было бы нечего.
   // Оба эффекта layout-овые, поэтому лишний проход рендера успевает пройти до
-  // кадра — мигания панель не даёт.
+  // кадра — мигания панель не даёт. Встроенному портал не нужен: он на месте.
   useLayoutEffect(() => {
-    setPortalTarget(open ? resolveSelectDropdownTarget(fieldRef.current) : null);
-  }, [open]);
+    setPortalTarget(open && !embedded ? resolveSelectDropdownTarget(fieldRef.current) : null);
+  }, [open, embedded]);
 
   // Координаты панели: замер сразу после вставки в документ и на ресайзе.
   // useLayoutEffect, а не useEffect, — иначе кадр между вставкой и замером
@@ -219,13 +267,14 @@ export const Select: FC<SelectProps> = ({
       const field = fieldRef.current;
       const list = dropdownRef.current;
       if (field && list) {
-        setPlan(measureSelectDropdown(field, list));
+        // Компактное поле уже любого пункта: его панель растёт до самого широкого.
+        setPlan(measureSelectDropdown(field, list, { fitContent: view.isCompact }));
       }
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [open, portalTarget, filteredOptions]);
+  }, [open, portalTarget, filteredOptions, view.isCompact]);
 
   useEffect(() => {
     if (open && view.showSearchInput) {
@@ -241,10 +290,6 @@ export const Select: FC<SelectProps> = ({
       syncedOpenRef.current = false;
       return;
     }
-    const selectedIdx = filteredOptions.findIndex((option) =>
-      isSelectOptionSelected(variant, value, option.value),
-    );
-    setActiveIndex(selectedIdx >= 0 ? selectedIdx : filteredOptions.length > 0 ? 0 : -1);
     // Прокрутку просим только на открытии и смене строки поиска: там пункт
     // может лежать далеко внизу, а панель всегда открывается в начале списка.
     // На смене value просить нельзя — в multi выбор не закрывает панель,
@@ -254,38 +299,50 @@ export const Select: FC<SelectProps> = ({
     // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
     // вправе передавать инлайновый массив `options`, и тогда каждый рендер
     // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
-    if (
-      (!syncedOpenRef.current || syncedQueryRef.current !== query) &&
-      filteredOptions.length > 0
-    ) {
+    const restart = !syncedOpenRef.current || syncedQueryRef.current !== query;
+    setActiveIndex((current) =>
+      resolveSelectActiveIndex({
+        options: filteredOptions,
+        variant,
+        value,
+        embedded,
+        current,
+        restart,
+      }),
+    );
+    if (restart && filteredOptions.length > 0) {
       scrollActiveRef.current = true;
     }
     syncedOpenRef.current = true;
     syncedQueryRef.current = query;
-  }, [open, filteredOptions, query, variant, value]);
+  }, [open, filteredOptions, query, variant, value, embedded]);
 
   /**
    * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
-   * activeIndex: наведение мышью тоже меняет индекс, а прыжок списка под
-   * неподвижным курсором раздражает — при наведении пункт и так виден.
+   * activeIndex: у отдельного селекта наведение мышью тоже меняет индекс, а
+   * прыжок списка под неподвижным курсором раздражает — при наведении пункт и
+   * так виден.
    *
    * Зависимости обязательны и обе. `plan` — потому что до замера у панели нет
    * max-height, список не ограничен, и «пункт уже виден» верно для любого
    * пункта. `activeIndex` — потому что setActiveIndex из соседнего эффекта
    * коммитится следующим рендером: без него эффект успевал бы отработать по
    * прежнему активному пункту и снять флаг (смена фильтра).
+   *
+   * Встроенному плана ждать незачем: предел высоты у его списка задан в стилях,
+   * а прокручивается он внутри корня.
    */
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeIndex в теле не читается, но именно он отмечает коммит нужного рендера — без него эффект срабатывает по прежнему активному пункту
   useEffect(() => {
-    if (!open || !plan || !scrollActiveRef.current) {
+    if (!open || (!plan && !embedded) || !scrollActiveRef.current) {
       return;
     }
     // Флаг снимаем только когда пункт нашёлся: класс активного появляется тем
     // же рендером, который коммитит индекс, и в промежуток попасть можно.
-    if (scrollActiveOptionIntoView(dropdownRef.current)) {
+    if (scrollActiveOptionIntoView(embedded ? rootRef.current : dropdownRef.current)) {
       scrollActiveRef.current = false;
     }
-  }, [open, plan, activeIndex]);
+  }, [open, plan, activeIndex, embedded]);
 
   const moveActive = (delta: number) => {
     if (filteredOptions.length === 0) {
@@ -341,6 +398,9 @@ export const Select: FC<SelectProps> = ({
         }
         break;
       case 'Escape':
+        // Встроенный открыт всегда: Esc в строке поиска закрывает контейнер
+        // (прототип :2695). preventDefault — чтобы шторка под поповером этот
+        // Esc пропустила.
         if (open) {
           event.preventDefault();
           setOpen(false);
@@ -390,6 +450,9 @@ export const Select: FC<SelectProps> = ({
         open || isMulti ? query : (singleSelected?.label ?? '')
       }
       role="combobox"
+      // Встроенному подпись не рисуется, но и не теряется: без aria-label она
+      // становится именем строки поиска.
+      aria-label={ariaLabel ?? (embedded ? label : undefined)}
       aria-expanded={open}
       aria-controls={listboxId}
       aria-autocomplete="list"
@@ -446,6 +509,122 @@ export const Select: FC<SelectProps> = ({
     return <span className={view.placeholderClassName}>{defaultPlaceholder}</span>;
   };
 
+  // Каретка компактного поля — текстовый глиф (прототип :1091), у остальных — иконка.
+  const chevron = view.showChevron ? (
+    <span className={view.iconClassName} aria-hidden="true">
+      {view.chevronGlyph ?? <ArrowIcon width={24} height={24} />}
+    </span>
+  ) : null;
+
+  // Один и тот же listbox: в панели портала у отдельного селекта и на месте у
+  // встроенного.
+  const listbox = (
+    <div
+      id={listboxId}
+      className={view.listClassName}
+      role="listbox"
+      aria-multiselectable={isMulti || undefined}
+      // Фокус остаётся на combobox: щелчок по пункту (или по «пусто») иначе
+      // уводил его на div пункта или на body — и набор, стрелки, Enter и Esc
+      // переставали доходить до списка. Сам click отменой mousedown не гасится.
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      {filteredOptions.length === 0 ? (
+        // role=status: анонс пустого результата для screen reader (listbox без option).
+        <div className={view.emptyClassName} role="status">
+          {emptyText}
+        </div>
+      ) : (
+        filteredOptions.map((option, index) => {
+          const selected = isSelectOptionSelected(variant, value, option.value);
+          const isActive = index === activeIndex;
+          const mark = resolveOptionMark(selected, isMulti, embedded);
+          return (
+            // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
+            <div
+              key={option.value}
+              id={`${id}-option-${option.value}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={selected}
+              aria-disabled={option.disabled || undefined}
+              className={[
+                view.optionClassName,
+                isActive ? view.optionActiveClassName : null,
+                selected ? view.optionSelectedClassName : null,
+                option.disabled ? view.optionDisabledClassName : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              // У встроенного мышь даёт только :hover (--s2, прототип :1151), а
+              // рамка --accT остаётся у пункта клавиатуры: иначе она ездила бы
+              // за курсором, и наведение от клавиатуры было бы не отличить.
+              onMouseEnter={embedded ? undefined : () => setActiveIndex(index)}
+              onClick={(event) => {
+                event.stopPropagation();
+                selectOption(option.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  selectOption(option.value);
+                }
+              }}
+            >
+              {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
+                  со ступенью 9px — Avatar кита (прототип :1152, :492). */}
+              {option.initials ? (
+                <Avatar size={20} initialsSize="large" aria-hidden="true">
+                  {option.initials}
+                </Avatar>
+              ) : null}
+              {option.swatch ? (
+                <span
+                  className={view.swatchClassName}
+                  style={{ background: option.swatch }}
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span className={view.optionTextClassName}>
+                <span className={view.optionLabelClassName}>{option.label}</span>
+                {option.hint ? (
+                  <span className={view.optionHintClassName}>{option.hint}</span>
+                ) : null}
+              </span>
+              {option.meta ? <span className={view.optionMetaClassName}>{option.meta}</span> : null}
+              {/* Индикатор один и справа: у множественного выбора полый
+                  кружок означает «не выбрано», заполненный — «выбрано».
+                  Состояние для скринридера несёт `aria-selected`. */}
+              {mark ? (
+                <span className={view.optionMarkClassName} aria-hidden="true">
+                  {mark}
+                </span>
+              ) : null}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+
+  const errorMessage = hasError ? (
+    <p id={errorId} className={view.errorClassName} role="alert">
+      {error}
+    </p>
+  ) : null;
+
+  if (view.isEmbedded) {
+    // Только строка поиска и список, прямо на месте: поверхность, позицию и
+    // закрытие даёт контейнер (прототип :1146–1157).
+    return (
+      <div {...rest} ref={rootRef} className={view.rootClassName}>
+        {renderSearchInput()}
+        {listbox}
+        {errorMessage}
+      </div>
+    );
+  }
+
   // Пока панель не измерена, координат ещё нет: показывать её в углу нельзя.
   const dropdownStyle: CSSProperties = plan
     ? {
@@ -483,11 +662,7 @@ export const Select: FC<SelectProps> = ({
           }}
         >
           {renderFieldContent()}
-          {view.showChevron ? (
-            <span className={view.iconClassName} aria-hidden="true">
-              <ArrowIcon width={24} height={24} />
-            </span>
-          ) : null}
+          {chevron}
         </div>
       ) : (
         // Combobox-триггер: div + role по APG (внутри multi есть кнопки Chip).
@@ -497,6 +672,7 @@ export const Select: FC<SelectProps> = ({
           id={id}
           role="combobox"
           tabIndex={view.isDisabled ? -1 : 0}
+          aria-label={ariaLabel}
           aria-labelledby={label ? `${id}-label` : undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -513,11 +689,7 @@ export const Select: FC<SelectProps> = ({
           onKeyDown={onTriggerKeyDown}
         >
           {renderFieldContent()}
-          {view.showChevron ? (
-            <span className={view.iconClassName} aria-hidden="true">
-              <ArrowIcon width={24} height={24} />
-            </span>
-          ) : null}
+          {chevron}
         </div>
       )}
 
@@ -528,86 +700,13 @@ export const Select: FC<SelectProps> = ({
             // за скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы
             // listbox по-прежнему владел пунктами напрямую.
             <div ref={dropdownRef} className={view.dropdownClassName} style={dropdownStyle}>
-              <div
-                id={listboxId}
-                className={view.listClassName}
-                role="listbox"
-                aria-multiselectable={isMulti || undefined}
-              >
-                {filteredOptions.length === 0 ? (
-                  // role=status: анонс пустого результата для screen reader (listbox без option).
-                  <div className={view.emptyClassName} role="status">
-                    {emptyText}
-                  </div>
-                ) : (
-                  filteredOptions.map((option, index) => {
-                    const selected = isSelectOptionSelected(variant, value, option.value);
-                    const isActive = index === activeIndex;
-                    return (
-                      // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
-                      <div
-                        key={option.value}
-                        id={`${id}-option-${option.value}`}
-                        role="option"
-                        tabIndex={-1}
-                        aria-selected={selected}
-                        aria-disabled={option.disabled || undefined}
-                        className={[
-                          view.optionClassName,
-                          isActive ? view.optionActiveClassName : null,
-                          selected ? view.optionSelectedClassName : null,
-                          option.disabled ? view.optionDisabledClassName : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          selectOption(option.value);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            selectOption(option.value);
-                          }
-                        }}
-                      >
-                        {option.swatch ? (
-                          <span
-                            className={view.swatchClassName}
-                            style={{ background: option.swatch }}
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        <span className={view.optionTextClassName}>
-                          <span className={view.optionLabelClassName}>{option.label}</span>
-                          {option.hint ? (
-                            <span className={view.optionHintClassName}>{option.hint}</span>
-                          ) : null}
-                        </span>
-                        {/* Индикатор один и справа: у множественного выбора полый
-                            кружок означает «не выбрано», заполненный — «выбрано».
-                            Состояние для скринридера несёт `aria-selected`. */}
-                        {resolveOptionMark(selected, isMulti) ? (
-                          <span className={view.optionMarkClassName} aria-hidden="true">
-                            {resolveOptionMark(selected, isMulti)}
-                          </span>
-                        ) : null}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+              {listbox}
             </div>,
             portalTarget,
           )
         : null}
 
-      {hasError ? (
-        <p id={errorId} className={view.errorClassName} role="alert">
-          {error}
-        </p>
-      ) : null}
+      {errorMessage}
     </div>
   );
 };

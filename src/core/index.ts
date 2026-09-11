@@ -37,6 +37,7 @@ export {
 } from './Appearance';
 
 export {
+  type AvatarInitialsSize,
   type AvatarSize,
   type AvatarTone,
   type AvatarView,
@@ -184,11 +185,16 @@ export {
   raiseSelectDropdown,
   resolveActiveOptionScrollTop,
   resolveOptionMark,
+  resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectPropsWarnings,
+  resolveSelectVariant,
   resolveSelectView,
+  SELECT_COMPACT_CHEVRON,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
   SELECT_DROPDOWN_VISIBLE_OPTIONS,
+  type SelectActiveIndexInput,
   type SelectChipsOverflowPlan,
   type SelectDropdownAnchor,
   type SelectDropdownPlan,
@@ -196,6 +202,8 @@ export {
   type SelectDropdownViewport,
   type SelectOption,
   type SelectOptionScrollInput,
+  type SelectPropsCheckInput,
+  type SelectSize,
   type SelectVariant,
   type SelectView,
   type SelectViewInput,

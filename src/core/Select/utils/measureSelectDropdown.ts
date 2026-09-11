@@ -15,10 +15,14 @@ const optionsHeight = (list: HTMLElement, count: number): number =>
  * (она зависит от того, есть ли у него пояснение), ни собственные отступы. Чтобы
  * замер не упирался в ранее выставленный `max-height`, ограничение на время
  * чтения снимается — вызов идёт из layout-эффекта, до отрисовки кадра.
+ *
+ * `fitContent` — панель вправе расти до самого широкого пункта (компактное
+ * поле): тогда снимается и её естественная ширина.
  */
 export const measureSelectDropdown = (
   field: HTMLElement,
   list: HTMLElement,
+  { fitContent = false }: { fitContent?: boolean } = {},
 ): SelectDropdownPlan => {
   // Отступ снимаем с прокручиваемого узла, а рамку — с панели: с переносом
   // прокрутки внутрь они разъехались по разным элементам, а в высоту нужны оба.
@@ -45,6 +49,20 @@ export const measureSelectDropdown = (
   const items = optionsHeight(list, SELECT_DROPDOWN_VISIBLE_OPTIONS);
   const visibleHeight = items > 0 ? items + padding + borders : 0;
 
+  // Естественная ширина: без ширины прошлого плана и от левого края вьюпорта.
+  // Fixed-блок с width:auto ужимается по содержимому, но не шире вьюпорта, —
+  // это и есть ширина самого широкого пункта. Предел по вьюпорту ставит план.
+  let contentWidth = 0;
+  if (fitContent) {
+    const previousWidth = list.style.width;
+    const previousLeft = list.style.left;
+    list.style.width = '';
+    list.style.left = '0px';
+    contentWidth = list.getBoundingClientRect().width;
+    list.style.width = previousWidth;
+    list.style.left = previousLeft;
+  }
+
   list.style.maxHeight = previousMaxHeight;
   scroller.scrollTop = previousScrollTop;
 
@@ -55,5 +73,6 @@ export const measureSelectDropdown = (
     viewport: { width: window.innerWidth, height: window.innerHeight },
     contentHeight,
     visibleHeight,
+    contentWidth,
   });
 };
