@@ -13,6 +13,7 @@ const variants: TextVariant[] = [
   'body-item-medium',
   'mono-label',
   'mono-small',
+  'mono-caps',
 ];
 
 type TextArgs = TextProps & {
@@ -75,6 +76,7 @@ export const AllVariants: Story = {
         'body-item-medium': 'Александр Соколов',
         'mono-label': 'Исполнитель',
         'mono-small': 'AMB-214 · до 29.08',
+        'mono-caps': 'Не сохранено',
       };
       const sampleFor = (variant: TextVariant) =>
         sampleByVariant[variant] ?? 'Обновить статус задачи и передать её на ревью до пятницы.';

@@ -15,6 +15,7 @@ const variants: TextVariant[] = [
   'body-item-medium',
   'mono-label',
   'mono-small',
+  'mono-caps',
 ];
 
 describe('resolveTextView', () => {

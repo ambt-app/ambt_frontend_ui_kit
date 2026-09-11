@@ -24,6 +24,19 @@ describe('Text styles', () => {
     });
   });
 
+  // Моно-капс 10.5 — пометка «не сохранено» (прототип :1135) и имя колонки
+  // (:285). Краски в правиле нет намеренно: её задаёт потребитель.
+  it('mono-caps набран моно 10.5/400 капсом с трекингом 0.06em и без краски', () => {
+    expect(scssDeclarations(rules, `.${textClassNames['mono-caps']}`)).toStrictEqual({
+      'font-family': 'var(--fm)',
+      'font-size': '10.5px',
+      'font-weight': '400',
+      'letter-spacing': '0.06em',
+      'line-height': '1.4',
+      'text-transform': 'uppercase',
+    });
+  });
+
   // Страж: новые ступени добавлены рядом, а не поверх. `body-medium` — публичный
   // контракт, и 13.5 на его месте молча сдвинуло бы всех нынешних потребителей.
   it('body-medium остаётся 13/500', () => {
