@@ -254,9 +254,10 @@ describe('Drawer (vue)', () => {
 });
 
 describe('Drawer (vue) — заголовок-поле, шапка с overline и подвал', () => {
-  // Поле правки названия живёт внутри h2. Имя шторки при этом — строка `title`:
-  // `aria-labelledby` на h2 с полем брал бы имя из значения поля, и шторка
-  // переименовывалась бы на каждый набранный символ.
+  // Поле правки названия живёт внутри заголовка — `div` с ролью heading уровня 2:
+  // у `h2` модель содержимого только фразовая, а поле несёт блочные узлы. Имя
+  // шторки при этом — строка `title`: `aria-labelledby` на заголовок с полем брал
+  // бы имя из значения поля, и шторка переименовывалась бы на каждый символ.
   it('renders the heading inside the title and names the panel by the title string', () => {
     const wrapper = mount(Drawer, {
       props: { open: true, title: 'Починить импорт CSV', closeLabel: 'Закрыть' },
@@ -264,8 +265,12 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       attachTo: document.body,
     });
     const panel = wrapper.get(`.${drawerClassNames.panel}`);
+    const heading = wrapper.get('[role="heading"]');
 
-    expect(wrapper.get('h2').find('input[aria-label="Название задачи"]').exists()).toBe(true);
+    expect(heading.element.tagName).toBe('DIV');
+    expect(heading.attributes('aria-level')).toBe('2');
+    expect(wrapper.find('h2').exists()).toBe(false);
+    expect(heading.find('input[aria-label="Название задачи"]').exists()).toBe(true);
     expect(panel.attributes('aria-label')).toBe('Починить импорт CSV');
     expect(panel.attributes('aria-labelledby')).toBeUndefined();
     wrapper.unmount();

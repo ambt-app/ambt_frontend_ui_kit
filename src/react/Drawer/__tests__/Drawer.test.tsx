@@ -281,9 +281,27 @@ it('unmounts at once when the exit has no frames', () => {
 });
 
 describe('Drawer (react) — заголовок-поле, шапка с overline и подвал', () => {
-  // Поле правки названия живёт внутри h2. Имя шторки при этом — строка `title`:
-  // `aria-labelledby` на h2 с полем брал бы имя из значения поля, и шторка
-  // переименовывалась бы на каждый набранный символ.
+  // Поле правки названия живёт внутри заголовка — `div` с ролью heading уровня 2:
+  // у `h2` модель содержимого только фразовая, а поле несёт блочные узлы. Имя
+  // шторки при этом — строка `title`: `aria-labelledby` на заголовок с полем брал
+  // бы имя из значения поля, и шторка переименовывалась бы на каждый символ.
+  it('renders the heading inside a level-2 heading div, not an h2', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Починить импорт CSV"
+        heading={<div>Починить импорт CSV</div>}
+        closeLabel="Закрыть"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+
+    expect(screen.getByRole('heading', { level: 2 }).tagName).toBe('DIV');
+    expect(container.querySelector('h2')).toBeNull();
+  });
+
   it('renders the heading inside the title and names the panel by the title string', async () => {
     const { container } = render(
       <Drawer

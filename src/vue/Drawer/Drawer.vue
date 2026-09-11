@@ -300,9 +300,20 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <div :class="view.infoClassName">
-          <h2 :id="titleId" :class="view.titleClassName">
-            <slot name="heading">{{ title }}</slot>
-          </h2>
+          <!-- С полем в слоте `heading` заголовок — `div` с ролью heading того же
+               уровня, а не `h2`: у `h2` модель содержимого только фразовая, а поле
+               правки несёт блочные узлы (корень InlineEdit, подсказка). -->
+          <!-- biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же -->
+          <div
+            v-if="!view.labelledByHeading"
+            :id="titleId"
+            :class="view.titleClassName"
+            role="heading"
+            aria-level="2"
+          >
+            <slot name="heading" />
+          </div>
+          <h2 v-else :id="titleId" :class="view.titleClassName">{{ title }}</h2>
           <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
         </div>
         <button

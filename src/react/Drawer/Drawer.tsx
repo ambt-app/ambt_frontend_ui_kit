@@ -254,10 +254,20 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
           ) : null}
           <div className={view.infoClassName}>
             {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
-                пропал бы с экрана, оставшись только в имени панели. */}
-            <h2 id={titleId} className={view.titleClassName}>
-              {hasHeading ? heading : title}
-            </h2>
+                пропал бы с экрана, оставшись только в имени панели.
+                С полем в `heading` заголовок — `div` с ролью heading того же
+                уровня, а не `h2`: у `h2` модель содержимого только фразовая, а
+                поле правки несёт блочные узлы (корень InlineEdit, подсказка). */}
+            {hasHeading ? (
+              // biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же
+              <div id={titleId} className={view.titleClassName} role="heading" aria-level={2}>
+                {heading}
+              </div>
+            ) : (
+              <h2 id={titleId} className={view.titleClassName}>
+                {title}
+              </h2>
+            )}
             {subtitle ? (
               <p id={subtitleId} className={view.subtitleClassName}>
                 {subtitle}
