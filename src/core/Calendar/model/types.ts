@@ -69,6 +69,7 @@ export interface CalendarKeyInput {
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  shiftKey?: boolean;
 }
 
 /** Всё, что нужно ядру для расчёта вида календаря, без типов конкретного фреймворка. */
@@ -87,8 +88,6 @@ export interface CalendarView {
   /** Строка `role="row"`: в раскладке её нет (`display: contents`). */
   rowClassName: string;
   weekdayClassName: string;
-  /** Ячейка `role="gridcell"` — и вокруг дня, и пустая. */
-  cellClassName: string;
 }
 
 export interface CalendarDayViewInput {

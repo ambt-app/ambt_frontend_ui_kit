@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, ref } from 'vue';
-import { addCalendarDays, type CalendarShortcut } from '../../core';
+import { addCalendarDays, type CalendarShortcut, parseCalendarDate } from '../../core';
 import Calendar from './Calendar.vue';
 import type { CalendarProps } from './model/types';
 
@@ -25,6 +25,28 @@ const MONTH_NAMES = [
 
 /** Неделя с понедельника (прототип :2700). */
 const WEEKDAY_NAMES = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+
+/** Месяцы в родительном падеже — для доступного имени дня. */
+const MONTH_NAMES_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
+
+/** Имя дня для скринридера — «24 августа 2026»: падеж и порядок решает потребитель. */
+const dayLabel = (date: string): string => {
+  const parts = parseCalendarDate(date);
+  return parts ? `${parts.day} ${MONTH_NAMES_GENITIVE[parts.month - 1]} ${parts.year}` : date;
+};
 
 /**
  * Набор быстрых кнопок трекера (прототип :2668–2670): «Убрать срок» — только
@@ -63,6 +85,7 @@ const meta = {
     weekdayNames: WEEKDAY_NAMES,
     prevLabel: 'Предыдущий месяц',
     nextLabel: 'Следующий месяц',
+    dayLabel,
   },
   // Календарь с состоянием: стори показывает выбор, а не застывший кадр.
   render: (args) => ({

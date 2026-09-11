@@ -3,18 +3,17 @@
 <script setup lang="ts">
 import { computed, nextTick, normalizeClass, ref, useAttrs, useId } from 'vue';
 import {
-  addCalendarMonths,
   buildCalendarMonthGrid,
   type CalendarDayCell,
   type CalendarGridCell,
   calendarMonthOf,
   focusCalendarDay,
-  formatCalendarDayLabel,
   formatCalendarTitle,
   readCalendarEventDate,
   resolveCalendarDayView,
   resolveCalendarKeyTarget,
   resolveCalendarMonth,
+  resolveCalendarNavMonth,
   resolveCalendarShortcutView,
   resolveCalendarTabStop,
   resolveCalendarView,
@@ -37,7 +36,6 @@ const props = withDefaults(defineProps<CalendarProps>(), {
   month: undefined,
   defaultMonth: undefined,
   shortcuts: () => [],
-  dayLabel: undefined,
 });
 const emit = defineEmits<{
   /** Выбор дня или быстрой кнопки. `''` — значение снято («Убрать срок»). */
@@ -83,9 +81,6 @@ const tabStop = computed(() =>
   }),
 );
 
-const labelOf = (date: string): string =>
-  props.dayLabel ? props.dayLabel(date) : formatCalendarDayLabel(date, props.monthNames);
-
 const dayClassOf = (cell: CalendarDayCell): string => resolveCalendarDayView(cell).className;
 
 /** Ключ недели — её первый день: у строки нет пустых недель. */
@@ -100,6 +95,13 @@ const changeMonth = (next: string): void => {
     uncontrolledMonth.value = next;
   }
   emit('update:month', next);
+};
+
+const pageMonth = (delta: number): void => {
+  const next = resolveCalendarNavMonth(shownMonth.value, delta);
+  if (next !== null) {
+    changeMonth(next);
+  }
 };
 
 const onGridKeydown = (event: KeyboardEvent): void => {
@@ -155,7 +157,7 @@ const onGridFocusin = (event: FocusEvent): void => {
         type="button"
         :class="view.navClassName"
         :aria-label="prevLabel"
-        @click="changeMonth(addCalendarMonths(shownMonth, -1))"
+        @click="pageMonth(-1)"
       >
         <span aria-hidden="true">‹</span>
       </button>
@@ -165,7 +167,7 @@ const onGridFocusin = (event: FocusEvent): void => {
         type="button"
         :class="view.navClassName"
         :aria-label="nextLabel"
-        @click="changeMonth(addCalendarMonths(shownMonth, 1))"
+        @click="pageMonth(1)"
       >
         <span aria-hidden="true">›</span>
       </button>
@@ -193,19 +195,16 @@ const onGridFocusin = (event: FocusEvent): void => {
       <div v-for="row in rows" :key="rowKeyOf(row)" role="row" :class="view.rowClassName">
         <template v-for="(cell, index) in row" :key="cell ? cell.date : `empty-${index}`">
           <!-- Пустая ячейка до 1-го или после последнего: у grid в каждой строке семь ячеек. -->
-          <div v-if="cell === null" role="gridcell" :class="view.cellClassName" />
-          <div
-            v-else
-            role="gridcell"
-            :aria-selected="cell.selected ? 'true' : 'false'"
-            :class="view.cellClassName"
-          >
+          <div v-if="cell === null" role="gridcell" />
+          <!-- aria-selected — только у выбранного дня, как в примере APG: с «false» на
+               остальных скринридер твердит «не выбрано» на каждом шаге стрелкой. -->
+          <div v-else role="gridcell" :aria-selected="cell.selected ? 'true' : undefined">
             <button
               type="button"
               :data-date="cell.date"
               :class="dayClassOf(cell)"
               :tabindex="cell.date === tabStop ? 0 : -1"
-              :aria-label="labelOf(cell.date)"
+              :aria-label="dayLabel(cell.date)"
               :aria-current="cell.today ? 'date' : undefined"
               @click="select(cell.date)"
             >

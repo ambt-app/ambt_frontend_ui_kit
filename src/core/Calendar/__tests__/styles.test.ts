@@ -115,4 +115,24 @@ describe('Calendar styles', () => {
     expect(rule(`.${c.dayPast}`)['pointer-events']).toBeUndefined();
     expect(rule(`.${c.dayPast}`).cursor).toBeUndefined();
   });
+
+  // Кольцо — решение кита (ADR-032, решение 3): 2px и отступ 2 — как на :1621
+  // прототипа и у Button/Tabs/Drawer, цвет китовый --accent.
+  it('рисует кольцо фокуса у дня, стрелок и быстрых кнопок', () => {
+    const ring = { outline: '2px solid var(--accent)', 'outline-offset': '2px' };
+
+    expect(rule(`.${c.day}:focus-visible`)).toEqual(ring);
+    expect(rule(`.${c.nav}:focus-visible`)).toEqual(ring);
+    expect(rule(`.${c.shortcut}:focus-visible`)).toEqual(ring);
+  });
+
+  // CSS-класс — публичная поверхность (ADR-032, решение 4): пустой класс без
+  // правила пришлось бы потом снимать мажорным бампом.
+  it('держит правило на каждый класс календаря', () => {
+    const selectors = rules.map((entry) => entry.selector);
+
+    for (const className of Object.values(c)) {
+      expect(selectors, className).toContain(`.${className}`);
+    }
+  });
 });

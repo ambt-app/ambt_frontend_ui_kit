@@ -13,12 +13,12 @@ import type {
 } from './model/types';
 import {
   addCalendarDays,
+  addCalendarMonths,
   calendarDaysInMonth,
   calendarMonthOf,
   calendarWeekday,
   formatCalendarDate,
   isCalendarDate,
-  parseCalendarDate,
   parseCalendarMonth,
   shiftCalendarDateByMonths,
 } from './utils/calendarDate';
@@ -64,7 +64,6 @@ export const resolveCalendarView = ({ className }: CalendarViewInput): CalendarV
   gridClassName: calendarClassNames.grid,
   rowClassName: calendarClassNames.row,
   weekdayClassName: calendarClassNames.weekday,
-  cellClassName: calendarClassNames.cell,
 });
 
 export const resolveCalendarShortcutView = ({
@@ -109,6 +108,15 @@ export const resolveCalendarDayView = ({
  */
 export const resolveCalendarMonth = (value: string, today: string): string =>
   calendarMonthOf(isCalendarDate(value) ? value : today);
+
+/**
+ * Месяц, куда листает стрелка ‹ › (прототип :2698–2699). `null` — показываемый
+ * месяц невалиден (кривой `month`, `defaultMonth` или `today`): сетка тогда
+ * пустая, и стрелка ничего не делает, а не роняет обработчик `RangeError` из
+ * `addCalendarMonths`.
+ */
+export const resolveCalendarNavMonth = (month: string, delta: number): string | null =>
+  parseCalendarMonth(month) ? addCalendarMonths(month, delta) : null;
 
 /**
  * Сетка месяца неделями с понедельника (прототип :2658–2666).
@@ -187,10 +195,13 @@ export const resolveCalendarTabStop = ({
  * календарь не трогает (выбор даёт сама кнопка дня).
  *
  * С Alt, Ctrl и Cmd клавиша тоже не наша: это сочетания браузера и системы
- * (Alt+← — назад по истории), и перехватывать их сетка не вправе.
+ * (Alt+← — назад по истории), и перехватывать их сетка не вправе. С Shift — тоже:
+ * по APG Shift+PageUp/PageDown листает год, а решение владельца покрывает
+ * только месяц. Пока год не решён, сетка сочетание не забирает, чтобы не
+ * выдавать листание месяца за годовое.
  */
 export const resolveCalendarKeyTarget = (date: string, input: CalendarKeyInput): string | null => {
-  if (input.altKey || input.ctrlKey || input.metaKey || !isCalendarDate(date)) {
+  if (input.altKey || input.ctrlKey || input.metaKey || input.shiftKey || !isCalendarDate(date)) {
     return null;
   }
   switch (input.key) {
@@ -225,18 +236,4 @@ export const formatCalendarTitle = (month: string, monthNames: readonly string[]
     return '';
   }
   return `${monthNames[parts.month - 1] ?? ''} ${parts.year}`.trim();
-};
-
-/**
- * Доступное имя кнопки дня по умолчанию: «24 Август 2026». Одна цифра «24»
- * неоднозначна — скринридер не знает, какого она месяца. Падеж названия здесь
- * именительный, как в подписи месяца; кому нужен родительный, передаёт свой
- * `dayLabel`.
- */
-export const formatCalendarDayLabel = (date: string, monthNames: readonly string[]): string => {
-  const parts = parseCalendarDate(date);
-  if (!parts) {
-    return date;
-  }
-  return `${parts.day} ${monthNames[parts.month - 1] ?? ''} ${parts.year}`.replace(/\s+/g, ' ');
 };

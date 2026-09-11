@@ -3,12 +3,12 @@ import { calendarClassNames } from '../classNames';
 import {
   buildCalendarMonthGrid,
   focusCalendarDay,
-  formatCalendarDayLabel,
   formatCalendarTitle,
   readCalendarEventDate,
   resolveCalendarDayView,
   resolveCalendarKeyTarget,
   resolveCalendarMonth,
+  resolveCalendarNavMonth,
   resolveCalendarShortcutView,
   resolveCalendarTabStop,
   resolveCalendarView,
@@ -77,6 +77,19 @@ describe('resolveCalendarMonth', () => {
     expect(resolveCalendarMonth('2026-10-05', '2026-08-24')).toBe('2026-10');
     expect(resolveCalendarMonth('', '2026-08-24')).toBe('2026-08');
     expect(resolveCalendarMonth('garbage', '2026-08-24')).toBe('2026-08');
+  });
+});
+
+describe('resolveCalendarNavMonth', () => {
+  it('pages a month with the arrows across the year (прототип :2698–2699)', () => {
+    expect(resolveCalendarNavMonth('2026-01', -1)).toBe('2025-12');
+    expect(resolveCalendarNavMonth('2026-12', 1)).toBe('2027-01');
+  });
+
+  // Кривой месяц даёт пустую сетку — и стрелка не должна ронять обработчик.
+  it('does not page from an invalid month', () => {
+    expect(resolveCalendarNavMonth('2026-13', -1)).toBeNull();
+    expect(resolveCalendarNavMonth('garbage', 1)).toBeNull();
   });
 });
 
@@ -190,6 +203,14 @@ describe('resolveCalendarKeyTarget', () => {
     expect(resolveCalendarKeyTarget(from, { key: 'ArrowRight', metaKey: true })).toBeNull();
   });
 
+  // По APG Shift+PageUp/PageDown листает год, а решение владельца — только
+  // месяц: выдавать месяц за год сетка не должна, и сочетание не её.
+  it('leaves Shift combinations alone', () => {
+    expect(resolveCalendarKeyTarget(from, { key: 'PageDown', shiftKey: true })).toBeNull();
+    expect(resolveCalendarKeyTarget(from, { key: 'PageUp', shiftKey: true })).toBeNull();
+    expect(resolveCalendarKeyTarget(from, { key: 'ArrowRight', shiftKey: true })).toBeNull();
+  });
+
   it('ignores a date that is not a date', () => {
     expect(resolveCalendarKeyTarget('', { key: 'ArrowRight' })).toBeNull();
   });
@@ -199,12 +220,6 @@ describe('formatCalendarTitle', () => {
   it('names the month and year (прототип :2697)', () => {
     expect(formatCalendarTitle('2026-08', MONTH_NAMES)).toBe('Август 2026');
     expect(formatCalendarTitle('bad', MONTH_NAMES)).toBe('');
-  });
-});
-
-describe('formatCalendarDayLabel', () => {
-  it('spells the full date so the day number is not ambiguous', () => {
-    expect(formatCalendarDayLabel('2026-08-04', MONTH_NAMES)).toBe('4 Август 2026');
   });
 });
 

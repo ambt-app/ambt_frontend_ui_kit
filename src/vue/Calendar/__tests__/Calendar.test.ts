@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
 import { calendarClassNames } from '../../../core';
 import Calendar from '../Calendar.vue';
 import type { CalendarProps } from '../model/types';
@@ -20,9 +20,33 @@ const MONTH_NAMES = [
   'Декабрь',
 ];
 const WEEKDAY_NAMES = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const MONTH_NAMES_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
 const TODAY = '2026-08-24';
 
-const mountCalendar = (props: Partial<CalendarProps> = {}, attrs: Record<string, unknown> = {}) =>
+/** Имя дня, как его соберёт потребитель: «24 августа 2026». */
+const dayLabel = (date: string): string => {
+  const [year, month, day] = date.split('-');
+  return `${Number(day)} ${MONTH_NAMES_GENITIVE[Number(month) - 1]} ${year}`;
+};
+
+const mountCalendar = (
+  props: Partial<CalendarProps> = {},
+  attrs: Record<string, unknown> = {},
+  errorHandler?: (error: unknown) => void,
+) =>
   mount(Calendar, {
     props: {
       modelValue: '',
@@ -31,10 +55,12 @@ const mountCalendar = (props: Partial<CalendarProps> = {}, attrs: Record<string,
       weekdayNames: WEEKDAY_NAMES,
       prevLabel: 'Предыдущий месяц',
       nextLabel: 'Следующий месяц',
+      dayLabel,
       ...props,
     },
     attrs,
     attachTo: document.body,
+    global: errorHandler ? { config: { errorHandler } } : {},
   });
 
 type Wrapper = ReturnType<typeof mountCalendar>;
@@ -94,11 +120,13 @@ describe('Calendar (vue)', () => {
     expect(selected.element.closest('[role="gridcell"]')?.getAttribute('aria-selected')).toBe(
       'true',
     );
+    // Как в примере APG: у невыбранных атрибута нет вовсе, иначе скринридер
+    // объявляет «не выбрано» на каждом шаге стрелкой.
     expect(
       day(wrapper, '2026-08-13')
         .element.closest('[role="gridcell"]')
-        ?.getAttribute('aria-selected'),
-    ).toBe('false');
+        ?.hasAttribute('aria-selected'),
+    ).toBe(false);
     expect(selected.attributes('aria-selected')).toBeUndefined();
     expect(selected.classes()).toContain(calendarClassNames.daySelected);
   });
@@ -171,6 +199,22 @@ describe('Calendar (vue)', () => {
 
     expect(titleText(wrapper)).toBe('Февраль 2026');
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  });
+
+  // Кривой месяц даёт пустую сетку; стрелка при нём не бросает RangeError из
+  // обработчика и не шлёт наружу месяц, которого нет.
+  it('does not page from an invalid month', async () => {
+    const errors: unknown[] = [];
+    const wrapper = mountCalendar({ month: '2026-13' }, {}, (error) => {
+      errors.push(error);
+    });
+
+    for (const nav of wrapper.findAll(`.${calendarClassNames.nav}`)) {
+      await nav.trigger('click');
+    }
+
+    expect(errors).toEqual([]);
+    expect(wrapper.emitted('update:month')).toBeUndefined();
   });
 
   it('keeps a controlled month until the consumer moves it', async () => {
@@ -315,17 +359,46 @@ describe('Calendar (vue)', () => {
     expect(dispatch('Tab')).toBe(true);
   });
 
-  it('names days with dayLabel when given', () => {
+  // По APG Shift+PageUp/PageDown листает год, а решение владельца — только
+  // месяц: сочетание остаётся браузеру, месяц за год не выдаётся.
+  it('leaves Shift combinations to the browser', async () => {
+    const wrapper = mountCalendar({ modelValue: '2026-08-12' });
+    const target = day(wrapper, '2026-08-12').element;
+    const dispatch = (key: string) =>
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true, cancelable: true }),
+      );
+
+    expect(dispatch('PageDown')).toBe(true);
+    expect(dispatch('ArrowRight')).toBe(true);
+    await flushPromises();
+    expect(titleText(wrapper)).toBe('Август 2026');
+    expect(wrapper.emitted('update:month')).toBeUndefined();
+  });
+
+  it('names days with dayLabel', () => {
     const wrapper = mountCalendar({ dayLabel: (date) => `срок ${date}` });
 
     expect(day(wrapper, TODAY).attributes('aria-label')).toBe('срок 2026-08-24');
     expect(day(wrapper, '2026-08-25').attributes('aria-label')).toBe('срок 2026-08-25');
   });
 
-  it('names days with the full date by default', () => {
-    const wrapper = mountCalendar();
+  // Грамматичную дату из именительных `monthNames` кит не соберёт — имя дня
+  // обязан дать потребитель. Проверяет typecheck: необязательный проп здесь упадёт.
+  it('requires dayLabel', () => {
+    expectTypeOf<Pick<CalendarProps, 'dayLabel'>>().toEqualTypeOf<{
+      dayLabel: (date: string) => string;
+    }>();
+  });
 
-    expect(day(wrapper, TODAY).attributes('aria-label')).toBe('24 Август 2026');
+  // Сетку называет подпись месяца, и листание объявляется через неё.
+  it('labels the grid with the month title, which is a live region', () => {
+    const wrapper = mountCalendar();
+    const title = wrapper.get(`.${calendarClassNames.title}`);
+
+    expect(title.attributes('id')).toBeTruthy();
+    expect(wrapper.get('[role="grid"]').attributes('aria-labelledby')).toBe(title.attributes('id'));
+    expect(title.attributes('aria-live')).toBe('polite');
   });
 
   it('merges the consumer class and attributes onto the root', () => {

@@ -15,7 +15,6 @@ export const calendarClassNames = {
   grid: 'ambt-calendar__grid',
   row: 'ambt-calendar__row',
   weekday: 'ambt-calendar__weekday',
-  cell: 'ambt-calendar__cell',
   day: 'ambt-calendar__day',
   daySelected: 'ambt-calendar__day--selected',
   dayToday: 'ambt-calendar__day--today',

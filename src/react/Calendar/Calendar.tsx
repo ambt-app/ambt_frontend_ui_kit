@@ -10,16 +10,15 @@ import {
   useState,
 } from 'react';
 import {
-  addCalendarMonths,
   buildCalendarMonthGrid,
   calendarMonthOf,
   focusCalendarDay,
-  formatCalendarDayLabel,
   formatCalendarTitle,
   readCalendarEventDate,
   resolveCalendarDayView,
   resolveCalendarKeyTarget,
   resolveCalendarMonth,
+  resolveCalendarNavMonth,
   resolveCalendarShortcutView,
   resolveCalendarTabStop,
   resolveCalendarView,
@@ -70,7 +69,6 @@ export const Calendar: FC<CalendarProps> = ({
   const view = resolveCalendarView({ className });
   const rows = buildCalendarMonthGrid({ month, value, today });
   const tabStop = resolveCalendarTabStop({ month, focusDate, value, today });
-  const labelOf = dayLabel ?? ((date: string) => formatCalendarDayLabel(date, monthNames));
 
   useEffect(() => {
     if (focusRequest === 0 || focusDate === null) {
@@ -84,6 +82,13 @@ export const Calendar: FC<CalendarProps> = ({
       setUncontrolledMonth(next);
     }
     onMonthChange?.(next);
+  };
+
+  const pageMonth = (delta: number): void => {
+    const next = resolveCalendarNavMonth(month, delta);
+    if (next !== null) {
+      changeMonth(next);
+    }
   };
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -138,7 +143,7 @@ export const Calendar: FC<CalendarProps> = ({
           type="button"
           className={view.navClassName}
           aria-label={prevLabel}
-          onClick={() => changeMonth(addCalendarMonths(month, -1))}
+          onClick={() => pageMonth(-1)}
         >
           <span aria-hidden="true">‹</span>
         </button>
@@ -150,7 +155,7 @@ export const Calendar: FC<CalendarProps> = ({
           type="button"
           className={view.navClassName}
           aria-label={nextLabel}
-          onClick={() => changeMonth(addCalendarMonths(month, 1))}
+          onClick={() => pageMonth(1)}
         >
           <span aria-hidden="true">›</span>
         </button>
@@ -185,20 +190,18 @@ export const Calendar: FC<CalendarProps> = ({
                 // Пустая ячейка до 1-го или после последнего: у grid в каждой
                 // строке семь ячеек, кнопки в ней нет.
                 // biome-ignore lint/suspicious/noArrayIndexKey: пустые ячейки неразличимы, их место в неделе и есть идентичность
-                <div key={cellIndex} role="gridcell" className={view.cellClassName} />
+                <div key={cellIndex} role="gridcell" />
               ) : (
-                <div
-                  key={cell.date}
-                  role="gridcell"
-                  aria-selected={cell.selected}
-                  className={view.cellClassName}
-                >
+                // aria-selected — только у выбранного дня, как в примере APG: с
+                // «false» на остальных скринридер твердит «не выбрано» на каждом
+                // шаге стрелкой.
+                <div key={cell.date} role="gridcell" aria-selected={cell.selected || undefined}>
                   <button
                     type="button"
                     data-date={cell.date}
                     className={resolveCalendarDayView(cell).className}
                     tabIndex={cell.date === tabStop ? 0 : -1}
-                    aria-label={labelOf(cell.date)}
+                    aria-label={dayLabel(cell.date)}
                     aria-current={cell.today ? 'date' : undefined}
                     onClick={() => onChange(cell.date)}
                   >

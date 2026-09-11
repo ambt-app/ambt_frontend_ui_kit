@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { calendarClassNames } from '../../../core';
 import { Calendar } from '../Calendar';
 import type { CalendarProps } from '../model/types';
@@ -21,7 +21,27 @@ const MONTH_NAMES = [
   'Декабрь',
 ];
 const WEEKDAY_NAMES = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const MONTH_NAMES_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
 const TODAY = '2026-08-24';
+
+/** Имя дня, как его соберёт потребитель: «24 августа 2026». */
+const dayLabel = (date: string): string => {
+  const [year, month, dayOfMonth] = date.split('-');
+  return `${Number(dayOfMonth)} ${MONTH_NAMES_GENITIVE[Number(month) - 1]} ${year}`;
+};
 
 const renderCalendar = (props: Partial<CalendarProps> = {}) => {
   const onChange = vi.fn();
@@ -34,6 +54,7 @@ const renderCalendar = (props: Partial<CalendarProps> = {}) => {
       weekdayNames={WEEKDAY_NAMES}
       prevLabel="Предыдущий месяц"
       nextLabel="Следующий месяц"
+      dayLabel={dayLabel}
       onChange={onChange}
       onMonthChange={onMonthChange}
       {...props}
@@ -42,7 +63,7 @@ const renderCalendar = (props: Partial<CalendarProps> = {}) => {
   return { ...view, onChange, onMonthChange };
 };
 
-/** Кнопка дня по доступному имени по умолчанию: «24 Август 2026». */
+/** Кнопка дня по доступному имени из `dayLabel`: «24 августа 2026». */
 const day = (label: string) => screen.getByRole('button', { name: label });
 const title = () => screen.getByRole('grid').getAttribute('aria-labelledby') ?? '';
 const titleText = () => document.getElementById(title())?.textContent;
@@ -85,12 +106,13 @@ describe('Calendar (react)', () => {
 
   it('marks the selected day on its gridcell', () => {
     renderCalendar({ value: '2026-08-12' });
-    const selected = day('12 Август 2026');
+    const selected = day('12 августа 2026');
 
     expect(selected.closest('[role="gridcell"]')).toHaveAttribute('aria-selected', 'true');
-    expect(day('13 Август 2026').closest('[role="gridcell"]')).toHaveAttribute(
+    // Как в примере APG: у невыбранных атрибута нет вовсе, иначе скринридер
+    // объявляет «не выбрано» на каждом шаге стрелкой.
+    expect(day('13 августа 2026').closest('[role="gridcell"]')).not.toHaveAttribute(
       'aria-selected',
-      'false',
     );
     expect(selected).not.toHaveAttribute('aria-selected');
     expect(selected).toHaveClass(calendarClassNames.daySelected);
@@ -99,16 +121,16 @@ describe('Calendar (react)', () => {
   it('marks today for assistive tech and visually', () => {
     renderCalendar();
 
-    expect(day('24 Август 2026')).toHaveAttribute('aria-current', 'date');
-    expect(day('24 Август 2026')).toHaveClass(calendarClassNames.dayToday);
-    expect(day('25 Август 2026')).not.toHaveAttribute('aria-current');
+    expect(day('24 августа 2026')).toHaveAttribute('aria-current', 'date');
+    expect(day('24 августа 2026')).toHaveClass(calendarClassNames.dayToday);
+    expect(day('25 августа 2026')).not.toHaveAttribute('aria-current');
   });
 
   it('picks a day on click', async () => {
     const user = userEvent.setup();
     const { onChange } = renderCalendar();
 
-    await user.click(day('28 Август 2026'));
+    await user.click(day('28 августа 2026'));
 
     expect(onChange).toHaveBeenCalledWith('2026-08-28');
   });
@@ -117,7 +139,7 @@ describe('Calendar (react)', () => {
   it('lets a past day be picked', async () => {
     const user = userEvent.setup();
     const { onChange } = renderCalendar();
-    const past = day('3 Август 2026');
+    const past = day('3 августа 2026');
 
     expect(past).toBeEnabled();
     expect(past).toHaveClass(calendarClassNames.dayPast);
@@ -168,6 +190,29 @@ describe('Calendar (react)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // Кривой месяц даёт пустую сетку; стрелка при нём не бросает RangeError из
+  // обработчика и не шлёт наружу месяц, которого нет. Ошибку обработчика React
+  // не пробрасывает из dispatchEvent, а сообщает событием error на window.
+  it('does not page from an invalid month', () => {
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    try {
+      const { onMonthChange } = renderCalendar({ month: '2026-13' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Предыдущий месяц' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Следующий месяц' }));
+
+      expect(errors).toEqual([]);
+      expect(onMonthChange).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  });
+
   it('keeps a controlled month until the consumer moves it', async () => {
     const user = userEvent.setup();
     const { onMonthChange, rerender } = renderCalendar({ month: '2026-08' });
@@ -185,6 +230,7 @@ describe('Calendar (react)', () => {
         weekdayNames={WEEKDAY_NAMES}
         prevLabel="Предыдущий месяц"
         nextLabel="Следующий месяц"
+        dayLabel={dayLabel}
         onChange={() => {}}
         month="2026-10"
       />,
@@ -199,10 +245,10 @@ describe('Calendar (react)', () => {
     const user = userEvent.setup();
     renderCalendar({ value: '2026-08-12' });
 
-    await user.click(day('20 Август 2026'));
+    await user.click(day('20 августа 2026'));
 
-    expect(day('20 Август 2026').tabIndex).toBe(0);
-    expect(day('12 Август 2026').tabIndex).toBe(-1);
+    expect(day('20 августа 2026').tabIndex).toBe(0);
+    expect(day('12 августа 2026').tabIndex).toBe(-1);
   });
 
   it('keeps a single tab stop in the grid, on the selected day', () => {
@@ -211,18 +257,18 @@ describe('Calendar (react)', () => {
       .getAllByRole('button')
       .filter((button) => button.tabIndex === 0);
 
-    expect(stops).toEqual([day('12 Август 2026')]);
+    expect(stops).toEqual([day('12 августа 2026')]);
   });
 
   it('puts the tab stop on today without a value and on the 1st in another month', async () => {
     const user = userEvent.setup();
     renderCalendar();
 
-    expect(day('24 Август 2026').tabIndex).toBe(0);
+    expect(day('24 августа 2026').tabIndex).toBe(0);
 
     await user.click(screen.getByRole('button', { name: 'Следующий месяц' }));
 
-    expect(day('1 Сентябрь 2026').tabIndex).toBe(0);
+    expect(day('1 сентября 2026').tabIndex).toBe(0);
   });
 
   it('enters the grid with one Tab and leaves it with the next', async () => {
@@ -236,6 +282,7 @@ describe('Calendar (react)', () => {
           weekdayNames={WEEKDAY_NAMES}
           prevLabel="Предыдущий месяц"
           nextLabel="Следующий месяц"
+          dayLabel={dayLabel}
           onChange={() => {}}
         />
         <button type="button">после</button>
@@ -256,7 +303,7 @@ describe('Calendar (react)', () => {
   it('moves focus by a day and a week with the arrows', async () => {
     const user = userEvent.setup();
     renderCalendar({ value: '2026-08-12' });
-    day('12 Август 2026').focus();
+    day('12 августа 2026').focus();
 
     await user.keyboard('{ArrowRight}');
     expect(focused()).toBe('2026-08-13');
@@ -267,13 +314,13 @@ describe('Calendar (react)', () => {
     await user.keyboard('{ArrowUp}');
     expect(focused()).toBe('2026-08-12');
     // Точка табуляции едет за фокусом: вернёшься Tab — окажешься здесь же.
-    expect(day('12 Август 2026').tabIndex).toBe(0);
+    expect(day('12 августа 2026').tabIndex).toBe(0);
   });
 
   it('jumps to the edges of the week with Home and End', async () => {
     const user = userEvent.setup();
     renderCalendar({ value: '2026-08-12' });
-    day('12 Август 2026').focus();
+    day('12 августа 2026').focus();
 
     await user.keyboard('{Home}');
     expect(focused()).toBe('2026-08-10');
@@ -284,7 +331,7 @@ describe('Calendar (react)', () => {
   it('pages a month with PageUp and PageDown and keeps focus on the day', async () => {
     const user = userEvent.setup();
     const { onMonthChange } = renderCalendar({ value: '2026-08-31' });
-    day('31 Август 2026').focus();
+    day('31 августа 2026').focus();
 
     await user.keyboard('{PageDown}');
 
@@ -301,7 +348,7 @@ describe('Calendar (react)', () => {
   it('flips the month when an arrow crosses its edge', async () => {
     const user = userEvent.setup();
     renderCalendar({ value: '2026-08-31' });
-    day('31 Август 2026').focus();
+    day('31 августа 2026').focus();
 
     await user.keyboard('{ArrowRight}');
 
@@ -312,7 +359,7 @@ describe('Calendar (react)', () => {
   it('picks the focused day with Enter and Space', async () => {
     const user = userEvent.setup();
     const { onChange } = renderCalendar({ value: '2026-08-12' });
-    day('12 Август 2026').focus();
+    day('12 августа 2026').focus();
 
     await user.keyboard('{ArrowRight}{Enter}');
     await user.keyboard('{ArrowRight}[Space]');
@@ -325,7 +372,7 @@ describe('Calendar (react)', () => {
   // остался бы открытым, а шторка — нет.
   it('claims navigation keys and leaves Escape to the popover', () => {
     renderCalendar({ value: '2026-08-12' });
-    const target = day('12 Август 2026');
+    const target = day('12 августа 2026');
 
     expect(fireEvent.keyDown(target, { key: 'ArrowDown' })).toBe(false);
     expect(fireEvent.keyDown(target, { key: 'PageDown' })).toBe(false);
@@ -333,10 +380,40 @@ describe('Calendar (react)', () => {
     expect(fireEvent.keyDown(target, { key: 'Tab' })).toBe(true);
   });
 
-  it('names days with dayLabel when given', () => {
+  // По APG Shift+PageUp/PageDown листает год, а решение владельца — только
+  // месяц: сочетание остаётся браузеру, месяц за год не выдаётся.
+  it('leaves Shift combinations to the browser', () => {
+    const { onMonthChange } = renderCalendar({ value: '2026-08-12' });
+    const target = day('12 августа 2026');
+
+    expect(fireEvent.keyDown(target, { key: 'PageDown', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(target, { key: 'ArrowRight', shiftKey: true })).toBe(true);
+    expect(titleText()).toBe('Август 2026');
+    expect(onMonthChange).not.toHaveBeenCalled();
+  });
+
+  it('names days with dayLabel', () => {
     renderCalendar({ dayLabel: (date) => `срок ${date}` });
 
     expect(screen.getByRole('button', { name: 'срок 2026-08-24' })).toBeInTheDocument();
+  });
+
+  // Грамматичную дату из именительных `monthNames` кит не соберёт — имя дня
+  // обязан дать потребитель. Проверяет typecheck: необязательный проп здесь упадёт.
+  it('requires dayLabel', () => {
+    expectTypeOf<Pick<CalendarProps, 'dayLabel'>>().toEqualTypeOf<{
+      dayLabel: (date: string) => string;
+    }>();
+  });
+
+  // Сетку называет подпись месяца, и листание объявляется через неё.
+  it('labels the grid with the month title, which is a live region', () => {
+    renderCalendar();
+    const monthTitle = screen.getByText('Август 2026');
+
+    expect(monthTitle.id).not.toBe('');
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-labelledby', monthTitle.id);
+    expect(monthTitle).toHaveAttribute('aria-live', 'polite');
   });
 
   it('forwards ref, className and attributes to the root', () => {
