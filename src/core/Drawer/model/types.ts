@@ -2,6 +2,14 @@
 export interface DrawerViewInput {
   /** Панель уезжает вправо: пока идёт выход, гаснет и затемнение. */
   closing?: boolean;
+  /** Над заголовком есть ряд overline: «Закрыть» встаёт в него, заголовок — под ряд. */
+  hasOverline?: boolean;
+  /** В заголовке своё содержимое вместо строки `title` — поле правки названия. */
+  hasHeading?: boolean;
+  /** Правая группа подвала — кнопки. */
+  hasActions?: boolean;
+  /** Левая группа подвала — ссылка-действие и пометки. */
+  hasActionsStart?: boolean;
   className?: string;
 }
 
@@ -10,11 +18,32 @@ export interface DrawerView {
   /** Слой с затемнением. */
   className: string;
   panelClassName: string;
+  /** Шапка; с overline — с модификатором раскладки «ряд над заголовком». */
   headerClassName: string;
+  /** Ряд над заголовком: узлы слота overline и «Закрыть ✕» у правого края. */
+  overlineClassName: string;
+  /** Рисовать ряд overline — и «Закрыть» в нём, а не справа от колонки имени. */
+  showOverline: boolean;
   infoClassName: string;
   titleClassName: string;
   subtitleClassName: string;
   closeClassName: string;
   /** Прокручиваемое содержимое: прокрутка на нём, а не на слое. */
   bodyClassName: string;
+  /**
+   * Панель названа видимым заголовком (`aria-labelledby`). Нет — когда в
+   * заголовке своё содержимое: имя h2 с полем внутри берётся из значения поля,
+   * и шторка переименовывалась бы на каждый набранный символ. Тогда имя даёт
+   * строка `title` (`aria-label`).
+   */
+  labelledByHeading: boolean;
+  /** Подвал: после тела, вне его прокрутки, прибит к низу панели. */
+  actionsClassName: string;
+  actionsStartClassName: string;
+  /** Распорка между левой группой и кнопками — пустой `<span style="flex:1">` прототипа. */
+  actionsSpacerClassName: string;
+  /** Подвал есть: передана хотя бы одна из групп. */
+  showActions: boolean;
+  /** Левая группа и распорка за ней. Без неё подвал — ряд кнопок справа. */
+  showActionsStart: boolean;
 }

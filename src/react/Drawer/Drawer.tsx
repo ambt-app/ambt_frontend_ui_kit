@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
+import { hasContent, hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -29,11 +29,13 @@ const EXIT_FALLBACK_MS = 600;
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
   title,
+  heading,
   subtitle,
   overline,
   closeLabel,
   closeAriaLabel,
   actions,
+  actionsStart,
   onClose,
   onExited,
   className,
@@ -50,7 +52,21 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const subtitleId = useId();
-  const view = resolveDrawerView({ closing, className });
+  /**
+   * Слот передан, только если в нём есть что рисовать (`hasContent`), а не
+   * когда он не `null`: `heading={editing && <input />}` при `editing === false`
+   * даёт `false`, и проверка на `null` спрятала бы строку `title`, а ложный
+   * `overline` переложил бы шапку в ряд с одним «Закрыть».
+   */
+  const hasHeading = hasContent(heading);
+  const view = resolveDrawerView({
+    closing,
+    hasOverline: hasContent(overline),
+    hasHeading,
+    hasActions: hasContent(actions),
+    hasActionsStart: hasContent(actionsStart),
+    className,
+  });
 
   /**
    * Свежий `onClose` в ссылке: слушатель Esc вешается один раз за жизнь панели,
@@ -142,7 +158,11 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       return;
     }
     const onKeydown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || hasModalDialogOpen()) {
+      // Esc, который уже кто-то обработал, — не наш. Открытый `Select` внутри
+      // шторки закрывает свой список на поле и зовёт `preventDefault` раньше,
+      // чем событие доходит до документа: без этой проверки одно нажатие
+      // закрывало бы и список, и шторку вместе с набранной правкой.
+      if (event.key !== 'Escape' || event.defaultPrevented || hasModalDialogOpen()) {
         return;
       }
       event.preventDefault();
@@ -178,6 +198,31 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     }
   };
 
+  /**
+   * Имя панели — видимый заголовок, пока в нём строка `title`. С полем в
+   * `heading` имя даёт сама строка: `aria-labelledby` на h2 с полем внутри брал
+   * бы имя из значения поля, и шторка переименовывалась бы на каждый символ.
+   */
+  const panelName = view.labelledByHeading
+    ? { 'aria-labelledby': titleId }
+    : { 'aria-label': title };
+
+  /**
+   * С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю ширину
+   * (прототип :1084–1099); без него — справа от колонки имени, как у шторки
+   * «Организация» (:823). Кнопка одна, меняется только место.
+   */
+  const closeButton = (
+    <button
+      type="button"
+      className={view.closeClassName}
+      aria-label={closeAriaLabel}
+      onClick={onClose}
+    >
+      {closeLabel} <span aria-hidden="true">✕</span>
+    </button>
+  );
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
@@ -186,7 +231,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         ref={panelRef}
         className={view.panelClassName}
         tabIndex={-1}
-        aria-labelledby={titleId}
+        {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}
         onAnimationEnd={(event) => {
           // Панель играет две анимации за жизнь — появление и выход. Событие
@@ -201,30 +246,52 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         }}
       >
         <div className={view.headerClassName}>
+          {view.showOverline ? (
+            <div className={view.overlineClassName}>
+              {overline}
+              {closeButton}
+            </div>
+          ) : null}
           <div className={view.infoClassName}>
-            {overline}
-            <h2 id={titleId} className={view.titleClassName}>
-              {title}
-            </h2>
+            {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
+                пропал бы с экрана, оставшись только в имени панели.
+                С полем в `heading` заголовок — `div` с ролью heading того же
+                уровня, а не `h2`: у `h2` модель содержимого только фразовая, а
+                поле правки несёт блочные узлы (корень InlineEdit, подсказка). */}
+            {hasHeading ? (
+              // biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же
+              <div id={titleId} className={view.titleClassName} role="heading" aria-level={2}>
+                {heading}
+              </div>
+            ) : (
+              <h2 id={titleId} className={view.titleClassName}>
+                {title}
+              </h2>
+            )}
             {subtitle ? (
               <p id={subtitleId} className={view.subtitleClassName}>
                 {subtitle}
               </p>
             ) : null}
           </div>
-          <button
-            type="button"
-            className={view.closeClassName}
-            aria-label={closeAriaLabel}
-            onClick={onClose}
-          >
-            {closeLabel} <span aria-hidden="true">✕</span>
-          </button>
+          {view.showOverline ? null : closeButton}
         </div>
 
         <div className={view.bodyClassName}>{children}</div>
 
-        {actions}
+        {/* Подвал — после тела и вне его прокрутки: прибит к низу панели.
+            [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). */}
+        {view.showActions ? (
+          <div className={view.actionsClassName}>
+            {view.showActionsStart ? (
+              <>
+                <div className={view.actionsStartClassName}>{actionsStart}</div>
+                <span className={view.actionsSpacerClassName} />
+              </>
+            ) : null}
+            {actions}
+          </div>
+        ) : null}
       </section>
     </div>
   );

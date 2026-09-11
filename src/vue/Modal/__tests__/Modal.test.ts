@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { modalClassNames } from '../../../core/Modal';
 import Modal from '../Modal.vue';
 
@@ -170,6 +170,79 @@ describe('Modal (vue)', () => {
       attachTo: document.body,
     });
     expect(withActions.find(`.${modalClassNames.actions}`).exists()).toBe(true);
+  });
+
+  // Подвал гарда (прототип :1188–1192): ссылка-действие слева, распорка, кнопки
+  // справа. Крестик у модалки остаётся (ADR-028, решение 4).
+  it('lays the start group out before a spacer and the actions', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Сохранить изменения?', closeLabel: 'Вернуться к задаче' },
+      slots: {
+        'actions-start': '<button type="button">Закрыть без сохранения</button>',
+        actions: '<button type="button">Вернуться</button><button type="button">Сохранить</button>',
+      },
+      attachTo: document.body,
+    });
+    const [start, spacer, ...buttons] = Array.from(
+      wrapper.get(`.${modalClassNames.actions}`).element.children,
+    );
+
+    expect(start?.classList.contains(modalClassNames.actionsStart)).toBe(true);
+    expect(start?.textContent).toBe('Закрыть без сохранения');
+    expect(spacer?.classList.contains(modalClassNames.actionsSpacer)).toBe(true);
+    expect(buttons.map((node) => node.textContent)).toStrictEqual(['Вернуться', 'Сохранить']);
+    expect(wrapper.get(`.${modalClassNames.close}`).attributes('aria-label')).toBe(
+      'Вернуться к задаче',
+    );
+  });
+
+  // Ссылка-действие без правых кнопок не должна пропадать вместе с подвалом.
+  it('renders the footer for the start group alone', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+      slots: { 'actions-start': '<button type="button">Удалить фото</button>' },
+      attachTo: document.body,
+    });
+
+    expect(
+      wrapper.get(`.${modalClassNames.actions} > .${modalClassNames.actionsStart}`).text(),
+    ).toBe('Удалить фото');
+  });
+
+  // Без левой группы подвал — прежний ряд кнопок: ни группы, ни распорки.
+  it('keeps the plain footer without a start group', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+      slots: { actions: '<button type="button">Ок</button>' },
+      attachTo: document.body,
+    });
+    const footer = wrapper.get(`.${modalClassNames.actions}`).element;
+
+    expect(Array.from(footer.children).map((node) => node.tagName)).toStrictEqual(['BUTTON']);
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы группу, появившуюся позже, — подвал по условию так и не возник бы.
+  it('picks up a footer slot that appears after mount', async () => {
+    const withStart = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Modal,
+          { open: true, title: 'Окно', closeLabel: 'Закрыть' },
+          withStart.value
+            ? { 'actions-start': () => h('button', { type: 'button' }, 'Закрыть без сохранения') }
+            : {},
+        ),
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    expect(wrapper.find(`.${modalClassNames.actions}`).exists()).toBe(false);
+
+    withStart.value = true;
+    await nextTick();
+
+    expect(wrapper.get(`.${modalClassNames.actionsStart}`).text()).toBe('Закрыть без сохранения');
+    wrapper.unmount();
   });
 
   // Диалог, размонтированный открытым, оставил бы страницу инертной: верхний

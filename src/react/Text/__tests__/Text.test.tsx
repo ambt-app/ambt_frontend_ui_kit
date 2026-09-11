@@ -26,7 +26,7 @@ describe('Text', () => {
     expect(node).toHaveClass(textClassNames['display-h1']);
   });
 
-  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium'] as const)(
+  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium', 'mono-caps'] as const)(
     'ступень %s доезжает до разметки',
     (variant) => {
       render(<Text variant={variant}>Маркетинг</Text>);

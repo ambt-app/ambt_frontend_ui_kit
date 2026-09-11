@@ -28,6 +28,20 @@ describe('Avatar (vue)', () => {
     expect(wrapper.classes()).toContain(avatarClassNames.onColor);
   });
 
+  // Кегль 9 у плашки 20 держит сам класс стороны, без модификаторов (прототип :492, :1152).
+  it('renders the 20px plate with the size class alone', () => {
+    const wrapper = mount(Avatar, {
+      props: { size: 20 },
+      slots: { default: () => 'МС' },
+    });
+
+    expect(wrapper.classes()).toEqual([
+      avatarClassNames.root,
+      avatarClassNames.size20,
+      avatarClassNames.primary,
+    ]);
+  });
+
   it('merges the consumer class onto the root', () => {
     const wrapper = mount(Avatar, {
       attrs: { class: 'row-avatar' },

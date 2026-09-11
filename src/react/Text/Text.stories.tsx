@@ -13,6 +13,7 @@ const variants: TextVariant[] = [
   'body-item-medium',
   'mono-label',
   'mono-small',
+  'mono-caps',
 ];
 
 const sampleByVariant: Partial<Record<TextVariant, string>> = {
@@ -25,6 +26,7 @@ const sampleByVariant: Partial<Record<TextVariant, string>> = {
   'body-item-medium': 'Александр Соколов',
   'mono-label': 'Исполнитель',
   'mono-small': 'AMB-214 · до 29.08',
+  'mono-caps': 'Не сохранено',
 };
 
 const sampleFor = (variant: TextVariant) =>

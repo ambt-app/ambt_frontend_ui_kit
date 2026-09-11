@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { InlineEdit } from '../InlineEdit';
+import { KeyChip } from '../KeyChip';
+import { Text } from '../Text';
 import { Drawer } from './Drawer';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
@@ -23,11 +26,16 @@ type Story = StoryObj<typeof Drawer>;
  */
 const Demo = ({
   title,
+  heading,
   subtitle,
   overline,
   actions,
+  actionsStart,
   children,
-}: Pick<React.ComponentProps<typeof Drawer>, 'title' | 'subtitle' | 'overline' | 'actions'> & {
+}: Pick<
+  React.ComponentProps<typeof Drawer>,
+  'title' | 'heading' | 'subtitle' | 'overline' | 'actions' | 'actionsStart'
+> & {
   children: React.ReactNode;
 }) => {
   const [open, setOpen] = useState(true);
@@ -37,9 +45,11 @@ const Demo = ({
       <Drawer
         open={open}
         title={title}
+        heading={heading}
         subtitle={subtitle}
         overline={overline}
         actions={actions}
+        actionsStart={actionsStart}
         closeLabel="Закрыть"
         onClose={() => setOpen(false)}
       >
@@ -62,49 +72,127 @@ export const Organization: Story = {
   ),
 };
 
+/** Ряд над заголовком карточки задачи: ключ, ⧉ и статус (прототип :1085–1092). */
+const taskOverline = (
+  <>
+    <KeyChip variant="plain" size={12.5}>
+      DEV-14
+    </KeyChip>
+    <Button variant="link" tone="muted" aria-label="Скопировать ссылку на задачу">
+      ⧉
+    </Button>
+    <Button size="small" variant="secondary">
+      В работе
+    </Button>
+  </>
+);
+
 /**
- * Карточка задачи: над заголовком — интерактивная строка со ключом и статусом,
- * внизу — подвал с кнопками. Ровно для этого у шапки слот, а не строка.
+ * Левая группа подвала (прототип :1134–1135): ссылка «→ В архив» и пометка
+ * «не сохранено». Краска и отступ 8 слева у пометки — раскладка потребителя.
+ */
+const taskActionsStart = (
+  <>
+    <Button variant="link" tone="muted">
+      → В архив
+    </Button>
+    <Text
+      as="span"
+      variant="mono-caps"
+      role="status"
+      style={{ marginLeft: 8, color: 'var(--warn)' }}
+    >
+      не сохранено
+    </Text>
+  </>
+);
+
+const taskActions = (
+  <>
+    <Button variant="secondary">Отмена</Button>
+    <Button>Сохранить</Button>
+  </>
+);
+
+/**
+ * Карточка задачи (прототип :1082–1139): над заголовком ряд — ключ, ⧉, статус и
+ * «Закрыть ✕» у правого края; заголовок под рядом на всю ширину. Подвал кит
+ * собирает сам: «→ В архив» и «не сохранено» — левая группа, «Отмена» и
+ * «Сохранить» — правая. Подвал прибит к низу: прокручивается только тело.
  */
 export const TaskCard: Story = {
   render: () => (
     <Demo
       title="Починить импорт CSV с BOM"
-      overline={
-        <span style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <span style={{ fontFamily: 'var(--fm)', fontSize: 12.5, color: 'var(--accT)' }}>
-            DEV-14
-          </span>
-          <Button size="small" variant="secondary">
-            В работе
-          </Button>
-        </span>
-      }
-      actions={
-        <div
-          style={{
-            display: 'flex',
-            gap: 10,
-            alignItems: 'center',
-            padding: '16px 0',
-            borderTop: 'var(--bw) solid var(--line)',
-          }}
-        >
-          <Button variant="ghost" size="small">
-            → В архив
-          </Button>
-          <span style={{ flex: 1 }} />
-          <Button variant="secondary" size="small">
-            Отмена
-          </Button>
-          <Button size="small">Сохранить</Button>
-        </div>
-      }
+      overline={taskOverline}
+      actionsStart={taskActionsStart}
+      actions={taskActions}
     >
-      <p style={{ margin: 0 }}>
-        При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей
-        слетает.
-      </p>
+      {Array.from({ length: 24 }, (_, index) => `Событие ${index + 1}`).map((line) => (
+        <p key={line} style={{ margin: '0 0 12px' }}>
+          {line}
+        </p>
+      ))}
     </Demo>
   ),
+};
+
+const TaskCardEditingDemo = () => {
+  const [title, setTitle] = useState('Починить импорт CSV с BOM');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [description, setDescription] = useState(
+    'При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей слетает.',
+  );
+  const [editingDescription, setEditingDescription] = useState(false);
+
+  return (
+    <Demo
+      title="Починить импорт CSV с BOM"
+      heading={
+        <InlineEdit
+          value={title}
+          onChange={setTitle}
+          editing={editingTitle}
+          onEditingChange={setEditingTitle}
+          placeholder="Название задачи"
+          fieldLabel="Название задачи"
+          editLabel="Нажмите, чтобы изменить название"
+          required
+        />
+      }
+      overline={taskOverline}
+      actionsStart={taskActionsStart}
+      actions={taskActions}
+    >
+      <InlineEdit
+        variant="body"
+        multiline
+        value={description}
+        onChange={setDescription}
+        editing={editingDescription}
+        onEditingChange={setEditingDescription}
+        placeholder="Контекст, ссылки, критерии готовности"
+        fieldLabel="Описание задачи"
+        emptyText="Описание не заполнено"
+        hint="⌘↵ сохранить · Esc отменить"
+        editLabel="Нажмите, чтобы изменить описание"
+        style={{ marginBottom: 18 }}
+      />
+    </Demo>
+  );
+};
+
+/**
+ * Правка на месте: `InlineEdit` названия лежит в `heading`, описания — в теле.
+ * Заголовок с полем — `div` с ролью heading уровня 2: у `h2` модель содержимого
+ * только фразовая. Шторка называется строкой `title` — сохранённым названием, —
+ * и имя не меняется, пока в поле набирают текст.
+ *
+ * Коробка названия гасит свои поле и рамку со всех сторон (`-4px -8px`, прототип
+ * :1096, :1099), поэтому от текста до тела 16 — и в покое, и в правке. Нижние
+ * поля описания — 18 в покое, 6 + подсказка + 18 в правке (:1102–:1106) —
+ * раскладка потребителя.
+ */
+export const TaskCardEditing: Story = {
+  render: () => <TaskCardEditingDemo />,
 };

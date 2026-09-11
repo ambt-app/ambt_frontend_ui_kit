@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
+  ref,
+  shallowRef,
+  useId,
+  useSlots,
+  watch,
+} from 'vue';
 import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
 import type { DrawerProps } from './model/types';
 
@@ -49,7 +59,8 @@ const emit = defineEmits<{
 const slots = useSlots();
 // Идентификаторы для связи панели с заголовком и подзаголовком — так же, как в
 // React-адаптере: `aria-labelledby` на видимый заголовок вместо копии текста в
-// `aria-label`, иначе скринридер объявляет подпись дважды.
+// `aria-label`, иначе скринридер объявляет подпись дважды. Исключение — поле в
+// слоте `heading`: тогда имя даёт строка `title` (см. `labelledByHeading`).
 const titleId = useId();
 const subtitleId = useId();
 
@@ -68,7 +79,34 @@ const clearExitTimer = (): void => {
   }
 };
 
-const view = computed(() => resolveDrawerView({ closing: closing.value }));
+/**
+ * Какие слоты переданы. Отдельным состоянием, а не чтением `slots` внутри
+ * `computed`: объект слотов нереактивен (в prod-сборке Vue это голый
+ * `instance.slots`), и вид закешировал бы шапку и подвал первого рендера — слот,
+ * появившийся позже (`<template v-if="dirty" #actions-start>`), остался бы без
+ * подвала. `onBeforeUpdate` видит уже обновлённые слоты, и запись в нём не
+ * заводит второго рендера: этот же рендер новое значение и заберёт.
+ */
+const readSlots = () => ({
+  overline: Boolean(slots.overline),
+  heading: Boolean(slots.heading),
+  actions: Boolean(slots.actions),
+  actionsStart: Boolean(slots['actions-start']),
+});
+const passedSlots = shallowRef(readSlots());
+onBeforeUpdate(() => {
+  passedSlots.value = readSlots();
+});
+
+const view = computed(() =>
+  resolveDrawerView({
+    closing: closing.value,
+    hasOverline: passedSlots.value.overline,
+    hasHeading: passedSlots.value.heading,
+    hasActions: passedSlots.value.actions,
+    hasActionsStart: passedSlots.value.actionsStart,
+  }),
+);
 
 /**
  * Конец выхода: панель и затемнение уходят из документа.
@@ -182,7 +220,11 @@ const onPanelAnimationEnd = (event: AnimationEvent): void => {
 };
 
 const onKeydown = (event: KeyboardEvent): void => {
-  if (event.key !== 'Escape' || !mounted.value || hasModalDialogOpen()) {
+  // Esc, который уже кто-то обработал, — не наш. Открытый `Select` внутри
+  // шторки закрывает свой список на поле и зовёт `preventDefault` раньше, чем
+  // событие доходит до документа: без этой проверки одно нажатие закрывало бы
+  // и список, и шторку вместе с набранной правкой.
+  if (event.key !== 'Escape' || event.defaultPrevented || !mounted.value || hasModalDialogOpen()) {
     return;
   }
   event.preventDefault();
@@ -231,21 +273,51 @@ onBeforeUnmount(() => {
   <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
   <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
   <div v-if="mounted" :class="view.className" @mousedown="onLayerMouseDown" @click="onLayerClick">
+    <!-- Имя панели — видимый заголовок; с полем в слоте `heading` — строка
+         `title`: иначе шторка переименовывалась бы на каждый набранный символ. -->
     <section
       ref="panelRef"
       :class="view.panelClassName"
       tabindex="-1"
-      :aria-labelledby="titleId"
+      :aria-labelledby="view.labelledByHeading ? titleId : undefined"
+      :aria-label="view.labelledByHeading ? undefined : title"
       :aria-describedby="subtitle ? subtitleId : undefined"
       @animationend="onPanelAnimationEnd"
     >
       <div :class="view.headerClassName">
-        <div :class="view.infoClassName">
+        <!-- С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю
+             ширину (прототип :1084–1099); без него — справа от колонки имени,
+             как у шторки «Организация» (:823). Кнопка одна, меняется место. -->
+        <div v-if="view.showOverline" :class="view.overlineClassName">
           <slot name="overline" />
-          <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+          <button
+            type="button"
+            :class="view.closeClassName"
+            :aria-label="closeAriaLabel"
+            @click="emit('close')"
+          >
+            {{ closeLabel }} <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <div :class="view.infoClassName">
+          <!-- С полем в слоте `heading` заголовок — `div` с ролью heading того же
+               уровня, а не `h2`: у `h2` модель содержимого только фразовая, а поле
+               правки несёт блочные узлы (корень InlineEdit, подсказка). -->
+          <!-- biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же -->
+          <div
+            v-if="!view.labelledByHeading"
+            :id="titleId"
+            :class="view.titleClassName"
+            role="heading"
+            aria-level="2"
+          >
+            <slot name="heading" />
+          </div>
+          <h2 v-else :id="titleId" :class="view.titleClassName">{{ title }}</h2>
           <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
         </div>
         <button
+          v-if="!view.showOverline"
           type="button"
           :class="view.closeClassName"
           :aria-label="closeAriaLabel"
@@ -259,7 +331,17 @@ onBeforeUnmount(() => {
         <slot />
       </div>
 
-      <slot v-if="slots.actions" name="actions" />
+      <!-- Подвал — после тела и вне его прокрутки: прибит к низу панели.
+           [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). -->
+      <div v-if="view.showActions" :class="view.actionsClassName">
+        <template v-if="view.showActionsStart">
+          <div :class="view.actionsStartClassName">
+            <slot name="actions-start" />
+          </div>
+          <span :class="view.actionsSpacerClassName" />
+        </template>
+        <slot name="actions" />
+      </div>
     </section>
   </div>
 </template>

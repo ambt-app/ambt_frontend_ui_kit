@@ -112,6 +112,48 @@ describe('planSelectDropdownPosition', () => {
     expect(plan.left).toBe(SELECT_DROPDOWN_VIEWPORT_MARGIN);
   });
 
+  it('растит панель до естественной ширины, но не уже поля', () => {
+    const wide = planSelectDropdownPosition({
+      anchor: anchorAt(100),
+      viewport,
+      contentHeight: 120,
+      contentWidth: 400,
+    });
+    const narrow = planSelectDropdownPosition({
+      anchor: anchorAt(100),
+      viewport,
+      contentHeight: 120,
+      contentWidth: 100,
+    });
+
+    expect(wide.width).toBe(400);
+    expect(narrow.width).toBe(280);
+  });
+
+  // Прижим по ширине поля выпустил бы широкую панель за правый край.
+  it('прижимает широкую панель к правому краю по её собственной ширине', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: anchorAt(100, 1300),
+      viewport,
+      contentHeight: 120,
+      contentWidth: 400,
+    });
+
+    expect(plan.left).toBe(viewport.width - 400 - SELECT_DROPDOWN_VIEWPORT_MARGIN);
+  });
+
+  it('не делает панель шире вьюпорта за вычетом полей', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: { top: 100, bottom: 140, left: 50, width: 100 },
+      viewport: { width: 300, height: 900 },
+      contentHeight: 120,
+      contentWidth: 1000,
+    });
+
+    expect(plan.width).toBe(300 - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN);
+    expect(plan.left).toBe(SELECT_DROPDOWN_VIEWPORT_MARGIN);
+  });
+
   it('высота панели не уходит в минус, когда места нет вовсе', () => {
     const plan = planSelectDropdownPosition({
       anchor: anchorAt(0),

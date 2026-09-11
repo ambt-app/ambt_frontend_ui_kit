@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
-import type { SelectProps } from './model/types';
+import type { SelectOption, SelectProps } from './model/types';
 import Select from './Select.vue';
 
 const options = [
@@ -23,6 +23,43 @@ const longOptions = Array.from({ length: 100 }, (_, index) => {
   const n = index + 1;
   return { value: String(n), label: `Option ${n}` };
 });
+
+/** Исполнители поповера карточки задачи: инициалы слева, мета справа (прототип :1152, :1154). */
+const assignees = [
+  { value: 'none', label: 'Не назначен' },
+  { value: 'ip', label: 'Иван Петров', initials: 'ИП' },
+  { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
+  { value: 'ak', label: 'Алексей Козлов', initials: 'АК' },
+];
+
+/**
+ * Метки поповера карточки: моно-подписи со счётчиком в мете (прототип :2650),
+ * пункт-действие «Создать метку «…»» тоном accent (:2651) и «Без метки» тоном
+ * muted (:2652). Список собирает потребитель; в продукте «Создать» бывает при
+ * непустом поиске, а «Без метки» — при пустом, здесь они вместе как витрина.
+ */
+const labelOptions: SelectOption[] = [
+  { value: 'import', label: 'импорт', mono: true, meta: '12' },
+  { value: 'frontend', label: 'фронтенд', mono: true, meta: '8' },
+  { value: 'backend', label: 'бэкенд', mono: true, meta: '5' },
+  { value: 'create', label: 'Создать метку «ui-kit»', tone: 'accent', meta: 'новая' },
+  { value: 'none', label: 'Без метки', tone: 'muted' },
+];
+
+/** Статусы задачи — селект в шапке шторки (прототип :1089). */
+const statuses = [
+  { value: 'backlog', label: 'Бэклог' },
+  { value: 'doing', label: 'В работе' },
+  { value: 'review', label: 'Ревью' },
+  { value: 'done', label: 'Готово' },
+];
+
+/**
+ * Поверхность поповера выбора (прототип :1146). Встроенный список своей
+ * поверхности не имеет — в продукте её даёт контейнер; здесь только витрина.
+ */
+const popoverSurface =
+  'box-sizing:border-box;width:280px;padding:8px;border:var(--bw) solid var(--line);border-radius:var(--rc);background:var(--sfDD);box-shadow:var(--sh)';
 
 const meta = {
   title: 'UI/Select',
@@ -226,6 +263,93 @@ export const AllVariants: Story = {
         />
         <Select label="Error" :options="options" error="Please select an option" />
       </div>
+    `,
+  }),
+};
+
+/**
+ * Встроенный список — поповер выбора в карточке задачи: строка поиска и список
+ * на месте, без поля и телепорта. Текущее значение — подложка --s2 и мета
+ * «текущий», активный пункт клавиатуры — рамка --accT.
+ */
+export const Embedded: Story = {
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('ms');
+      return { value, assignees, popoverSurface };
+    },
+    template: `
+      <div :style="popoverSurface">
+        <Select
+          v-model="value"
+          embedded
+          aria-label="Исполнитель"
+          placeholder="Найти участника…"
+          :options="assignees"
+        />
+      </div>
+    `,
+  }),
+};
+
+/** Встроенный список без совпадений — emptyText (прототип :1157). */
+export const EmbeddedEmpty: Story = {
+  name: 'Embedded Empty',
+  render: () => ({
+    components: { Select },
+    setup: () => ({ options, popoverSurface }),
+    template: `
+      <div :style="popoverSurface">
+        <Select
+          embedded
+          aria-label="Метка"
+          :options="options"
+          default-search-value="zzz"
+          empty-text="Меток пока нет"
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Встроенный список меток: моно-подписи с метой-счётчиком, «Создать метку
+ * «ui-kit»» тоном accent и «Без метки» тоном muted (прототип :2650–:2652).
+ * Тон и моно красят только подпись — мета остаётся --sub.
+ */
+export const EmbeddedLabels: Story = {
+  name: 'Embedded Labels',
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('import');
+      return { value, labelOptions, popoverSurface };
+    },
+    template: `
+      <div :style="popoverSurface">
+        <Select
+          v-model="value"
+          embedded
+          aria-label="Метка"
+          placeholder="Найти или создать метку"
+          :options="labelOptions"
+        />
+      </div>
+    `,
+  }),
+};
+
+/** Компактное поле — селект статуса в шапке шторки (прототип :1087–1092). */
+export const Compact: Story = {
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('doing');
+      return { value, statuses };
+    },
+    template: `
+      <Select v-model="value" size="compact" aria-label="Статус" :options="statuses" />
     `,
   }),
 };

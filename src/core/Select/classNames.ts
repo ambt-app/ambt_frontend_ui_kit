@@ -12,6 +12,9 @@ export const selectClassNames = {
   multi: 'ambt-select--multi',
   // Маркерный: размер любой иконки селекта держит общий __icon (16px).
   search: 'ambt-select--search',
+  // Встроенный список: строка поиска и listbox на месте, без поля и портала.
+  embedded: 'ambt-select--embedded',
+  compact: 'ambt-select--compact',
   label: 'ambt-select__label',
   field: 'ambt-select__field',
   value: 'ambt-select__value',
@@ -30,8 +33,14 @@ export const selectClassNames = {
   optionDisabled: 'ambt-select__option--disabled',
   optionText: 'ambt-select__option-text',
   optionLabel: 'ambt-select__option-label',
+  // Тон и гарнитура — модификаторы подписи, а не пункта: плашка инициалов
+  // гарнитуры своей не задаёт и унаследовала бы моно от пункта.
+  optionLabelMuted: 'ambt-select__option-label--muted',
+  optionLabelAccent: 'ambt-select__option-label--accent',
+  optionLabelMono: 'ambt-select__option-label--mono',
   optionHint: 'ambt-select__option-hint',
   optionMark: 'ambt-select__option-mark',
+  optionMeta: 'ambt-select__option-meta',
   swatch: 'ambt-select__swatch',
   empty: 'ambt-select__empty',
   errorMessage: 'ambt-select__error',

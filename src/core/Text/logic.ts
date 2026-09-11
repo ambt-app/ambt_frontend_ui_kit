@@ -13,6 +13,7 @@ const variantClass: Record<TextVariant, string> = {
   'body-item-medium': textClassNames['body-item-medium'],
   'mono-label': textClassNames['mono-label'],
   'mono-small': textClassNames['mono-small'],
+  'mono-caps': textClassNames['mono-caps'],
 };
 
 export const resolveTextView = ({

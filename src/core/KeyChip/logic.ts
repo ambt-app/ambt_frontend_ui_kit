@@ -7,6 +7,7 @@ const variantClass: Record<KeyChipVariant, string> = {
 };
 
 const sizeClass: Record<KeyChipSize, string> = {
+  12.5: keyChipClassNames.size125,
   11.5: keyChipClassNames.size115,
   11: keyChipClassNames.size11,
 };

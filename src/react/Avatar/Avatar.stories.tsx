@@ -21,6 +21,9 @@ export const Default: Story = {};
 
 export const Large: Story = { args: { size: 30 } };
 
+/** Плашка 20 в строке списка и на карточке канбана — инициалы 9 (прототип :492, :1152). */
+export const RowInitials: Story = { args: { size: 20, children: 'МС' } };
+
 /** Крупное семейство: радиус карточки, display-гарнитура и её вес. */
 export const Profile: Story = { args: { size: 76 } };
 

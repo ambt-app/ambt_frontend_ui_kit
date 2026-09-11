@@ -1,9 +1,12 @@
 import { selectClassNames } from './classNames';
 import type {
+  SelectActiveIndexInput,
   SelectDropdownPlan,
   SelectDropdownPlanInput,
   SelectOption,
   SelectOptionScrollInput,
+  SelectOptionTone,
+  SelectPropsCheckInput,
   SelectVariant,
   SelectView,
   SelectViewInput,
@@ -18,6 +21,60 @@ export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boole
   variant === 'search' || variant === 'multi-search';
 
 /**
+ * Вариант, по которому селект на деле работает. Встроенный режим — это всегда
+ * поиск: строка поиска и есть его единственный орган управления (прототип
+ * :1148), так что `default` в нём ведёт себя как `search`, а `multi` — как
+ * `multi-search`. Фильтр, плейсхолдер и клавиатура берутся от этого варианта.
+ */
+export const resolveSelectVariant = (
+  variant: SelectVariant = 'default',
+  embedded = false,
+): SelectVariant => {
+  if (!embedded) {
+    return variant;
+  }
+  return isSelectMultiVariant(variant) ? 'multi-search' : 'search';
+};
+
+const firstEnabledIndex = (options: SelectOption[]): number =>
+  options.findIndex((option) => !option.disabled);
+
+/**
+ * Активный пункт списка — тот, что выберет Enter.
+ *
+ * Отдельный селект: выбранный, иначе первый. Так он вёл себя всегда, и его
+ * потребители (профиль, трекер) на это опираются.
+ *
+ * Встроенный: первый доступный пункт — и на открытии, и на каждой смене строки
+ * поиска. Так в прототипе: Enter берёт `opts[0]` (:2654), а не текущее значение.
+ * Правило совпадения по подписи из :2655 прототип держит только для меток;
+ * здесь его нет — первый пункт и есть лучшее совпадение локального фильтра.
+ * Между сменами строки активный пункт не сбрасывается: иначе выбор в
+ * множественном списке уводил бы клавиатуру к началу из-под пользователя.
+ */
+export const resolveSelectActiveIndex = ({
+  options,
+  variant = 'default',
+  value,
+  embedded = false,
+  current = -1,
+  restart = true,
+}: SelectActiveIndexInput): number => {
+  if (embedded) {
+    const keep =
+      !restart && current >= 0 && current < options.length && !options[current]?.disabled;
+    return keep ? current : firstEnabledIndex(options);
+  }
+  const selectedIdx = options.findIndex((option) =>
+    isSelectOptionSelected(variant, value, option.value),
+  );
+  if (selectedIdx >= 0) {
+    return selectedIdx;
+  }
+  return options.length > 0 ? 0 : -1;
+};
+
+/**
  * Метка выбора в опции. У одиночного списка помечена только выбранная строка, у
  * множественного — каждая: заполненный кружок против полого. Так это устроено в
  * прототипе, и индикатор там один и всегда справа — чекбокс слева был бы вторым
@@ -26,32 +83,82 @@ export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boole
  * Сами глифы контрактом пакета не являются: `core` не значится в `exports`, и
  * наружу метка попадает только отрисованной. Меняется она вместе с прототипом,
  * так что сверять её текст в тестах потребителя нечем и незачем.
+ *
+ * У одиночного встроенного списка метки нет вовсе: текущее значение там несёт
+ * только подложка --s2 (прототип :1151, `bg` из :2639), а слово «текущий» —
+ * мета пункта, её задаёт потребитель.
  */
-export const resolveOptionMark = (selected: boolean, multiple: boolean): string => {
+export const resolveOptionMark = (
+  selected: boolean,
+  multiple: boolean,
+  embedded = false,
+): string => {
+  if (embedded && !multiple) {
+    return '';
+  }
   if (selected) {
     return '●';
   }
   return multiple ? '○' : '';
 };
 
+const optionLabelToneClass: Record<SelectOptionTone, string | null> = {
+  default: null,
+  muted: selectClassNames.optionLabelMuted,
+  accent: selectClassNames.optionLabelAccent,
+};
+
+/**
+ * Классы подписи пункта: базовый и модификаторы тона и моно-гарнитуры. Одинаков
+ * у отдельного списка и у встроенного — оба рисуют один и тот же пункт.
+ * Подложку и рамку пункта (текущий, наведение, клавиатура) это не трогает: они
+ * на самом пункте, а тон — только на подписи.
+ */
+export const resolveSelectOptionLabelClassName = ({
+  tone = 'default',
+  mono = false,
+}: Pick<SelectOption, 'tone' | 'mono'>): string =>
+  [
+    selectClassNames.optionLabel,
+    optionLabelToneClass[tone] ?? null,
+    mono ? selectClassNames.optionLabelMono : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** Каретка компактного поля — текстовый ▾ (прототип :1091). */
+export const SELECT_COMPACT_CHEVRON = '▾';
+
 export const resolveSelectView = ({
-  variant = 'default',
+  variant: variantInput = 'default',
   disabled = false,
   hasError = false,
-  open = false,
+  open: openInput = false,
   className,
+  embedded = false,
+  size = 'default',
 }: SelectViewInput): SelectView => {
+  const variant = resolveSelectVariant(variantInput, embedded);
+  // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
+  const open = embedded || openInput;
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
+  // Размер — свойство поля; у встроенного поля нет, и размер ему не к чему.
+  // Компактным бывает только одиночный выбор без поиска: строку поиска и чипы
+  // прототип в этом наборе не рисует, и поле собралось бы из двух языков.
+  const isCompact = !embedded && size === 'compact' && variant === 'default';
   // Чипы в поле стоят всегда, когда выбор множественный: в прототипе поле — это
   // кнопка с чипами и кареткой, а панель открывается под ней, ничего в поле не
   // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
-  const showChips = isMulti;
+  // У встроенного поля нет — выбранное там видно по пунктам списка.
+  const showChips = isMulti && !embedded;
   const showSearchInput = isSearch && (!isMulti || open);
 
   return {
     rootClassName: [
       selectClassNames.root,
+      embedded ? selectClassNames.embedded : null,
+      isCompact ? selectClassNames.compact : null,
       isMulti ? selectClassNames.multi : null,
       isSearch ? selectClassNames.search : null,
       open ? selectClassNames.open : null,
@@ -81,6 +188,7 @@ export const resolveSelectView = ({
     optionLabelClassName: selectClassNames.optionLabel,
     optionHintClassName: selectClassNames.optionHint,
     optionMarkClassName: selectClassNames.optionMark,
+    optionMetaClassName: selectClassNames.optionMeta,
     swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
@@ -92,7 +200,11 @@ export const resolveSelectView = ({
     showChips,
     showSearchInput,
     // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы там нет.
-    showChevron: true,
+    // У встроенного списка поля нет, а значит, и каретки.
+    showChevron: !embedded,
+    chevronGlyph: isCompact ? SELECT_COMPACT_CHEVRON : null,
+    isEmbedded: embedded,
+    isCompact,
   };
 };
 
@@ -118,12 +230,20 @@ const clamp = (value: number, min: number, max: number): number =>
  * Раскрывается вниз; если снизу не помещается, а сверху места больше — вверх.
  * Когда не хватает с обеих сторон, панель садится на большую сторону и
  * ужимается до неё: обрезанный снизу список хуже короткого со скроллом.
+ *
+ * Ширина — с поле. С `contentWidth` панель растёт до самого широкого пункта,
+ * но не шире вьюпорта за вычетом полей, и край прижимается уже по этой ширине:
+ * иначе широкая панель у правого края вылезала бы за него. Рост нужен
+ * компактному полю: оно уже любого пункта. В прототипе там нативный select, и
+ * его список UA и так растёт до пункта — своего значения у прототипа нет, это
+ * решение кита (ADR-032, решение 3).
  */
 export const planSelectDropdownPosition = ({
   anchor,
   viewport,
   contentHeight,
   visibleHeight = 0,
+  contentWidth = 0,
 }: SelectDropdownPlanInput): SelectDropdownPlan => {
   const desired = visibleHeight > 0 ? Math.min(contentHeight, visibleHeight) : contentHeight;
 
@@ -143,13 +263,58 @@ export const planSelectDropdownPosition = ({
       ? anchor.bottom + SELECT_DROPDOWN_GAP
       : anchor.top - SELECT_DROPDOWN_GAP - maxHeight;
 
+  // Не уже поля; шире — только до естественной ширины и не за вьюпорт.
+  const width = Math.max(
+    anchor.width,
+    Math.min(contentWidth, viewport.width - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN),
+  );
+
   const left = clamp(
     anchor.left,
     SELECT_DROPDOWN_VIEWPORT_MARGIN,
-    viewport.width - anchor.width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
+    viewport.width - width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
   );
 
-  return { left, top, width: anchor.width, maxHeight, placement };
+  return { left, top, width, maxHeight, placement };
+};
+
+/**
+ * Проверка пропсов, которую типы Vue не выразят: там `aria-label` — атрибут, а
+ * не проп. Возвращает тексты предупреждений; печатать их в dev-сборке — дело
+ * адаптера.
+ *
+ * - Компактному полю и встроенному списку подписи не положено, и имя combobox
+ *   держится на `aria-label` (встроенному годится и `label` — он ляжет туда же).
+ *   Без имени скринридер прочтёт только плейсхолдер или ничего.
+ * - Компактным бывает только `variant: 'default'` — с другим размер не действует.
+ */
+export const resolveSelectPropsWarnings = ({
+  variant = 'default',
+  size = 'default',
+  embedded = false,
+  label,
+  ariaLabel,
+}: SelectPropsCheckInput): string[] => {
+  const warnings: string[] = [];
+  const named = Boolean(ariaLabel?.trim());
+  if (embedded && !named && !label?.trim()) {
+    warnings.push(
+      '[ambt-ui-kit] Select: an embedded list has no visible label — pass aria-label (or label) to name it.',
+    );
+  }
+  if (!embedded && size === 'compact') {
+    if (!named) {
+      warnings.push(
+        '[ambt-ui-kit] Select: size="compact" has no visible label — pass aria-label to name it.',
+      );
+    }
+    if (variant !== 'default') {
+      warnings.push(
+        `[ambt-ui-kit] Select: size="compact" supports only variant="default"; "${variant}" renders at the default size.`,
+      );
+    }
+  }
+  return warnings;
 };
 
 /** Нормализует value под вариант: multi / multi-search → string[], иначе → string | undefined. */

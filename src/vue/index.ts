@@ -20,6 +20,9 @@ export {
   APPEARANCE_STORAGE_KEY,
   APPEARANCE_STYLE_ORDER,
   APPEARANCE_STYLES,
+  // Потребитель собирает быстрые кнопки календаря («Завтра», «Через неделю»)
+  // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
+  addCalendarDays,
   applyAppearance,
   DEFAULT_APPEARANCE,
   GRANTS_CHANGED_EVENT,
@@ -54,6 +57,8 @@ export type {
   ButtonVariant,
 } from './Button';
 export { default as Button } from './Button';
+export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
+export { default as Calendar } from './Calendar';
 export type { CardProps, CardTitleTag } from './Card';
 export { default as Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
@@ -62,17 +67,29 @@ export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
+export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
+export { default as FieldButton } from './FieldButton';
+export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
+export { default as InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { default as KeyChip } from './KeyChip';
 export type { ModalProps, ModalSize } from './Modal';
 export { Modal } from './Modal';
+export type { PopoverCloseReason, PopoverProps } from './Popover';
+export { default as Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { RadioProps } from './Radio';
 export { default as Radio } from './Radio';
-export type { SelectOption, SelectProps, SelectVariant } from './Select';
+export type {
+  SelectOption,
+  SelectOptionTone,
+  SelectProps,
+  SelectSize,
+  SelectVariant,
+} from './Select';
 export { default as Select } from './Select';
 export { default as Separator } from './Separator';
 export type { SkeletonProps, SkeletonShape } from './Skeleton';

@@ -18,6 +18,15 @@ describe('resolveAvatarView', () => {
     expect(resolveAvatarView({ size: 20 }).className).toContain(avatarClassNames.size20);
   });
 
+  // Кегль 9 у стороны 20 (прототип :492, :1152) — свойство самого класса
+  // стороны, а не отдельной ступени: второго модификатора кегля у плашки нет.
+  it('gives the 20px plate no initials modifier beyond its size class', () => {
+    expect(resolveAvatarView({ size: 20 }).className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
+    );
+    expect(Object.values(avatarClassNames).some((name) => name.includes('initials'))).toBe(false);
+  });
+
   it('applies the 30px size', () => {
     expect(resolveAvatarView({ size: 30 }).className).toContain(avatarClassNames.size30);
   });

@@ -20,6 +20,9 @@ export {
   APPEARANCE_STORAGE_KEY,
   APPEARANCE_STYLE_ORDER,
   APPEARANCE_STYLES,
+  // Потребитель собирает быстрые кнопки календаря («Завтра», «Через неделю»)
+  // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
+  addCalendarDays,
   applyAppearance,
   DEFAULT_APPEARANCE,
   GRANTS_CHANGED_EVENT,
@@ -54,6 +57,8 @@ export type {
   ButtonVariant,
 } from './Button';
 export { Button } from './Button';
+export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
+export { Calendar } from './Calendar';
 export type { CardProps, CardTitleTag } from './Card';
 export { Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
@@ -62,17 +67,29 @@ export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
+export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
+export { FieldButton } from './FieldButton';
+export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
+export { InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
 export type { ModalProps, ModalSize } from './Modal';
 export { Modal } from './Modal';
+export type { PopoverCloseReason, PopoverProps } from './Popover';
+export { Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
-export type { SelectOption, SelectProps, SelectVariant } from './Select';
+export type {
+  SelectOption,
+  SelectOptionTone,
+  SelectProps,
+  SelectSize,
+  SelectVariant,
+} from './Select';
 export { Select } from './Select';
 export type { SeparatorProps } from './Separator';
 export { Separator } from './Separator';
