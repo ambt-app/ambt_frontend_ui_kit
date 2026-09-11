@@ -142,6 +142,25 @@ export {
   toggleSheetDetent,
 } from './Modal';
 export {
+  fitPopoverWidth,
+  measurePopover,
+  POPOVER_GAP,
+  POPOVER_VIEWPORT_MARGIN,
+  type PopoverAnchor,
+  type PopoverCloseReason,
+  type PopoverPanelStyle,
+  type PopoverPlan,
+  type PopoverPlanInput,
+  type PopoverView,
+  type PopoverViewInput,
+  type PopoverViewport,
+  planPopoverPosition,
+  popoverClassNames,
+  resolvePopoverPanelStyle,
+  resolvePopoverView,
+  shouldReturnPopoverFocus,
+} from './Popover';
+export {
   type PopupItemTone,
   type PopupItemView,
   type PopupItemViewInput,

@@ -68,6 +68,8 @@ export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { default as KeyChip } from './KeyChip';
 export type { ModalProps, ModalSize } from './Modal';
 export { Modal } from './Modal';
+export type { PopoverCloseReason, PopoverProps } from './Popover';
+export { default as Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { RadioProps } from './Radio';
