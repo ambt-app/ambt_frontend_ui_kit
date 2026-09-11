@@ -63,12 +63,14 @@ describe('Drawer header styles', () => {
 describe('Drawer footer styles', () => {
   const footer = scssDeclarations(rules, `.${drawerClassNames.actions}`);
 
-  // Набор свойств строгий: лишнее свойство без строки прототипа (перенос, которого
-  // у :1133 нет) — отступление, и его решает владелец (ADR-032, решение 3).
-  it('ставит подвал рядом: шаг 10, по центру, кнопки справа, не сжимается (прототип :1133)', () => {
+  // Набор свойств строгий: лишнее свойство без строки прототипа — отступление, и
+  // его решает владелец (ADR-032, решение 3). Перенос — такое отступление от
+  // :1133, принятое 11.09 по рецепту подвала гарда (:1188).
+  it('ставит подвал рядом: шаг 10, по центру, кнопки справа, не сжимается, переносится (прототип :1133, :1188)', () => {
     expect(footer).toStrictEqual({
       display: 'flex',
       'flex-shrink': '0',
+      'flex-wrap': 'wrap',
       gap: '10px',
       'align-items': 'center',
       'justify-content': 'flex-end',
@@ -96,9 +98,10 @@ describe('Drawer footer styles', () => {
     );
   });
 
-  it('держит в левой группе тот же ряд, что у подвала (прототип :1133)', () => {
+  it('держит в левой группе тот же ряд, что у подвала (прототип :1133, :1188)', () => {
     expect(scssDeclarations(rules, `.${drawerClassNames.actionsStart}`)).toStrictEqual({
       display: 'flex',
+      'flex-wrap': 'wrap',
       gap: '10px',
       'align-items': 'center',
     });
