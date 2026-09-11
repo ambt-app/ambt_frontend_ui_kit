@@ -115,6 +115,28 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('renders the link variant in the accent tone by default', () => {
+    renderAt(<Button variant="link">Восстановить</Button>);
+
+    expect(screen.getByRole('button', { name: 'Восстановить' })).toHaveClass(
+      buttonClassNames.link,
+      buttonClassNames.toneAccent,
+    );
+  });
+
+  // Тон обязан дойти до ядра и не протечь в DOM атрибутом.
+  it('passes the tone of a link through', () => {
+    renderAt(
+      <Button variant="link" tone="danger">
+        Отозвать
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Отозвать' });
+    expect(button).toHaveClass(buttonClassNames.toneDanger);
+    expect(button).not.toHaveAttribute('tone');
+  });
+
   it('throws when iconOnly is combined with children', () => {
     // Без роутера: RouterProvider перехватил бы ошибку своим errorElement.
     // React дублирует её в console.error — глушим, чтобы не мусорить в выводе.

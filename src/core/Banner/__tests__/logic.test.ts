@@ -18,6 +18,14 @@ describe('resolveBannerView', () => {
     expect(resolveBannerView({ tone: 'danger' }).role).toBe('alert');
   });
 
+  // Справочная плашка без статуса: читается вежливо, как info.
+  it('applies the neutral tone and keeps it polite', () => {
+    const view = resolveBannerView({ tone: 'neutral' });
+
+    expect(view.rootClassName).toBe(`${bannerClassNames.root} ${bannerClassNames.neutral}`);
+    expect(view.role).toBe('status');
+  });
+
   it('applies the warning tone', () => {
     expect(resolveBannerView({ tone: 'warning' }).rootClassName).toContain(
       bannerClassNames.warning,

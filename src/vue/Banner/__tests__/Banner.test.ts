@@ -25,6 +25,17 @@ describe('Banner (vue)', () => {
     expect(wrapper.classes()).toContain(bannerClassNames.danger);
   });
 
+  // Справочная плашка без статуса: читается вежливо, как info.
+  it('renders the neutral tone politely', () => {
+    const wrapper = mount(Banner, {
+      props: { tone: 'neutral', description: 'Архив хранится 90 дней' },
+      slots: { icon: () => '◷' },
+    });
+
+    expect(wrapper.classes()).toContain(bannerClassNames.neutral);
+    expect(wrapper.attributes('role')).toBe('status');
+  });
+
   it('renders the action slot only when filled', () => {
     const bare = mount(Banner, { props: { title: 'Заголовок' } });
     expect(bare.find(`.${bannerClassNames.action}`).exists()).toBe(false);

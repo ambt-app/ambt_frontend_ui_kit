@@ -24,6 +24,13 @@ describe('Banner', () => {
     expect(screen.getByRole('alert')).toHaveClass(bannerClassNames.danger);
   });
 
+  // Справочная плашка без статуса: читается вежливо, как info.
+  it('renders the neutral tone politely', () => {
+    render(<Banner tone="neutral" description="Архив хранится 90 дней" icon={<span>◷</span>} />);
+
+    expect(screen.getByRole('status')).toHaveClass(bannerClassNames.root, bannerClassNames.neutral);
+  });
+
   it('renders the action only when passed', () => {
     const { rerender } = render(<Banner title="Заголовок" />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

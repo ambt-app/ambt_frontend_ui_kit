@@ -8,6 +8,9 @@ const variants: TextVariant[] = [
   'body-regular',
   'body-medium',
   'body-accent',
+  'body-title-medium',
+  'body-title-accent',
+  'body-item-medium',
   'mono-label',
   'mono-small',
 ];
@@ -67,6 +70,9 @@ export const AllVariants: Story = {
         'display-h2': 'Новая задача',
         'body-medium': 'Интеграция платёжного шлюза',
         'body-accent': 'Показатели спринта',
+        'body-title-medium': 'Маркетинг',
+        'body-title-accent': 'Интеграции с внешними системами',
+        'body-item-medium': 'Александр Соколов',
         'mono-label': 'Исполнитель',
         'mono-small': 'AMB-214 · до 29.08',
       };

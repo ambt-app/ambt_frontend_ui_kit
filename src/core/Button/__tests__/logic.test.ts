@@ -1,6 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { buttonClassNames } from '../classNames';
 import { assertButtonProps, resolveButtonView } from '../logic';
+import type { ButtonTone } from '../model/types';
+
+describe('resolveButtonView — link', () => {
+  it('renders the link variant in the accent tone by default', () => {
+    expect(resolveButtonView({ variant: 'link' }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.link} ${buttonClassNames.toneAccent} ${buttonClassNames.normal}`,
+    );
+  });
+
+  it.each<[ButtonTone, string]>([
+    ['accent', buttonClassNames.toneAccent],
+    ['muted', buttonClassNames.toneMuted],
+    ['danger', buttonClassNames.toneDanger],
+  ])('applies the %s tone to a link', (tone, expected) => {
+    expect(resolveButtonView({ variant: 'link', tone }).className).toContain(expected);
+  });
+
+  // Краску заливных и рамочных задаёт вариант: класс тона там был бы вторым
+  // писателем цвета.
+  it('ignores the tone outside the link variant', () => {
+    expect(resolveButtonView({ variant: 'secondary', tone: 'danger' }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.normal}`,
+    );
+  });
+});
 
 describe('resolveButtonView', () => {
   it('defaults to the primary variant and normal size', () => {

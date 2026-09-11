@@ -1,12 +1,19 @@
 import { buttonClassNames } from './classNames';
-import type { ButtonView, ButtonViewInput } from './model/types';
+import type { ButtonTone, ButtonView, ButtonViewInput } from './model/types';
 
 const variantClass = {
   primary: buttonClassNames.primary,
   secondary: buttonClassNames.secondary,
   ghost: buttonClassNames.ghost,
   error: buttonClassNames.error,
+  link: buttonClassNames.link,
 } as const;
+
+const toneClass: Record<ButtonTone, string> = {
+  accent: buttonClassNames.toneAccent,
+  muted: buttonClassNames.toneMuted,
+  danger: buttonClassNames.toneDanger,
+};
 
 const sizeClass = {
   small: buttonClassNames.small,
@@ -31,6 +38,7 @@ export const assertButtonProps = ({ iconOnly, hasChildren }: ButtonViewInput): v
 
 export const resolveButtonView = ({
   variant = 'primary',
+  tone = 'accent',
   size = 'normal',
   iconPosition = 'left',
   iconOnly = false,
@@ -51,6 +59,9 @@ export const resolveButtonView = ({
     className: [
       buttonClassNames.root,
       variantClass[variant],
+      // Тон — краска только текстовой кнопки; у заливных и рамочных его класс
+      // не выдаётся вовсе, чтобы не заводить второго писателя цвета.
+      variant === 'link' ? toneClass[tone] : null,
       sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
       loading ? buttonClassNames.loading : null,

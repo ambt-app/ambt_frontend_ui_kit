@@ -26,6 +26,18 @@ describe('Text', () => {
     expect(node).toHaveClass(textClassNames['display-h1']);
   });
 
+  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium'] as const)(
+    'ступень %s доезжает до разметки',
+    (variant) => {
+      render(<Text variant={variant}>Маркетинг</Text>);
+
+      expect(screen.getByText('Маркетинг')).toHaveClass(
+        textClassNames.root,
+        textClassNames[variant],
+      );
+    },
+  );
+
   it('класс потребителя добавляется к собственным', () => {
     render(
       <Text variant="mono-small" className="task-key">

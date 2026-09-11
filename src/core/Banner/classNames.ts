@@ -14,4 +14,5 @@ export const bannerClassNames = {
   info: 'ambt-banner--info',
   warning: 'ambt-banner--warning',
   danger: 'ambt-banner--danger',
+  neutral: 'ambt-banner--neutral',
 } as const;

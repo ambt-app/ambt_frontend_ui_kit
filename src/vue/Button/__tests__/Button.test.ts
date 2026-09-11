@@ -152,6 +152,30 @@ describe('Button (vue)', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('renders the link variant in the accent tone by default', async () => {
+    const { wrapper } = await mountWithRouter(
+      { variant: 'link' },
+      { default: () => 'Восстановить' },
+    );
+
+    const classes = wrapper.get('button').classes();
+    expect(classes).toContain(buttonClassNames.link);
+    expect(classes).toContain(buttonClassNames.toneAccent);
+  });
+
+  // Без пропа `tone` Vue пропустил бы его атрибутом на `<button>`, а ядро так
+  // и не узнало бы о тоне.
+  it('passes the tone of a link through', async () => {
+    const { wrapper } = await mountWithRouter(
+      { variant: 'link', tone: 'muted' },
+      { default: () => 'Показать ещё 20 задач' },
+    );
+
+    const button = wrapper.get('button');
+    expect(button.classes()).toContain(buttonClassNames.toneMuted);
+    expect(button.attributes('tone')).toBeUndefined();
+  });
+
   it('throws when iconOnly is combined with children', () => {
     // Без роутера: assert срабатывает до RouterLink.
     expect(() =>

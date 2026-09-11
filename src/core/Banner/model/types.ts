@@ -1,5 +1,8 @@
-/** Тон повторяет Figma Banner → Tone. */
-export type BannerTone = 'info' | 'warning' | 'danger';
+/**
+ * Тон повторяет Figma Banner → Tone. `neutral` — справочная плашка без статуса
+ * (срок хранения архива, прототип :328): читается вежливо, как `info`.
+ */
+export type BannerTone = 'info' | 'warning' | 'danger' | 'neutral';
 
 /** Всё, что нужно ядру для расчёта вида баннера, без типов конкретного фреймворка. */
 export interface BannerViewInput {
