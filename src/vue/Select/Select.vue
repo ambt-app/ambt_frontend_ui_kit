@@ -24,7 +24,9 @@ import {
   normalizeSelectValue,
   raiseSelectDropdown,
   resolveOptionMark,
+  resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectVariant,
   resolveSelectView,
   type SelectDropdownPlan,
   type SelectOption,
@@ -32,6 +34,7 @@ import {
   toggleSelectValue,
 } from '../../core';
 import type { SelectProps } from './model/types';
+import SelectListbox from './SelectListbox.vue';
 import SelectMultiChips from './SelectMultiChips.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -48,6 +51,8 @@ const props = withDefaults(defineProps<SelectProps>(), {
   defaultSearchValue: '',
   filterOptions: undefined,
   emptyText: 'No options',
+  embedded: false,
+  size: 'default',
 });
 
 const emit = defineEmits<{
@@ -69,7 +74,8 @@ const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
 const uncontrolledOpen = ref(props.defaultOpen);
 const uncontrolledValue = ref<string | string[] | undefined>(
-  props.defaultValue ?? (isSelectMultiVariant(props.variant) ? [] : undefined),
+  props.defaultValue ??
+    (isSelectMultiVariant(resolveSelectVariant(props.variant, props.embedded)) ? [] : undefined),
 );
 // Инвалидирует отложенный focus после nextTick (Escape/close не должен reopen через @focus).
 let focusRequestId = 0;
@@ -79,8 +85,10 @@ const listboxId = computed(() => `${id.value}-listbox`);
 const errorId = computed(() => `${id.value}-error`);
 const labelId = computed(() => `${id.value}-label`);
 
-const isMulti = computed(() => isSelectMultiVariant(props.variant));
-const isSearch = computed(() => isSelectSearchVariant(props.variant));
+// Встроенный список — всегда поиск: фильтр и клавиатура берутся от этого варианта.
+const variant = computed(() => resolveSelectVariant(props.variant, props.embedded));
+const isMulti = computed(() => isSelectMultiVariant(variant.value));
+const isSearch = computed(() => isSelectSearchVariant(variant.value));
 
 const isValueControlled = computed(() => props.modelValue !== undefined);
 const isOpenControlled = computed(() => props.open !== undefined);
@@ -94,13 +102,14 @@ const externalSearch = computed(() => isSearchControlled.value || hasSearchListe
 
 const value = computed(() =>
   normalizeSelectValue(
-    props.variant,
+    variant.value,
     isValueControlled.value ? props.modelValue : uncontrolledValue.value,
   ),
 );
 
-const open = computed(() =>
-  isOpenControlled.value ? Boolean(props.open) : uncontrolledOpen.value,
+// Встроенный открыт всегда: закрывает его контейнер, а сам он только сообщает.
+const open = computed(
+  () => props.embedded || (isOpenControlled.value ? Boolean(props.open) : uncontrolledOpen.value),
 );
 
 const query = computed(() =>
@@ -112,11 +121,13 @@ const hasError = computed(() => Boolean(props.error));
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveSelectView({
-    variant: props.variant,
+    variant: variant.value,
     disabled: props.disabled,
     hasError: hasError.value,
     open: open.value,
     className: consumerClass || undefined,
+    embedded: props.embedded,
+    size: props.size,
   });
 });
 
@@ -126,7 +137,7 @@ const defaultPlaceholder = computed(
 
 const filteredOptions = computed(() =>
   getDisplayedSelectOptions(props.options, query.value, {
-    variant: props.variant,
+    variant: variant.value,
     filterOptions: props.filterOptions,
     externalSearch: externalSearch.value,
   }),
@@ -147,8 +158,12 @@ const activeOptionId = computed(() => {
   return option ? `${id.value}-option-${option.value}` : undefined;
 });
 
+// `aria-label` ложится на combobox (поле или строку поиска), а не на корень:
+// имя нужно тому элементу, который получает фокус.
+const ariaLabel = computed(() => attrs['aria-label'] as string | undefined);
+
 const rootAttrs = computed(() => {
-  const { class: _class, ...rest } = attrs;
+  const { class: _class, 'aria-label': _ariaLabel, ...rest } = attrs;
   return {
     ...rest,
     class: view.value.rootClassName,
@@ -164,6 +179,14 @@ const setSearchQuery = (next: string) => {
 
 const setOpen = (next: boolean) => {
   if (view.value.isDisabled) {
+    return;
+  }
+  if (props.embedded) {
+    // Список на месте не прячется и строку не сбрасывает: закрытие только
+    // сообщается наружу, а убирает список контейнер (прототип :2623, closeP).
+    if (!next) {
+      emit('update:open', false);
+    }
     return;
   }
   if (!next) {
@@ -195,7 +218,7 @@ const selectOption = (optionValue: string) => {
   if (!option || option.disabled || view.value.isDisabled) {
     return;
   }
-  const next = toggleSelectValue(props.variant, value.value, optionValue);
+  const next = toggleSelectValue(variant.value, value.value, optionValue);
   setValue(next);
   if (!isMulti.value) {
     setOpen(false);
@@ -204,7 +227,7 @@ const selectOption = (optionValue: string) => {
 };
 
 const isSelected = (optionValue: string) =>
-  isSelectOptionSelected(props.variant, value.value, optionValue);
+  isSelectOptionSelected(variant.value, value.value, optionValue);
 
 /**
  * Просьба довести активный пункт до видимой зоны. Флаг, а не watcher по
@@ -271,6 +294,9 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       }
       break;
     case 'Escape':
+      // Встроенный открыт всегда: Esc в строке поиска закрывает контейнер
+      // (прототип :2695). preventDefault — чтобы шторка под поповером этот Esc
+      // пропустила.
       if (open.value) {
         event.preventDefault();
         setOpen(false);
@@ -353,30 +379,43 @@ const dropdownStyle = computed<CSSProperties>(() =>
     : { visibility: 'hidden' },
 );
 
+/**
+ * Esc — в фазе capture и с preventDefault. Фокус может стоять не на поле, а на
+ * пункте списка (после щелчка по пункту multi) или вовсе на body — тогда
+ * обработчик поля молчит, и Esc доходил до документа необработанным. Шторка
+ * слушает документ с setup, то есть раньше списка, и в bubble закрылась бы тем
+ * же нажатием вместе с правкой. Capture успевает раньше неё, а на
+ * preventDefault она смотрит (Drawer, коммит 1674fde).
+ */
 const onDocumentKeyDown = (event: KeyboardEvent) => {
   if (!open.value) {
     return;
   }
   if (event.key === 'Escape') {
+    event.preventDefault();
     setOpen(false);
   }
 };
 
-// Закрытие по outside/Escape только пока open (parity с React).
+// Закрытие по outside/Escape/scroll только пока open (parity с React).
 // immediate: defaultOpen=true должен повесить слушатели на mount.
+// Встроенному списку эти слушатели не положены: щелчок мимо, прокрутку и Esc на
+// документе обрабатывает контейнер. Иначе первый же оборот колеса над списком
+// (скролл в capture ловится и изнутри, а панели-исключения у встроенного нет) и
+// щелчок по отступу поповера закрывали бы его.
 watch(
-  open,
-  (isOpen, _prev, onCleanup) => {
-    if (!isOpen) {
+  [open, () => props.embedded],
+  ([isOpen, embedded], _prev, onCleanup) => {
+    if (!isOpen || embedded) {
       return;
     }
     document.addEventListener('mousedown', onOutsidePointerDown);
-    document.addEventListener('keydown', onDocumentKeyDown);
+    document.addEventListener('keydown', onDocumentKeyDown, true);
     window.addEventListener('scroll', onDocumentScroll, true);
     window.addEventListener('resize', onWindowResize);
     onCleanup(() => {
       document.removeEventListener('mousedown', onOutsidePointerDown);
-      document.removeEventListener('keydown', onDocumentKeyDown);
+      document.removeEventListener('keydown', onDocumentKeyDown, true);
       window.removeEventListener('scroll', onDocumentScroll, true);
       window.removeEventListener('resize', onWindowResize);
     });
@@ -386,7 +425,7 @@ watch(
 
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onOutsidePointerDown);
-  document.removeEventListener('keydown', onDocumentKeyDown);
+  document.removeEventListener('keydown', onDocumentKeyDown, true);
   window.removeEventListener('scroll', onDocumentScroll, true);
   window.removeEventListener('resize', onWindowResize);
 });
@@ -394,7 +433,8 @@ onBeforeUnmount(() => {
 // Координаты панели пересчитываются и при открытии, и при смене состава списка:
 // от числа пунктов зависит и высота, и то, хватает ли места снизу.
 const syncDropdown = async () => {
-  if (!open.value) {
+  // Встроенному телепорт и план не нужны: он на месте.
+  if (!open.value || props.embedded) {
     plan.value = null;
     portalTarget.value = null;
     return;
@@ -406,7 +446,7 @@ const syncDropdown = async () => {
   measure();
 };
 
-watch([open, filteredOptions], syncDropdown, { immediate: true });
+watch([open, filteredOptions, () => props.embedded], syncDropdown, { immediate: true });
 
 // Повтор после монтирования нужен ровно для `defaultOpen`: immediate-проход
 // отрабатывает ещё в setup, где поля в документе нет, и цель вырождается в
@@ -417,16 +457,21 @@ onMounted(syncDropdown);
 
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
-  [open, filteredOptions, value, () => props.variant],
+  [open, filteredOptions, value, variant, () => props.embedded],
   ([isOpen]) => {
     if (!isOpen) {
       syncedOpen = false;
       return;
     }
-    const selectedIdx = filteredOptions.value.findIndex((option) =>
-      isSelectOptionSelected(props.variant, value.value, option.value),
-    );
-    activeIndex.value = selectedIdx >= 0 ? selectedIdx : filteredOptions.value.length > 0 ? 0 : -1;
+    const restart = !syncedOpen || syncedQuery !== query.value;
+    activeIndex.value = resolveSelectActiveIndex({
+      options: filteredOptions.value,
+      variant: variant.value,
+      value: value.value,
+      embedded: props.embedded,
+      current: activeIndex.value,
+      restart,
+    });
     // Прокрутку просим только на открытии и смене строки поиска: там пункт
     // может лежать далеко внизу, а панель всегда открывается в начале списка.
     // На смене value просить нельзя — в multi выбор не закрывает панель,
@@ -436,7 +481,7 @@ watch(
     // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
     // вправе передавать инлайновый массив `options`, и тогда каждый рендер
     // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
-    if ((!syncedOpen || syncedQuery !== query.value) && filteredOptions.value.length > 0) {
+    if (restart && filteredOptions.value.length > 0) {
       shouldScrollActive = true;
     }
     syncedOpen = true;
@@ -449,16 +494,18 @@ watch(
  * Прокрутка к активному пункту зависит и от плана: до него у панели нет
  * max-height, список не ограничен, и «пункт уже виден» верно для любого пункта.
  * `flush: 'post'` — чтобы класс активного пункта уже стоял в разметке.
+ * Встроенному плана ждать незачем: предел высоты у его списка задан в стилях,
+ * а прокручивается он внутри корня.
  */
 watch(
   [plan, activeIndex],
   () => {
-    if (!open.value || !plan.value || !shouldScrollActive) {
+    if (!open.value || (!plan.value && !props.embedded) || !shouldScrollActive) {
       return;
     }
     // Флаг снимаем только когда пункт нашёлся: разметка активного пункта могла
     // ещё не появиться, и тогда просьба должна дожить до следующего срабатывания.
-    if (scrollActiveOptionIntoView(dropdownRef.value)) {
+    if (scrollActiveOptionIntoView(props.embedded ? rootRef.value : dropdownRef.value)) {
       shouldScrollActive = false;
     }
   },
@@ -487,7 +534,32 @@ watch(
 );
 
 /** Метка выбора: `●` у выбранной, `○` у остальных в множественном (ядро). */
-const optionMark = (value: string): string => resolveOptionMark(isSelected(value), isMulti.value);
+const optionMark = (value: string): string =>
+  resolveOptionMark(isSelected(value), isMulti.value, props.embedded);
+
+/**
+ * Строка поиска одна на оба места — в поле и во встроенном списке. Атрибуты
+ * собраны здесь, чтобы разметка не расходилась; обработчики стоят в шаблоне.
+ */
+const searchInputAttrs = computed(() => ({
+  id: id.value,
+  type: 'text',
+  class: view.value.searchClassName,
+  disabled: view.value.isDisabled,
+  // Плейсхолдер гасят только чипы: у одиночного search выбранное значение
+  // уезжает из поля вместе с открытием панели, и без подсказки оно пустое.
+  placeholder:
+    view.value.showChips && selectedOptions.value.length > 0 ? '' : defaultPlaceholder.value,
+  value: searchInputValue.value,
+  role: 'combobox',
+  'aria-label': ariaLabel.value,
+  'aria-expanded': open.value,
+  'aria-controls': listboxId.value,
+  'aria-autocomplete': 'list' as const,
+  'aria-activedescendant': activeOptionId.value,
+  'aria-invalid': hasError.value || undefined,
+  'aria-describedby': hasError.value ? errorId.value : undefined,
+}));
 
 const optionClass = (option: SelectOption, index: number) =>
   [
@@ -502,160 +574,146 @@ const optionClass = (option: SelectOption, index: number) =>
 
 <template>
   <div ref="rootRef" v-bind="rootAttrs">
-    <label
-      v-if="label"
-      :id="labelId"
-      :class="view.labelClassName"
-      :for="view.showSearchInput ? id : undefined"
-    >
-      {{ label }}
-    </label>
-
-    <!-- Hit-area для padding/иконки; клавиатура — у nested input[role=combobox]. -->
-    <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input -->
-    <div
-      v-if="view.showSearchInput"
-      ref="fieldRef"
-      :class="view.fieldClassName"
-      @click="onFieldClick"
-    >
-      <!-- Чипы остаются в поле и с открытой панелью: строка поиска приезжает к
-           ним, а не вместо них. -->
-      <SelectMultiChips
-        v-if="view.showChips && selectedOptions.length > 0"
-        :options="selectedOptions"
-        :disabled="view.isDisabled"
-        :chips-class-name="view.chipsClassName"
-        :chips-measure-class-name="view.chipsMeasureClassName"
-        :chips-overflow-class-name="view.chipsOverflowClassName"
-      />
+    <!-- Встроенный: только строка поиска и список, прямо на месте. Поверхность,
+         позицию и закрытие даёт контейнер (прототип :1146–1157). -->
+    <template v-if="view.isEmbedded">
       <input
-        :id="id"
         ref="searchRef"
-        type="text"
-        :class="view.searchClassName"
-        :disabled="view.isDisabled"
-        :placeholder="view.showChips && selectedOptions.length > 0 ? '' : defaultPlaceholder"
-        :value="searchInputValue"
-        role="combobox"
-        :aria-expanded="open"
-        :aria-controls="listboxId"
-        aria-autocomplete="list"
-        :aria-activedescendant="activeOptionId"
-        :aria-invalid="hasError || undefined"
-        :aria-describedby="hasError ? errorId : undefined"
+        v-bind="searchInputAttrs"
         @input="onSearchInput"
         @focus="setOpen(true)"
         @keydown="onTriggerKeyDown"
         @click.stop="setOpen(true)"
       />
-      <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
-        <ArrowIcon :width="24" :height="24" />
-      </span>
-    </div>
-    <!-- Combobox-триггер: div + role (внутри multi — кнопки Chip). -->
-    <div
-      v-else
-      :id="id"
-      ref="fieldRef"
-      :class="view.fieldClassName"
-      role="combobox"
-      :tabindex="view.isDisabled ? -1 : 0"
-      :aria-labelledby="label ? labelId : undefined"
-      aria-haspopup="listbox"
-      :aria-expanded="open"
-      :aria-controls="listboxId"
-      :aria-activedescendant="activeOptionId"
-      :aria-invalid="hasError || undefined"
-      :aria-describedby="hasError ? errorId : undefined"
-      :aria-disabled="view.isDisabled || undefined"
-      @click="onFieldClick"
-      @keydown="onTriggerKeyDown"
-    >
-      <template v-if="view.showChips">
+      <SelectListbox
+        :listbox-id="listboxId"
+        :option-id-prefix="`${id}-option-`"
+        :options="filteredOptions"
+        :view="view"
+        :multiple="isMulti"
+        :empty-text="emptyText"
+        :option-class="optionClass"
+        :is-selected="isSelected"
+        :option-mark="optionMark"
+        @activate="activeIndex = $event"
+        @select="selectOption"
+      />
+    </template>
+
+    <template v-else>
+      <label
+        v-if="label"
+        :id="labelId"
+        :class="view.labelClassName"
+        :for="view.showSearchInput ? id : undefined"
+      >
+        {{ label }}
+      </label>
+
+      <!-- Hit-area для padding/иконки; клавиатура — у nested input[role=combobox]. -->
+      <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: mouse hit-area; keyboard на combobox input -->
+      <div
+        v-if="view.showSearchInput"
+        ref="fieldRef"
+        :class="view.fieldClassName"
+        @click="onFieldClick"
+      >
+        <!-- Чипы остаются в поле и с открытой панелью: строка поиска приезжает к
+             ним, а не вместо них. -->
         <SelectMultiChips
-          v-if="selectedOptions.length > 0"
+          v-if="view.showChips && selectedOptions.length > 0"
           :options="selectedOptions"
           :disabled="view.isDisabled"
           :chips-class-name="view.chipsClassName"
           :chips-measure-class-name="view.chipsMeasureClassName"
           :chips-overflow-class-name="view.chipsOverflowClassName"
         />
-        <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
-      </template>
-      <template v-else>
-        <template v-if="singleSelected">
-          <span
-            v-if="singleSelected.swatch"
-            :class="view.swatchClassName"
-            :style="{ background: singleSelected.swatch }"
-            aria-hidden="true"
-          />
-          <span :class="view.valueClassName">{{ singleSelected.label }}</span>
-        </template>
-        <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
-      </template>
-      <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
-        <ArrowIcon :width="24" :height="24" />
-      </span>
-    </div>
-
-    <Teleport v-if="portalTarget" :to="portalTarget">
-      <!-- Панель и listbox — разные узлы. Прокрутка живёт на внутреннем списке:
-           скроллбар самой панели не подчиняется её радиусу и торчит за
-           скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы listbox
-           по-прежнему владел пунктами напрямую. -->
-      <div v-if="open" ref="dropdownRef" :class="view.dropdownClassName" :style="dropdownStyle">
-        <div
-          :id="listboxId"
-          :class="view.listClassName"
-          role="listbox"
-          :aria-multiselectable="isMulti || undefined"
-        >
-          <!-- role=status: анонс пустого результата для screen reader (listbox без option). -->
-          <div v-if="filteredOptions.length === 0" :class="view.emptyClassName" role="status">
-            {{ emptyText }}
-          </div>
-          <template v-else>
-            <div
-              v-for="(option, index) in filteredOptions"
-              :id="`${id}-option-${option.value}`"
-              :key="option.value"
-              role="option"
-              tabindex="-1"
-              :aria-selected="isSelected(option.value)"
-              :aria-disabled="option.disabled || undefined"
-              :class="optionClass(option, index)"
-              @mouseenter="activeIndex = index"
-              @click.stop="selectOption(option.value)"
-              @keydown.enter.prevent="selectOption(option.value)"
-              @keydown.space.prevent="selectOption(option.value)"
-            >
-              <span
-                v-if="option.swatch"
-                :class="view.swatchClassName"
-                :style="{ background: option.swatch }"
-                aria-hidden="true"
-              />
-              <span :class="view.optionTextClassName">
-                <span :class="view.optionLabelClassName">{{ option.label }}</span>
-                <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
-              </span>
-              <!-- Индикатор один и справа: у множественного выбора полый кружок
-                   означает «не выбрано», заполненный — «выбрано». Состояние для
-                   скринридера несёт `aria-selected` на самой опции. -->
-              <span
-                v-if="optionMark(option.value)"
-                :class="view.optionMarkClassName"
-                aria-hidden="true"
-              >
-                {{ optionMark(option.value) }}
-              </span>
-            </div>
-          </template>
-        </div>
+        <input
+          ref="searchRef"
+          v-bind="searchInputAttrs"
+          @input="onSearchInput"
+          @focus="setOpen(true)"
+          @keydown="onTriggerKeyDown"
+          @click.stop="setOpen(true)"
+        />
+        <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
+          <template v-if="view.chevronGlyph">{{ view.chevronGlyph }}</template>
+          <ArrowIcon v-else :width="24" :height="24" />
+        </span>
       </div>
-    </Teleport>
+      <!-- Combobox-триггер: div + role (внутри multi — кнопки Chip). -->
+      <div
+        v-else
+        :id="id"
+        ref="fieldRef"
+        :class="view.fieldClassName"
+        role="combobox"
+        :tabindex="view.isDisabled ? -1 : 0"
+        :aria-label="ariaLabel"
+        :aria-labelledby="label ? labelId : undefined"
+        aria-haspopup="listbox"
+        :aria-expanded="open"
+        :aria-controls="listboxId"
+        :aria-activedescendant="activeOptionId"
+        :aria-invalid="hasError || undefined"
+        :aria-describedby="hasError ? errorId : undefined"
+        :aria-disabled="view.isDisabled || undefined"
+        @click="onFieldClick"
+        @keydown="onTriggerKeyDown"
+      >
+        <template v-if="view.showChips">
+          <SelectMultiChips
+            v-if="selectedOptions.length > 0"
+            :options="selectedOptions"
+            :disabled="view.isDisabled"
+            :chips-class-name="view.chipsClassName"
+            :chips-measure-class-name="view.chipsMeasureClassName"
+            :chips-overflow-class-name="view.chipsOverflowClassName"
+          />
+          <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
+        </template>
+        <template v-else>
+          <template v-if="singleSelected">
+            <span
+              v-if="singleSelected.swatch"
+              :class="view.swatchClassName"
+              :style="{ background: singleSelected.swatch }"
+              aria-hidden="true"
+            />
+            <span :class="view.valueClassName">{{ singleSelected.label }}</span>
+          </template>
+          <span v-else :class="view.placeholderClassName">{{ defaultPlaceholder }}</span>
+        </template>
+        <!-- Каретка компактного поля — текстовый глиф (прототип :1091), у
+             остальных — иконка. -->
+        <span v-if="view.showChevron" :class="view.iconClassName" aria-hidden="true">
+          <template v-if="view.chevronGlyph">{{ view.chevronGlyph }}</template>
+          <ArrowIcon v-else :width="24" :height="24" />
+        </span>
+      </div>
+
+      <Teleport v-if="portalTarget" :to="portalTarget">
+        <!-- Панель и listbox — разные узлы. Прокрутка живёт на внутреннем списке:
+             скроллбар самой панели не подчиняется её радиусу и торчит за
+             скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы listbox
+             по-прежнему владел пунктами напрямую. -->
+        <div v-if="open" ref="dropdownRef" :class="view.dropdownClassName" :style="dropdownStyle">
+          <SelectListbox
+            :listbox-id="listboxId"
+            :option-id-prefix="`${id}-option-`"
+            :options="filteredOptions"
+            :view="view"
+            :multiple="isMulti"
+            :empty-text="emptyText"
+            :option-class="optionClass"
+            :is-selected="isSelected"
+            :option-mark="optionMark"
+            @activate="activeIndex = $event"
+            @select="selectOption"
+          />
+        </div>
+      </Teleport>
+    </template>
 
     <p v-if="hasError" :id="errorId" :class="view.errorClassName" role="alert">
       {{ error }}

@@ -1,9 +1,13 @@
 import type { HTMLAttributes } from 'react';
-import type { SelectOption, SelectVariant } from '../../../core';
+import type { SelectOption, SelectSize, SelectVariant } from '../../../core';
 
-export type { SelectOption, SelectVariant };
+export type { SelectOption, SelectSize, SelectVariant };
 
-export interface SelectProps
+/**
+ * `aria-label` ложится на combobox (поле или строку поиска), а не на корень:
+ * имя нужно тому элементу, который получает фокус.
+ */
+interface SelectBaseProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
   /** Вариант: обычный, multi с чипами, search-combobox, multi-search (чипы ↔ search). */
   variant?: SelectVariant;
@@ -54,4 +58,24 @@ export interface SelectProps
    * Пока идёт загрузка, передайте пустой `options` — покажется `emptyText`.
    */
   filterOptions?: boolean;
+  /**
+   * Встроенный список: только строка поиска и listbox на месте — без подписи,
+   * поля, портала и расчёта позиции. Кладётся внутрь поповера, который и даёт
+   * поверхность, и закрывает (щелчок мимо, прокрутка, Esc на документе —
+   * своих слушателей документа у встроенного списка нет).
+   *
+   * Всегда открыт: `open` / `defaultOpen` не действуют, закрытие только
+   * сообщается — `onOpenChange(false)` после выбора в одиночном списке и по Esc
+   * в строке поиска. Работает как поиск (`default` → `search`, `multi` →
+   * `multi-search`); строка поиска получает фокус при монтировании. Enter
+   * выбирает активный пункт — первый доступный, пока стрелки его не сдвинули.
+   */
+  embedded?: boolean;
 }
+
+/** Размер поля. У компактного подписи нет — имя списку даёт только `aria-label`. */
+type SelectSizeProps =
+  | { size?: Exclude<SelectSize, 'compact'> }
+  | { size: 'compact'; 'aria-label': string };
+
+export type SelectProps = SelectBaseProps & SelectSizeProps;

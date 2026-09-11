@@ -1,5 +1,6 @@
 import { selectClassNames } from './classNames';
 import type {
+  SelectActiveIndexInput,
   SelectDropdownPlan,
   SelectDropdownPlanInput,
   SelectOption,
@@ -18,6 +19,60 @@ export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boole
   variant === 'search' || variant === 'multi-search';
 
 /**
+ * Вариант, по которому селект на деле работает. Встроенный режим — это всегда
+ * поиск: строка поиска и есть его единственный орган управления (прототип
+ * :1148), так что `default` в нём ведёт себя как `search`, а `multi` — как
+ * `multi-search`. Фильтр, плейсхолдер и клавиатура берутся от этого варианта.
+ */
+export const resolveSelectVariant = (
+  variant: SelectVariant = 'default',
+  embedded = false,
+): SelectVariant => {
+  if (!embedded) {
+    return variant;
+  }
+  return isSelectMultiVariant(variant) ? 'multi-search' : 'search';
+};
+
+const firstEnabledIndex = (options: SelectOption[]): number =>
+  options.findIndex((option) => !option.disabled);
+
+/**
+ * Активный пункт списка — тот, что выберет Enter.
+ *
+ * Отдельный селект: выбранный, иначе первый. Так он вёл себя всегда, и его
+ * потребители (профиль, трекер) на это опираются.
+ *
+ * Встроенный: первый доступный пункт — и на открытии, и на каждой смене строки
+ * поиска. Так в прототипе: Enter берёт `opts[0]` (:2654), а не текущее значение.
+ * Правило совпадения по подписи из :2655 прототип держит только для меток;
+ * здесь его нет — первый пункт и есть лучшее совпадение локального фильтра.
+ * Между сменами строки активный пункт не сбрасывается: иначе выбор в
+ * множественном списке уводил бы клавиатуру к началу из-под пользователя.
+ */
+export const resolveSelectActiveIndex = ({
+  options,
+  variant = 'default',
+  value,
+  embedded = false,
+  current = -1,
+  restart = true,
+}: SelectActiveIndexInput): number => {
+  if (embedded) {
+    const keep =
+      !restart && current >= 0 && current < options.length && !options[current]?.disabled;
+    return keep ? current : firstEnabledIndex(options);
+  }
+  const selectedIdx = options.findIndex((option) =>
+    isSelectOptionSelected(variant, value, option.value),
+  );
+  if (selectedIdx >= 0) {
+    return selectedIdx;
+  }
+  return options.length > 0 ? 0 : -1;
+};
+
+/**
  * Метка выбора в опции. У одиночного списка помечена только выбранная строка, у
  * множественного — каждая: заполненный кружок против полого. Так это устроено в
  * прототипе, и индикатор там один и всегда справа — чекбокс слева был бы вторым
@@ -26,32 +81,56 @@ export const isSelectSearchVariant = (variant: SelectVariant = 'default'): boole
  * Сами глифы контрактом пакета не являются: `core` не значится в `exports`, и
  * наружу метка попадает только отрисованной. Меняется она вместе с прототипом,
  * так что сверять её текст в тестах потребителя нечем и незачем.
+ *
+ * У одиночного встроенного списка метки нет вовсе: текущее значение там несёт
+ * только подложка --s2 (прототип :1151, `bg` из :2639), а слово «текущий» —
+ * мета пункта, её задаёт потребитель.
  */
-export const resolveOptionMark = (selected: boolean, multiple: boolean): string => {
+export const resolveOptionMark = (
+  selected: boolean,
+  multiple: boolean,
+  embedded = false,
+): string => {
+  if (embedded && !multiple) {
+    return '';
+  }
   if (selected) {
     return '●';
   }
   return multiple ? '○' : '';
 };
 
+/** Каретка компактного поля — текстовый ▾ (прототип :1091). */
+export const SELECT_COMPACT_CHEVRON = '▾';
+
 export const resolveSelectView = ({
-  variant = 'default',
+  variant: variantInput = 'default',
   disabled = false,
   hasError = false,
-  open = false,
+  open: openInput = false,
   className,
+  embedded = false,
+  size = 'default',
 }: SelectViewInput): SelectView => {
+  const variant = resolveSelectVariant(variantInput, embedded);
+  // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
+  const open = embedded || openInput;
   const isMulti = isSelectMultiVariant(variant);
   const isSearch = isSelectSearchVariant(variant);
+  // Размер — свойство поля; у встроенного поля нет, и размер ему не к чему.
+  const isCompact = !embedded && size === 'compact';
   // Чипы в поле стоят всегда, когда выбор множественный: в прототипе поле — это
   // кнопка с чипами и кареткой, а панель открывается под ней, ничего в поле не
   // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
-  const showChips = isMulti;
+  // У встроенного поля нет — выбранное там видно по пунктам списка.
+  const showChips = isMulti && !embedded;
   const showSearchInput = isSearch && (!isMulti || open);
 
   return {
     rootClassName: [
       selectClassNames.root,
+      embedded ? selectClassNames.embedded : null,
+      isCompact ? selectClassNames.compact : null,
       isMulti ? selectClassNames.multi : null,
       isSearch ? selectClassNames.search : null,
       open ? selectClassNames.open : null,
@@ -71,7 +150,12 @@ export const resolveSelectView = ({
     iconClassName: [selectClassNames.icon, open ? selectClassNames.iconOpen : null]
       .filter(Boolean)
       .join(' '),
-    dropdownClassName: selectClassNames.dropdown,
+    dropdownClassName: [
+      selectClassNames.dropdown,
+      isCompact ? selectClassNames.dropdownCompact : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
     listClassName: selectClassNames.list,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
@@ -81,6 +165,8 @@ export const resolveSelectView = ({
     optionLabelClassName: selectClassNames.optionLabel,
     optionHintClassName: selectClassNames.optionHint,
     optionMarkClassName: selectClassNames.optionMark,
+    optionMetaClassName: selectClassNames.optionMeta,
+    optionInitialsClassName: selectClassNames.optionInitials,
     swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
@@ -92,7 +178,11 @@ export const resolveSelectView = ({
     showChips,
     showSearchInput,
     // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы там нет.
-    showChevron: true,
+    // У встроенного списка поля нет, а значит, и каретки.
+    showChevron: !embedded,
+    chevronGlyph: isCompact ? SELECT_COMPACT_CHEVRON : null,
+    isEmbedded: embedded,
+    isCompact,
   };
 };
 

@@ -12,6 +12,9 @@ export const selectClassNames = {
   multi: 'ambt-select--multi',
   // Маркерный: размер любой иконки селекта держит общий __icon (16px).
   search: 'ambt-select--search',
+  // Встроенный список: строка поиска и listbox на месте, без поля и портала.
+  embedded: 'ambt-select--embedded',
+  compact: 'ambt-select--compact',
   label: 'ambt-select__label',
   field: 'ambt-select__field',
   value: 'ambt-select__value',
@@ -23,6 +26,7 @@ export const selectClassNames = {
   iconOpen: 'ambt-select__icon--open',
   searchInput: 'ambt-select__search',
   dropdown: 'ambt-select__dropdown',
+  dropdownCompact: 'ambt-select__dropdown--compact',
   list: 'ambt-select__list',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
@@ -32,6 +36,8 @@ export const selectClassNames = {
   optionLabel: 'ambt-select__option-label',
   optionHint: 'ambt-select__option-hint',
   optionMark: 'ambt-select__option-mark',
+  optionMeta: 'ambt-select__option-meta',
+  optionInitials: 'ambt-select__option-initials',
   swatch: 'ambt-select__swatch',
   empty: 'ambt-select__empty',
   errorMessage: 'ambt-select__error',

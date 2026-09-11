@@ -9,7 +9,10 @@ import {
   normalizeSelectValue,
   planSelectChipsOverflow,
   resolveOptionMark,
+  resolveSelectActiveIndex,
+  resolveSelectVariant,
   resolveSelectView,
+  SELECT_COMPACT_CHEVRON,
   shouldFilterSelectOptionsLocally,
   toggleSelectValue,
 } from '../logic';
@@ -211,5 +214,109 @@ describe('resolveOptionMark', () => {
   it('marks every option in a multi select', () => {
     expect(resolveOptionMark(true, true)).toBe('●');
     expect(resolveOptionMark(false, true)).toBe('○');
+  });
+});
+
+describe('resolveSelectVariant', () => {
+  it('keeps the variant of a standalone select', () => {
+    expect(resolveSelectVariant('default')).toBe('default');
+    expect(resolveSelectVariant('multi', false)).toBe('multi');
+  });
+
+  // Строка поиска — единственный орган встроенного списка (прототип :1148).
+  it('turns an embedded list into a search one', () => {
+    expect(resolveSelectVariant('default', true)).toBe('search');
+    expect(resolveSelectVariant('search', true)).toBe('search');
+    expect(resolveSelectVariant('multi', true)).toBe('multi-search');
+    expect(resolveSelectVariant('multi-search', true)).toBe('multi-search');
+  });
+});
+
+describe('resolveSelectActiveIndex', () => {
+  const withDisabled = [
+    { value: '1', label: 'Option 1', disabled: true },
+    { value: '2', label: 'Option 2' },
+    { value: '3', label: 'Option 3' },
+  ];
+
+  it('points a standalone select at the selected option, otherwise the first', () => {
+    expect(resolveSelectActiveIndex({ options, value: '3' })).toBe(2);
+    expect(resolveSelectActiveIndex({ options, value: undefined })).toBe(0);
+    expect(resolveSelectActiveIndex({ options: [], value: undefined })).toBe(-1);
+  });
+
+  // Прототип: Enter берёт opts[0], а не текущее значение (:2654).
+  it('points an embedded list at the first enabled option, not the selected one', () => {
+    expect(resolveSelectActiveIndex({ options, value: '3', embedded: true })).toBe(0);
+    expect(resolveSelectActiveIndex({ options: withDisabled, value: '3', embedded: true })).toBe(1);
+    expect(resolveSelectActiveIndex({ options: [], value: undefined, embedded: true })).toBe(-1);
+  });
+
+  it('keeps the embedded active option until the query changes', () => {
+    const base = { options, value: ['1'], variant: 'multi-search' as const, embedded: true };
+
+    expect(resolveSelectActiveIndex({ ...base, current: 2, restart: false })).toBe(2);
+    expect(resolveSelectActiveIndex({ ...base, current: 2, restart: true })).toBe(0);
+    // Индекс за концом списка или на недоступном пункте не держим.
+    expect(resolveSelectActiveIndex({ ...base, current: 7, restart: false })).toBe(0);
+    expect(
+      resolveSelectActiveIndex({
+        ...base,
+        options: withDisabled,
+        current: 0,
+        restart: false,
+      }),
+    ).toBe(1);
+  });
+});
+
+describe('resolveOptionMark in an embedded list', () => {
+  // Текущее значение одиночного встроенного списка несёт только подложка --s2.
+  it('drops the mark of a single embedded list', () => {
+    expect(resolveOptionMark(true, false, true)).toBe('');
+    expect(resolveOptionMark(false, false, true)).toBe('');
+  });
+
+  it('keeps both marks of a multiple embedded list', () => {
+    expect(resolveOptionMark(true, true, true)).toBe('●');
+    expect(resolveOptionMark(false, true, true)).toBe('○');
+  });
+});
+
+describe('resolveSelectView embedded and compact', () => {
+  it('gives an embedded list only the search and the list, always open', () => {
+    const view = resolveSelectView({ variant: 'multi', embedded: true, size: 'compact' });
+
+    expect(view.rootClassName).toContain(selectClassNames.embedded);
+    expect(view.rootClassName).toContain(selectClassNames.open);
+    expect(view.rootClassName).not.toContain(selectClassNames.compact);
+    expect(view.isEmbedded).toBe(true);
+    expect(view.isOpen).toBe(true);
+    expect(view.isSearch).toBe(true);
+    expect(view.showSearchInput).toBe(true);
+    expect(view.showChips).toBe(false);
+    expect(view.showChevron).toBe(false);
+    expect(view.chevronGlyph).toBeNull();
+  });
+
+  it('marks the compact field and its panel and swaps the chevron for ▾', () => {
+    const view = resolveSelectView({ size: 'compact' });
+
+    expect(view.rootClassName).toContain(selectClassNames.compact);
+    expect(view.dropdownClassName).toBe(
+      `${selectClassNames.dropdown} ${selectClassNames.dropdownCompact}`,
+    );
+    expect(view.isCompact).toBe(true);
+    expect(view.chevronGlyph).toBe(SELECT_COMPACT_CHEVRON);
+    expect(SELECT_COMPACT_CHEVRON).toBe('▾');
+  });
+
+  it('keeps the default size free of compact modifiers', () => {
+    const view = resolveSelectView({});
+
+    expect(view.rootClassName).not.toContain(selectClassNames.compact);
+    expect(view.dropdownClassName).toBe(selectClassNames.dropdown);
+    expect(view.isEmbedded).toBe(false);
+    expect(view.chevronGlyph).toBeNull();
   });
 });

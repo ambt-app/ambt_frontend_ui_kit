@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { nextTick } from 'vue';
+import { h, nextTick } from 'vue';
 import { selectClassNames } from '../../../core';
+import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../Select.vue';
 
 /**
@@ -437,5 +438,264 @@ describe('Select', () => {
 
     wrapper.unmount();
     dialog.remove();
+  });
+});
+
+/** Исполнители поповера карточки: инициалы слева, мета «текущий» справа (прототип :1152, :1154). */
+const assignees = [
+  { value: 'none', label: 'Не назначен' },
+  { value: 'ip', label: 'Иван Петров', initials: 'ИП' },
+  { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
+];
+
+/** Esc, который можно отменить: без `cancelable` preventDefault ничего не отмечает. */
+const escapeKey = () =>
+  new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+describe('Select embedded', () => {
+  it('renders only the search and the listbox in place, with no field, label or portal', () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, label: 'Исполнитель', options: assignees },
+      attrs: { 'aria-label': 'Исполнитель' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.classes()).toContain(selectClassNames.embedded);
+    expect(wrapper.attributes('aria-label')).toBeUndefined();
+    expect(wrapper.element.contains(listbox() as Node)).toBe(true);
+    expect(wrapper.find(`.${selectClassNames.field}`).exists()).toBe(false);
+    expect(wrapper.find('label').exists()).toBe(false);
+    expect(document.body.querySelector(`.${selectClassNames.dropdown}`)).toBeNull();
+
+    const search = wrapper.get('[role="combobox"]');
+    expect(search.element.tagName).toBe('INPUT');
+    expect(search.attributes('aria-label')).toBe('Исполнитель');
+    expect(search.attributes('aria-expanded')).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('focuses the search on mount', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options: assignees },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    expect(document.activeElement).toBe(wrapper.get('input').element);
+    wrapper.unmount();
+  });
+
+  it('stays open after a single pick and only reports closing', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options: assignees },
+      attachTo: document.body,
+    });
+
+    await clickOption(1);
+
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('ip');
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    expect(listbox()).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  // Прототип: Enter берёт первый пункт отфильтрованного списка (:2654, :2695).
+  it('picks the first option on Enter after typing, not the current value', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options, modelValue: '3' },
+      attachTo: document.body,
+    });
+
+    const input = wrapper.get('input');
+    await input.setValue('Opt');
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('1');
+
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('2');
+    wrapper.unmount();
+  });
+
+  it('marks the keyboard option apart from the current value, without the ● mark', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options, modelValue: '2' },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    const first = optionAt(0);
+    const current = optionAt(1);
+    expect(first.className).toContain(selectClassNames.optionActive);
+    expect(first.className).not.toContain(selectClassNames.optionSelected);
+    expect(current.className).toContain(selectClassNames.optionSelected);
+    expect(current.className).not.toContain(selectClassNames.optionActive);
+    expect(current.querySelector(`.${selectClassNames.optionMark}`)).toBeNull();
+    expect(wrapper.get('input').attributes('aria-activedescendant')).toBe(first.id);
+    wrapper.unmount();
+  });
+
+  // Щелчок мимо, прокрутка и Esc на документе — забота поповера-контейнера.
+  it('leaves outside clicks, page scroll and document Escape to the container', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options },
+      attachTo: document.body,
+    });
+
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    document.dispatchEvent(new Event('scroll'));
+    document.dispatchEvent(escapeKey());
+    await nextTick();
+
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    expect(listbox()).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it('closes the container on Escape in the search and marks the key handled', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options },
+      attachTo: document.body,
+    });
+
+    const event = escapeKey();
+    wrapper.get('input').element.dispatchEvent(event);
+    await nextTick();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    wrapper.unmount();
+  });
+
+  it('shows emptyText when nothing matches', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options, emptyText: 'Меток пока нет' },
+      attachTo: document.body,
+    });
+
+    await wrapper.get('input').setValue('zzz');
+
+    expect(optionEls()).toHaveLength(0);
+    expect(statusText()).toBe('Меток пока нет');
+    wrapper.unmount();
+  });
+
+  it('renders initials on the left and meta on the right of an option', () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options: assignees },
+      attachTo: document.body,
+    });
+
+    const option = optionAt(2);
+    const initials = option.querySelector(`.${selectClassNames.optionInitials}`);
+    const meta = option.querySelector(`.${selectClassNames.optionMeta}`);
+    expect(initials?.textContent?.trim()).toBe('МС');
+    expect(initials?.getAttribute('aria-hidden')).toBe('true');
+    expect(meta?.textContent?.trim()).toBe('текущий');
+    expect(option.firstElementChild).toBe(initials);
+    expect(option.lastElementChild).toBe(meta);
+    expect(optionAt(0).querySelector(`.${selectClassNames.optionInitials}`)).toBeNull();
+    wrapper.unmount();
+  });
+});
+
+/**
+ * Esc при открытом списке закрывает список, а не шторку. Слушатель шторки висит
+ * на документе с setup, то есть раньше списка; дойти до него Esc должен уже
+ * обработанным, куда бы ни ушёл фокус.
+ */
+describe('Select Escape inside a drawer', () => {
+  const mountInDrawer = (selectProps: Record<string, unknown>) =>
+    mount(Drawer, {
+      props: { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+      slots: { default: () => h(Select, { options, ...selectProps }) },
+      attachTo: document.body,
+    });
+
+  it('keeps the drawer open when focus sits on a multi option', async () => {
+    const wrapper = mountInDrawer({ label: 'Метки', variant: 'multi' });
+
+    await wrapper.get('[role="combobox"]').trigger('click');
+    await clickOption(1);
+    // Щелчок по пункту в браузере уводит на него фокус; jsdom этого не делает.
+    optionAt(1).focus();
+    expect(document.activeElement).toBe(optionAt(1));
+
+    optionAt(1).dispatchEvent(escapeKey());
+    await nextTick();
+    expect(listbox()).toBeNull();
+    expect(wrapper.emitted('close')).toBeUndefined();
+
+    document.dispatchEvent(escapeKey());
+    await nextTick();
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('keeps the drawer open when focus fell to the body', async () => {
+    const wrapper = mountInDrawer({ label: 'Доска', variant: 'search' });
+
+    const input = wrapper.get('input');
+    await input.trigger('focus');
+    await input.setValue('zzz');
+    expect(statusText()).toBe('No options');
+    // Щелчок по «пусто» уносит фокус из поля на body: обработчик поля молчит.
+    (input.element as HTMLInputElement).blur();
+    expect(document.activeElement).toBe(document.body);
+
+    document.body.dispatchEvent(escapeKey());
+    await nextTick();
+    expect(listbox()).toBeNull();
+    expect(wrapper.emitted('close')).toBeUndefined();
+    wrapper.unmount();
+  });
+});
+
+describe('Select compact', () => {
+  const statuses = [
+    { value: 'backlog', label: 'Бэклог' },
+    { value: 'doing', label: 'В работе' },
+  ];
+
+  it('renders the compact field with the ▾ glyph and names the combobox by aria-label', () => {
+    const wrapper = mount(Select, {
+      props: { size: 'compact' as const, options: statuses, modelValue: 'doing' },
+      attrs: { 'aria-label': 'Статус' },
+    });
+
+    expect(wrapper.classes()).toContain(selectClassNames.compact);
+    expect(wrapper.attributes('aria-label')).toBeUndefined();
+
+    const combobox = wrapper.get('[role="combobox"]');
+    expect(combobox.attributes('aria-label')).toBe('Статус');
+    expect(combobox.text()).toContain('В работе');
+    const icon = combobox.get(`.${selectClassNames.icon}`);
+    expect(icon.text()).toBe('▾');
+    expect(icon.find('svg').exists()).toBe(false);
+  });
+
+  it('marks the compact panel so it can grow to its options', async () => {
+    const wrapper = mount(Select, {
+      props: { size: 'compact' as const, options: statuses, defaultOpen: true },
+      attrs: { 'aria-label': 'Статус' },
+      attachTo: document.body,
+    });
+    await nextTick();
+
+    const panel = document.body.querySelector(`.${selectClassNames.dropdown}`);
+    expect(panel?.classList.contains(selectClassNames.dropdownCompact)).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('keeps the icon chevron and no compact modifier at the default size', () => {
+    const wrapper = mount(Select, {
+      props: { options },
+      attrs: { 'aria-label': 'Город' },
+    });
+
+    expect(wrapper.classes()).not.toContain(selectClassNames.compact);
+    const combobox = wrapper.get('[role="combobox"]');
+    expect(combobox.attributes('aria-label')).toBe('Город');
+    expect(combobox.find(`.${selectClassNames.icon} svg`).exists()).toBe(true);
   });
 });

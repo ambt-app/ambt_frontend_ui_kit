@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Select } from './Select';
@@ -23,6 +23,36 @@ const longOptions = Array.from({ length: 100 }, (_, index) => {
   const n = index + 1;
   return { value: String(n), label: `Option ${n}` };
 });
+
+/** Исполнители поповера карточки задачи: инициалы слева, мета справа (прототип :1152, :1154). */
+const assignees = [
+  { value: 'none', label: 'Не назначен' },
+  { value: 'ip', label: 'Иван Петров', initials: 'ИП' },
+  { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
+  { value: 'ak', label: 'Алексей Козлов', initials: 'АК' },
+];
+
+/** Статусы задачи — селект в шапке шторки (прототип :1089). */
+const statuses = [
+  { value: 'backlog', label: 'Бэклог' },
+  { value: 'doing', label: 'В работе' },
+  { value: 'review', label: 'Ревью' },
+  { value: 'done', label: 'Готово' },
+];
+
+/**
+ * Поверхность поповера выбора (прототип :1146). Встроенный список своей
+ * поверхности не имеет — в продукте её даёт контейнер; здесь только витрина.
+ */
+const popoverSurface: CSSProperties = {
+  boxSizing: 'border-box',
+  width: 280,
+  padding: 8,
+  border: 'var(--bw) solid var(--line)',
+  borderRadius: 'var(--rc)',
+  background: 'var(--sfDD)',
+  boxShadow: 'var(--sh)',
+};
 
 const meta: Meta<typeof Select> = {
   title: 'UI/Select',
@@ -252,4 +282,59 @@ export const AllVariants: Story = {
       <Select label="Error" options={options} error="Please select an option" />
     </Stack>
   ),
+};
+
+/**
+ * Встроенный список — поповер выбора в карточке задачи: строка поиска и список
+ * на месте, без поля и портала. Текущее значение — подложка --s2 и мета
+ * «текущий», активный пункт клавиатуры — рамка --accT.
+ */
+export const Embedded: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('ms');
+    return (
+      <div style={popoverSurface}>
+        <Select
+          embedded
+          aria-label="Исполнитель"
+          placeholder="Найти участника…"
+          options={assignees}
+          value={value}
+          onChange={setValue}
+        />
+      </div>
+    );
+  },
+};
+
+/** Встроенный список без совпадений — emptyText (прототип :1157). */
+export const EmbeddedEmpty: Story = {
+  name: 'Embedded Empty',
+  render: () => (
+    <div style={popoverSurface}>
+      <Select
+        embedded
+        aria-label="Метка"
+        options={options}
+        defaultSearchValue="zzz"
+        emptyText="Меток пока нет"
+      />
+    </div>
+  ),
+};
+
+/** Компактное поле — селект статуса в шапке шторки (прототип :1087–1092). */
+export const Compact: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('doing');
+    return (
+      <Select
+        size="compact"
+        aria-label="Статус"
+        options={statuses}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  },
 };
