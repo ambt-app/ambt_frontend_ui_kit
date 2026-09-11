@@ -1,5 +1,7 @@
 import { type ComponentProps, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Button } from '../Button';
+import { Drawer } from '../Drawer';
 import { InlineEdit } from './InlineEdit';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
@@ -85,4 +87,58 @@ export const EmptyBody: Story = {
 /** Архив — только чтение: та же геометрия, без кнопки и наведения. */
 export const ReadOnly: Story = {
   render: () => <Demo initialValue="Починить импорт CSV с BOM" readOnly />,
+};
+
+/**
+ * В шторке кита. Тело шторки — контейнер прокрутки, и выступ подложки (8px вбок,
+ * 4–6px вверх) вместе с кольцом фокуса живёт в его поле. Наведите курсор или
+ * пройдите Tab: у подложки, поля правки и кольца видны все четыре края, а вбок
+ * тело не прокручивается. Нижние отступы 12 и 18 — раскладка потребителя
+ * (прототип :1099, :1106).
+ */
+const InDrawerDemo = () => {
+  const [open, setOpen] = useState(true);
+  const [title, setTitle] = useState('Починить импорт CSV с BOM');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [description, setDescription] = useState(
+    'Импорт падает на файлах с BOM: первая колонка приходит с мусором.\nПроверить кодировку до парсинга.',
+  );
+  const [editingDescription, setEditingDescription] = useState(false);
+  return (
+    <div style={{ padding: 24 }}>
+      <Button onClick={() => setOpen(true)}>Открыть шторку</Button>
+      <Drawer open={open} title="Задача" closeLabel="Закрыть" onClose={() => setOpen(false)}>
+        <InlineEdit
+          value={title}
+          onChange={setTitle}
+          editing={editingTitle}
+          onEditingChange={setEditingTitle}
+          required
+          placeholder="Название задачи"
+          fieldLabel="Название задачи"
+          editLabel="Нажмите, чтобы изменить название"
+          style={{ marginBottom: 12 }}
+        />
+        <InlineEdit
+          value={description}
+          onChange={setDescription}
+          editing={editingDescription}
+          onEditingChange={setEditingDescription}
+          size="body"
+          multiline
+          placeholder="Контекст, ссылки, критерии готовности"
+          fieldLabel="Описание"
+          emptyText="Описание не заполнено — добавьте контекст, чтобы команде было проще подхватить задачу."
+          hint="⌘↵ сохранить · Esc отменить"
+          editLabel="Нажмите, чтобы изменить описание"
+          style={{ marginBottom: 18 }}
+        />
+      </Drawer>
+    </div>
+  );
+};
+
+export const InDrawer: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <InDrawerDemo />,
 };

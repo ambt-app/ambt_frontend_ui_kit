@@ -13,6 +13,8 @@ export interface InlineEditViewInput {
   value: string;
   /** Заглушка в покое, когда значение пусто (прототип :2612). */
   emptyText?: string;
+  /** Подсказка пустого поля. В покое она же — заглушка, если `emptyText` не задан. */
+  placeholder?: string;
   /** Подсказка кнопки покоя: «Нажмите, чтобы изменить название» (прототип :1099). */
   editLabel?: string;
   className?: string;

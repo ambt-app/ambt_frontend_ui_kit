@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
+import Drawer from '../Drawer/Drawer.vue';
 import InlineEdit from './InlineEdit.vue';
 import type { InlineEditProps } from './model/types';
 
@@ -73,3 +74,51 @@ export const EmptyBody: Story = {
 
 /** Архив — только чтение: та же геометрия, без кнопки и наведения. */
 export const ReadOnly: Story = { args: { readOnly: true } };
+
+/**
+ * В шторке кита. Тело шторки — контейнер прокрутки, и выступ подложки (8px вбок,
+ * 4–6px вверх) вместе с кольцом фокуса живёт в его поле. Наведите курсор или
+ * пройдите Tab: у подложки, поля правки и кольца видны все четыре края, а вбок
+ * тело не прокручивается. Нижние отступы 12 и 18 — раскладка потребителя
+ * (прототип :1099, :1106).
+ */
+export const InDrawer: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => ({
+    components: { Drawer, InlineEdit },
+    setup: () => ({
+      title: ref('Починить импорт CSV с BOM'),
+      editingTitle: ref(false),
+      description: ref(
+        'Импорт падает на файлах с BOM: первая колонка приходит с мусором.\nПроверить кодировку до парсинга.',
+      ),
+      editingDescription: ref(false),
+      emptyBody: EMPTY_BODY,
+    }),
+    template: `
+      <Drawer open title="Задача" close-label="Закрыть">
+        <InlineEdit
+          v-model="title"
+          v-model:editing="editingTitle"
+          required
+          placeholder="Название задачи"
+          field-label="Название задачи"
+          edit-label="Нажмите, чтобы изменить название"
+          style="margin-bottom: 12px"
+        />
+        <InlineEdit
+          v-model="description"
+          v-model:editing="editingDescription"
+          size="body"
+          multiline
+          placeholder="Контекст, ссылки, критерии готовности"
+          field-label="Описание"
+          :empty-text="emptyBody"
+          hint="⌘↵ сохранить · Esc отменить"
+          edit-label="Нажмите, чтобы изменить описание"
+          style="margin-bottom: 18px"
+        />
+      </Drawer>
+    `,
+  }),
+};

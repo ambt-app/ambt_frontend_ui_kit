@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
@@ -96,6 +97,14 @@ describe('InlineEdit (vue)', () => {
       );
     });
 
+    // Кнопка без текста — одни поля и рамка, 8px: мышью её не найти.
+    it('falls back to the placeholder for an empty value without an empty text', () => {
+      const { wrapper } = mountHarness({ initialValue: '', placeholder: 'Название задачи' });
+
+      expect(wrapper.get('button').text()).toBe('Название задачи');
+      expect(wrapper.classes()).toContain(inlineEditClassNames.empty);
+    });
+
     it('merges the consumer class onto the root', () => {
       const wrapper = mount(InlineEdit, {
         props: { modelValue: TITLE, editing: false },
@@ -140,6 +149,18 @@ describe('InlineEdit (vue)', () => {
       expect(document.activeElement).toBe(wrapper.get('input').element);
     });
 
+    // Покой — кнопка, а не `div` прототипа (:1099): Tab до неё доходит, Enter её жмёт.
+    it('opens the field from the keyboard', async () => {
+      const user = userEvent.setup();
+      const { wrapper } = mountHarness();
+
+      await user.tab();
+      await user.keyboard('{Enter}');
+      await nextTick();
+
+      expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+
     it('shows the hint only while editing and describes the field with it', async () => {
       const hint = '⌘↵ сохранить · Esc отменить';
       const { wrapper } = mountHarness({ size: 'body', multiline: true, hint });
@@ -160,6 +181,23 @@ describe('InlineEdit (vue)', () => {
       await wrapper.get('input').setValue(`${TITLE}!!`);
 
       expect(valueEvents(inner)).toEqual([`${TITLE}!`, `${TITLE}!!`]);
+    });
+
+    // Выход без правки: значение то же — наружу оно не уходит, закрывается только поле.
+    it.each(['Enter', 'Escape'])('does not report an unchanged value on %s', async (key) => {
+      const { wrapper, inner } = mountHarness({ initialEditing: true });
+
+      await wrapper.get('input').trigger('keydown', { key });
+
+      expect(editingEvents(inner)).toEqual([false]);
+      expect(valueEvents(inner)).toEqual([]);
+    });
+
+    // Без `fieldLabel` поле называл бы только `placeholder`, а без него — никто.
+    it('names the field by the field label', () => {
+      const { wrapper } = mountHarness({ initialEditing: true, fieldLabel: 'Название задачи' });
+
+      expect(wrapper.get('input').element).toHaveAccessibleName('Название задачи');
     });
 
     // Прототип :2683.

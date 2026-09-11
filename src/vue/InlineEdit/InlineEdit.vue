@@ -22,6 +22,7 @@ const props = withDefaults(defineProps<InlineEditProps>(), {
   size: 'title',
   multiline: false,
   placeholder: undefined,
+  fieldLabel: undefined,
   emptyText: undefined,
   hint: undefined,
   required: false,
@@ -61,6 +62,7 @@ const view = computed(() => {
     multiline: props.multiline,
     value: props.modelValue,
     emptyText: props.emptyText,
+    placeholder: props.placeholder,
     editLabel: props.editLabel,
     className: consumerClass || undefined,
   });
@@ -164,6 +166,7 @@ const onKeydown = (event: KeyboardEvent): void => {
       rows="4"
       :value="modelValue"
       :placeholder="placeholder"
+      :aria-label="fieldLabel"
       :aria-describedby="hint ? hintId : undefined"
       @input="onInput"
       @blur="onBlur"
@@ -176,6 +179,7 @@ const onKeydown = (event: KeyboardEvent): void => {
       :class="view.fieldClassName"
       :value="modelValue"
       :placeholder="placeholder"
+      :aria-label="fieldLabel"
       :aria-describedby="hint ? hintId : undefined"
       @input="onInput"
       @blur="onBlur"

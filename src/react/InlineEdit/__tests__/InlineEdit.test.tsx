@@ -75,6 +75,14 @@ describe('InlineEdit', () => {
       ).toBeInTheDocument();
     });
 
+    // Кнопка без текста — одни поля и рамка, 8px: мышью её не найти.
+    it('falls back to the placeholder for an empty value without an empty text', () => {
+      const { container } = render(<Harness initialValue="" placeholder="Название задачи" />);
+
+      expect(screen.getByRole('button', { name: 'Название задачи' })).toBeInTheDocument();
+      expect(container.firstChild).toHaveClass(inlineEditClassNames.empty);
+    });
+
     it('passes the ref and the className to the root', () => {
       const ref = createRef<HTMLDivElement>();
       render(
@@ -157,6 +165,27 @@ describe('InlineEdit', () => {
       await user.keyboard('!!');
 
       expect(onChange.mock.calls).toEqual([[`${TITLE}!`], [`${TITLE}!!`]]);
+    });
+
+    // Выход без правки: значение то же — наружу оно не уходит, закрывается только поле.
+    it.each(['{Enter}', '{Escape}'])('does not report an unchanged value on %s', async (key) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onEditingChange = vi.fn();
+      render(<Harness onChange={onChange} onEditingChange={onEditingChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard(key);
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(false);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    // Без `fieldLabel` поле называл бы только `placeholder`, а без него — никто.
+    it('names the field by the field label', () => {
+      render(<Harness initialEditing fieldLabel="Название задачи" />);
+
+      expect(screen.getByRole('textbox', { name: 'Название задачи' })).toHaveFocus();
     });
 
     // Прототип :2683.

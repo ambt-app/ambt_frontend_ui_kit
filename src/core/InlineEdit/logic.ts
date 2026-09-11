@@ -25,6 +25,7 @@ export const resolveInlineEditView = ({
   multiline = false,
   value,
   emptyText,
+  placeholder,
   editLabel,
   className,
 }: InlineEditViewInput): InlineEditView => {
@@ -32,7 +33,11 @@ export const resolveInlineEditView = ({
   // пустой кнопкой без имени. Прототип сравнивает без trim (:2612), но у него
   // такого значения не бывает — заголовок пустым не сохраняется (:2682).
   const isEmpty = value.trim() === '';
-  const displayText = isEmpty ? (emptyText ?? '') : value;
+  // Без заглушки в покое стоит подсказка поля — как и в самом пустом поле, тем
+  // же `--sub`. Кнопка без текста высотой в одни поля и рамку (8px у заголовка)
+  // мышью не находится. Прототипу это не нужно: у описания заглушка есть
+  // всегда (:2612), а заголовок пустым не бывает (:2682).
+  const displayText = isEmpty ? (emptyText ?? placeholder ?? '') : value;
 
   return {
     rootClassName: [

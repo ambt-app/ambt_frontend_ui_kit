@@ -47,6 +47,27 @@ describe('resolveInlineEditView', () => {
     expect(resolveInlineEditView({ value: '  \n ', emptyText: 'Пусто' }).displayText).toBe('Пусто');
   });
 
+  // Кнопка без текста высотой в одни поля и рамку, 8px: мышью её не найти.
+  it('falls back to the placeholder when there is no empty text', () => {
+    const view = resolveInlineEditView({ value: '', placeholder: 'Название задачи' });
+
+    expect(view.displayText).toBe('Название задачи');
+    expect(view.rootClassName).toContain(inlineEditClassNames.empty);
+  });
+
+  it('prefers the empty text over the placeholder', () => {
+    expect(
+      resolveInlineEditView({ value: '', emptyText: 'Пусто', placeholder: 'Название задачи' })
+        .displayText,
+    ).toBe('Пусто');
+  });
+
+  it('keeps the value over the placeholder', () => {
+    expect(
+      resolveInlineEditView({ value: 'Импорт', placeholder: 'Название задачи' }).displayText,
+    ).toBe('Импорт');
+  });
+
   // Имя кнопки — видимый текст, подпись правки идёт описанием.
   it('describes a trigger that has visible text with the edit label', () => {
     const view = resolveInlineEditView({ value: 'Импорт', editLabel: 'Изменить название' });

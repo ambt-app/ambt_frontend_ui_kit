@@ -31,6 +31,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
   size = 'title',
   multiline = false,
   placeholder,
+  fieldLabel,
   emptyText,
   hint,
   required = false,
@@ -39,7 +40,15 @@ export const InlineEdit: FC<InlineEditProps> = ({
   className,
   ...rest
 }) => {
-  const view = resolveInlineEditView({ size, multiline, value, emptyText, editLabel, className });
+  const view = resolveInlineEditView({
+    size,
+    multiline,
+    value,
+    emptyText,
+    placeholder,
+    editLabel,
+    className,
+  });
   const descriptionId = useId();
   const hintId = useId();
   // Архив — только чтение: `editing` без права на правку ничего не открывает.
@@ -142,6 +151,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
       className: view.fieldClassName,
       value,
       placeholder,
+      'aria-label': fieldLabel,
       'aria-describedby': hint ? hintId : undefined,
       onChange: (event: ChangeEvent<Field>) => onChange(event.target.value),
       onBlur,

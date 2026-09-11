@@ -14,8 +14,14 @@ export interface InlineEditProps {
   size?: InlineEditSize;
   /** `textarea` вместо `input`: Enter — перенос строки, фиксация — Cmd/Ctrl+Enter. */
   multiline?: boolean;
-  /** Подсказка пустого поля в правке. */
+  /** Подсказка пустого поля в правке. Без `emptyText` она же — заглушка в покое. */
   placeholder?: string;
+  /**
+   * Доступное имя поля в правке (`aria-label`): «Название задачи». Без него поле
+   * называет только `placeholder`, а без того — никто: `editLabel` — указание
+   * к кнопке покоя, а не имя поля.
+   */
+  fieldLabel?: string;
   /** Заглушка в покое для пустого значения, цветом `--sub` (прототип :2612). */
   emptyText?: string;
   /**

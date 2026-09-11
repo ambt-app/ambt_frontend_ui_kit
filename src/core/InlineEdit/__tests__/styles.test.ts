@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { drawerClassNames } from '../../Drawer/classNames';
 import { inlineEditClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/InlineEdit/styles.scss');
@@ -99,6 +100,47 @@ describe('InlineEdit styles', () => {
       'font-size': '10.5px',
       'letter-spacing': '0.04em',
       'line-height': 'normal',
+    });
+  });
+});
+
+/** Длина в пикселях из начала значения: `-8px` → −8, `2px solid …` → 2. */
+const px = (value: string): number => Number.parseFloat(value);
+
+/** Верх и бок из шортката `margin` / `padding`: `-4px -8px 0` → −4 и −8. */
+const blockAndInline = (shorthand: string | undefined): { top: number; inline: number } => {
+  const [top = 0, inline = top] = (shorthand ?? '0').split(' ').map(px);
+  return { top, inline };
+};
+
+/**
+ * Тело шторки кита — контейнер прокрутки, а `overflow-y: auto` даёт `auto` и по
+ * горизонтали: без своего поля тело срезало бы выступ подложки, рамку поля правки
+ * и кольцо фокуса, а вбок прокручивалось бы на 8px. Нужное место считается от
+ * деклараций самого InlineEdit, поэтому тест падает и от отката поля шторки, и от
+ * выступа, которому это поле стало мало.
+ */
+describe('InlineEdit в теле шторки кита', () => {
+  const drawerBody = () =>
+    scssDeclarations(readScssRules('src/core/Drawer/styles.scss'), `.${drawerClassNames.body}`);
+
+  it.each([title, body])('вмещает выступ %s вместе с кольцом фокуса', (role) => {
+    const overhang = blockAndInline(scssDeclarations(rules, `.${role} .${trigger}`).margin);
+    const focus = scssDeclarations(rules, `.${trigger}:focus-visible`);
+    const ring = px(focus.outline ?? '0') + px(focus['outline-offset'] ?? '0');
+    const gutter = blockAndInline(drawerBody().padding);
+
+    expect(gutter.inline).toBeGreaterThanOrEqual(-overhang.inline + ring);
+    expect(gutter.top).toBeGreaterThanOrEqual(-overhang.top + ring);
+  });
+
+  // Отрицательные поля гасят паддинг: содержимое стоит там же, где стояло без поля.
+  it('не сдвигает содержимое тела', () => {
+    const gutter = blockAndInline(drawerBody().padding);
+
+    expect(drawerBody()).toMatchObject({
+      margin: `calc(14px - ${gutter.top}px) -${gutter.inline}px 0`,
+      padding: `${gutter.top}px ${gutter.inline}px 0`,
     });
   });
 });
