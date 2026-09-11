@@ -17,7 +17,7 @@ describe('resolveInlineEditView', () => {
   it('applies the body role and the multiline modifier', () => {
     const { rootClassName } = resolveInlineEditView({
       value: 'Импорт',
-      size: 'body',
+      variant: 'body',
       multiline: true,
     });
 

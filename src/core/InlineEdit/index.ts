@@ -8,7 +8,7 @@ export type {
   InlineEditCommitInput,
   InlineEditKeyAction,
   InlineEditKeyInput,
-  InlineEditSize,
+  InlineEditVariant,
   InlineEditView,
   InlineEditViewInput,
 } from './model/types';

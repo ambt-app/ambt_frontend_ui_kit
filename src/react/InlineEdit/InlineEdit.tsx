@@ -28,7 +28,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
   onChange,
   editing,
   onEditingChange,
-  size = 'title',
+  variant = 'title',
   multiline = false,
   placeholder,
   fieldLabel,
@@ -41,7 +41,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
   ...rest
 }) => {
   const view = resolveInlineEditView({
-    size,
+    variant,
     multiline,
     value,
     emptyText,

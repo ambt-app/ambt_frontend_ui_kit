@@ -3,12 +3,12 @@ import type {
   InlineEditCommitInput,
   InlineEditKeyAction,
   InlineEditKeyInput,
-  InlineEditSize,
+  InlineEditVariant,
   InlineEditView,
   InlineEditViewInput,
 } from './model/types';
 
-const sizeClass: Record<InlineEditSize, string> = {
+const variantClass: Record<InlineEditVariant, string> = {
   title: inlineEditClassNames.title,
   body: inlineEditClassNames.body,
 };
@@ -21,7 +21,7 @@ const sizeClass: Record<InlineEditSize, string> = {
 const IME_KEY_CODE = 229;
 
 export const resolveInlineEditView = ({
-  size = 'title',
+  variant = 'title',
   multiline = false,
   value,
   emptyText,
@@ -42,7 +42,7 @@ export const resolveInlineEditView = ({
   return {
     rootClassName: [
       inlineEditClassNames.root,
-      sizeClass[size],
+      variantClass[variant],
       multiline ? inlineEditClassNames.multiline : null,
       isEmpty ? inlineEditClassNames.empty : null,
       className,

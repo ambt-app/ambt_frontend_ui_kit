@@ -56,7 +56,7 @@ export const Title: Story = {
 export const Body: Story = {
   render: () => (
     <Demo
-      size="body"
+      variant="body"
       multiline
       initialValue={
         'Импорт падает на файлах с BOM: первая колонка приходит с мусором.\nПроверить кодировку до парсинга.'
@@ -73,7 +73,7 @@ export const Body: Story = {
 export const EmptyBody: Story = {
   render: () => (
     <Demo
-      size="body"
+      variant="body"
       multiline
       initialValue=""
       placeholder="Контекст, ссылки, критерии готовности"
@@ -124,7 +124,7 @@ const InDrawerDemo = () => {
           onChange={setDescription}
           editing={editingDescription}
           onEditingChange={setEditingDescription}
-          size="body"
+          variant="body"
           multiline
           placeholder="Контекст, ссылки, критерии готовности"
           fieldLabel="Описание"

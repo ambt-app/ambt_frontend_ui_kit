@@ -48,7 +48,7 @@ export const Title: Story = {
 /** Описание: Enter — перенос, Cmd/Ctrl+Enter — готово, подсказка под полем (прототип :1102–:1106). */
 export const Body: Story = {
   args: {
-    size: 'body',
+    variant: 'body',
     multiline: true,
     modelValue:
       'Импорт падает на файлах с BOM: первая колонка приходит с мусором.\nПроверить кодировку до парсинга.',
@@ -62,7 +62,7 @@ export const Body: Story = {
 /** Пустое описание: в покое — заглушка цветом --sub (прототип :2612, :2677). */
 export const EmptyBody: Story = {
   args: {
-    size: 'body',
+    variant: 'body',
     multiline: true,
     modelValue: '',
     placeholder: 'Контекст, ссылки, критерии готовности',
@@ -109,7 +109,7 @@ export const InDrawer: Story = {
         <InlineEdit
           v-model="description"
           v-model:editing="editingDescription"
-          size="body"
+          variant="body"
           multiline
           placeholder="Контекст, ссылки, критерии готовности"
           field-label="Описание"

@@ -19,7 +19,7 @@ import type { InlineEditProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<InlineEditProps>(), {
-  size: 'title',
+  variant: 'title',
   multiline: false,
   placeholder: undefined,
   fieldLabel: undefined,
@@ -58,7 +58,7 @@ const isEditing = computed(() => props.editing && !props.readOnly);
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveInlineEditView({
-    size: props.size,
+    variant: props.variant,
     multiline: props.multiline,
     value: props.modelValue,
     emptyText: props.emptyText,

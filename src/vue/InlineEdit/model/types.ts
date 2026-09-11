@@ -1,6 +1,6 @@
-import type { InlineEditSize } from '../../../core';
+import type { InlineEditVariant } from '../../../core';
 
-export type { InlineEditSize };
+export type { InlineEditVariant };
 
 export interface InlineEditProps {
   /** Черновик (`v-model`). Наружу уходит на каждый ввод (прототип :2680–2681). */
@@ -11,7 +11,7 @@ export interface InlineEditProps {
    */
   editing: boolean;
   /** Роль: заголовок или описание. По умолчанию `title`. */
-  size?: InlineEditSize;
+  variant?: InlineEditVariant;
   /** `textarea` вместо `input`: Enter — перенос строки, фиксация — Cmd/Ctrl+Enter. */
   multiline?: boolean;
   /** Подсказка пустого поля в правке. Без `emptyText` она же — заглушка в покое. */

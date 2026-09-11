@@ -3,11 +3,11 @@
  * набор и геометрию, а не за масштаб: `title` — рецепт заголовка шторки
  * (прототип :1096, :1099), `body` — текст описания (прототип :1102, :1106).
  */
-export type InlineEditSize = 'title' | 'body';
+export type InlineEditVariant = 'title' | 'body';
 
 /** Всё, что нужно ядру для расчёта вида правки на месте, без типов конкретного фреймворка. */
 export interface InlineEditViewInput {
-  size?: InlineEditSize;
+  variant?: InlineEditVariant;
   /** Многострочное поле: переносы в покое сохраняются, у поля ручка по вертикали. */
   multiline?: boolean;
   value: string;

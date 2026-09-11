@@ -59,7 +59,7 @@ describe('InlineEdit', () => {
 
     it('shows the empty text for an empty value', () => {
       const { container } = render(
-        <Harness initialValue="" size="body" multiline emptyText="Описание не заполнено" />,
+        <Harness initialValue="" variant="body" multiline emptyText="Описание не заполнено" />,
       );
 
       expect(screen.getByRole('button', { name: 'Описание не заполнено' })).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe('InlineEdit', () => {
     it('opens the field on click with the caret at the end', async () => {
       const user = userEvent.setup();
       const onEditingChange = vi.fn();
-      render(<Harness size="body" multiline onEditingChange={onEditingChange} />);
+      render(<Harness variant="body" multiline onEditingChange={onEditingChange} />);
 
       await user.click(screen.getByRole('button', { name: TITLE }));
       const field = screen.getByRole('textbox') as HTMLTextAreaElement;
@@ -145,7 +145,7 @@ describe('InlineEdit', () => {
     it('shows the hint only while editing and describes the field with it', async () => {
       const user = userEvent.setup();
       const hint = '⌘↵ сохранить · Esc отменить';
-      render(<Harness size="body" multiline hint={hint} />);
+      render(<Harness variant="body" multiline hint={hint} />);
 
       expect(screen.queryByText(hint)).toBeNull();
 
@@ -315,7 +315,7 @@ describe('InlineEdit', () => {
     it('breaks the line on Enter in a multiline field', async () => {
       const user = userEvent.setup();
       const onEditingChange = vi.fn();
-      render(<Harness size="body" multiline onEditingChange={onEditingChange} />);
+      render(<Harness variant="body" multiline onEditingChange={onEditingChange} />);
 
       await user.click(screen.getByRole('button'));
       await user.keyboard('{Enter}');
@@ -329,7 +329,7 @@ describe('InlineEdit', () => {
       ['Ctrl', '{Control>}{Enter}{/Control}'],
     ])('commits a multiline field on %s+Enter', async (_, keys) => {
       const user = userEvent.setup();
-      render(<Harness size="body" multiline />);
+      render(<Harness variant="body" multiline />);
 
       await user.click(screen.getByRole('button'));
       await user.keyboard(keys);

@@ -156,7 +156,7 @@ export {
   type InlineEditCommitInput,
   type InlineEditKeyAction,
   type InlineEditKeyInput,
-  type InlineEditSize,
+  type InlineEditVariant,
   type InlineEditView,
   type InlineEditViewInput,
   inlineEditClassNames,

@@ -1,2 +1,2 @@
 export { default } from './InlineEdit.vue';
-export type { InlineEditProps, InlineEditSize } from './model/types';
+export type { InlineEditProps, InlineEditVariant } from './model/types';

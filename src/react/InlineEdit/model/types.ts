@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef } from 'react';
-import type { InlineEditSize } from '../../../core';
+import type { InlineEditVariant } from '../../../core';
 
-export type { InlineEditSize };
+export type { InlineEditVariant };
 
 /**
  * `ref` — обычный проп React 19: вместе с прочими атрибутами он садится на
@@ -28,7 +28,7 @@ export interface InlineEditProps
    */
   onEditingChange: (editing: boolean) => void;
   /** Роль: заголовок или описание. По умолчанию `title`. */
-  size?: InlineEditSize;
+  variant?: InlineEditVariant;
   /** `textarea` вместо `input`: Enter — перенос строки, фиксация — Cmd/Ctrl+Enter. */
   multiline?: boolean;
   /** Подсказка пустого поля в правке. Без `emptyText` она же — заглушка в покое. */

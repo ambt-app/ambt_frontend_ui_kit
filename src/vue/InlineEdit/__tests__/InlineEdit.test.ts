@@ -76,7 +76,7 @@ describe('InlineEdit (vue)', () => {
     it('shows the empty text for an empty value', () => {
       const { wrapper } = mountHarness({
         initialValue: '',
-        size: 'body',
+        variant: 'body',
         multiline: true,
         emptyText: 'Описание не заполнено',
       });
@@ -131,7 +131,7 @@ describe('InlineEdit (vue)', () => {
       // Vue пишет значение свойством `value`, и jsdom на этом сам ставит каретку в
       // конец — по одной позиции работу компонента не видно, поэтому смотрим и вызов.
       const placeCaret = vi.spyOn(HTMLTextAreaElement.prototype, 'setSelectionRange');
-      const { wrapper, inner } = mountHarness({ size: 'body', multiline: true });
+      const { wrapper, inner } = mountHarness({ variant: 'body', multiline: true });
 
       await wrapper.get('button').trigger('click');
       const field = wrapper.get('textarea').element;
@@ -163,7 +163,7 @@ describe('InlineEdit (vue)', () => {
 
     it('shows the hint only while editing and describes the field with it', async () => {
       const hint = '⌘↵ сохранить · Esc отменить';
-      const { wrapper } = mountHarness({ size: 'body', multiline: true, hint });
+      const { wrapper } = mountHarness({ variant: 'body', multiline: true, hint });
 
       expect(wrapper.text()).not.toContain(hint);
 
@@ -314,7 +314,7 @@ describe('InlineEdit (vue)', () => {
     it('leaves a plain Enter to a multiline field', async () => {
       const { wrapper, inner } = mountHarness({
         initialEditing: true,
-        size: 'body',
+        variant: 'body',
         multiline: true,
       });
 
@@ -328,7 +328,7 @@ describe('InlineEdit (vue)', () => {
       ['Cmd', { metaKey: true }],
       ['Ctrl', { ctrlKey: true }],
     ])('commits a multiline field on %s+Enter', async (_, modifier) => {
-      const { wrapper } = mountHarness({ initialEditing: true, size: 'body', multiline: true });
+      const { wrapper } = mountHarness({ initialEditing: true, variant: 'body', multiline: true });
 
       await wrapper.get('textarea').trigger('keydown', { key: 'Enter', ...modifier });
 

@@ -1,2 +1,2 @@
 export { InlineEdit } from './InlineEdit';
-export type { InlineEditProps, InlineEditSize } from './model/types';
+export type { InlineEditProps, InlineEditVariant } from './model/types';

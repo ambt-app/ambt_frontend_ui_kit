@@ -69,7 +69,7 @@ export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
-export type { InlineEditProps, InlineEditSize } from './InlineEdit';
+export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
 export { InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
