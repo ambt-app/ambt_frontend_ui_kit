@@ -22,6 +22,42 @@ describe('resolveDrawerView', () => {
 
     expect(view.className.endsWith('task-drawer')).toBe(true);
   });
+
+  // С overline шапка — ряд над заголовком (прототип :1084); без него — прежняя
+  // шапка шторки «Организация» (:823).
+  it('switches the header layout only when there is an overline', () => {
+    const plain = resolveDrawerView({});
+    const withOverline = resolveDrawerView({ hasOverline: true });
+
+    expect(plain.headerClassName).toBe(drawerClassNames.header);
+    expect(plain.showOverline).toBe(false);
+    expect(withOverline.headerClassName).toBe(
+      `${drawerClassNames.header} ${drawerClassNames.headerOverline}`,
+    );
+    expect(withOverline.showOverline).toBe(true);
+    expect(withOverline.overlineClassName).toBe(drawerClassNames.overline);
+  });
+
+  // Поле в заголовке меняло бы имя шторки на каждый набранный символ.
+  it('names the panel by the title string once the heading holds custom content', () => {
+    expect(resolveDrawerView({}).labelledByHeading).toBe(true);
+    expect(resolveDrawerView({ hasHeading: true }).labelledByHeading).toBe(false);
+  });
+
+  it('shows the footer for either group and the start group only when given', () => {
+    expect(resolveDrawerView({}).showActions).toBe(false);
+    expect(resolveDrawerView({ hasActions: true })).toMatchObject({
+      showActions: true,
+      showActionsStart: false,
+      actionsClassName: drawerClassNames.actions,
+    });
+    expect(resolveDrawerView({ hasActionsStart: true })).toMatchObject({
+      showActions: true,
+      showActionsStart: true,
+      actionsStartClassName: drawerClassNames.actionsStart,
+      actionsSpacerClassName: drawerClassNames.actionsSpacer,
+    });
+  });
 });
 
 describe('hasModalDialogOpen', () => {

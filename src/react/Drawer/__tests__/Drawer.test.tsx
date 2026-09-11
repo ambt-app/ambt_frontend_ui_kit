@@ -280,6 +280,177 @@ it('unmounts at once when the exit has no frames', () => {
   expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
 });
 
+describe('Drawer (react) — заголовок-поле, шапка с overline и подвал', () => {
+  // Поле правки названия живёт внутри h2. Имя шторки при этом — строка `title`:
+  // `aria-labelledby` на h2 с полем брал бы имя из значения поля, и шторка
+  // переименовывалась бы на каждый набранный символ.
+  it('renders the heading inside the title and names the panel by the title string', async () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Починить импорт CSV"
+        heading={<input aria-label="Название задачи" defaultValue="Починить импорт CSV" />}
+        closeLabel="Закрыть"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const panel = container.querySelector(`.${drawerClassNames.panel}`);
+    const field = screen.getByRole('textbox', { name: 'Название задачи' });
+
+    expect(screen.getByRole('heading', { level: 2 })).toContainElement(field);
+    expect(panel).toHaveAttribute('aria-label', 'Починить импорт CSV');
+    expect(panel).not.toHaveAttribute('aria-labelledby');
+
+    await userEvent.type(field, ' с BOM');
+
+    expect(screen.getByRole('region', { name: 'Починить импорт CSV' })).toBe(panel);
+  });
+
+  it('keeps the visible title as the name without a heading', () => {
+    const { container } = renderDrawer(true);
+
+    expect(container.querySelector(`.${drawerClassNames.panel}`)).not.toHaveAttribute('aria-label');
+  });
+
+  // Карточка задачи (прототип :1084–1099): «Закрыть ✕» в ряду overline у правого
+  // края, заголовок под рядом на всю ширину.
+  it('puts the close button into the overline row above the title', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Починить импорт CSV"
+        overline={
+          <>
+            <span>DEV-14</span>
+            <button type="button">⧉</button>
+          </>
+        }
+        closeLabel="Закрыть"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+    const row = header.querySelector(`.${drawerClassNames.overline}`) as HTMLElement;
+    const title = screen.getByRole('heading', { name: 'Починить импорт CSV' });
+
+    expect(header).toHaveClass(drawerClassNames.headerOverline);
+    expect(row.parentElement).toBe(header);
+    // Узлы слота — прямые члены ряда, «Закрыть» последним.
+    expect(Array.from(row.children).map((node) => node.textContent)).toStrictEqual([
+      'DEV-14',
+      '⧉',
+      'Закрыть ✕',
+    ]);
+    expect(row).not.toContainElement(title);
+    expect(row.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // Шторка «Организация» (прототип :823) — без overline раскладка прежняя:
+  // колонка имени и «Закрыть» справа от неё. Её потребляет профиль.
+  it('keeps the close button beside the title column without an overline', () => {
+    const { container } = renderDrawer(true);
+    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+
+    expect(header).not.toHaveClass(drawerClassNames.headerOverline);
+    expect(header.querySelector(`.${drawerClassNames.overline}`)).toBeNull();
+    expect(Array.from(header.children)).toStrictEqual([
+      header.querySelector(`.${drawerClassNames.info}`),
+      screen.getByRole('button', { name: /Закрыть/ }),
+    ]);
+  });
+
+  // Подвал прибит к низу панели (решение владельца): после тела и вне его
+  // прокрутки. Кнопки в обёртку с рамкой и полями прототипа (:1133) кладёт кит.
+  it('wraps the actions into a footer after the scrolling body', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Задача"
+        closeLabel="Закрыть"
+        actions={<button type="button">Сохранить</button>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const panel = container.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
+    const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
+
+    expect(panel.lastElementChild).toBe(footer);
+    expect(container.querySelector(`.${drawerClassNames.body}`)).not.toContainElement(footer);
+    // Без левой группы — ни группы, ни распорки: только кнопки.
+    expect(Array.from(footer.children)).toStrictEqual([
+      screen.getByRole('button', { name: 'Сохранить' }),
+    ]);
+  });
+
+  // Подвал карточки задачи (прототип :1134–1138): «→ В архив» и пометка слева,
+  // распорка, «Отмена» и «Сохранить» справа.
+  it('lays the start group out before a spacer and the actions', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Задача"
+        closeLabel="Закрыть"
+        actionsStart={
+          <>
+            <button type="button">→ В архив</button>
+            <span>не сохранено</span>
+          </>
+        }
+        actions={
+          <>
+            <button type="button">Отмена</button>
+            <button type="button">Сохранить</button>
+          </>
+        }
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
+    const [start, spacer, ...buttons] = Array.from(footer.children);
+
+    expect(start).toHaveClass(drawerClassNames.actionsStart);
+    expect(Array.from(start?.children ?? []).map((node) => node.textContent)).toStrictEqual([
+      '→ В архив',
+      'не сохранено',
+    ]);
+    expect(spacer).toHaveClass(drawerClassNames.actionsSpacer);
+    expect(buttons.map((node) => node.textContent)).toStrictEqual(['Отмена', 'Сохранить']);
+  });
+
+  // Одна левая группа — тоже подвал: пометка не должна пропадать без кнопок.
+  it('renders the footer for the start group alone', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Задача"
+        closeLabel="Закрыть"
+        actionsStart={<span>не сохранено</span>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+
+    expect(
+      container.querySelector(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`),
+    ).toHaveTextContent('не сохранено');
+  });
+
+  it('renders no footer without either group', () => {
+    const { container } = renderDrawer(true);
+
+    expect(container.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
+  });
+});
+
 describe('Drawer (react) — закрытие по затемнению', () => {
   // Одной цели `click` недостаточно: `click` приходит на общего предка целей
   // нажатия и отпускания. Выделил текст в панели, отпустил над затемнением —

@@ -29,11 +29,13 @@ const EXIT_FALLBACK_MS = 600;
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
   title,
+  heading,
   subtitle,
   overline,
   closeLabel,
   closeAriaLabel,
   actions,
+  actionsStart,
   onClose,
   onExited,
   className,
@@ -50,7 +52,14 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const subtitleId = useId();
-  const view = resolveDrawerView({ closing, className });
+  const view = resolveDrawerView({
+    closing,
+    hasOverline: overline != null,
+    hasHeading: heading != null,
+    hasActions: actions != null,
+    hasActionsStart: actionsStart != null,
+    className,
+  });
 
   /**
    * Свежий `onClose` в ссылке: слушатель Esc вешается один раз за жизнь панели,
@@ -182,6 +191,31 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     }
   };
 
+  /**
+   * Имя панели — видимый заголовок, пока в нём строка `title`. С полем в
+   * `heading` имя даёт сама строка: `aria-labelledby` на h2 с полем внутри брал
+   * бы имя из значения поля, и шторка переименовывалась бы на каждый символ.
+   */
+  const panelName = view.labelledByHeading
+    ? { 'aria-labelledby': titleId }
+    : { 'aria-label': title };
+
+  /**
+   * С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю ширину
+   * (прототип :1084–1099); без него — справа от колонки имени, как у шторки
+   * «Организация» (:823). Кнопка одна, меняется только место.
+   */
+  const closeButton = (
+    <button
+      type="button"
+      className={view.closeClassName}
+      aria-label={closeAriaLabel}
+      onClick={onClose}
+    >
+      {closeLabel} <span aria-hidden="true">✕</span>
+    </button>
+  );
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
@@ -190,7 +224,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         ref={panelRef}
         className={view.panelClassName}
         tabIndex={-1}
-        aria-labelledby={titleId}
+        {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}
         onAnimationEnd={(event) => {
           // Панель играет две анимации за жизнь — появление и выход. Событие
@@ -205,10 +239,15 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         }}
       >
         <div className={view.headerClassName}>
+          {view.showOverline ? (
+            <div className={view.overlineClassName}>
+              {overline}
+              {closeButton}
+            </div>
+          ) : null}
           <div className={view.infoClassName}>
-            {overline}
             <h2 id={titleId} className={view.titleClassName}>
-              {title}
+              {heading ?? title}
             </h2>
             {subtitle ? (
               <p id={subtitleId} className={view.subtitleClassName}>
@@ -216,19 +255,24 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
               </p>
             ) : null}
           </div>
-          <button
-            type="button"
-            className={view.closeClassName}
-            aria-label={closeAriaLabel}
-            onClick={onClose}
-          >
-            {closeLabel} <span aria-hidden="true">✕</span>
-          </button>
+          {view.showOverline ? null : closeButton}
         </div>
 
         <div className={view.bodyClassName}>{children}</div>
 
-        {actions}
+        {/* Подвал — после тела и вне его прокрутки: прибит к низу панели.
+            [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). */}
+        {view.showActions ? (
+          <div className={view.actionsClassName}>
+            {view.showActionsStart ? (
+              <>
+                <div className={view.actionsStartClassName}>{actionsStart}</div>
+                <span className={view.actionsSpacerClassName} />
+              </>
+            ) : null}
+            {actions}
+          </div>
+        ) : null}
       </section>
     </div>
   );
