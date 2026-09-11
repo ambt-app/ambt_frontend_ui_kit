@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   createSheetDrag,
+  hasContent,
   isSheetLayout,
   playSheetExit,
   prefersReducedMotion,
@@ -55,10 +56,14 @@ export const Modal: FC<ModalProps> = ({
   const cancelDetent = useRef<(() => void) | null>(null);
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
+  // Группа передана, только если в ней есть что рисовать: `actions={dirty &&
+  // <Button />}` при ложном условии даёт `false`, и проверка на `null`
+  // нарисовала бы пустой подвал с полями. Одно правило для обеих групп — как у
+  // слотов во Vue, где `<template v-if>` убирает слот целиком.
   const view = resolveModalView({
     size,
-    hasActions: actions != null,
-    hasActionsStart: actionsStart != null,
+    hasActions: hasContent(actions),
+    hasActionsStart: hasContent(actionsStart),
     closing,
     expanded: detent === 'expanded',
     className,

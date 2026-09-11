@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
+import { hasContent, hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -52,12 +52,19 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const subtitleId = useId();
+  /**
+   * Слот передан, только если в нём есть что рисовать (`hasContent`), а не
+   * когда он не `null`: `heading={editing && <input />}` при `editing === false`
+   * даёт `false`, и проверка на `null` спрятала бы строку `title`, а ложный
+   * `overline` переложил бы шапку в ряд с одним «Закрыть».
+   */
+  const hasHeading = hasContent(heading);
   const view = resolveDrawerView({
     closing,
-    hasOverline: overline != null,
-    hasHeading: heading != null,
-    hasActions: actions != null,
-    hasActionsStart: actionsStart != null,
+    hasOverline: hasContent(overline),
+    hasHeading,
+    hasActions: hasContent(actions),
+    hasActionsStart: hasContent(actionsStart),
     className,
   });
 
@@ -246,8 +253,10 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
             </div>
           ) : null}
           <div className={view.infoClassName}>
+            {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
+                пропал бы с экрана, оставшись только в имени панели. */}
             <h2 id={titleId} className={view.titleClassName}>
-              {heading ?? title}
+              {hasHeading ? heading : title}
             </h2>
             {subtitle ? (
               <p id={subtitleId} className={view.subtitleClassName}>

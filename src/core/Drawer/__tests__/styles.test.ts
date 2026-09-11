@@ -33,10 +33,12 @@ describe('Drawer header styles', () => {
     });
   });
 
-  it('держит от заголовка до тела 12 (прототип :1099)', () => {
+  // От текста названия до тела: поле 3 + рамка 1 + нижнее поле 12 (:1099). Поле
+  // правки в `heading` с полями `-4` даёт от своей рамки 16 − 4 = 12 (:1096).
+  it('держит от текста заголовка до тела 16 (прототип :1099: 3 + 1 + 12)', () => {
     expect(
       scssDeclarations(rules, `.${drawerClassNames.headerOverline} + .${drawerClassNames.body}`),
-    ).toStrictEqual({ 'margin-top': '12px' });
+    ).toStrictEqual({ 'margin-top': '16px' });
   });
 
   // Без overline шапка — шапка шторки «Организация» (:823), её потребляет профиль.
@@ -53,14 +55,18 @@ describe('Drawer header styles', () => {
 describe('Drawer footer styles', () => {
   const footer = scssDeclarations(rules, `.${drawerClassNames.actions}`);
 
+  // Набор свойств строгий: лишнее свойство без строки прототипа (перенос, которого
+  // у :1133 нет) — отступление, и его решает владелец (ADR-032, решение 3).
   it('ставит подвал рядом: шаг 10, по центру, кнопки справа, не сжимается (прототип :1133)', () => {
-    expect(footer).toMatchObject({
+    expect(footer).toStrictEqual({
       display: 'flex',
       'flex-shrink': '0',
-      'flex-wrap': 'wrap',
       gap: '10px',
       'align-items': 'center',
       'justify-content': 'flex-end',
+      'margin-top': '18px',
+      padding: '16px 0 26px',
+      'border-top': '1px solid var(--line)',
     });
   });
 
@@ -85,7 +91,6 @@ describe('Drawer footer styles', () => {
   it('держит в левой группе тот же ряд, что у подвала (прототип :1133)', () => {
     expect(scssDeclarations(rules, `.${drawerClassNames.actionsStart}`)).toStrictEqual({
       display: 'flex',
-      'flex-wrap': 'wrap',
       gap: '10px',
       'align-items': 'center',
     });

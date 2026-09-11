@@ -139,6 +139,12 @@ export const TaskCard: Story = {
 /**
  * Правка названия: поле лежит в `heading`, внутри того же h2. Шторка при этом
  * называется строкой `title` — имя не меняется, пока в поле набирают текст.
+ *
+ * Стиль поля — прототип :1096, кроме нижнего поля. `margin: -4px -8px` со всех
+ * сторон забирает поля 3/7 и рамку 1, и текст стоит там же, где строка `title`.
+ * От рамки поля до тела выходит 16 − 4 = 12, как `margin-bottom:12px` у :1096:
+ * 16 от текста до тела даёт кит. Поставишь снизу 12, как в прототипе, — зазор
+ * станет 28; поставишь 0 — 16.
  */
 export const TaskCardTitleField: Story = {
   render: () => (
@@ -155,7 +161,10 @@ export const TaskCardTitleField: Story = {
             margin: '-4px -8px',
             padding: '3px 7px',
             border: 'var(--bw) solid var(--accT)',
+            borderRadius: 'var(--ri)',
+            outline: 'none',
             background: 'var(--s2)',
+            boxShadow: 'var(--shI)',
             color: 'inherit',
             font: 'inherit',
             textTransform: 'inherit',

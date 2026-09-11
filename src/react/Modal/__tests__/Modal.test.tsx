@@ -252,6 +252,25 @@ describe('Modal (react)', () => {
     ).toHaveTextContent('Удалить фото');
   });
 
+  // `actions={dirty && <Button />}` при ложном условии — не подвал: иначе под
+  // телом висела бы пустая полоса с полями 20/26/24.
+  it('renders no footer for empty groups', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        actions={false}
+        actionsStart=""
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    expect(container.querySelector(`.${modalClassNames.actions}`)).toBeNull();
+  });
+
   // Без левой группы подвал — прежний ряд кнопок: ни группы, ни распорки.
   it('keeps the plain footer without a start group', () => {
     const { container } = render(

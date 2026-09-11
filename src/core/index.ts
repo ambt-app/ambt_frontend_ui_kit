@@ -220,6 +220,7 @@ export {
   type SwitchViewInput,
   switchClassNames,
 } from './Switch';
+export { hasContent } from './shared';
 export {
   resolveTableEmptyView,
   resolveTableRowView,

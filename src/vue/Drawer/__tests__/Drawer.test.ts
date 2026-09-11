@@ -303,6 +303,11 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       row.element.compareDocumentPosition(wrapper.get('h2').element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // Зазор 16 до тела держит соседний комбинатор `__header--overline + __body`:
+    // встань между ними обёртка — правило молча отвалится, и зазор вернётся к 14.
+    expect(header.element.nextElementSibling).toBe(
+      wrapper.get(`.${drawerClassNames.body}`).element,
+    );
     wrapper.unmount();
   });
 

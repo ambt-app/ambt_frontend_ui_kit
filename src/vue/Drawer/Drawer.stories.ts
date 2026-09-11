@@ -84,6 +84,12 @@ export const TaskCard: Story = {
 /**
  * Правка названия: поле лежит в слоте `heading`, внутри того же h2. Шторка при
  * этом называется строкой `title` — имя не меняется, пока в поле набирают текст.
+ *
+ * Стиль поля — прототип :1096, кроме нижнего поля. `margin: -4px -8px` со всех
+ * сторон забирает поля 3/7 и рамку 1, и текст стоит там же, где строка `title`.
+ * От рамки поля до тела выходит 16 − 4 = 12, как `margin-bottom:12px` у :1096:
+ * 16 от текста до тела даёт кит. Поставишь снизу 12, как в прототипе, — зазор
+ * станет 28; поставишь 0 — 16.
  */
 export const TaskCardTitleField: Story = {
   args: { title: 'Починить импорт CSV с BOM' },
@@ -96,7 +102,7 @@ export const TaskCardTitleField: Story = {
           <input
             aria-label="Название задачи"
             value="Починить импорт CSV с BOM"
-            style="display: block; box-sizing: border-box; width: calc(100% + 16px); margin: -4px -8px; padding: 3px 7px; border: var(--bw) solid var(--accT); background: var(--s2); color: inherit; font: inherit; text-transform: inherit"
+            style="display: block; box-sizing: border-box; width: calc(100% + 16px); margin: -4px -8px; padding: 3px 7px; border: var(--bw) solid var(--accT); border-radius: var(--ri); outline: none; background: var(--s2); box-shadow: var(--shI); color: inherit; font: inherit; text-transform: inherit"
           />
         </template>
         ${taskSlots}

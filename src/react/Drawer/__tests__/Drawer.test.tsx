@@ -314,6 +314,43 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     expect(container.querySelector(`.${drawerClassNames.panel}`)).not.toHaveAttribute('aria-label');
   });
 
+  // Идиома `heading={editing && <input />}`: вне правки в пропе `false`. Слота
+  // нет — на экране строка `title`, и она же имя панели через видимый заголовок.
+  it('falls back to the title string when the heading is false', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Починить импорт CSV"
+        heading={false}
+        closeLabel="Закрыть"
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const heading = screen.getByRole('heading', { level: 2 });
+
+    expect(heading).toHaveTextContent('Починить импорт CSV');
+    expect(container.querySelector(`.${drawerClassNames.panel}`)).toHaveAttribute(
+      'aria-labelledby',
+      heading.id,
+    );
+  });
+
+  // `overline={task?.key && …}` с пустым ключом: ряда нет, и шапка остаётся шапкой
+  // «Организация», а не пустым рядом с одним «Закрыть» над заголовком.
+  it('keeps the plain header for an empty overline', () => {
+    const { container } = render(
+      <Drawer open title="Организация" overline="" closeLabel="Закрыть" onClose={vi.fn()}>
+        <p>Содержимое</p>
+      </Drawer>,
+    );
+    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+
+    expect(header).not.toHaveClass(drawerClassNames.headerOverline);
+    expect(header.querySelector(`.${drawerClassNames.overline}`)).toBeNull();
+  });
+
   // Карточка задачи (прототип :1084–1099): «Закрыть ✕» в ряду overline у правого
   // края, заголовок под рядом на всю ширину.
   it('puts the close button into the overline row above the title', () => {
@@ -347,6 +384,9 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     ]);
     expect(row).not.toContainElement(title);
     expect(row.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Зазор 16 до тела держит соседний комбинатор `__header--overline + __body`:
+    // встань между ними обёртка — правило молча отвалится, и зазор вернётся к 14.
+    expect(header.nextElementSibling).toBe(container.querySelector(`.${drawerClassNames.body}`));
   });
 
   // Шторка «Организация» (прототип :823) — без overline раскладка прежняя:
@@ -446,6 +486,25 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
 
   it('renders no footer without either group', () => {
     const { container } = renderDrawer(true);
+
+    expect(container.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
+  });
+
+  // `actionsStart={dirty && <Text>…</Text>}` при чистой форме — не подвал: иначе
+  // под телом висела бы пустая полоса с рамкой и полями 16/26.
+  it('renders no footer for empty groups', () => {
+    const { container } = render(
+      <Drawer
+        open
+        title="Задача"
+        closeLabel="Закрыть"
+        actions={false}
+        actionsStart={[null, false]}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Drawer>,
+    );
 
     expect(container.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
   });
