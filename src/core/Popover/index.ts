@@ -6,6 +6,7 @@ export {
   planPopoverPosition,
   resolvePopoverPanelStyle,
   resolvePopoverView,
+  shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from './logic';
 export type {

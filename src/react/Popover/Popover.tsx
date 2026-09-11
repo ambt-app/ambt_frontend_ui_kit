@@ -2,6 +2,8 @@ import {
   type FC,
   type MouseEvent,
   type PropsWithChildren,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type SyntheticEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -15,6 +17,7 @@ import {
   resolvePopoverPanelStyle,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from '../../core';
 import type { PopoverProps } from './model/types';
@@ -89,31 +92,35 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   }, [shown, portalTarget, anchor, width]);
 
   /**
-   * Esc закрывает поповер и помечается обработанным.
+   * Esc, пришедший мимо панели, — запасной путь; основной — на самом слое
+   * (`onLayerKeyDown`). Сюда попадает нажатие, когда фокус упал в `body` после
+   * нажатия на перехватчик или ушёл Tab'ом в шторку под поповером.
    *
-   * Слушатель на документе в фазе ПЕРЕХВАТА: шторка вешает свой на документ
-   * раньше, в фазе всплытия, и без захвата её слушатель срабатывал бы первым —
-   * одно нажатие уносило бы и поповер, и шторку. Захват ставит поповер первым
-   * (верхний слой — первым), а `preventDefault` шторка видит и пропускает
-   * нажатие (1674fde). `stopPropagation` не нужен и вреден: событие должно
-   * дойти до документа, иначе проверку `defaultPrevented` там нечему делать.
+   * Слушатель на `<html>` в фазе всплытия, и место выбрано по порядку:
+   * - после захвата на документе — там слушает открытый список `Select`, и его
+   *   Esc закрывает список, а не весь поповер. Захват на документе здесь не
+   *   годится: поповер открыт раньше списка, и его слушатель стоял бы первым;
+   * - раньше всплытия на документе — там слушает шторка: поповер поверх неё
+   *   закрывается первым, а его `preventDefault` она пропускает (1674fde).
+   * Нажатие, которое уже взял слой, приходит сюда помеченным и пропускается.
    */
   useEffect(() => {
-    if (!shown) {
+    if (!shown || !anchor) {
       return;
     }
+    const root = anchor.ownerDocument.documentElement;
     const onKeydown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.defaultPrevented) {
+      if (!shouldPopoverTakeEscape(event, anchor)) {
         return;
       }
       event.preventDefault();
       closeRef.current('escape');
     };
-    document.addEventListener('keydown', onKeydown, true);
+    root.addEventListener('keydown', onKeydown);
     return () => {
-      document.removeEventListener('keydown', onKeydown, true);
+      root.removeEventListener('keydown', onKeydown);
     };
-  }, [shown]);
+  }, [shown, anchor]);
 
   // Фокус — после замера: до него панель скрыта (`visibility: hidden`), а
   // скрытый элемент фокус не принимает.
@@ -148,6 +155,28 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   }
 
   /**
+   * Нажатие по самому перехватчику дальше не идёт — ни к предкам по дереву
+   * React, ни к документу.
+   *
+   * Слой уехал порталом, но синтетические события React всплывают по дереву
+   * компонентов, а не по DOM: без остановки щелчок мимо поповера доходил бы до
+   * `onClick` строки задачи или `onPointerDown` перетаскиваемой карточки, в
+   * которых стоит якорь. Останавливается вся цепочка щелчка — нажатие,
+   * отпускание, `click`, — и только своя: события из панели идут своим путём,
+   * как у любого портала.
+   *
+   * Документ её не видит тоже: `stopPropagation` синтетического события гасит и
+   * нативное, а слой сидит в `body` или в `<dialog>`. Отдельно от всплытия по
+   * дереву React это не остановить, и Vue гасит то же самое сам — адаптеры
+   * ведут себя одинаково.
+   */
+  const swallowLayerPress = (event: SyntheticEvent<HTMLDivElement>): void => {
+    if (event.target === event.currentTarget) {
+      event.stopPropagation();
+    }
+  };
+
+  /**
    * Нажатие пришло на перехватчик, а не в панель.
    *
    * Закрывает `click`, а не нажатие: сними слой по `mousedown` — и `click` от
@@ -159,24 +188,46 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
    */
   const onLayerMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
     pressedOnLayer.current = event.target === event.currentTarget;
+    swallowLayerPress(event);
   };
 
   const onLayerClick = (event: MouseEvent<HTMLDivElement>): void => {
     const startedOnLayer = pressedOnLayer.current;
     pressedOnLayer.current = false;
+    swallowLayerPress(event);
     if (startedOnLayer && event.target === event.currentTarget) {
       onClose('outside');
     }
   };
 
+  /**
+   * Esc на самом слое — основной путь. Всплывая сюда, нажатие уже прошло всё,
+   * что внутри панели, и обработчик внутри успевает первым: встроенный
+   * `Select`, вложенный поповер, поле со своим Esc закрывают своё и зовут
+   * `preventDefault`, а поповер такое нажатие пропускает
+   * (`shouldPopoverTakeEscape`). `stopPropagation` не нужен и вреден: событие
+   * должно дойти до документа, иначе проверку `defaultPrevented` у шторки
+   * нечему делать.
+   */
+  const onLayerKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (!anchor || !shouldPopoverTakeEscape(event, anchor)) {
+      return;
+    }
+    event.preventDefault();
+    onClose('escape');
+  };
+
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: перехватчик закрывает поповер щелчком мимо, клавиатурный путь — Escape
-    // biome-ignore lint/a11y/useKeyWithClickEvents: у перехватчика нет своей клавиатурной роли
     <div
       ref={layerRef}
       className={view.layerClassName}
+      onPointerDown={swallowLayerPress}
+      onPointerUp={swallowLayerPress}
       onMouseDown={onLayerMouseDown}
+      onMouseUp={swallowLayerPress}
       onClick={onLayerClick}
+      onKeyDown={onLayerKeyDown}
     >
       <div
         {...rest}

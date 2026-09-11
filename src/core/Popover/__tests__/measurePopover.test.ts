@@ -24,11 +24,21 @@ const panelWithContent = (): HTMLElement => {
   panel.style.borderTopWidth = '1px';
   panel.style.borderBottomWidth = '1px';
   panel.style.borderStyle = 'solid';
+  // Прокрутка как в браузере: у разжатой панели прокручивать нечего, и чтение
+  // раскладки без ограничения сбрасывает её в начало.
+  let scrollTop = 0;
+  Object.defineProperty(panel, 'scrollTop', {
+    get: () => scrollTop,
+    set: (value: number) => {
+      scrollTop = value;
+    },
+  });
   Object.defineProperty(panel, 'scrollHeight', {
     get: () => {
       if (panel.style.maxHeight !== '') {
         return Number.parseFloat(panel.style.maxHeight);
       }
+      scrollTop = 0;
       return panel.style.width === '300px' ? 338 : 900;
     },
   });
@@ -68,5 +78,19 @@ describe('measurePopover', () => {
 
     expect(panel.style.maxHeight).toBe('82px');
     expect(panel.style.width).toBe('280px');
+  });
+
+  // Перезамер на ресайзе не отматывает список к началу: прокрутка, сброшенная
+  // на время чтения, возвращается.
+  it('keeps the panel scrolled where it was', () => {
+    setViewport(1280, 800);
+    const anchor = anchorAt(100, 140, 300);
+    const panel = panelWithContent();
+    panel.style.maxHeight = '82px';
+    panel.scrollTop = 40;
+
+    measurePopover(anchor, panel, 300);
+
+    expect(panel.scrollTop).toBe(40);
   });
 });

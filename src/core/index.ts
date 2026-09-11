@@ -158,6 +158,7 @@ export {
   popoverClassNames,
   resolvePopoverPanelStyle,
   resolvePopoverView,
+  shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from './Popover';
 export {

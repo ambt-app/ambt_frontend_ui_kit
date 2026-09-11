@@ -7,6 +7,7 @@ import {
   resolvePopoverPanelStyle,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from '../../core';
 import type { PopoverCloseReason, PopoverProps } from './model/types';
@@ -76,6 +77,10 @@ const sync = async (): Promise<void> => {
   if (!shown.value) {
     plan.value = null;
     portalTarget.value = null;
+    // Фокус ставится заново только на следующем открытии. Смена якоря или
+    // ширины у открытого поповера — перезамер, и фокус, который пользователь
+    // уже перевёл внутрь панели, он не отнимает (так же в React).
+    focused = false;
     return;
   }
   portalTarget.value = resolveSelectDropdownTarget(props.anchor);
@@ -92,15 +97,28 @@ watch([shown, () => props.anchor, () => props.width], sync, { immediate: true })
 /**
  * Esc закрывает поповер и помечается обработанным.
  *
- * Слушатель на документе в фазе ПЕРЕХВАТА: шторка вешает свой на документ ещё
- * в setup, в фазе всплытия, и без захвата её слушатель срабатывал бы первым —
- * одно нажатие уносило бы и поповер, и шторку. Захват ставит поповер первым
- * (верхний слой — первым), а `preventDefault` шторка видит и пропускает
- * нажатие (1674fde). `stopPropagation` не нужен и вреден: событие должно дойти
- * до документа, иначе проверку `defaultPrevented` там нечему делать.
+ * Основной путь — на самом слое (`@keydown` в шаблоне). Всплывая туда, нажатие
+ * уже прошло всё, что внутри панели, и обработчик внутри успевает первым:
+ * встроенный `Select`, вложенный поповер, поле со своим Esc закрывают своё и
+ * зовут `preventDefault`, а поповер такое нажатие пропускает
+ * (`shouldPopoverTakeEscape`).
+ *
+ * Запасной — на `<html>` в фазе всплытия, для Esc, пришедшего мимо панели:
+ * фокус упал в `body` после нажатия на перехватчик или ушёл Tab'ом в шторку под
+ * поповером. Место выбрано по порядку:
+ * - после захвата на документе — там слушает открытый список `Select`, и его
+ *   Esc закрывает список, а не весь поповер. Захват на документе здесь не
+ *   годится: поповер открыт раньше списка, и его слушатель стоял бы первым;
+ * - раньше всплытия на документе — там слушает шторка: поповер поверх неё
+ *   закрывается первым, а его `preventDefault` она пропускает (1674fde).
+ * Нажатие, которое уже взял слой, приходит туда помеченным и пропускается.
+ *
+ * `stopPropagation` не нужен и вреден: событие должно дойти до документа, иначе
+ * проверку `defaultPrevented` у шторки нечему делать.
  */
-const onKeydown = (event: KeyboardEvent): void => {
-  if (event.key !== 'Escape' || event.defaultPrevented) {
+const onEscape = (event: KeyboardEvent): void => {
+  const anchor = props.anchor;
+  if (!anchor || !shouldPopoverTakeEscape(event, anchor)) {
     return;
   }
   event.preventDefault();
@@ -110,19 +128,19 @@ const onKeydown = (event: KeyboardEvent): void => {
 const onWindowResize = (): void => measure();
 
 // Слушатели и возврат фокуса — на время показа. Очистка срабатывает и на
-// закрытии, и на размонтировании открытого поповера.
+// закрытии, и на смене якоря, и на размонтировании открытого поповера.
 watch(
   [shown, () => props.anchor],
   ([isShown, anchor], _previous, onCleanup) => {
     if (!isShown || !anchor) {
       return;
     }
-    document.addEventListener('keydown', onKeydown, true);
+    const root = anchor.ownerDocument.documentElement;
+    root.addEventListener('keydown', onEscape);
     window.addEventListener('resize', onWindowResize);
     onCleanup(() => {
-      document.removeEventListener('keydown', onKeydown, true);
+      root.removeEventListener('keydown', onEscape);
       window.removeEventListener('resize', onWindowResize);
-      focused = false;
       // Возврат — после патча: к этому моменту панель снята, и фокус либо упал
       // в `body` вместе с ней, либо стоит там, куда его перевёл потребитель.
       void nextTick(() => {
@@ -150,6 +168,23 @@ watch(
 );
 
 /**
+ * Нажатие по самому перехватчику дальше не идёт.
+ *
+ * К предкам по дереву компонентов оно и так не доходит: телепорт всплывает по
+ * DOM, а не по дереву. Остановка здесь — ради документа и ради одинакового
+ * поведения адаптеров: React гасит всплытие по своему дереву только
+ * `stopPropagation`, который глушит и нативное событие, и без этой строки
+ * документные слушатели видели бы щелчок мимо в Vue и не видели в React.
+ * Останавливается вся цепочка щелчка — нажатие, отпускание, `click`, — и только
+ * своя: события из панели идут своим путём.
+ */
+const swallowLayerPress = (event: Event): void => {
+  if (event.target === event.currentTarget) {
+    event.stopPropagation();
+  }
+};
+
+/**
  * Нажатие пришло на перехватчик, а не в панель.
  *
  * Закрывает `click`, а не нажатие: сними слой по `mousedown` — и `click` от
@@ -161,11 +196,13 @@ watch(
  */
 const onLayerMouseDown = (event: MouseEvent): void => {
   pressedOnLayer = event.target === event.currentTarget;
+  swallowLayerPress(event);
 };
 
 const onLayerClick = (event: MouseEvent): void => {
   const startedOnLayer = pressedOnLayer;
   pressedOnLayer = false;
+  swallowLayerPress(event);
   if (startedOnLayer && event.target === event.currentTarget) {
     emit('close', 'outside');
   }
@@ -175,13 +212,16 @@ const onLayerClick = (event: MouseEvent): void => {
 <template>
   <Teleport v-if="portalTarget" :to="portalTarget">
     <!-- biome-ignore lint/a11y/noStaticElementInteractions: перехватчик закрывает поповер щелчком мимо, клавиатурный путь — Escape -->
-    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у перехватчика нет своей клавиатурной роли -->
     <div
       v-if="shown"
       ref="layerRef"
       :class="view.layerClassName"
+      @pointerdown="swallowLayerPress"
+      @pointerup="swallowLayerPress"
       @mousedown="onLayerMouseDown"
+      @mouseup="swallowLayerPress"
       @click="onLayerClick"
+      @keydown="onEscape"
     >
       <div
         v-bind="panelAttrs"

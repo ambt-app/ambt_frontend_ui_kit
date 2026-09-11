@@ -141,3 +141,39 @@ export const shouldReturnPopoverFocus = (anchor: HTMLElement): boolean => {
     active === resolveSelectDropdownTarget(anchor)
   );
 };
+
+/**
+ * Брать ли поповеру это нажатие как «закрыться по Esc».
+ *
+ * Пропускает два случая:
+ * - Esc уже обработан (`defaultPrevented`). Договорённость кита: внутренний
+ *   обработчик идёт первым и зовёт `preventDefault`, внешний на это смотрит
+ *   (шторка, 1674fde). Список `Select`, вложенный поповер, поле со своим Esc
+ *   закрывают своё — и поповер вместе с ними не схлопывается;
+ * - поверх открыта чужая модалка (`dialog:modal`, в которой якоря нет): гард
+ *   навигации, модалка второго слоя. Всё вне неё инертно, поповер тоже, и Esc
+ *   принадлежит ей. Перехвати его поповер со своим `preventDefault` — и
+ *   платформа не отменила бы модалку, Esc пришлось бы жать дважды. Правило то
+ *   же, что у шторки (`hasModalDialogOpen`), с одной поправкой: модалка, в
+ *   которой стоит якорь, — дом поповера, а не помеха ему
+ *   (`resolveSelectDropdownTarget` уносит его в неё же).
+ *
+ * `:modal` в jsdom не совпадает никогда — в тестах поиск модалок подменяют.
+ */
+export const shouldPopoverTakeEscape = (
+  event: Pick<KeyboardEvent, 'key' | 'defaultPrevented'>,
+  anchor: HTMLElement,
+): boolean => {
+  if (event.key !== 'Escape' || event.defaultPrevented) {
+    return false;
+  }
+  try {
+    const modals = anchor.ownerDocument.querySelectorAll('dialog:modal');
+    return !Array.from(modals).some((dialog) => !dialog.contains(anchor));
+  } catch {
+    // Движок без `:modal` бросает SyntaxError на querySelectorAll. Считаем, что
+    // модалки нет, — тот же выбор, что у `hasModalDialogOpen`: иначе Esc не
+    // закрывал бы поповер вовсе.
+    return true;
+  }
+};

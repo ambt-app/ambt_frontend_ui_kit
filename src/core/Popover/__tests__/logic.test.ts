@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { popoverClassNames } from '../classNames';
-import { resolvePopoverPanelStyle, resolvePopoverView, shouldReturnPopoverFocus } from '../logic';
+import {
+  resolvePopoverPanelStyle,
+  resolvePopoverView,
+  shouldPopoverTakeEscape,
+  shouldReturnPopoverFocus,
+} from '../logic';
 
 describe('resolvePopoverView', () => {
   it('names the layer and the panel', () => {
@@ -88,5 +93,73 @@ describe('shouldReturnPopoverFocus', () => {
     other.focus();
 
     expect(shouldReturnPopoverFocus(anchor)).toBe(false);
+  });
+});
+
+describe('shouldPopoverTakeEscape', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  const escapeKey = { key: 'Escape', defaultPrevented: false };
+
+  const anchorIn = (parent: HTMLElement = document.body): HTMLElement => {
+    const anchor = document.createElement('button');
+    parent.append(anchor);
+    return anchor;
+  };
+
+  /** jsdom `:modal` не знает — ответ на поиск модалок подменяется. */
+  const openModals = (...dialogs: HTMLDialogElement[]): void => {
+    const query = document.querySelectorAll.bind(document);
+    vi.spyOn(document, 'querySelectorAll').mockImplementation(((selector: string) =>
+      selector === 'dialog:modal' ? dialogs : query(selector)) as typeof document.querySelectorAll);
+  };
+
+  it('takes an Escape nobody has handled', () => {
+    expect(shouldPopoverTakeEscape(escapeKey, anchorIn())).toBe(true);
+  });
+
+  it('ignores other keys', () => {
+    expect(shouldPopoverTakeEscape({ key: 'Enter', defaultPrevented: false }, anchorIn())).toBe(
+      false,
+    );
+  });
+
+  // Внутренний обработчик уже закрыл своё — список, вложенный поповер.
+  it('skips an Escape already handled', () => {
+    expect(shouldPopoverTakeEscape({ key: 'Escape', defaultPrevented: true }, anchorIn())).toBe(
+      false,
+    );
+  });
+
+  // Гард навигации поверх: Esc его, а поповер под ним инертен.
+  it('leaves Escape to a modal dialog over the popover', () => {
+    const anchor = anchorIn();
+    const guard = document.createElement('dialog');
+    document.body.append(guard);
+    openModals(guard);
+
+    expect(shouldPopoverTakeEscape(escapeKey, anchor)).toBe(false);
+  });
+
+  // Модалка, в которой стоит якорь, — дом поповера: он уехал в неё же.
+  it('takes Escape inside the modal dialog that holds the anchor', () => {
+    const home = document.createElement('dialog');
+    document.body.append(home);
+    const anchor = anchorIn(home);
+    openModals(home);
+
+    expect(shouldPopoverTakeEscape(escapeKey, anchor)).toBe(true);
+  });
+
+  // Движок без `:modal` бросает на селекторе — поповер не должен онеметь.
+  it('takes Escape where the engine does not know :modal', () => {
+    vi.spyOn(document, 'querySelectorAll').mockImplementation(() => {
+      throw new SyntaxError('unknown pseudo-class');
+    });
+
+    expect(shouldPopoverTakeEscape(escapeKey, anchorIn())).toBe(true);
   });
 });

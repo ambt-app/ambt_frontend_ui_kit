@@ -79,8 +79,8 @@ const InDrawer = defineComponent({
   },
 });
 
-// Каждый смонтированный поповер держит слушатель Esc на документе; не сними
-// его — и Esc следующего теста первым перехватил бы поповер предыдущего.
+// Каждый смонтированный поповер держит запасной слушатель Esc на `<html>`; не
+// сними его — и Esc следующего теста первым перехватил бы поповер предыдущего.
 enableAutoUnmount(afterEach);
 
 describe('Popover (vue)', () => {
@@ -173,8 +173,8 @@ describe('Popover (vue)', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  // Слушатель шторки висит на документе с setup; поповер ловит Esc в захвате,
-  // и первое нажатие уносит только его. Второе — шторку.
+  // Слушатель шторки висит на документе с setup; поповер ловит Esc на своём
+  // слое, до документа, и первое нажатие уносит только его. Второе — шторку.
   it('takes the first Escape inside a Drawer', async () => {
     const onDrawerClose = vi.fn();
     const onPopoverClose = vi.fn();
@@ -317,5 +317,223 @@ describe('Popover (vue)', () => {
     expect(panel.classList.contains('task-pop')).toBe(true);
     expect(panel.getAttribute('data-kind')).toBe('due');
     expect(layerOf()?.classList.contains('task-pop')).toBe(false);
+  });
+
+  // Щелчок мимо проглатывается целиком. К предку по дереву компонентов
+  // телепорт его и так не пускает; документ не должен видеть тоже — так же, как
+  // в React, где остановка всплытия по дереву гасит и нативное событие.
+  it.each(['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'])(
+    'keeps %s on the layer from its parent and the document',
+    async (type) => {
+      const onParent = vi.fn();
+      const onDocument = vi.fn();
+      document.addEventListener(type, onDocument);
+      try {
+        const anchor = makeAnchor();
+        const Parent = defineComponent({
+          setup: () => () =>
+            h(
+              'div',
+              {
+                onPointerdown: onParent,
+                onPointerup: onParent,
+                onMousedown: onParent,
+                onMouseup: onParent,
+                onClick: onParent,
+              },
+              [
+                h(
+                  Popover,
+                  { open: true, anchor, width: 280, label: 'Выбор доски' },
+                  { default: () => h('button', { type: 'button' }, 'Бэклог') },
+                ),
+              ],
+            ),
+        });
+        mount(Parent, { attachTo: document.body });
+        await flushPromises();
+
+        layerOf()?.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+
+        expect(onParent).not.toHaveBeenCalled();
+        expect(onDocument).not.toHaveBeenCalled();
+      } finally {
+        document.removeEventListener(type, onDocument);
+      }
+    },
+  );
+
+  // Останавливается только своё: щелчок в панели идёт обычным путём.
+  it('lets a click inside the panel through', async () => {
+    const onDocument = vi.fn();
+    document.addEventListener('click', onDocument);
+    try {
+      await mountPopover(makeAnchor());
+
+      panelOf()
+        ?.querySelector('button')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(onDocument).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('click', onDocument);
+    }
+  });
+
+  // Внутренний обработчик идёт первым: список, вложенный поповер, поле со своим
+  // Esc закрывают своё и зовут preventDefault — поповер нажатие пропускает.
+  it('leaves Escape to a handler inside the panel that took it', async () => {
+    const wrapper = mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски' },
+      slots: {
+        default: () =>
+          h('input', {
+            'aria-label': 'Поиск',
+            onKeydown: (event: KeyboardEvent) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+              }
+            },
+          }),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    document
+      .querySelector('[aria-label="Поиск"]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  // Фокус упал в `body` (нажатие на перехватчик без click, Tab из панели) —
+  // Esc всё равно закрывает поповер.
+  it('asks to close on Escape that comes from outside the panel', async () => {
+    const wrapper = await mountPopover(makeAnchor());
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+    document.body.dispatchEvent(event);
+
+    expect(wrapper.emitted('close')).toEqual([['escape']]);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  // Открытый список `Select` ловит Esc на документе в захвате и открывается
+  // ПОЗЖЕ поповера: его нажатие — его, и весь поповер закрываться не должен.
+  it('leaves Escape to a document capture listener that took it', async () => {
+    const wrapper = await mountPopover(makeAnchor());
+    const takeEscape = (event: KeyboardEvent): void => event.preventDefault();
+    document.addEventListener('keydown', takeEscape, true);
+    try {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+
+      expect(wrapper.emitted('close')).toBeUndefined();
+    } finally {
+      document.removeEventListener('keydown', takeEscape, true);
+    }
+  });
+
+  // Гард навигации поверх: Esc его. Перехвати его поповер — платформа не
+  // отменила бы модалку с первого нажатия. jsdom `:modal` не знает.
+  it('leaves Escape to a modal dialog opened over it', async () => {
+    const wrapper = await mountPopover(makeAnchor());
+    const guard = document.createElement('dialog');
+    document.body.append(guard);
+    const query = document.querySelectorAll.bind(document);
+    const modals = vi
+      .spyOn(document, 'querySelectorAll')
+      .mockImplementation(((selector: string) =>
+        selector === 'dialog:modal'
+          ? [guard]
+          : query(selector)) as typeof document.querySelectorAll);
+    try {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+
+      guard.dispatchEvent(event);
+
+      expect(wrapper.emitted('close')).toBeUndefined();
+      expect(event.defaultPrevented).toBe(false);
+    } finally {
+      modals.mockRestore();
+    }
+  });
+
+  // Фокус ушёл из панели в `body`, а под поповером шторка: первый Esc всё равно
+  // поповера — его слушатель стоит раньше документного слушателя шторки.
+  it('takes an Escape from outside the panel before the Drawer does', async () => {
+    const onDrawerClose = vi.fn();
+    const onPopoverClose = vi.fn();
+    const wrapper = mount(InDrawer, {
+      props: { onDrawerClose, onPopoverClose },
+      attachTo: document.body,
+    });
+    const plaque = wrapper.findAll('button').find((button) => button.text() === 'Доска');
+    await plaque?.trigger('click');
+    await flushPromises();
+    (document.activeElement as HTMLElement).blur();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+
+    expect(onPopoverClose).toHaveBeenCalledWith('escape');
+    expect(onDrawerClose).not.toHaveBeenCalled();
+  });
+
+  it('stops listening for Escape once closed', async () => {
+    const wrapper = await mountPopover(makeAnchor());
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  // После закрытия ресайз ничего не пересчитывает: слушатель снят с панелью.
+  it('drops its resize listener once closed', async () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    try {
+      const wrapper = await mountPopover(makeAnchor());
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+
+      const resizeListeners = (spy: typeof add | typeof remove): unknown[] =>
+        spy.mock.calls.filter((call) => call[0] === 'resize').map((call) => call[1]);
+      expect(resizeListeners(add)).toHaveLength(1);
+      expect(resizeListeners(remove)).toEqual(resizeListeners(add));
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  // Смена якоря у открытого поповера — перезамер, а не новое открытие: фокус,
+  // уже переведённый внутрь панели, остаётся на месте.
+  it('keeps the focus inside the panel when the anchor changes', async () => {
+    const second = makeAnchor();
+    second.getBoundingClientRect = () =>
+      ({ top: 200, bottom: 240, left: 320, right: 440, width: 120, height: 40 }) as DOMRect;
+    const wrapper = await mountPopover(makeAnchor());
+    const option = panelOf()?.querySelector('button') as HTMLElement;
+    option.focus();
+
+    await wrapper.setProps({ anchor: second });
+    await flushPromises();
+
+    expect(panelOf()?.style.top).toBe('246px');
+    expect(document.activeElement).toBe(option);
   });
 });
