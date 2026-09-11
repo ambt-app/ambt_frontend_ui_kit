@@ -1,0 +1,177 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей, иначе CSS уехал бы в каждый фреймворковый вход пакета.
+ * От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Календарь срока — содержимое поповера у плашки «Срок» (прототип :1160–1179).
+ * Своей поверхности, ширины и полей у него нет: их даёт поповер (прототип :1146
+ * — поля 8px, ширина 300 из :2627), а календарь тянется на всю его ширину.
+ *
+ * Кольцо фокуса — китовое (Chip :65–67): клавиатуры в сетке прототипа нет
+ * вовсе, и своего кольца он не рисует. Под рамку hover его не свести: у
+ * сегодняшнего дня рамка `--accT` стоит и без курсора. */
+
+.ambt-calendar {
+  /* Шрифт и цвет в прототипе приходят сверху: body набран основным шрифтом
+   * (:19), цвет наследуется от экрана. Кит не знает, куда его положат, и держит
+   * оба сам — подпись месяца (:1168) своих не задаёт и берёт их отсюда. */
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+/* Ряд быстрых кнопок (прототип :1161). Граница — 1px литералом, а не --bw:
+ * так в прототипе. */
+.ambt-calendar__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Быстрая кнопка (прототип :1163): моно-капс 10.5, рамка --line, радиус --rb.
+ * Свой рецепт, а не Chip или Button: ни один его не повторяет, а в прототипе он
+ * встречается один раз. Цвет по умолчанию — --ink (:2668). */
+.ambt-calendar__shortcut {
+  padding: 5px 8px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--fm);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accT);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* «Убрать срок» (прототип :2670). */
+.ambt-calendar__shortcut--danger {
+  color: var(--err);
+}
+
+/* Шапка месяца (прототип :1166). */
+.ambt-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding: 0 2px;
+}
+
+/* Стрелки ‹ › (прототип :1167, :1169). 26×26 — единственная такая пара в
+ * прототипе, а iconOnly small у Button — 28, поэтому стрелки свои. Шрифт не
+ * задан и в прототипе: глиф рисует шрифт кнопки по умолчанию. */
+.ambt-calendar__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0 0 2px;
+  border: none;
+  border-radius: var(--ri);
+  background: transparent;
+  color: var(--sub);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--s2);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Подпись месяца — 13/600 (прототип :1168). */
+.ambt-calendar__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Сетка: 7 колонок, зазор 2 (прототип :1171). В прототипе она плоская — дни
+ * недели и дни лежат прямо в гриде. Строки role="row" нужны доступности (у
+ * grid каждая строка держит свои семь ячеек), а раскладке они не нужны:
+ * `display: contents` отдаёт ячейки гриду напрямую. */
+.ambt-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.ambt-calendar__row {
+  display: contents;
+}
+
+/* День недели (прототип :1173, набор «пн…вс» :2700). */
+.ambt-calendar__weekday {
+  padding: 4px 0 6px;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* День (прототип :1176): кнопка h32, моно 12/400, рамка var(--bw) прозрачная,
+ * радиус --ri, цвет --ink (:2664). В прототипе кнопка — сама грид-элемент и
+ * тянется гридом; здесь между ними обёртка gridcell, поэтому ширина задана
+ * явно. Пустая ячейка — та же обёртка без кнопки: в прототипе там невидимая
+ * disabled-кнопка (:2659), высоту ряда держат соседние дни. */
+.ambt-calendar__day {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: var(--bw) solid transparent;
+  border-radius: var(--ri);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accT);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Прошедший — --sub, и он НЕ disabled: срок в прошлом выбрать можно
+ * (прототип :2663–2664, `off: false`). */
+.ambt-calendar__day--past {
+  color: var(--sub);
+}
+
+/* Сегодня — рамка --accT и вес 600 (прототип :2664). */
+.ambt-calendar__day--today {
+  border-color: var(--accT);
+  font-weight: 600;
+}
+
+/* Выбранный — заливка --accent, подпись --accInk, вес 600 (прототип :2664). */
+.ambt-calendar__day--selected {
+  background: var(--accent);
+  color: var(--accInk);
+  font-weight: 600;
+}

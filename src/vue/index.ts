@@ -20,6 +20,9 @@ export {
   APPEARANCE_STORAGE_KEY,
   APPEARANCE_STYLE_ORDER,
   APPEARANCE_STYLES,
+  // Потребитель собирает быстрые кнопки календаря («Завтра», «Через неделю»)
+  // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
+  addCalendarDays,
   applyAppearance,
   DEFAULT_APPEARANCE,
   GRANTS_CHANGED_EVENT,
@@ -54,6 +57,8 @@ export type {
   ButtonVariant,
 } from './Button';
 export { default as Button } from './Button';
+export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
+export { default as Calendar } from './Calendar';
 export type { CardProps, CardTitleTag } from './Card';
 export { default as Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
