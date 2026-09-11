@@ -13,7 +13,7 @@ const meta: Meta<typeof Banner> = {
     description: 'Потом задачи и доски удаляются без возможности вернуть.',
   },
   argTypes: {
-    tone: { control: 'inline-radio', options: ['info', 'warning', 'danger'] },
+    tone: { control: 'inline-radio', options: ['info', 'warning', 'danger', 'neutral'] },
   },
 };
 
@@ -42,5 +42,19 @@ export const Danger: Story = {
     tone: 'danger',
     title: 'Вы остались единственным администратором',
     description: 'Второй администратор снял с себя роль раньше вас.',
+  },
+};
+
+/**
+ * Справочная плашка без статуса — срок хранения архива. Глиф выбирает
+ * потребитель: в прототипе это моно «◷» цветом `--warn`.
+ */
+export const Neutral: Story = {
+  args: {
+    tone: 'neutral',
+    title: undefined,
+    description:
+      'Архив хранится 90 дней с момента архивации, затем доски и задачи удаляются безвозвратно. Восстановить можно в любой момент до удаления — задачи вернутся в свои колонки.',
+    icon: <span style={{ fontFamily: 'var(--fm)', fontSize: 11, color: 'var(--warn)' }}>◷</span>,
   },
 };

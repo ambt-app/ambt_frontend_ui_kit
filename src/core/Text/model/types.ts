@@ -1,4 +1,7 @@
-/** Восемь стилей типографики: семь из Ambt–v1 плюс вторичный слой 12.5px. */
+/**
+ * Одиннадцать стилей типографики: семь из Ambt–v1, вторичный слой 12.5px и три
+ * ступени из прототипа — имя сущности 16/500 и 16/600 и имя в строке 13.5/500.
+ */
 export type TextVariant =
   | 'display-h1'
   | 'display-h2'
@@ -6,6 +9,9 @@ export type TextVariant =
   | 'body-small'
   | 'body-medium'
   | 'body-accent'
+  | 'body-title-medium'
+  | 'body-title-accent'
+  | 'body-item-medium'
   | 'mono-label'
   | 'mono-small';
 

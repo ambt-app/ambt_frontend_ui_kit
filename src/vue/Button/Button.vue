@@ -21,6 +21,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   const input = {
     variant: props.variant,
+    tone: props.tone,
     size: props.size,
     iconPosition: props.iconPosition,
     iconOnly: props.iconOnly,

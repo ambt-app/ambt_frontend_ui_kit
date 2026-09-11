@@ -22,7 +22,11 @@ const meta = {
   argTypes: {
     variant: {
       control: 'inline-radio',
-      options: ['primary', 'secondary', 'ghost', 'error'],
+      options: ['primary', 'secondary', 'ghost', 'error', 'link'],
+    },
+    tone: {
+      control: 'inline-radio',
+      options: ['accent', 'muted', 'danger'],
     },
     size: {
       control: 'inline-radio',
@@ -226,6 +230,27 @@ export const IconOnlyStates: Story = {
         <Button v-bind="args" variant="ghost" :active="true"><template #icon><HomeIcon /></template></Button>
         <Button v-bind="args" variant="ghost" :loading="true"><template #icon><HomeIcon /></template></Button>
         <Button v-bind="args" variant="ghost" :disabled="true"><template #icon><HomeIcon /></template></Button>
+      </Row>
+    `,
+  }),
+};
+
+/**
+ * Текстовая кнопка строки — рецепт прототипа: моно-капс 11px без подложки,
+ * рамки и полей («Восстановить», «Показать ещё 20 задач», «Отозвать»). Краску
+ * задаёт `tone`; загрузка и выключение — штатные, как у всех кнопок кита.
+ */
+export const LinkVariant: Story = {
+  name: 'Link',
+  render: () => ({
+    components: { Button, Row },
+    template: `
+      <Row>
+        <Button variant="link">Восстановить</Button>
+        <Button variant="link" tone="muted">Показать ещё 20 задач</Button>
+        <Button variant="link" tone="danger">Отозвать</Button>
+        <Button variant="link" :loading="true">Восстановить</Button>
+        <Button variant="link" :disabled="true">Восстановить</Button>
       </Row>
     `,
   }),

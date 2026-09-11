@@ -86,3 +86,28 @@
 .ambt-banner--danger .ambt-banner__icon {
   color: var(--err);
 }
+
+/* Нейтральный тон — справочная плашка без статуса: срок хранения архива
+ * (прототип :328–:330). Числа оттуда же: плашка `display:flex;
+ * align-items:flex-start;gap:10px;background:var(--s2);border:var(--bw) solid
+ * var(--line);border-radius:var(--rc);padding:12px 16px` (:328), описание
+ * `font-size:12.5px;line-height:1.5;color:var(--sub)` (:330).
+ *
+ * Рамка, радиус и описание повторены здесь, хотя совпадают с базой: база — общая
+ * с тонами, которые на прототип ещё не переложены, и её перекладка не должна
+ * сдвигать нейтральную плашку. Цвет иконки не задан: глиф выбирает потребитель
+ * (в прототипе это моно «◷» цветом `--warn`, :329). */
+.ambt-banner--neutral {
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--s2);
+}
+
+.ambt-banner--neutral .ambt-banner__description {
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.5;
+}

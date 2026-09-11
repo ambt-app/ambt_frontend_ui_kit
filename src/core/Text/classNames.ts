@@ -12,6 +12,9 @@ export const textClassNames = {
   'body-small': 'ambt-text--body-small',
   'body-medium': 'ambt-text--body-medium',
   'body-accent': 'ambt-text--body-accent',
+  'body-title-medium': 'ambt-text--body-title-medium',
+  'body-title-accent': 'ambt-text--body-title-accent',
+  'body-item-medium': 'ambt-text--body-item-medium',
   'mono-label': 'ambt-text--mono-label',
   'mono-small': 'ambt-text--mono-small',
 } as const;

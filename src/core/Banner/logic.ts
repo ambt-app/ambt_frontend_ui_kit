@@ -5,6 +5,7 @@ const toneClass: Record<BannerTone, string> = {
   info: bannerClassNames.info,
   warning: bannerClassNames.warning,
   danger: bannerClassNames.danger,
+  neutral: bannerClassNames.neutral,
 };
 
 export const resolveBannerView = ({

@@ -10,6 +10,9 @@ const variants: TextVariant[] = [
   'body-small',
   'body-medium',
   'body-accent',
+  'body-title-medium',
+  'body-title-accent',
+  'body-item-medium',
   'mono-label',
   'mono-small',
 ];

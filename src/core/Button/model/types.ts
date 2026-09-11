@@ -1,12 +1,28 @@
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error';
+/**
+ * `link` — текстовая кнопка строки: моно-капс без подложки, рамки и полей
+ * («Восстановить» в архиве, «Показать ещё»). Краску ей задаёт `ButtonTone`.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error' | 'link';
 
 export type ButtonSize = 'small' | 'normal' | 'large';
 
 export type ButtonIconPosition = 'left' | 'right';
 
+/**
+ * Краска текстовой кнопки. Действует только у `variant: 'link'`: у остальных
+ * вариантов краску задаёт сам вариант, и второй оси там не место.
+ *
+ * Смысловые имена, а не имена токенов — тот же словарь, что у тона пункта
+ * `Popup` (`muted`, `danger`): `accent` — `--accT`, `muted` — `--sub`,
+ * `danger` — `--err`.
+ */
+export type ButtonTone = 'accent' | 'muted' | 'danger';
+
 /** Всё, что нужно ядру для расчёта вида кнопки, без типов конкретного фреймворка. */
 export interface ButtonViewInput {
   variant?: ButtonVariant;
+  /** Только для `variant: 'link'`. По умолчанию `accent`. */
+  tone?: ButtonTone;
   size?: ButtonSize;
   iconPosition?: ButtonIconPosition;
   iconOnly?: boolean;
