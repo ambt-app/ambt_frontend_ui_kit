@@ -102,6 +102,18 @@ export {
 } from './Drawer';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
 export {
+  type InlineEditCommitInput,
+  type InlineEditKeyAction,
+  type InlineEditKeyInput,
+  type InlineEditSize,
+  type InlineEditView,
+  type InlineEditViewInput,
+  inlineEditClassNames,
+  resolveInlineEditCommitValue,
+  resolveInlineEditKey,
+  resolveInlineEditView,
+} from './InlineEdit';
+export {
   type InputType,
   type InputVariant,
   type InputView,

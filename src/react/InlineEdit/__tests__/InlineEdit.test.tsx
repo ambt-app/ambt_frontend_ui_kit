@@ -1,0 +1,384 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createRef, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { inlineEditClassNames } from '../../../core';
+import { Drawer } from '../../Drawer';
+import { InlineEdit } from '../InlineEdit';
+import type { InlineEditProps } from '../model/types';
+
+const TITLE = 'Починить импорт CSV';
+const EDIT_TITLE = 'Нажмите, чтобы изменить название';
+
+type HarnessProps = Partial<Omit<InlineEditProps, 'value' | 'editing'>> & {
+  initialValue?: string;
+  initialEditing?: boolean;
+};
+
+/** Потребитель в миниатюре: держит черновик и режим, как карточка задачи. */
+const Harness = ({
+  initialValue = TITLE,
+  initialEditing = false,
+  onChange,
+  onEditingChange,
+  ...props
+}: HarnessProps) => {
+  const [value, setValue] = useState(initialValue);
+  const [editing, setEditing] = useState(initialEditing);
+  return (
+    <InlineEdit
+      {...props}
+      value={value}
+      editing={editing}
+      onChange={(next) => {
+        onChange?.(next);
+        setValue(next);
+      }}
+      onEditingChange={(next) => {
+        onEditingChange?.(next);
+        setEditing(next);
+      }}
+    />
+  );
+};
+
+describe('InlineEdit', () => {
+  describe('at rest', () => {
+    // Покой — кнопка, а не `div` прототипа (:1099): её достать с клавиатуры.
+    it('is a button named by the visible value and described by the edit label', () => {
+      render(<Harness editLabel={EDIT_TITLE} />);
+      const trigger = screen.getByRole('button', { name: TITLE });
+
+      expect(trigger).toHaveAccessibleDescription(EDIT_TITLE);
+      expect(trigger).toHaveAttribute('title', EDIT_TITLE);
+      // Описание — связью, а не одним `title`: jsdom, как и часть скринридеров, берёт
+      // `title` запасным описанием, и без этой проверки пропажа связи прошла бы молча.
+      const description = document.getElementById(trigger.getAttribute('aria-describedby') ?? '');
+      expect(description).toHaveTextContent(EDIT_TITLE);
+    });
+
+    it('shows the empty text for an empty value', () => {
+      const { container } = render(
+        <Harness initialValue="" size="body" multiline emptyText="Описание не заполнено" />,
+      );
+
+      expect(screen.getByRole('button', { name: 'Описание не заполнено' })).toBeInTheDocument();
+      expect(container.firstChild).toHaveClass(inlineEditClassNames.empty);
+    });
+
+    // Имя пустой кнопке даёт `title`: описание той же строкой прочлось бы дважды.
+    it('names a trigger without visible text by the edit label', () => {
+      render(<Harness initialValue="" editLabel="Нажмите, чтобы изменить описание" />);
+
+      expect(
+        screen.getByRole('button', { name: 'Нажмите, чтобы изменить описание' }),
+      ).toBeInTheDocument();
+    });
+
+    // Кнопка без текста — одни поля и рамка, 8px: мышью её не найти.
+    it('falls back to the placeholder for an empty value without an empty text', () => {
+      const { container } = render(<Harness initialValue="" placeholder="Название задачи" />);
+
+      expect(screen.getByRole('button', { name: 'Название задачи' })).toBeInTheDocument();
+      expect(container.firstChild).toHaveClass(inlineEditClassNames.empty);
+    });
+
+    it('passes the ref and the className to the root', () => {
+      const ref = createRef<HTMLDivElement>();
+      render(
+        <InlineEdit
+          ref={ref}
+          className="task-title"
+          value={TITLE}
+          editing={false}
+          onChange={vi.fn()}
+          onEditingChange={vi.fn()}
+        />,
+      );
+
+      expect(ref.current).toHaveClass(inlineEditClassNames.root, 'task-title');
+    });
+
+    // Архив: только текст, `editing` ничего не открывает.
+    it('renders plain text when read-only', () => {
+      render(<Harness readOnly initialEditing />);
+
+      expect(screen.getByText(TITLE)).toHaveClass(inlineEditClassNames.text);
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    });
+  });
+
+  describe('entering', () => {
+    // Прототип :2066: фокус и каретка в конец. Поле — `textarea`: в `input` jsdom сам
+    // ставит каретку в конец при записи значения, и работу компонента не было бы видно.
+    it('opens the field on click with the caret at the end', async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(<Harness size="body" multiline onEditingChange={onEditingChange} />);
+
+      await user.click(screen.getByRole('button', { name: TITLE }));
+      const field = screen.getByRole('textbox') as HTMLTextAreaElement;
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(true);
+      expect(field).toHaveFocus();
+      expect(field.selectionStart).toBe(TITLE.length);
+      expect(field.selectionEnd).toBe(TITLE.length);
+    });
+
+    it('opens the field from the keyboard', async () => {
+      const user = userEvent.setup();
+      render(<Harness />);
+
+      await user.tab();
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('focuses a field that mounts already editing', () => {
+      render(<Harness initialEditing />);
+
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('shows the hint only while editing and describes the field with it', async () => {
+      const user = userEvent.setup();
+      const hint = '⌘↵ сохранить · Esc отменить';
+      render(<Harness size="body" multiline hint={hint} />);
+
+      expect(screen.queryByText(hint)).toBeNull();
+
+      await user.click(screen.getByRole('button'));
+
+      expect(screen.getByRole('textbox')).toHaveAccessibleDescription(hint);
+    });
+  });
+
+  describe('editing', () => {
+    it('reports every keystroke', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness onChange={onChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard('!!');
+
+      expect(onChange.mock.calls).toEqual([[`${TITLE}!`], [`${TITLE}!!`]]);
+    });
+
+    // Выход без правки: значение то же — наружу оно не уходит, закрывается только поле.
+    it.each(['{Enter}', '{Escape}'])('does not report an unchanged value on %s', async (key) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onEditingChange = vi.fn();
+      render(<Harness onChange={onChange} onEditingChange={onEditingChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard(key);
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(false);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    // Без `fieldLabel` поле называл бы только `placeholder`, а без него — никто.
+    it('names the field by the field label', () => {
+      render(<Harness initialEditing fieldLabel="Название задачи" />);
+
+      expect(screen.getByRole('textbox', { name: 'Название задачи' })).toHaveFocus();
+    });
+
+    // Прототип :2683.
+    it('commits a single-line field on Enter and returns the focus to the trigger', async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(<Harness onEditingChange={onEditingChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard(' с BOM{Enter}');
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('button', { name: `${TITLE} с BOM` })).toHaveFocus();
+    });
+
+    // Прототип :2683; `defaultPrevented` — контракт кита: шторка такой Esc пропускает.
+    it('cancels on Escape back to the snapshot and marks the key as handled', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness onChange={onChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard(' черновик');
+      const notPrevented = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(notPrevented).toBe(false);
+      expect(onChange).toHaveBeenLastCalledWith(TITLE);
+      expect(screen.getByRole('button', { name: TITLE })).toHaveFocus();
+    });
+
+    it('keeps the drawer open on the Escape it handled', async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(
+        <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+          <Harness />
+        </Drawer>,
+      );
+
+      await user.click(screen.getByRole('button', { name: TITLE }));
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    // Прототип :2682. Фокус остаётся там, куда щёлкнули: плашка, поповер.
+    it('commits on blur without taking the focus back', async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(
+        <>
+          <Harness onEditingChange={onEditingChange} />
+          <button type="button">Рядом</button>
+        </>,
+      );
+
+      await user.click(screen.getByRole('button', { name: TITLE }));
+      await user.keyboard('!');
+      await user.click(screen.getByRole('button', { name: 'Рядом' }));
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('button', { name: `${TITLE}!` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Рядом' })).toHaveFocus();
+    });
+
+    // Флаг выхода сбрасывается на входе: иначе вторая правка уходом фокуса не фиксировалась бы.
+    it('commits on blur in a later editing session too', async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Harness />
+          <button type="button">Рядом</button>
+        </>,
+      );
+
+      await user.click(screen.getByRole('button', { name: TITLE }));
+      await user.keyboard('{Enter}');
+      await user.click(screen.getByRole('button', { name: TITLE }));
+      await user.keyboard('!');
+      await user.click(screen.getByRole('button', { name: 'Рядом' }));
+
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: `${TITLE}!` })).toBeInTheDocument();
+    });
+
+    // Прототип :2682: пустой заголовок не сохраняется.
+    it('reverts an emptied required value to the snapshot', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness required onChange={onChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.clear(screen.getByRole('textbox'));
+      await user.keyboard('   {Enter}');
+
+      expect(onChange).toHaveBeenLastCalledWith(TITLE);
+      expect(screen.getByRole('button', { name: TITLE })).toBeInTheDocument();
+    });
+
+    it('keeps an emptied value that is not required', async () => {
+      const user = userEvent.setup();
+      render(<Harness emptyText="Без названия" />);
+
+      await user.click(screen.getByRole('button'));
+      await user.clear(screen.getByRole('textbox'));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('button', { name: 'Без названия' })).toBeInTheDocument();
+    });
+
+    it('keeps a non-empty value as typed, without trimming', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness required onChange={onChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard('  {Enter}');
+
+      expect(onChange).toHaveBeenLastCalledWith(`${TITLE}  `);
+    });
+
+    // Прототип :2684: простой Enter в описании — перенос строки.
+    it('breaks the line on Enter in a multiline field', async () => {
+      const user = userEvent.setup();
+      const onEditingChange = vi.fn();
+      render(<Harness size="body" multiline onEditingChange={onEditingChange} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('textbox')).toHaveValue(`${TITLE}\n`);
+      expect(onEditingChange).not.toHaveBeenCalledWith(false);
+    });
+
+    it.each([
+      ['Cmd', '{Meta>}{Enter}{/Meta}'],
+      ['Ctrl', '{Control>}{Enter}{/Control}'],
+    ])('commits a multiline field on %s+Enter', async (_, keys) => {
+      const user = userEvent.setup();
+      render(<Harness size="body" multiline />);
+
+      await user.click(screen.getByRole('button'));
+      await user.keyboard(keys);
+
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: TITLE })).toHaveFocus();
+    });
+
+    it.each([
+      ['a running composition', { isComposing: true }],
+      ['the Safari confirmation', { keyCode: 229 }],
+    ])('leaves Enter of %s to the IME', (_, init) => {
+      render(<Harness initialEditing />);
+
+      const notPrevented = fireEvent.keyDown(screen.getByRole('textbox'), {
+        key: 'Enter',
+        ...init,
+      });
+
+      expect(notPrevented).toBe(true);
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
+    });
+
+    // Снимок — значение на входе в правку (прототип :2678), а не на монтировании.
+    it('takes the snapshot when editing starts', () => {
+      const onChange = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="Было" editing={false} />);
+
+      rerender(<InlineEdit {...props} value="На входе" editing={false} />);
+      rerender(<InlineEdit {...props} value="На входе" editing />);
+      rerender(<InlineEdit {...props} value="Набрано" editing />);
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('На входе');
+    });
+
+    // Поле снимают, пока оно в фокусе, и часть браузеров отдаёт на это `blur`.
+    it('ignores the blur of a field it has already left', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="На входе" editing />);
+      rerender(<InlineEdit {...props} value="Набрано" editing />);
+      const field = screen.getByRole('textbox');
+
+      fireEvent.keyDown(field, { key: 'Escape' });
+      fireEvent.blur(field);
+
+      expect(props.onEditingChange).toHaveBeenCalledOnce();
+      expect(props.onChange).toHaveBeenCalledExactlyOnceWith('На входе');
+    });
+  });
+});
