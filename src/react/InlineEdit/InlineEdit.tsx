@@ -1,0 +1,183 @@
+import {
+  type ChangeEvent,
+  type FC,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
+import {
+  resolveInlineEditCommitValue,
+  resolveInlineEditKey,
+  resolveInlineEditView,
+} from '../../core';
+import type { InlineEditProps } from './model/types';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * Правка на месте (прототип :1095–:1107): текст в покое ↔ поле той же геометрии.
+ *
+ * Управляемый целиком: черновик — `value` / `onChange`, режим — `editing` /
+ * `onEditingChange`. На сервер компонент ничего не отправляет: фиксация лишь
+ * закрывает поле, запись — дело потребителя (в карточке задачи — «Сохранить»).
+ */
+export const InlineEdit: FC<InlineEditProps> = ({
+  value,
+  onChange,
+  editing,
+  onEditingChange,
+  size = 'title',
+  multiline = false,
+  placeholder,
+  emptyText,
+  hint,
+  required = false,
+  editLabel,
+  readOnly = false,
+  className,
+  ...rest
+}) => {
+  const view = resolveInlineEditView({ size, multiline, value, emptyText, editLabel, className });
+  const descriptionId = useId();
+  const hintId = useId();
+  // Архив — только чтение: `editing` без права на правку ничего не открывает.
+  const isEditing = editing && !readOnly;
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const fieldRef = useRef<Field | null>(null);
+  // Одна стабильная ref-функция на оба поля: объект-ref с объединённым типом
+  // не подходит ни `input`, ни `textarea`.
+  const attachField = useCallback((node: Field | null) => {
+    fieldRef.current = node;
+  }, []);
+
+  /** Свежее значение для эффекта входа: в зависимостях оно перезапускало бы вход на каждый ввод. */
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  /** Значение на входе в правку (прототип :2678–2679, `tkEditOrig`) — к нему откатывает Esc. */
+  const snapshotRef = useRef(value);
+  /**
+   * Правка уже покинута. Поле снимают с документа, пока оно в фокусе, и часть
+   * браузеров отдаёт на это `blur`: без флага он зафиксировал бы правку второй
+   * раз — а после Esc вернул бы в черновик только что отменённое.
+   */
+  const leftRef = useRef(false);
+  /** Выход был с клавиатуры: фокус вернётся на кнопку покоя. */
+  const restoreFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      // Только после Enter, Mod+Enter и Esc. После ухода фокуса он уже там,
+      // куда щёлкнули (плашка, поповер), и перехватывать его нельзя.
+      if (restoreFocusRef.current) {
+        restoreFocusRef.current = false;
+        triggerRef.current?.focus();
+      }
+      return;
+    }
+    snapshotRef.current = valueRef.current;
+    leftRef.current = false;
+    restoreFocusRef.current = false;
+    // Фокус и каретка в конец (прототип :2066).
+    const field = fieldRef.current;
+    if (field && document.activeElement !== field) {
+      field.focus();
+      const end = field.value.length;
+      field.setSelectionRange(end, end);
+    }
+  }, [isEditing]);
+
+  const leave = (next: string): void => {
+    leftRef.current = true;
+    if (next !== value) {
+      onChange(next);
+    }
+    onEditingChange(false);
+  };
+
+  const commitValue = (): string =>
+    resolveInlineEditCommitValue({ value, snapshot: snapshotRef.current, required });
+
+  // Уход фокуса фиксирует правку (прототип :2682).
+  const onBlur = (): void => {
+    if (!leftRef.current) {
+      leave(commitValue());
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<Field>): void => {
+    const action = resolveInlineEditKey({
+      key: event.key,
+      multiline,
+      metaKey: event.metaKey,
+      ctrlKey: event.ctrlKey,
+      isComposing: event.nativeEvent.isComposing,
+      keyCode: event.keyCode,
+    });
+    if (action === 'none') {
+      return;
+    }
+    // Обработанное нажатие — наше. Enter не вставит перенос и не отправит
+    // форму, а Esc не закроет шторку: она пропускает Esc с `defaultPrevented`
+    // (коммит 1674fde). `stopPropagation` не нужен — он заглушил бы и прочих
+    // слушателей документа.
+    event.preventDefault();
+    restoreFocusRef.current = true;
+    leave(action === 'commit' ? commitValue() : snapshotRef.current);
+  };
+
+  if (readOnly) {
+    return (
+      <div {...rest} className={view.rootClassName}>
+        <div className={view.textClassName}>{view.displayText}</div>
+      </div>
+    );
+  }
+
+  if (isEditing) {
+    const fieldProps = {
+      ref: attachField,
+      className: view.fieldClassName,
+      value,
+      placeholder,
+      'aria-describedby': hint ? hintId : undefined,
+      onChange: (event: ChangeEvent<Field>) => onChange(event.target.value),
+      onBlur,
+      onKeyDown,
+    };
+
+    return (
+      <div {...rest} className={view.rootClassName}>
+        {multiline ? <textarea {...fieldProps} rows={4} /> : <input {...fieldProps} type="text" />}
+        {hint ? (
+          <div id={hintId} className={view.hintClassName}>
+            {hint}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div {...rest} className={view.rootClassName}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={view.triggerClassName}
+        title={editLabel}
+        aria-describedby={view.describeTrigger ? descriptionId : undefined}
+        onClick={() => onEditingChange(true)}
+      >
+        {view.displayText}
+      </button>
+      {/* Скрытый узел читается описанием: `aria-describedby` берёт текст и у `hidden`. */}
+      {view.describeTrigger ? (
+        <span id={descriptionId} hidden>
+          {editLabel}
+        </span>
+      ) : null}
+    </div>
+  );
+};

@@ -62,6 +62,8 @@ export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
+export type { InlineEditProps, InlineEditSize } from './InlineEdit';
+export { default as InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';
 export { default as Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
