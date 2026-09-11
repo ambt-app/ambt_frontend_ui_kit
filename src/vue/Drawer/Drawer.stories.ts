@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import { ref } from 'vue';
 import Button from '../Button';
+import InlineEdit from '../InlineEdit';
 import KeyChip from '../KeyChip';
 import Text from '../Text';
 import Drawer from './Drawer.vue';
@@ -82,34 +84,54 @@ export const TaskCard: Story = {
 };
 
 /**
- * Правка названия: поле лежит в слоте `heading`, внутри того же h2. Шторка при
- * этом называется строкой `title` — имя не меняется, пока в поле набирают текст.
+ * Правка на месте: `InlineEdit` названия лежит в слоте `heading`, описания — в
+ * теле. Заголовок с полем — `div` с ролью heading уровня 2: у `h2` модель
+ * содержимого только фразовая. Шторка называется строкой `title` — сохранённым
+ * названием, — и имя не меняется, пока в поле набирают текст.
  *
- * Стиль поля — прототип :1096, кроме нижнего поля. `margin: -4px -8px` со всех
- * сторон забирает поля 3/7 и рамку 1, и текст стоит там же, где строка `title`.
- * От рамки поля до тела выходит 16 − 4 = 12, как `margin-bottom:12px` у :1096:
- * 16 от текста до тела даёт кит. Поставишь снизу 12, как в прототипе, — зазор
- * станет 28; поставишь 0 — 16.
+ * Коробка названия гасит свои поле и рамку со всех сторон (`-4px -8px`, прототип
+ * :1096, :1099), поэтому от текста до тела 16 — и в покое, и в правке. Нижние
+ * поля описания — 18 в покое, 6 + подсказка + 18 в правке (:1102–:1106) —
+ * раскладка потребителя.
  */
-export const TaskCardTitleField: Story = {
+export const TaskCardEditing: Story = {
   args: { title: 'Починить импорт CSV с BOM' },
   render: (args) => ({
-    components: { Drawer, Button, KeyChip, Text },
-    setup: () => ({ args }),
+    components: { Drawer, Button, InlineEdit, KeyChip, Text },
+    setup: () => ({
+      args,
+      title: ref('Починить импорт CSV с BOM'),
+      editingTitle: ref(false),
+      description: ref(
+        'При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей слетает.',
+      ),
+      editingDescription: ref(false),
+    }),
     template: `
       <Drawer v-bind="args">
         <template #heading>
-          <input
-            aria-label="Название задачи"
-            value="Починить импорт CSV с BOM"
-            style="display: block; box-sizing: border-box; width: calc(100% + 16px); margin: -4px -8px; padding: 3px 7px; border: var(--bw) solid var(--accT); border-radius: var(--ri); outline: none; background: var(--s2); box-shadow: var(--shI); color: inherit; font: inherit; text-transform: inherit"
+          <InlineEdit
+            v-model="title"
+            v-model:editing="editingTitle"
+            placeholder="Название задачи"
+            field-label="Название задачи"
+            edit-label="Нажмите, чтобы изменить название"
+            required
           />
         </template>
         ${taskSlots}
-        <p style="margin: 0">
-          При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей
-          слетает.
-        </p>
+        <InlineEdit
+          v-model="description"
+          v-model:editing="editingDescription"
+          variant="body"
+          multiline
+          placeholder="Контекст, ссылки, критерии готовности"
+          field-label="Описание задачи"
+          empty-text="Описание не заполнено"
+          hint="⌘↵ сохранить · Esc отменить"
+          edit-label="Нажмите, чтобы изменить описание"
+          style="margin-bottom: 18px"
+        />
       </Drawer>
     `,
   }),

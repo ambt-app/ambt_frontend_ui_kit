@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { InlineEdit } from '../InlineEdit';
 import { KeyChip } from '../KeyChip';
 import { Text } from '../Text';
 import { Drawer } from './Drawer';
@@ -136,49 +137,62 @@ export const TaskCard: Story = {
   ),
 };
 
-/**
- * Правка названия: поле лежит в `heading`, внутри того же h2. Шторка при этом
- * называется строкой `title` — имя не меняется, пока в поле набирают текст.
- *
- * Стиль поля — прототип :1096, кроме нижнего поля. `margin: -4px -8px` со всех
- * сторон забирает поля 3/7 и рамку 1, и текст стоит там же, где строка `title`.
- * От рамки поля до тела выходит 16 − 4 = 12, как `margin-bottom:12px` у :1096:
- * 16 от текста до тела даёт кит. Поставишь снизу 12, как в прототипе, — зазор
- * станет 28; поставишь 0 — 16.
- */
-export const TaskCardTitleField: Story = {
-  render: () => (
+const TaskCardEditingDemo = () => {
+  const [title, setTitle] = useState('Починить импорт CSV с BOM');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [description, setDescription] = useState(
+    'При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей слетает.',
+  );
+  const [editingDescription, setEditingDescription] = useState(false);
+
+  return (
     <Demo
       title="Починить импорт CSV с BOM"
       heading={
-        <input
-          aria-label="Название задачи"
-          defaultValue="Починить импорт CSV с BOM"
-          style={{
-            display: 'block',
-            boxSizing: 'border-box',
-            width: 'calc(100% + 16px)',
-            margin: '-4px -8px',
-            padding: '3px 7px',
-            border: 'var(--bw) solid var(--accT)',
-            borderRadius: 'var(--ri)',
-            outline: 'none',
-            background: 'var(--s2)',
-            boxShadow: 'var(--shI)',
-            color: 'inherit',
-            font: 'inherit',
-            textTransform: 'inherit',
-          }}
+        <InlineEdit
+          value={title}
+          onChange={setTitle}
+          editing={editingTitle}
+          onEditingChange={setEditingTitle}
+          placeholder="Название задачи"
+          fieldLabel="Название задачи"
+          editLabel="Нажмите, чтобы изменить название"
+          required
         />
       }
       overline={taskOverline}
       actionsStart={taskActionsStart}
       actions={taskActions}
     >
-      <p style={{ margin: 0 }}>
-        При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей
-        слетает.
-      </p>
+      <InlineEdit
+        variant="body"
+        multiline
+        value={description}
+        onChange={setDescription}
+        editing={editingDescription}
+        onEditingChange={setEditingDescription}
+        placeholder="Контекст, ссылки, критерии готовности"
+        fieldLabel="Описание задачи"
+        emptyText="Описание не заполнено"
+        hint="⌘↵ сохранить · Esc отменить"
+        editLabel="Нажмите, чтобы изменить описание"
+        style={{ marginBottom: 18 }}
+      />
     </Demo>
-  ),
+  );
+};
+
+/**
+ * Правка на месте: `InlineEdit` названия лежит в `heading`, описания — в теле.
+ * Заголовок с полем — `div` с ролью heading уровня 2: у `h2` модель содержимого
+ * только фразовая. Шторка называется строкой `title` — сохранённым названием, —
+ * и имя не меняется, пока в поле набирают текст.
+ *
+ * Коробка названия гасит свои поле и рамку со всех сторон (`-4px -8px`, прототип
+ * :1096, :1099), поэтому от текста до тела 16 — и в покое, и в правке. Нижние
+ * поля описания — 18 в покое, 6 + подсказка + 18 в правке (:1102–:1106) —
+ * раскладка потребителя.
+ */
+export const TaskCardEditing: Story = {
+  render: () => <TaskCardEditingDemo />,
 };
