@@ -28,14 +28,18 @@ describe('Avatar (vue)', () => {
     expect(wrapper.classes()).toContain(avatarClassNames.onColor);
   });
 
-  it('raises the initials of the 20px plate on request', () => {
+  // Кегль 9 у плашки 20 держит сам класс стороны, без модификаторов (прототип :492, :1152).
+  it('renders the 20px plate with the size class alone', () => {
     const wrapper = mount(Avatar, {
-      props: { size: 20, initialsSize: 'large' },
+      props: { size: 20 },
       slots: { default: () => 'МС' },
     });
 
-    expect(wrapper.classes()).toContain(avatarClassNames.size20);
-    expect(wrapper.classes()).toContain(avatarClassNames.initialsLarge);
+    expect(wrapper.classes()).toEqual([
+      avatarClassNames.root,
+      avatarClassNames.size20,
+      avatarClassNames.primary,
+    ]);
   });
 
   it('merges the consumer class onto the root', () => {

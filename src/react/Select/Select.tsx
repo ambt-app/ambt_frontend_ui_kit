@@ -572,9 +572,9 @@ export const Select: FC<SelectProps> = ({
               }}
             >
               {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
-                  со ступенью 9px — Avatar кита (прототип :1152, :492). */}
+                  (9px) — Avatar кита (прототип :1152, :492). */}
               {option.initials ? (
-                <Avatar size={20} initialsSize="large" aria-hidden="true">
+                <Avatar size={20} aria-hidden="true">
                   {option.initials}
                 </Avatar>
               ) : null}

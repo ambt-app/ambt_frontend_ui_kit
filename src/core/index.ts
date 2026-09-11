@@ -37,7 +37,6 @@ export {
 } from './Appearance';
 
 export {
-  type AvatarInitialsSize,
   type AvatarSize,
   type AvatarTone,
   type AvatarView,

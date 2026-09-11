@@ -18,20 +18,13 @@ describe('resolveAvatarView', () => {
     expect(resolveAvatarView({ size: 20 }).className).toContain(avatarClassNames.size20);
   });
 
-  // Плашка 20 в строке списка и на карточке канбана набрана 9, а не 8 (прототип :492, :1152).
-  it('raises the initials of the 20px plate one step on request', () => {
-    const view = resolveAvatarView({ size: 20, initialsSize: 'large' });
-
-    expect(view.className).toContain(avatarClassNames.size20);
-    expect(view.className).toContain(avatarClassNames.initialsLarge);
-    expect(resolveAvatarView({ size: 20 }).className).not.toContain(avatarClassNames.initialsLarge);
-  });
-
-  // У других сторон ступени нет — модификатор был бы обещанием без стилей.
-  it('ignores the larger initials on sides other than 20', () => {
-    expect(resolveAvatarView({ size: 24, initialsSize: 'large' }).className).not.toContain(
-      avatarClassNames.initialsLarge,
+  // Кегль 9 у стороны 20 (прототип :492, :1152) — свойство самого класса
+  // стороны, а не отдельной ступени: второго модификатора кегля у плашки нет.
+  it('gives the 20px plate no initials modifier beyond its size class', () => {
+    expect(resolveAvatarView({ size: 20 }).className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
     );
+    expect(Object.values(avatarClassNames).some((name) => name.includes('initials'))).toBe(false);
   });
 
   it('applies the 30px size', () => {

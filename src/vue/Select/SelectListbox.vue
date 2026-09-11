@@ -56,9 +56,9 @@ const emit = defineEmits<{
         @keydown.enter.prevent="emit('select', option.value)"
         @keydown.space.prevent="emit('select', option.value)"
       >
-        <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20 со
-             ступенью 9px — Avatar кита (прототип :1152, :492). -->
-        <Avatar v-if="option.initials" :size="20" initials-size="large" aria-hidden="true">
+        <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
+             (9px) — Avatar кита (прототип :1152, :492). -->
+        <Avatar v-if="option.initials" :size="20" aria-hidden="true">
           {{ option.initials }}
         </Avatar>
         <span

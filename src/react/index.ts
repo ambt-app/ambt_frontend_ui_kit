@@ -43,7 +43,7 @@ export type {
   ActionSheetProps,
 } from './ActionSheet';
 export { ActionSheet, ActionSheetItem } from './ActionSheet';
-export type { AvatarInitialsSize, AvatarProps, AvatarSize, AvatarTone } from './Avatar';
+export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';

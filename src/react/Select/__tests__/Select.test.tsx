@@ -565,11 +565,9 @@ describe('Select embedded', () => {
     const initials = option.querySelector(`.${avatarClassNames.root}`);
     const meta = option.querySelector(`.${selectClassNames.optionMeta}`);
     expect(initials).toHaveTextContent('МС');
-    // Плашка 20 со ступенью 9px — та же, что на карточке канбана (прототип :492, :1152).
-    expect(initials).toHaveClass(
-      avatarClassNames.size20,
-      avatarClassNames.initialsLarge,
-      avatarClassNames.primary,
+    // Плашка 20 (9px) — та же, что на карточке канбана (прототип :492, :1152).
+    expect(initials?.className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
     );
     expect(initials).toHaveAttribute('aria-hidden', 'true');
     expect(meta).toHaveTextContent('текущий');
