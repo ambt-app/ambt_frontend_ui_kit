@@ -31,6 +31,7 @@ export const Modal: FC<ModalProps> = ({
   expandLabel = 'Развернуть',
   collapseLabel = 'Свернуть',
   actions,
+  actionsStart,
   closeIcon = '✕',
   onClose,
   className,
@@ -57,6 +58,7 @@ export const Modal: FC<ModalProps> = ({
   const view = resolveModalView({
     size,
     hasActions: actions != null,
+    hasActionsStart: actionsStart != null,
     closing,
     expanded: detent === 'expanded',
     className,
@@ -241,7 +243,18 @@ export const Modal: FC<ModalProps> = ({
           <div className={view.bodyClassName}>{children}</div>
         </div>
 
-        {view.showActions ? <div className={view.actionsClassName}>{actions}</div> : null}
+        {view.showActions ? (
+          <div className={view.actionsClassName}>
+            {/* [левая группа][распорка][кнопки] — ряд подвала прототипа (:1188–1192). */}
+            {view.showActionsStart ? (
+              <>
+                <div className={view.actionsStartClassName}>{actionsStart}</div>
+                <span className={view.actionsSpacerClassName} />
+              </>
+            ) : null}
+            {actions}
+          </div>
+        ) : null}
       </div>
     </dialog>
   );

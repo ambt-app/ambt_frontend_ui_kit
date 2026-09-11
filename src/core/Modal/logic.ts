@@ -10,6 +10,7 @@ const sizeClass: Record<ModalSize, string> = {
 export const resolveModalView = ({
   size = 'default',
   hasActions = false,
+  hasActionsStart = false,
   closing = false,
   expanded = false,
   className,
@@ -33,7 +34,10 @@ export const resolveModalView = ({
   closeClassName: modalClassNames.close,
   bodyClassName: modalClassNames.body,
   actionsClassName: modalClassNames.actions,
-  showActions: hasActions,
+  actionsStartClassName: modalClassNames.actionsStart,
+  actionsSpacerClassName: modalClassNames.actionsSpacer,
+  showActions: hasActions || hasActionsStart,
+  showActionsStart: hasActionsStart,
 });
 
 /**

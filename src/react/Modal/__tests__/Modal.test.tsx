@@ -202,6 +202,74 @@ describe('Modal (react)', () => {
     expect(withActions.container.querySelector(`.${modalClassNames.actions}`)).not.toBeNull();
   });
 
+  // Подвал гарда (прототип :1188–1192): ссылка-действие слева, распорка, кнопки
+  // справа. Крестик у модалки остаётся (ADR-028, решение 4): он, Esc и
+  // затемнение значат «Вернуться».
+  it('lays the start group out before a spacer and the actions', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Сохранить изменения?"
+        closeLabel="Вернуться к задаче"
+        actionsStart={<button type="button">Закрыть без сохранения</button>}
+        actions={
+          <>
+            <button type="button">Вернуться</button>
+            <button type="button">Сохранить</button>
+          </>
+        }
+        onClose={vi.fn()}
+      >
+        <p>Правки пропадут.</p>
+      </Modal>,
+    );
+    const footer = container.querySelector(`.${modalClassNames.actions}`) as HTMLElement;
+    const [start, spacer, ...buttons] = Array.from(footer.children);
+
+    expect(start).toHaveClass(modalClassNames.actionsStart);
+    expect(start).toHaveTextContent('Закрыть без сохранения');
+    expect(spacer).toHaveClass(modalClassNames.actionsSpacer);
+    expect(buttons.map((node) => node.textContent)).toStrictEqual(['Вернуться', 'Сохранить']);
+    expect(screen.getByRole('button', { name: 'Вернуться к задаче' })).toBeInTheDocument();
+  });
+
+  // Ссылка-действие без правых кнопок не должна пропадать вместе с подвалом.
+  it('renders the footer for the start group alone', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        actionsStart={<button type="button">Удалить фото</button>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+
+    expect(
+      container.querySelector(`.${modalClassNames.actions} > .${modalClassNames.actionsStart}`),
+    ).toHaveTextContent('Удалить фото');
+  });
+
+  // Без левой группы подвал — прежний ряд кнопок: ни группы, ни распорки.
+  it('keeps the plain footer without a start group', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Окно"
+        closeLabel="Закрыть"
+        actions={<button type="button">Ок</button>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+    const footer = container.querySelector(`.${modalClassNames.actions}`) as HTMLElement;
+
+    expect(Array.from(footer.children).map((node) => node.tagName)).toStrictEqual(['BUTTON']);
+  });
+
   // Диалог, размонтированный открытым, оставил бы страницу инертной: верхний
   // слой снимает не размонтирование узла, а close().
   it('closes the dialog on unmount', () => {

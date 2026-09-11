@@ -19,6 +19,22 @@ describe('resolveModalView', () => {
   it('shows the actions slot only when the consumer passed one', () => {
     expect(resolveModalView({ hasActions: true }).showActions).toBe(true);
   });
+
+  // Левая группа сама по себе — тоже подвал: ссылка-действие без правых кнопок
+  // не должна пропадать вместе с подвалом.
+  it('shows the footer for the start group alone', () => {
+    const view = resolveModalView({ hasActionsStart: true });
+
+    expect(view.showActions).toBe(true);
+    expect(view.showActionsStart).toBe(true);
+    expect(view.actionsStartClassName).toBe(modalClassNames.actionsStart);
+    expect(view.actionsSpacerClassName).toBe(modalClassNames.actionsSpacer);
+  });
+
+  // Без левой группы подвал — прежний ряд кнопок справа: ни группы, ни распорки.
+  it('keeps the start group off without a consumer node', () => {
+    expect(resolveModalView({ hasActions: true }).showActionsStart).toBe(false);
+  });
 });
 
 describe('syncModalDialog', () => {

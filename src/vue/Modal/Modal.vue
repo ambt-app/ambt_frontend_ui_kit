@@ -3,8 +3,10 @@ import {
   computed,
   normalizeClass,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   ref,
+  shallowRef,
   useAttrs,
   useId,
   useSlots,
@@ -57,11 +59,29 @@ let exitTimer: ReturnType<typeof setTimeout> | null = null;
 /** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
 let pressedOnBackdrop = false;
 
+/**
+ * Какие группы подвала переданы. Отдельным состоянием, а не чтением `slots`
+ * внутри `computed`: объект слотов нереактивен (в prod-сборке Vue это голый
+ * `instance.slots`), и вид закешировал бы подвал первого рендера — слот,
+ * появившийся позже (`<template v-if="…" #actions-start>`), остался бы без
+ * подвала. `onBeforeUpdate` видит уже обновлённые слоты, и запись в нём не
+ * заводит второго рендера: этот же рендер новое значение и заберёт.
+ */
+const readFooterSlots = () => ({
+  actions: Boolean(slots.actions),
+  actionsStart: Boolean(slots['actions-start']),
+});
+const footerSlots = shallowRef(readFooterSlots());
+onBeforeUpdate(() => {
+  footerSlots.value = readFooterSlots();
+});
+
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveModalView({
     size: props.size,
-    hasActions: Boolean(slots.actions),
+    hasActions: footerSlots.value.actions,
+    hasActionsStart: footerSlots.value.actionsStart,
     closing: closing.value,
     expanded: detent.value === 'expanded',
     className: consumerClass || undefined,
@@ -270,7 +290,14 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
         </div>
       </div>
 
+      <!-- [левая группа][распорка][кнопки] — ряд подвала прототипа (:1188–1192). -->
       <div v-if="view.showActions" :class="view.actionsClassName">
+        <template v-if="view.showActionsStart">
+          <div :class="view.actionsStartClassName">
+            <slot name="actions-start" />
+          </div>
+          <span :class="view.actionsSpacerClassName" />
+        </template>
         <slot name="actions" />
       </div>
     </div>
