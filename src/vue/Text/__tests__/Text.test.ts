@@ -22,7 +22,7 @@ describe('Text', () => {
     expect(wrapper.classes()).toContain(textClassNames['display-h1']);
   });
 
-  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium'] as const)(
+  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium', 'mono-caps'] as const)(
     'ступень %s доезжает до разметки',
     (variant) => {
       const wrapper = mount(Text, { props: { variant }, slots: { default: 'Маркетинг' } });

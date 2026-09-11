@@ -1,6 +1,7 @@
 /**
- * Одиннадцать стилей типографики: семь из Ambt–v1, вторичный слой 12.5px и три
- * ступени из прототипа — имя сущности 16/500 и 16/600 и имя в строке 13.5/500.
+ * Двенадцать стилей типографики: семь из Ambt–v1, вторичный слой 12.5px и четыре
+ * ступени из прототипа — имя сущности 16/500 и 16/600, имя в строке 13.5/500 и
+ * моно-капс 10.5.
  */
 export type TextVariant =
   | 'display-h1'
@@ -13,7 +14,8 @@ export type TextVariant =
   | 'body-title-accent'
   | 'body-item-medium'
   | 'mono-label'
-  | 'mono-small';
+  | 'mono-small'
+  | 'mono-caps';
 
 /** HTML-тег корня Text (простой union, без ElementType). */
 export type TextTag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'label' | 'div' | 'a';

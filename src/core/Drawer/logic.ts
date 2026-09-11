@@ -1,17 +1,34 @@
 import { drawerClassNames } from './classNames';
 import type { DrawerView, DrawerViewInput } from './model/types';
 
-export const resolveDrawerView = ({ closing, className }: DrawerViewInput): DrawerView => ({
+export const resolveDrawerView = ({
+  closing,
+  hasOverline = false,
+  hasHeading = false,
+  hasActions = false,
+  hasActionsStart = false,
+  className,
+}: DrawerViewInput): DrawerView => ({
   className: [drawerClassNames.layer, closing ? drawerClassNames.layerClosing : '', className]
     .filter(Boolean)
     .join(' '),
   panelClassName: drawerClassNames.panel,
-  headerClassName: drawerClassNames.header,
+  headerClassName: [drawerClassNames.header, hasOverline ? drawerClassNames.headerOverline : '']
+    .filter(Boolean)
+    .join(' '),
+  overlineClassName: drawerClassNames.overline,
+  showOverline: hasOverline,
   infoClassName: drawerClassNames.info,
   titleClassName: drawerClassNames.title,
   subtitleClassName: drawerClassNames.subtitle,
   closeClassName: drawerClassNames.close,
   bodyClassName: drawerClassNames.body,
+  labelledByHeading: !hasHeading,
+  actionsClassName: drawerClassNames.actions,
+  actionsStartClassName: drawerClassNames.actionsStart,
+  actionsSpacerClassName: drawerClassNames.actionsSpacer,
+  showActions: hasActions || hasActionsStart,
+  showActionsStart: hasActionsStart,
 });
 
 /**

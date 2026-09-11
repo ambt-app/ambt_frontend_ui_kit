@@ -10,6 +10,11 @@ export interface ModalViewInput {
   size?: ModalSize;
   /** Подвал с кнопками необязателен: у подтверждения он есть, у формы просмотра — нет. */
   hasActions?: boolean;
+  /**
+   * Левая группа подвала — ссылка-действие у левого края («Закрыть без
+   * сохранения», прототип :1189). Одна она тоже рисует подвал.
+   */
+  hasActionsStart?: boolean;
   /** Лист уезжает вниз: пока идёт выход, гаснет и затемнение. */
   closing?: boolean;
   /**
@@ -33,5 +38,11 @@ export interface ModalView {
   closeClassName: string;
   bodyClassName: string;
   actionsClassName: string;
+  actionsStartClassName: string;
+  /** Распорка между левой группой и кнопками — пустой `<span style="flex:1">` прототипа. */
+  actionsSpacerClassName: string;
+  /** Подвал есть: передана хотя бы одна из групп. */
   showActions: boolean;
+  /** Левая группа и распорка за ней. Без неё подвал — прежний ряд кнопок справа. */
+  showActionsStart: boolean;
 }

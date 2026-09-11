@@ -67,6 +67,36 @@ export const WithActions: Story = {
   },
 };
 
+/**
+ * Гард несохранённых изменений (прототип :1183–1193): ссылка-действие слева в
+ * подвале — `actionsStart`, «Вернуться» и «Сохранить» справа. Крестик остаётся,
+ * как у любой модалки кита (ADR-028): он, Esc и затемнение значат «Вернуться»,
+ * поэтому и подпись у него однозначная.
+ */
+export const UnsavedChanges: Story = {
+  args: {
+    ...Default.args,
+    title: 'Сохранить изменения?',
+    closeLabel: 'Вернуться к задаче',
+    children: (
+      <p>
+        В задаче DEV-14 изменено: название, описание. Если закрыть без сохранения, правки пропадут.
+      </p>
+    ),
+    actionsStart: (
+      <Button variant="link" tone="danger">
+        Закрыть без сохранения
+      </Button>
+    ),
+    actions: (
+      <>
+        <Button variant="secondary">Вернуться</Button>
+        <Button variant="primary">Сохранить</Button>
+      </>
+    ),
+  },
+};
+
 export const Wide: Story = {
   args: {
     ...Default.args,

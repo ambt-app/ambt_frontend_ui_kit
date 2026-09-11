@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { drawerClassNames } from '../../../core';
 import Select from '../../Select/Select.vue';
 import Drawer from '../Drawer.vue';
@@ -250,6 +250,180 @@ describe('Drawer (vue)', () => {
 
     expect(wrapper.text()).toContain('DEV-14');
     expect(wrapper.text()).toContain('Сохранить');
+  });
+});
+
+describe('Drawer (vue) — заголовок-поле, шапка с overline и подвал', () => {
+  // Поле правки названия живёт внутри h2. Имя шторки при этом — строка `title`:
+  // `aria-labelledby` на h2 с полем брал бы имя из значения поля, и шторка
+  // переименовывалась бы на каждый набранный символ.
+  it('renders the heading inside the title and names the panel by the title string', () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Починить импорт CSV', closeLabel: 'Закрыть' },
+      slots: { heading: () => h('input', { 'aria-label': 'Название задачи' }) },
+      attachTo: document.body,
+    });
+    const panel = wrapper.get(`.${drawerClassNames.panel}`);
+
+    expect(wrapper.get('h2').find('input[aria-label="Название задачи"]').exists()).toBe(true);
+    expect(panel.attributes('aria-label')).toBe('Починить импорт CSV');
+    expect(panel.attributes('aria-labelledby')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('keeps the visible title as the name without a heading', () => {
+    const wrapper = mountDrawer();
+
+    expect(wrapper.get('h2').text()).toBe('Организация');
+    expect(wrapper.get(`.${drawerClassNames.panel}`).attributes('aria-label')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  // Карточка задачи (прототип :1084–1099): «Закрыть ✕» в ряду overline у правого
+  // края, заголовок под рядом на всю ширину.
+  it('puts the close button into the overline row above the title', () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Починить импорт CSV', closeLabel: 'Закрыть' },
+      slots: { overline: () => [h('span', 'DEV-14'), h('button', { type: 'button' }, '⧉')] },
+      attachTo: document.body,
+    });
+    const header = wrapper.get(`.${drawerClassNames.header}`);
+    const row = wrapper.get(`.${drawerClassNames.overline}`);
+
+    expect(header.classes()).toContain(drawerClassNames.headerOverline);
+    expect(row.element.parentElement).toBe(header.element);
+    // Узлы слота — прямые члены ряда, «Закрыть» последним.
+    expect(Array.from(row.element.children).map((node) => node.textContent?.trim())).toStrictEqual([
+      'DEV-14',
+      '⧉',
+      'Закрыть ✕',
+    ]);
+    expect(row.find('h2').exists()).toBe(false);
+    expect(
+      row.element.compareDocumentPosition(wrapper.get('h2').element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Зазор 16 до тела держит соседний комбинатор `__header--overline + __body`:
+    // встань между ними обёртка — правило молча отвалится, и зазор вернётся к 14.
+    expect(header.element.nextElementSibling).toBe(
+      wrapper.get(`.${drawerClassNames.body}`).element,
+    );
+    wrapper.unmount();
+  });
+
+  // Шторка «Организация» (прототип :823) — без overline раскладка прежняя:
+  // колонка имени и «Закрыть» справа от неё. Её потребляет профиль.
+  it('keeps the close button beside the title column without an overline', () => {
+    const wrapper = mountDrawer();
+    const header = wrapper.get(`.${drawerClassNames.header}`);
+
+    expect(header.classes()).not.toContain(drawerClassNames.headerOverline);
+    expect(wrapper.find(`.${drawerClassNames.overline}`).exists()).toBe(false);
+    expect(Array.from(header.element.children)).toStrictEqual([
+      wrapper.get(`.${drawerClassNames.info}`).element,
+      wrapper.get(`.${drawerClassNames.close}`).element,
+    ]);
+    wrapper.unmount();
+  });
+
+  // Подвал прибит к низу панели (решение владельца): после тела и вне его
+  // прокрутки. Кнопки в обёртку с рамкой и полями прототипа (:1133) кладёт кит.
+  it('wraps the actions into a footer after the scrolling body', () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+      slots: {
+        default: () => 'Описание',
+        actions: () => h('button', { type: 'button' }, 'Сохранить'),
+      },
+      attachTo: document.body,
+    });
+    const panel = wrapper.get(`.${drawerClassNames.panel}`).element;
+    const footer = wrapper.get(`.${drawerClassNames.actions}`).element;
+
+    expect(panel.lastElementChild).toBe(footer);
+    expect(wrapper.get(`.${drawerClassNames.body}`).element.contains(footer)).toBe(false);
+    // Без левой группы — ни группы, ни распорки: только кнопки.
+    expect(Array.from(footer.children).map((node) => node.textContent)).toStrictEqual([
+      'Сохранить',
+    ]);
+    wrapper.unmount();
+  });
+
+  // Подвал карточки задачи (прототип :1134–1138): «→ В архив» и пометка слева,
+  // распорка, «Отмена» и «Сохранить» справа.
+  it('lays the start group out before a spacer and the actions', () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+      slots: {
+        'actions-start': () => [
+          h('button', { type: 'button' }, '→ В архив'),
+          h('span', 'не сохранено'),
+        ],
+        actions: () => [
+          h('button', { type: 'button' }, 'Отмена'),
+          h('button', { type: 'button' }, 'Сохранить'),
+        ],
+      },
+      attachTo: document.body,
+    });
+    const [start, spacer, ...buttons] = Array.from(
+      wrapper.get(`.${drawerClassNames.actions}`).element.children,
+    );
+
+    expect(start?.classList.contains(drawerClassNames.actionsStart)).toBe(true);
+    expect(Array.from(start?.children ?? []).map((node) => node.textContent)).toStrictEqual([
+      '→ В архив',
+      'не сохранено',
+    ]);
+    expect(spacer?.classList.contains(drawerClassNames.actionsSpacer)).toBe(true);
+    expect(buttons.map((node) => node.textContent)).toStrictEqual(['Отмена', 'Сохранить']);
+    wrapper.unmount();
+  });
+
+  // Одна левая группа — тоже подвал: пометка не должна пропадать без кнопок.
+  it('renders the footer for the start group alone', () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+      slots: { 'actions-start': () => h('span', 'не сохранено') },
+      attachTo: document.body,
+    });
+
+    expect(
+      wrapper.get(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`).text(),
+    ).toBe('не сохранено');
+    wrapper.unmount();
+  });
+
+  it('renders no footer without either group', () => {
+    const wrapper = mountDrawer();
+
+    expect(wrapper.find(`.${drawerClassNames.actions}`).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы пометку, появившуюся позже, — подвал по условию так и не возник бы.
+  it('picks up a footer slot that appears after mount', async () => {
+    const dirty = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Drawer,
+          { open: true, title: 'Задача', closeLabel: 'Закрыть' },
+          {
+            default: () => 'Описание',
+            ...(dirty.value ? { 'actions-start': () => h('span', 'не сохранено') } : {}),
+          },
+        ),
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    expect(wrapper.find(`.${drawerClassNames.actions}`).exists()).toBe(false);
+
+    dirty.value = true;
+    await nextTick();
+
+    expect(wrapper.get(`.${drawerClassNames.actionsStart}`).text()).toBe('не сохранено');
+    wrapper.unmount();
   });
 });
 
