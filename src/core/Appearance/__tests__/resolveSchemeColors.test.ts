@@ -8,6 +8,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'bgS',
   'surface',
   'sfDD',
+  'sfM',
   's2',
   'ink',
   'sub',
@@ -15,6 +16,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'accent',
   'accT',
   'accInk',
+  'errInk',
   'ok',
   'warn',
   'err',
@@ -40,17 +42,33 @@ describe('resolveSchemeColors', () => {
   });
 
   it('`accT` считается после слияния, а не запекается в схему 0', () => {
-    // У Верстака `accT` не задан нигде, значит он обязан следовать акценту
-    // выбранной схемы. Запеки мы фолбэк в базу — «Сталь» получила бы зелёный
-    // текстовый акцент «Хвои».
+    // В тёмном Верстаке `accT` не задан нигде, значит он обязан следовать
+    // акценту выбранной схемы. Запеки мы фолбэк в базу — «Сталь» получила бы
+    // зелёный текстовый акцент «Хвои».
+    const steel = resolveSchemeColors('tool', 1, 'dark');
+
+    expect(APPEARANCE_STYLES.tool.colors.dark.accT).toBeUndefined();
+    expect(steel.accT).toBe(steel.accent);
+    expect(steel.accT).not.toBe(APPEARANCE_STYLES.tool.colors.dark.accent);
+  });
+
+  it('явный `accT` схемы 0 не протекает в схемы 1–2', () => {
+    // В светлом Верстаке `accT` задан явно — затемнён ради контраста (ADR-034).
+    // Схемам без собственного `accT` его фолбэк на свой акцент закреплён явно:
+    // иначе «Сталь» унаследовала бы зелёный текстовый акцент «Хвои».
     const steel = resolveSchemeColors('tool', 1, 'light');
 
+    expect(APPEARANCE_STYLES.tool.colors.light.accT).toBeDefined();
     expect(steel.accT).toBe(steel.accent);
-    expect(steel.accT).not.toBe(APPEARANCE_STYLES.tool.colors.light.accent);
   });
 
   it('`accT` со своим значением переживает слияние', () => {
-    expect(resolveSchemeColors('brut', 0, 'light').accT).toBe('#8A6D00');
+    expect(resolveSchemeColors('brut', 0, 'light').accT).toBe(
+      APPEARANCE_STYLES.brut.colors.light.accT,
+    );
+    expect(resolveSchemeColors('brut', 0, 'light').accT).not.toBe(
+      APPEARANCE_STYLES.brut.colors.light.accent,
+    );
   });
 
   it('`bgS` подставляется из `bg` там, где сплошного фолбэка нет', () => {
@@ -62,7 +80,32 @@ describe('resolveSchemeColors', () => {
     expect(frost.bgS).not.toBe(frost.bg);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из пятнадцати токенов', () => {
+  it('поверхность оверлея плотнее карточной только в светлом стекле', () => {
+    // Панель модалки лежит над скримом: в светлом Инее и Линзе карточная
+    // полупрозрачность дала бы серую подложку (ADR-034). В тёмном режиме и у
+    // плоских стилистик панель — обычная поверхность.
+    for (const style of ['frost', 'glass'] as const) {
+      const light = resolveSchemeColors(style, 0, 'light');
+      const dark = resolveSchemeColors(style, 0, 'dark');
+
+      expect(light.sfM, style).not.toBe(light.surface);
+      expect(dark.sfM, style).toBe(dark.surface);
+    }
+    const tool = resolveSchemeColors('tool', 0, 'light');
+    expect(tool.sfM).toBe(tool.surface);
+  });
+
+  it('подпись на заливке ошибки следует `accInk`, пока своя не задана', () => {
+    // У Верстака своей нет — кнопка error подписана тем же, что primary.
+    const tool = resolveSchemeColors('tool', 0, 'light');
+    expect(tool.errInk).toBe(tool.accInk);
+    // У Бетона `accInk` тёмный под жёлтый акцент; на тёмно-красной заливке
+    // подпись своя, светлая (ADR-034).
+    const signal = resolveSchemeColors('brut', 0, 'light');
+    expect(signal.errInk).not.toBe(signal.accInk);
+  });
+
+  it('каждое из 24 сочетаний даёт полный набор из семнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {

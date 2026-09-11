@@ -174,7 +174,9 @@
 .ambt-button--error {
   background: var(--err);
   border-color: var(--line);
-  color: var(--accInk);
+  /* `--errInk`, а не `--accInk`: у Бетона подпись на акценте тёмная (под жёлтую
+   * заливку), а на тёмно-красной заливке ошибки нужна светлая (ADR-034). */
+  color: var(--errInk);
   box-shadow: var(--shS);
 
   &:hover:not(:disabled):not([aria-busy="true"]) {

@@ -87,7 +87,8 @@
   padding: 26px 30px 0;
   border-left: var(--bw) solid var(--line);
   outline: none;
-  background: var(--surface);
+  /* `--sfM`, а не `--surface`: панель лежит над скримом (ADR-034). */
+  background: var(--sfM);
   box-shadow: var(--sh);
   backdrop-filter: var(--bf);
   animation: var(--mAnim);

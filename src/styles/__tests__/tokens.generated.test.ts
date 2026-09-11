@@ -13,7 +13,9 @@ import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER } from '../../core/Appe
 // От корня проекта, а не от `import.meta.url`: под jsdom он не файловый URL.
 const css = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 
-const COLOR_TOKENS = 15;
+// 17: к цветам добавились поверхность оверлея `sfM` и подпись на заливке
+// ошибки `errInk` (ADR-034).
+const COLOR_TOKENS = 17;
 // 32, а не 28: к форме добавились четыре токена ховера карточной поверхности
 // (`chT`/`chO`/`chBf`/`chTr`) — стилистики отзываются на наведение разными
 // свойствами, и списком свойств с кривой тоже управляет стилистика.
@@ -44,7 +46,7 @@ describe('tokens.css', () => {
     );
   });
 
-  it('`:root` несёт полный набор из 53 токенов и светлую схему контролов', () => {
+  it('`:root` несёт полный набор из 55 токенов и светлую схему контролов', () => {
     const body = ruleBody(':root');
 
     expect(body).not.toBeNull();
