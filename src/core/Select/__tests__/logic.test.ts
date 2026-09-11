@@ -10,6 +10,7 @@ import {
   planSelectChipsOverflow,
   resolveOptionMark,
   resolveSelectActiveIndex,
+  resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
@@ -215,6 +216,39 @@ describe('resolveOptionMark', () => {
   it('marks every option in a multi select', () => {
     expect(resolveOptionMark(true, true)).toBe('●');
     expect(resolveOptionMark(false, true)).toBe('○');
+  });
+});
+
+describe('resolveSelectOptionLabelClassName', () => {
+  it('keeps a plain option label free of modifiers', () => {
+    expect(resolveSelectOptionLabelClassName({})).toBe(selectClassNames.optionLabel);
+    expect(resolveSelectOptionLabelClassName({ tone: 'default', mono: false })).toBe(
+      selectClassNames.optionLabel,
+    );
+  });
+
+  // Пункт «ничего»: «Не назначен» (прототип :2646) и «Без метки» (:2652).
+  it('marks the muted label', () => {
+    expect(resolveSelectOptionLabelClassName({ tone: 'muted' })).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMuted}`,
+    );
+  });
+
+  // Пункт-действие «Создать метку «…»» (:2651).
+  it('marks the accent label', () => {
+    expect(resolveSelectOptionLabelClassName({ tone: 'accent' })).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelAccent}`,
+    );
+  });
+
+  // Пункт метки — моно (:2650); с тоном моно складывается, а не спорит.
+  it('adds the mono face on top of any tone', () => {
+    expect(resolveSelectOptionLabelClassName({ mono: true })).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelMono}`,
+    );
+    expect(resolveSelectOptionLabelClassName({ tone: 'accent', mono: true })).toBe(
+      `${selectClassNames.optionLabel} ${selectClassNames.optionLabelAccent} ${selectClassNames.optionLabelMono}`,
+    );
   });
 });
 

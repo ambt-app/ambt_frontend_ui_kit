@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
-import type { SelectProps } from './model/types';
+import type { SelectOption, SelectProps } from './model/types';
 import Select from './Select.vue';
 
 const options = [
@@ -30,6 +30,20 @@ const assignees = [
   { value: 'ip', label: 'Иван Петров', initials: 'ИП' },
   { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
   { value: 'ak', label: 'Алексей Козлов', initials: 'АК' },
+];
+
+/**
+ * Метки поповера карточки: моно-подписи со счётчиком в мете (прототип :2650),
+ * пункт-действие «Создать метку «…»» тоном accent (:2651) и «Без метки» тоном
+ * muted (:2652). Список собирает потребитель; в продукте «Создать» бывает при
+ * непустом поиске, а «Без метки» — при пустом, здесь они вместе как витрина.
+ */
+const labelOptions: SelectOption[] = [
+  { value: 'import', label: 'импорт', mono: true, meta: '12' },
+  { value: 'frontend', label: 'фронтенд', mono: true, meta: '8' },
+  { value: 'backend', label: 'бэкенд', mono: true, meta: '5' },
+  { value: 'create', label: 'Создать метку «ui-kit»', tone: 'accent', meta: 'новая' },
+  { value: 'none', label: 'Без метки', tone: 'muted' },
 ];
 
 /** Статусы задачи — селект в шапке шторки (прототип :1089). */
@@ -293,6 +307,33 @@ export const EmbeddedEmpty: Story = {
           :options="options"
           default-search-value="zzz"
           empty-text="Меток пока нет"
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Встроенный список меток: моно-подписи с метой-счётчиком, «Создать метку
+ * «ui-kit»» тоном accent и «Без метки» тоном muted (прототип :2650–:2652).
+ * Тон и моно красят только подпись — мета остаётся --sub.
+ */
+export const EmbeddedLabels: Story = {
+  name: 'Embedded Labels',
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('import');
+      return { value, labelOptions, popoverSurface };
+    },
+    template: `
+      <div :style="popoverSurface">
+        <Select
+          v-model="value"
+          embedded
+          aria-label="Метка"
+          placeholder="Найти или создать метку"
+          :options="labelOptions"
         />
       </div>
     `,

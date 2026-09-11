@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { avatarClassNames } from '../classNames';
+
+const rules = readScssRules('src/core/Avatar/styles.scss');
+
+/**
+ * Лестница плашки из прототипа (ADR-032): число в `styles.scss` предъявлено в
+ * прототипе, и откат любого из них обязан ронять тест — jsdom стилей не
+ * применяет, и больше этот литерал не охраняет никто.
+ */
+describe('Avatar styles', () => {
+  // Живые экраны: карточка канбана (прототип :492) и пункт исполнителя в
+  // поповере карточки (:1152). 8px листов дизайн-системы (:1487–:1563) отклонено.
+  it('плашка 20 набирает инициалы 9px', () => {
+    expect(scssDeclarations(rules, `.${avatarClassNames.size20}`)).toStrictEqual({
+      width: '20px',
+      height: '20px',
+      'font-size': '9px',
+    });
+  });
+
+  // Страж: 9 у стороны 20 — единственное правило её кегля, без ступени-модификатора.
+  it('у плашки 20 нет второго правила кегля', () => {
+    const sizeRules = rules.filter((rule) => rule.selector.includes(avatarClassNames.size20));
+
+    expect(sizeRules.map((rule) => rule.selector)).toEqual([`.${avatarClassNames.size20}`]);
+  });
+
+  // Остальные ступени решение не трогает.
+  it.each<[string, string, string]>([
+    [avatarClassNames.size24, '24px', '9px'],
+    [avatarClassNames.size28, '28px', '9.5px'],
+    [avatarClassNames.size30, '30px', '10px'],
+    [avatarClassNames.size64, '64px', '22px'],
+    [avatarClassNames.size76, '76px', '26px'],
+  ])('%s — сторона %s, кегль %s', (className, side, fontSize) => {
+    expect(scssDeclarations(rules, `.${className}`)).toMatchObject({
+      width: side,
+      height: side,
+      'font-size': fontSize,
+    });
+  });
+});

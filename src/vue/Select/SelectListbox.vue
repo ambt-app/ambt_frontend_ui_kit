@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SelectOption, SelectView } from '../../core';
+import { resolveSelectOptionLabelClassName, type SelectOption, type SelectView } from '../../core';
 import Avatar from '../Avatar/Avatar.vue';
 
 /**
@@ -56,9 +56,9 @@ const emit = defineEmits<{
         @keydown.enter.prevent="emit('select', option.value)"
         @keydown.space.prevent="emit('select', option.value)"
       >
-        <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20 со
-             ступенью 9px — Avatar кита (прототип :1152, :492). -->
-        <Avatar v-if="option.initials" :size="20" initials-size="large" aria-hidden="true">
+        <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
+             (9px) — Avatar кита (прототип :1152, :492). -->
+        <Avatar v-if="option.initials" :size="20" aria-hidden="true">
           {{ option.initials }}
         </Avatar>
         <span
@@ -68,7 +68,7 @@ const emit = defineEmits<{
           aria-hidden="true"
         />
         <span :class="view.optionTextClassName">
-          <span :class="view.optionLabelClassName">{{ option.label }}</span>
+          <span :class="resolveSelectOptionLabelClassName(option)">{{ option.label }}</span>
           <span v-if="option.hint" :class="view.optionHintClassName">{{ option.hint }}</span>
         </span>
         <span v-if="option.meta" :class="view.optionMetaClassName">{{ option.meta }}</span>

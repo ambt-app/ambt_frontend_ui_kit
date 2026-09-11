@@ -33,6 +33,11 @@ export const selectClassNames = {
   optionDisabled: 'ambt-select__option--disabled',
   optionText: 'ambt-select__option-text',
   optionLabel: 'ambt-select__option-label',
+  // Тон и гарнитура — модификаторы подписи, а не пункта: плашка инициалов
+  // гарнитуры своей не задаёт и унаследовала бы моно от пункта.
+  optionLabelMuted: 'ambt-select__option-label--muted',
+  optionLabelAccent: 'ambt-select__option-label--accent',
+  optionLabelMono: 'ambt-select__option-label--mono',
   optionHint: 'ambt-select__option-hint',
   optionMark: 'ambt-select__option-mark',
   optionMeta: 'ambt-select__option-meta',

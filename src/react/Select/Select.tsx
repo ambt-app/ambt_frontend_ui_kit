@@ -24,6 +24,7 @@ import {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
@@ -572,9 +573,9 @@ export const Select: FC<SelectProps> = ({
               }}
             >
               {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
-                  со ступенью 9px — Avatar кита (прототип :1152, :492). */}
+                  (9px) — Avatar кита (прототип :1152, :492). */}
               {option.initials ? (
-                <Avatar size={20} initialsSize="large" aria-hidden="true">
+                <Avatar size={20} aria-hidden="true">
                   {option.initials}
                 </Avatar>
               ) : null}
@@ -586,7 +587,7 @@ export const Select: FC<SelectProps> = ({
                 />
               ) : null}
               <span className={view.optionTextClassName}>
-                <span className={view.optionLabelClassName}>{option.label}</span>
+                <span className={resolveSelectOptionLabelClassName(option)}>{option.label}</span>
                 {option.hint ? (
                   <span className={view.optionHintClassName}>{option.hint}</span>
                 ) : null}

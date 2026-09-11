@@ -43,7 +43,7 @@ export type {
   ActionSheetProps,
 } from './ActionSheet';
 export { ActionSheet, ActionSheetItem } from './ActionSheet';
-export type { AvatarInitialsSize, AvatarProps, AvatarSize, AvatarTone } from './Avatar';
+export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { default as Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { default as Badge } from './Badge';
@@ -83,7 +83,13 @@ export type { PopupItemProps, PopupItemTone } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { RadioProps } from './Radio';
 export { default as Radio } from './Radio';
-export type { SelectOption, SelectProps, SelectSize, SelectVariant } from './Select';
+export type {
+  SelectOption,
+  SelectOptionTone,
+  SelectProps,
+  SelectSize,
+  SelectVariant,
+} from './Select';
 export { default as Select } from './Select';
 export { default as Separator } from './Separator';
 export type { SkeletonProps, SkeletonShape } from './Skeleton';

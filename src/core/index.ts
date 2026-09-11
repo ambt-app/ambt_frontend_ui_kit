@@ -37,7 +37,6 @@ export {
 } from './Appearance';
 
 export {
-  type AvatarInitialsSize,
   type AvatarSize,
   type AvatarTone,
   type AvatarView,
@@ -257,6 +256,7 @@ export {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
@@ -272,6 +272,7 @@ export {
   type SelectDropdownViewport,
   type SelectOption,
   type SelectOptionScrollInput,
+  type SelectOptionTone,
   type SelectPropsCheckInput,
   type SelectSize,
   type SelectVariant,

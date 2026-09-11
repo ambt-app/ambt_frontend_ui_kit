@@ -10,7 +10,6 @@ const meta: Meta<typeof Avatar> = {
   argTypes: {
     size: { control: 'inline-radio', options: [20, 24, 28, 30, 64, 76] },
     tone: { control: 'inline-radio', options: ['primary', 'secondary', 'on-color'] },
-    initialsSize: { control: 'inline-radio', options: ['default', 'large'] },
   },
 };
 
@@ -22,8 +21,8 @@ export const Default: Story = {};
 
 export const Large: Story = { args: { size: 30 } };
 
-/** Плашка 20 в строке списка и на карточке канбана — инициалы 9, а не 8 (прототип :492, :1152). */
-export const RowInitials: Story = { args: { size: 20, initialsSize: 'large', children: 'МС' } };
+/** Плашка 20 в строке списка и на карточке канбана — инициалы 9 (прототип :492, :1152). */
+export const RowInitials: Story = { args: { size: 20, children: 'МС' } };
 
 /** Крупное семейство: радиус карточки, display-гарнитура и её вес. */
 export const Profile: Story = { args: { size: 76 } };

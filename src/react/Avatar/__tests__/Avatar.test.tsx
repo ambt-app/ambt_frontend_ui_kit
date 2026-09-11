@@ -30,16 +30,12 @@ describe('Avatar', () => {
     expect(screen.getByText('АС')).toHaveClass(avatarClassNames.size30, avatarClassNames.onColor);
   });
 
-  it('raises the initials of the 20px plate on request', () => {
-    render(
-      <Avatar size={20} initialsSize="large">
-        МС
-      </Avatar>,
-    );
+  // Кегль 9 у плашки 20 держит сам класс стороны, без модификаторов (прототип :492, :1152).
+  it('renders the 20px plate with the size class alone', () => {
+    render(<Avatar size={20}>МС</Avatar>);
 
-    expect(screen.getByText('МС')).toHaveClass(
-      avatarClassNames.size20,
-      avatarClassNames.initialsLarge,
+    expect(screen.getByText('МС').className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size20} ${avatarClassNames.primary}`,
     );
   });
 
