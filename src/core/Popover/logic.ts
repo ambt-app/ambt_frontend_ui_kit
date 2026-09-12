@@ -180,9 +180,17 @@ const TABBABLE_SELECTOR = [
  * пуст у всех узлов, и правило по нему отсекало бы панель целиком.
  */
 const isRendered = (element: HTMLElement): boolean => {
-  const check = (element as HTMLElement & { checkVisibility?: () => boolean }).checkVisibility;
+  const check = (
+    element as HTMLElement & {
+      checkVisibility?: (options?: { visibilityProperty?: boolean }) => boolean;
+    }
+  ).checkVisibility;
   if (typeof check === 'function') {
-    return check.call(element);
+    // Проверки у `checkVisibility` включаются по одной: без `visibilityProperty`
+    // он зовёт видимым и узел с `visibility: hidden`, а тот из порядка табуляции
+    // выпадает. `opacity: 0` не спрашиваем намеренно: такой узел браузер табает,
+    // и выкидывать его из круга значило бы расходиться с платформой.
+    return check.call(element, { visibilityProperty: true });
   }
   const style = element.ownerDocument.defaultView?.getComputedStyle(element);
   return style === undefined || (style.display !== 'none' && style.visibility !== 'hidden');

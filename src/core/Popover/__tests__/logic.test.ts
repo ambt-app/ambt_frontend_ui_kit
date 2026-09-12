@@ -274,6 +274,31 @@ describe('resolvePopoverTabTarget', () => {
   // Спрятанный СТИЛЯМИ узел на краю панели — не край: фокус на него не встанет
   // никогда, и круг, считая краем его, молча отдавал бы Tab платформе — то есть
   // выпускал бы фокус из панели ровно там, где обязан его удержать.
+  // Платформа отвечает про видимость только о том, о чём спросили: без
+  // `visibilityProperty` узел с `visibility: hidden` для неё видим. Спроси круг
+  // не о том — край снова считался бы по спрятанному узлу, и Tab ушёл бы наружу.
+  it('asks the platform about visibility, not only about display', () => {
+    const panel = panelWith(
+      '<button type="button">Аня</button><button type="button">Борис</button>',
+    );
+    const [visible, hidden] = nodes(panel);
+    const asked: Array<{ visibilityProperty?: boolean } | undefined> = [];
+    for (const node of [visible, hidden]) {
+      Object.defineProperty(node, 'checkVisibility', {
+        configurable: true,
+        value: (options?: { visibilityProperty?: boolean }) => {
+          asked.push(options);
+          // Борис спрятан `visibility: hidden`: без вопроса о нём платформа
+          // отвечает «видим».
+          return node === visible || options?.visibilityProperty !== true;
+        },
+      });
+    }
+
+    expect(resolvePopoverTabTarget(tabKey, panel, visible)).toBe(visible);
+    expect(asked.every((options) => options?.visibilityProperty === true)).toBe(true);
+  });
+
   it('skips controls hidden by styles', () => {
     const panel = panelWith(
       '<button type="button">Аня</button>' +
