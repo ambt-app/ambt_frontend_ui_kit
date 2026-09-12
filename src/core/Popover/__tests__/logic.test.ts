@@ -271,6 +271,20 @@ describe('resolvePopoverTabTarget', () => {
     expect(resolvePopoverTabTarget(tabKey, panel, visible)).toBe(visible);
   });
 
+  // Спрятанный СТИЛЯМИ узел на краю панели — не край: фокус на него не встанет
+  // никогда, и круг, считая краем его, молча отдавал бы Tab платформе — то есть
+  // выпускал бы фокус из панели ровно там, где обязан его удержать.
+  it('skips controls hidden by styles', () => {
+    const panel = panelWith(
+      '<button type="button">Аня</button>' +
+        '<button type="button" style="display: none">Борис</button>',
+    );
+    const [visible] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(tabKey, panel, visible)).toBe(visible);
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, visible)).toBe(visible);
+  });
+
   // В поповере одни надписи: круг сворачивается в саму панель, и фокус с неё
   // не уходит — иначе Tab выбросил бы его на страницу под перехватчиком.
   it('keeps the focus on a panel with nothing tabbable inside', () => {

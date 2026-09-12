@@ -169,6 +169,26 @@ const TABBABLE_SELECTOR = [
 ].join(',');
 
 /**
+ * Отрисован ли узел.
+ *
+ * В браузере это знает платформа: `checkVisibility` учитывает и предков — узел
+ * внутри `display: none` не отрисован, хотя собственный computed-стиль у него
+ * обычный. В jsdom нет ни раскладки, ни `checkVisibility` (проверено на
+ * jsdom 30), поэтому там остаётся собственный computed-стиль: прямой
+ * `display: none` / `visibility: hidden` на самом узле он ловит, и правило
+ * остаётся проверяемым тестом. `getClientRects` не годится вовсе: в jsdom он
+ * пуст у всех узлов, и правило по нему отсекало бы панель целиком.
+ */
+const isRendered = (element: HTMLElement): boolean => {
+  const check = (element as HTMLElement & { checkVisibility?: () => boolean }).checkVisibility;
+  if (typeof check === 'function') {
+    return check.call(element);
+  }
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  return style === undefined || (style.display !== 'none' && style.visibility !== 'hidden');
+};
+
+/**
  * Стоит ли узел в порядке табуляции.
  *
  * `tabIndex >= 0` — одна проверка на все случаи отрицательной табуляции:
@@ -176,17 +196,15 @@ const TABBABLE_SELECTOR = [
  * списка `Select`, сама панель. Выключенный орган управления и содержимое
  * `[hidden]` / `[inert]` браузер тоже пропускает.
  *
- * Спрятанное СТИЛЯМИ здесь не отсеивается, и это не недосмотр: надёжный
- * признак — раскладка (`getClientRects`), а в jsdom её нет вовсе, и правило,
- * написанное по ней, в тестах отсекало бы вообще всё. Дыры это не даёт:
- * виджеты кита прячут органы управления размонтированием, а не `display`
- * (пустая ячейка календаря — `div` без кнопки, отфильтрованная опция списка
- * не отрисована).
+ * Спрятанное стилями отсеивает `isRendered`: иначе такой узел на краю панели
+ * считался бы краем, а фокус на настоящий край не приходил бы никогда — и круг
+ * молча отдавал бы Tab платформе, возвращая ровно ту утечку, которую чинит.
  */
 const isTabbable = (element: HTMLElement): boolean =>
   element.tabIndex >= 0 &&
   !(element as HTMLElement & { disabled?: boolean }).disabled &&
-  element.closest('[hidden],[inert]') === null;
+  element.closest('[hidden],[inert]') === null &&
+  isRendered(element);
 
 /** Идёт ли `node` в документе не позже `edge`. */
 const isAtOrBefore = (node: HTMLElement, edge: HTMLElement): boolean =>
