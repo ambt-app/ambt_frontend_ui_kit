@@ -11,6 +11,42 @@ export interface ScssRule {
 }
 
 /**
+ * Делит список селекторов по запятым ВЕРХНЕГО уровня. Запятая внутри скобок
+ * (`:not(:disabled, [aria-busy])`, `:is(.a, .b)`) и внутри кавычек
+ * (`[title="a,b"]`) — часть одного селектора, а не разделитель списка: наивный
+ * `split(',')` разорвал бы такое правило на два огрызка (`.x:not(:disabled` и
+ * `[aria-busy])`), и охраняющий его тест искал бы селектор, которого в файле нет.
+ */
+const splitSelectorList = (selector: string): string[] => {
+  const parts: string[] = [];
+  let current = '';
+  let depth = 0;
+  let quote: string | null = null;
+
+  for (const char of selector) {
+    if (quote !== null) {
+      quote = char === quote ? null : quote;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '(' || char === '[') {
+      depth += 1;
+    } else if (char === ')' || char === ']') {
+      // Не ниже нуля: лишняя закрывающая скобка не должна открывать «отрицательную
+      // глубину», в которой запятые перестали бы делить список вовсе.
+      depth = Math.max(0, depth - 1);
+    } else if (char === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+
+  parts.push(current);
+  return parts;
+};
+
+/**
  * Разворачивает `styles.scss` компонента в плоский список правил в порядке
  * исходника.
  *
@@ -21,8 +57,9 @@ export interface ScssRule {
  * и функций, и разворот этого подмножества — десяток строк.
  *
  * Вложенный селектор без `&` склеивается с родителем через пробел, с `&` —
- * подстановкой; списки через запятую раскрываются в отдельные правила.
- * `@media` и `@keyframes` остаются префиксом селектора.
+ * подстановкой; список через запятую верхнего уровня раскрывается в отдельные
+ * правила (`splitSelectorList`). `@media` и `@keyframes` остаются префиксом
+ * селектора.
  */
 export const readScssRules = (path: string): ScssRule[] => {
   // От корня проекта, а не от `import.meta.url`: под jsdom он не файловый URL.
@@ -31,7 +68,7 @@ export const readScssRules = (path: string): ScssRule[] => {
   let cursor = 0;
 
   const resolve = (parents: string[], selector: string): string[] => {
-    const parts = selector.split(',').map((part) => part.replace(/\s+/g, ' ').trim());
+    const parts = splitSelectorList(selector).map((part) => part.replace(/\s+/g, ' ').trim());
     if (parents.length === 0) {
       return parts;
     }
