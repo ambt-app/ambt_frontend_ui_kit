@@ -210,10 +210,20 @@ const isAtOrAfter = (node: HTMLElement, edge: HTMLElement): boolean =>
  * Края считаются положением в документе, а не совпадением узлов: фокус может
  * стоять и на непроходимом Tab'ом узле — на самой панели сразу после открытия
  * или на дне календаря, до которого дошли стрелками. Такой узел за первым
- * органом управления по документу — тот же край.
+ * органом управления по документу — тот же край. Порядок документа тут не
+ * равен порядку табуляции: положительный `tabindex` внутри панели сдвинул бы
+ * края, и круг замкнулся бы не туда. Кит такого не делает нигде, а платить за
+ * это разбором всего порядка табуляции дороже, чем назвать ограничение.
  *
  * Пустая панель (в поповер положили одни надписи) сворачивает круг в себя: обе
  * стороны отдают саму панель, и фокус с неё не уходит.
+ *
+ * Нажатие не из панели — не наше: `null`. В React синтетические события
+ * всплывают по дереву компонентов, а не по DOM, поэтому Tab из вложенного
+ * поповера, уехавшего своим порталом, приходит и в слой внешнего; его круг —
+ * его дело, а внешний, приняв это нажатие за своё, утащил бы фокус из чужой
+ * открытой панели к себе. Во Vue телепорт всплывает по DOM и такое нажатие
+ * сюда не доходит вовсе — правило выравнивает адаптеры.
  *
  * Обработанное нажатие (`defaultPrevented`) пропускается — та же
  * договорённость, что у `shouldPopoverTakeEscape`: виджет внутри вправе взять
@@ -224,7 +234,7 @@ export const resolvePopoverTabTarget = (
   panel: HTMLElement,
   from: HTMLElement | null,
 ): HTMLElement | null => {
-  if (event.key !== 'Tab' || event.defaultPrevented) {
+  if (event.key !== 'Tab' || event.defaultPrevented || from === null || !panel.contains(from)) {
     return null;
   }
   const tabbable = Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
@@ -233,13 +243,10 @@ export const resolvePopoverTabTarget = (
   // Панель — запасной край: она с `tabindex="-1"`, фокус на ней держится.
   const first = tabbable[0] ?? panel;
   const last = tabbable[tabbable.length - 1] ?? panel;
-  // Нажатие мимо панели (фокус упал в `body`) до слоя не всплывает, но цель
-  // события может прийти и с самого перехватчика — считаем её панелью.
-  const origin = from && panel.contains(from) ? from : panel;
   if (event.shiftKey) {
-    return isAtOrBefore(origin, first) ? last : null;
+    return isAtOrBefore(from, first) ? last : null;
   }
-  return isAtOrAfter(origin, last) ? first : null;
+  return isAtOrAfter(from, last) ? first : null;
 };
 
 /**

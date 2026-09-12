@@ -402,6 +402,69 @@ describe('Popover (vue)', () => {
     expect(document.activeElement).toBe(middle);
   });
 
+  // Поповер над поповером: телепорт всплывает по DOM, и до слоя внешнего
+  // нажатие не доходит вовсе. В React дерево компонентов приводит его туда, и
+  // там его отсекает круг — проверка одна на оба адаптера, чтобы расхождение
+  // не завелось молча.
+  it('leaves a Tab from a nested popover to that popover', async () => {
+    const user = userEvent.setup();
+    const outerAnchor = makeAnchor();
+    const Nested = defineComponent({
+      setup() {
+        const inner = ref<HTMLElement | null>(null);
+        return () =>
+          h(
+            Popover,
+            { open: true, anchor: outerAnchor, width: 280, label: 'Внешний' },
+            {
+              default: () => [
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: (event: MouseEvent) => {
+                      inner.value = event.currentTarget as HTMLElement;
+                    },
+                  },
+                  'Открыть вложенный',
+                ),
+                h('button', { type: 'button' }, 'Хвост внешнего'),
+                h(
+                  Popover,
+                  {
+                    open: inner.value !== null,
+                    anchor: inner.value,
+                    width: 200,
+                    label: 'Вложенный',
+                  },
+                  {
+                    default: () => [
+                      h('button', { type: 'button' }, 'Первый'),
+                      h('button', { type: 'button' }, 'Средний'),
+                    ],
+                  },
+                ),
+              ],
+            },
+          );
+      },
+    });
+    // Панель уехала телепортом: ищем по документу, а не по обёртке.
+    const named = (text: string): HTMLButtonElement =>
+      Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent === text,
+      ) as HTMLButtonElement;
+    mount(Nested, { attachTo: document.body });
+    await flushPromises();
+    named('Открыть вложенный').click();
+    await flushPromises();
+    named('Средний').focus();
+
+    await user.tab({ shift: true });
+
+    expect(document.activeElement).toBe(named('Первый'));
+  });
+
   // В поповере одни надписи: уходить фокусу некуда, он остаётся на панели.
   it('keeps the focus on a panel with nothing tabbable inside', async () => {
     const user = userEvent.setup();

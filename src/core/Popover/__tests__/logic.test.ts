@@ -232,15 +232,17 @@ describe('resolvePopoverTabTarget', () => {
     expect(resolvePopoverTabTarget(tabKey, panel, panel)).toBeNull();
   });
 
-  // Цель нажатия — перехватчик или узел чужой панели: считаем её панелью, и
-  // круг всё равно замыкается на своём содержимом.
-  it('falls back to the panel when the press came from outside it', () => {
+  // Узел чужой панели: в React синтетическое событие из вложенного поповера,
+  // уехавшего своим порталом, всплывает и в слой внешнего. Круг внешнего на
+  // такое нажатие не отвечает — иначе Shift+Tab из середины чужой открытой
+  // панели утаскивал бы фокус к нему.
+  it('leaves a press from outside the panel to whoever owns it', () => {
     const panel = listPanel();
     const outside = document.createElement('button');
     document.body.append(outside);
-    const [, , last] = nodes(panel);
 
-    expect(resolvePopoverTabTarget(shiftTabKey, panel, outside)).toBe(last);
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, outside)).toBeNull();
+    expect(resolvePopoverTabTarget(tabKey, panel, outside)).toBeNull();
     expect(resolvePopoverTabTarget(tabKey, panel, null)).toBeNull();
   });
 

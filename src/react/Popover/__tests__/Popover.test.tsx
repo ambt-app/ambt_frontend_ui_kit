@@ -349,6 +349,43 @@ describe('Popover (react)', () => {
     expect(screen.getByRole('button', { name: 'Аня' })).toHaveFocus();
   });
 
+  // Поповер над поповером: портал уезжает из DOM, но синтетическое событие
+  // React всплывает по дереву компонентов и приходит в слой внешнего. Круг
+  // внешнего на чужое нажатие не отвечает — иначе Shift+Tab из середины
+  // вложенной панели утаскивал бы фокус на его последний орган управления.
+  it('leaves a Tab from a nested popover to that popover', async () => {
+    const user = userEvent.setup();
+    const outerAnchor = makeAnchor();
+    const Nested = () => {
+      const [inner, setInner] = useState<HTMLElement | null>(null);
+      return (
+        <Popover open anchor={outerAnchor} width={280} label="Внешний" onClose={vi.fn()}>
+          <button type="button" onClick={(event) => setInner(event.currentTarget)}>
+            Открыть вложенный
+          </button>
+          <button type="button">Хвост внешнего</button>
+          <Popover
+            open={inner !== null}
+            anchor={inner}
+            width={200}
+            label="Вложенный"
+            onClose={vi.fn()}
+          >
+            <button type="button">Первый</button>
+            <button type="button">Средний</button>
+          </Popover>
+        </Popover>
+      );
+    };
+    render(<Nested />);
+    await user.click(screen.getByRole('button', { name: 'Открыть вложенный' }));
+    screen.getByRole('button', { name: 'Средний' }).focus();
+
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole('button', { name: 'Первый' })).toHaveFocus();
+  });
+
   // В поповере одни надписи: уходить фокусу некуда, он остаётся на панели.
   it('keeps the focus on a panel with nothing tabbable inside', async () => {
     const user = userEvent.setup();
