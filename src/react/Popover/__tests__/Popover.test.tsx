@@ -251,6 +251,17 @@ describe('Popover (react)', () => {
     expect(layerOf()).toBe(layer);
   });
 
+  // Перехватчик не фокусируем: не отмени нажатие — фокус упал бы в `body`, а
+  // круг табуляции ловит нажатия только изнутри слоя, и Tab оттуда ушёл бы на
+  // страницу под открытым поповером. Нажатие в панели платформе не мешаем.
+  it('cancels the press on the interceptor so the focus stays in the panel', () => {
+    renderPopover(makeAnchor());
+    const layer = layerOf() as HTMLElement;
+
+    expect(fireEvent.mouseDown(layer)).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Бэклог' }))).toBe(true);
+  });
+
   // Выделение в поиске, отпущенное над перехватчиком: `click` приходит на
   // общего предка — слой, — но нажатие было в панели.
   it('ignores a click that started inside the panel', () => {

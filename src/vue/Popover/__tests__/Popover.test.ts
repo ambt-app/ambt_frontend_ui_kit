@@ -304,6 +304,18 @@ describe('Popover (vue)', () => {
     expect(layerOf()).toBe(layer);
   });
 
+  // Перехватчик не фокусируем: не отмени нажатие — фокус упал бы в `body`, а
+  // круг табуляции ловит нажатия только изнутри слоя, и Tab оттуда ушёл бы на
+  // страницу под открытым поповером. Нажатие в панели платформе не мешаем.
+  it('cancels the press on the interceptor so the focus stays in the panel', async () => {
+    await mountPopover(makeAnchor());
+    const press = (target: HTMLElement): boolean =>
+      target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+    expect(press(layerOf() as HTMLElement)).toBe(false);
+    expect(press(panelOf()?.querySelector('button') as HTMLElement)).toBe(true);
+  });
+
   // Выделение в поиске, отпущенное над перехватчиком: `click` приходит на
   // общего предка — слой, — но нажатие было в панели.
   it('ignores a click that started inside the panel', async () => {
