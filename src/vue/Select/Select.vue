@@ -102,6 +102,21 @@ const hasSearchListener = computed(() => {
 });
 const externalSearch = computed(() => isSearchControlled.value || hasSearchListener.value);
 
+/**
+ * Дойдёт ли Esc до того, кто на него закроется.
+ *
+ * Встроенный список сам не прячется — закрытие только сообщается наружу, и без
+ * подписки на `update:open` не закрывает никого. Пометить такое нажатие
+ * `preventDefault` нельзя: по договорённости кита (1674fde) пометка значит «я
+ * обработал», и поповер-контейнер её пропускает (`shouldPopoverTakeEscape`).
+ * Раз поповер модален и для клавиатуры, Esc в нём — единственный выход, и
+ * отнимать его нажатием, которое ничего не закрыло, значит запереть
+ * пользователя в панели. Подписка ищется так же, как у `update:searchValue`.
+ */
+const escapeReachesSomeone = computed(
+  () => !props.embedded || Boolean(instance?.vnode.props?.['onUpdate:open']),
+);
+
 const value = computed(() =>
   normalizeSelectValue(
     variant.value,
@@ -316,8 +331,9 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
     case 'Escape':
       // Встроенный открыт всегда: Esc в строке поиска закрывает контейнер
       // (прототип :2695). preventDefault — чтобы шторка под поповером этот Esc
-      // пропустила.
-      if (open.value) {
+      // пропустила, но только когда закрывать и правда есть кому
+      // (`escapeReachesSomeone`).
+      if (open.value && escapeReachesSomeone.value) {
         event.preventDefault();
         setOpen(false);
       }

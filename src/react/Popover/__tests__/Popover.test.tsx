@@ -4,6 +4,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { popoverClassNames } from '../../../core';
 import { Drawer } from '../../Drawer';
+import { Select } from '../../Select';
 import { Popover } from '../Popover';
 
 /** Якорь с настоящим прямоугольником: jsdom раскладки не считает, все нули. */
@@ -411,6 +412,25 @@ describe('Popover (react)', () => {
     await user.tab();
 
     expect(panel).toHaveFocus();
+  });
+
+  // Штатная пара кита (прототип :1146–1157): в модальной панели Esc —
+  // единственный выход, и встроенный список не вправе его съесть. Своего
+  // закрытия у списка на месте нет, а без `onOpenChange` он и наружу ничего не
+  // сообщает — помеченное впустую нажатие заперло бы клавиатуру в панели.
+  it('closes on Escape over an embedded select with nothing wired to it', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Popover open anchor={makeAnchor()} width={280} label="Исполнитель" onClose={onClose}>
+        <Select embedded aria-label="Исполнитель" options={[{ value: 'anya', label: 'Аня' }]} />
+      </Popover>,
+    );
+    screen.getByRole('combobox').focus();
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledWith('escape');
   });
 
   // Модальность объявлена: перехватчик не пускает мышь, круг табуляции — Tab.

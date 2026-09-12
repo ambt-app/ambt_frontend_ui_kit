@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref } from 'vue';
 import { popoverClassNames } from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
+import Select from '../../Select/Select.vue';
 import Popover from '../Popover.vue';
 
 /** Якорь с настоящим прямоугольником: jsdom раскладки не считает, все нули. */
@@ -492,6 +493,33 @@ describe('Popover (vue)', () => {
     await user.tab();
 
     expect(document.activeElement).toBe(panel);
+  });
+
+  // Штатная пара кита (прототип :1146–1157): в модальной панели Esc —
+  // единственный выход, и встроенный список не вправе его съесть. Своего
+  // закрытия у списка на месте нет, а без подписки на `update:open` он и
+  // наружу ничего не сообщает — помеченное впустую нажатие заперло бы
+  // клавиатуру в панели.
+  it('closes on Escape over an embedded select with nothing wired to it', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Исполнитель' },
+      slots: {
+        default: () =>
+          h(Select, {
+            embedded: true,
+            'aria-label': 'Исполнитель',
+            options: [{ value: 'anya', label: 'Аня' }],
+          }),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    (document.querySelector('[role="combobox"]') as HTMLElement).focus();
+
+    await user.keyboard('{Escape}');
+
+    expect(wrapper.emitted('close')).toEqual([['escape']]);
   });
 
   // Модальность объявлена: перехватчик не пускает мышь, круг табуляции — Tab.

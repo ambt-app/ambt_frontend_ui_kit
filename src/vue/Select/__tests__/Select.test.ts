@@ -630,7 +630,9 @@ describe('Select embedded', () => {
 
   it('closes the container on Escape in the search and marks the key handled', async () => {
     const wrapper = mount(Select, {
-      props: { embedded: true, options },
+      // Подписка на `update:open` обязательна: закрывать встроенный список
+      // больше некому, и без неё Esc остаётся непомеченным (тест ниже).
+      props: { embedded: true, options, 'onUpdate:open': () => {} },
       attrs: { 'aria-label': 'Список' },
       attachTo: document.body,
     });
@@ -641,6 +643,25 @@ describe('Select embedded', () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
+  });
+
+  // Список на месте сам не прячется: без подписки на `update:open` Esc не
+  // закрывает никого, и помечать его нельзя. Пометку поповер-контейнер читает
+  // как «обработано» и пропускает свой Esc — единственный выход из модальной
+  // панели с клавиатуры.
+  it('leaves the Escape unmarked when the close reaches nobody', async () => {
+    const wrapper = mount(Select, {
+      props: { embedded: true, options },
+      attrs: { 'aria-label': 'Список' },
+      attachTo: document.body,
+    });
+
+    const event = escapeKey();
+    wrapper.get('input').element.dispatchEvent(event);
+    await nextTick();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(listbox()).not.toBeNull();
   });
 
   it('shows emptyText when nothing matches', async () => {
