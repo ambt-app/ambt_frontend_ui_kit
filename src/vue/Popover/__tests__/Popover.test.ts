@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref } from 'vue';
@@ -78,6 +79,84 @@ const InDrawer = defineComponent({
       );
   },
 });
+
+/**
+ * Короткое имя узла с фокусом — для сообщения о том, куда фокус утёк из панели.
+ */
+const focusName = (node: Element | null): string =>
+  node === null || node === document.body
+    ? 'body'
+    : `${node.tagName}: ${node.textContent?.replace(/\s+/g, ' ').trim() ?? ''}`;
+
+/**
+ * Шторка задачи, как её нашло ревью: поповер исполнителя над телом шторки, а в
+ * подвале — ссылка «→ В архив». Именно до неё дотабывали сквозь открытый
+ * поповер, пока фокус не держался внутри панели.
+ */
+const InDrawerWithFooter = defineComponent({
+  setup() {
+    const anchor = ref<HTMLElement | null>(null);
+    return () =>
+      h(
+        Drawer,
+        { open: true, title: 'Задача', closeLabel: 'Закрыть', onClose: () => {} },
+        {
+          default: () => [
+            h(
+              'button',
+              {
+                type: 'button',
+                onClick: (event: MouseEvent) => {
+                  anchor.value = event.currentTarget as HTMLElement;
+                },
+              },
+              'Исполнитель',
+            ),
+            h(
+              Popover,
+              {
+                open: anchor.value !== null,
+                anchor: anchor.value,
+                width: 280,
+                label: 'Выбор исполнителя',
+                onClose: () => {
+                  anchor.value = null;
+                },
+              },
+              {
+                default: () => [
+                  h('input', { 'aria-label': 'Поиск участника' }),
+                  h('button', { type: 'button' }, 'Аня'),
+                  h('button', { type: 'button' }, 'Борис'),
+                ],
+              },
+            ),
+          ],
+          'actions-start': () => h('a', { href: '#archive' }, '→ В архив'),
+          actions: () => h('button', { type: 'button' }, 'Сохранить'),
+        },
+      );
+  },
+});
+
+/** Открытый поповер исполнителя в шторке с подвалом. */
+const openAssignee = async () => {
+  const wrapper = mount(InDrawerWithFooter, { attachTo: document.body });
+  const plaque = wrapper.findAll('button').find((button) => button.text() === 'Исполнитель');
+  await plaque?.trigger('click');
+  await flushPromises();
+  const panel = panelOf() as HTMLElement;
+  const query = <T extends HTMLElement>(selector: string): T =>
+    panel.querySelector<T>(selector) as T;
+  return {
+    wrapper,
+    panel,
+    search: query<HTMLInputElement>('input'),
+    middle: query<HTMLButtonElement>('button'),
+    last: Array.from(panel.querySelectorAll('button')).at(-1) as HTMLButtonElement,
+    archive: document.querySelector('a[href="#archive"]') as HTMLAnchorElement,
+  };
+};
 
 // Каждый смонтированный поповер держит запасной слушатель Esc на `<html>`; не
 // сними его — и Esc следующего теста первым перехватил бы поповер предыдущего.
@@ -265,6 +344,86 @@ describe('Popover (vue)', () => {
     await flushPromises();
 
     expect(document.activeElement).toBe(document.querySelector('[aria-label="Поиск"]'));
+  });
+
+  // Дефект ревью: Tab с последнего органа управления в панели уводил фокус на
+  // страницу под перехватчиком — до ссылки «→ В архив» в подвале шторки.
+  it('keeps Tab from the last control inside the panel', async () => {
+    const user = userEvent.setup();
+    const { panel, search, last, archive } = await openAssignee();
+    last.focus();
+
+    // Пять шагов, а не один: до подвала ревью дотабывало не сразу. Без круга
+    // фокус уходит в `body`, оттуда в шапку шторки и дальше по ней — на
+    // четвёртом Tab он стоит на «→ В архив» под открытым поповером.
+    const visited: (Element | null)[] = [];
+    for (let step = 0; step < 5; step += 1) {
+      await user.tab();
+      visited.push(document.activeElement);
+    }
+
+    expect(visited.filter((node) => !panel.contains(node)).map(focusName)).toEqual([]);
+    expect(visited).not.toContain(archive);
+    expect(visited[0]).toBe(search);
+  });
+
+  it('keeps Shift+Tab from the first control inside the panel', async () => {
+    const user = userEvent.setup();
+    const { panel, search, last } = await openAssignee();
+    search.focus();
+
+    await user.tab({ shift: true });
+
+    expect(document.activeElement).toBe(last);
+    expect(panel.contains(document.activeElement)).toBe(true);
+  });
+
+  // Так поповер и открывается — фокус на самой панели. Назад отсюда платформа
+  // ушла бы на органы управления шторки за спиной поповера.
+  it('keeps Shift+Tab from the freshly opened panel inside it', async () => {
+    const user = userEvent.setup();
+    const { panel, last } = await openAssignee();
+    expect(document.activeElement).toBe(panel);
+
+    await user.tab({ shift: true });
+
+    expect(document.activeElement).toBe(last);
+  });
+
+  // Круг замыкается только на краях: внутри порядок табуляции платформенный, и
+  // вложенные виджеты со своей раскладкой фокуса работают как без поповера.
+  it('leaves a step inside the panel to the platform', async () => {
+    const user = userEvent.setup();
+    const { search, middle } = await openAssignee();
+    search.focus();
+
+    await user.tab();
+
+    expect(document.activeElement).toBe(middle);
+  });
+
+  // В поповере одни надписи: уходить фокусу некуда, он остаётся на панели.
+  it('keeps the focus on a panel with nothing tabbable inside', async () => {
+    const user = userEvent.setup();
+    mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 300, label: 'Срок' },
+      slots: { default: () => h('span', 'Календарь') },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const panel = panelOf();
+    expect(document.activeElement).toBe(panel);
+
+    await user.tab();
+
+    expect(document.activeElement).toBe(panel);
+  });
+
+  // Модальность объявлена: перехватчик не пускает мышь, круг табуляции — Tab.
+  it('announces the panel as a modal dialog', async () => {
+    await mountPopover(makeAnchor());
+
+    expect(panelOf()?.getAttribute('aria-modal')).toBe('true');
   });
 
   it('returns the focus to the anchor on close', async () => {

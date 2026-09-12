@@ -219,6 +219,7 @@ export {
   planPopoverPosition,
   popoverClassNames,
   resolvePopoverPanelStyle,
+  resolvePopoverTabTarget,
   resolvePopoverView,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,

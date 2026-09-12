@@ -143,6 +143,106 @@ export const shouldReturnPopoverFocus = (anchor: HTMLElement): boolean => {
 };
 
 /**
+ * Узлы, которые платформа сама ставит в порядок табуляции.
+ *
+ * Список ролевой, а не исчерпывающий: отбор ниже всё равно перепроверяет
+ * каждого кандидата по `tabIndex`, поэтому лишнее в селекторе безвредно, а
+ * недостающее (`[tabindex]` ловит любой узел, которому табуляцию дали руками)
+ * добирается последней строкой.
+ */
+const TABBABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'audio[controls]',
+  'button',
+  'details > summary:first-of-type',
+  'embed',
+  'iframe',
+  'input',
+  'object',
+  'select',
+  'textarea',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]',
+].join(',');
+
+/**
+ * Стоит ли узел в порядке табуляции.
+ *
+ * `tabIndex >= 0` — одна проверка на все случаи отрицательной табуляции:
+ * `tabindex="-1"` у дня календаря вне точки табуляции (roving по APG), опция
+ * списка `Select`, сама панель. Выключенный орган управления и содержимое
+ * `[hidden]` / `[inert]` браузер тоже пропускает.
+ *
+ * Спрятанное СТИЛЯМИ здесь не отсеивается, и это не недосмотр: надёжный
+ * признак — раскладка (`getClientRects`), а в jsdom её нет вовсе, и правило,
+ * написанное по ней, в тестах отсекало бы вообще всё. Дыры это не даёт:
+ * виджеты кита прячут органы управления размонтированием, а не `display`
+ * (пустая ячейка календаря — `div` без кнопки, отфильтрованная опция списка
+ * не отрисована).
+ */
+const isTabbable = (element: HTMLElement): boolean =>
+  element.tabIndex >= 0 &&
+  !(element as HTMLElement & { disabled?: boolean }).disabled &&
+  element.closest('[hidden],[inert]') === null;
+
+/** Идёт ли `node` в документе не позже `edge`. */
+const isAtOrBefore = (node: HTMLElement, edge: HTMLElement): boolean =>
+  node === edge || (node.compareDocumentPosition(edge) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+/** Идёт ли `node` в документе не раньше `edge`. */
+const isAtOrAfter = (node: HTMLElement, edge: HTMLElement): boolean =>
+  node === edge || (node.compareDocumentPosition(edge) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+
+/**
+ * Куда увести фокус, чтобы Tab не вывел его из открытого поповера. `null` —
+ * нажатие не наше, платформа разбирается сама.
+ *
+ * Круг замыкается только НА КРАЯХ панели: с последнего органа управления Tab
+ * приводит к первому, с первого Shift+Tab — к последнему. В середине порядок
+ * табуляции остаётся платформенным, и вложенные виджеты со своей раскладкой
+ * фокуса (roving tabindex календаря, список `Select` с `aria-activedescendant`)
+ * работают ровно как без поповера. Перебирать весь путь самим значило бы
+ * заново реализовать порядок табуляции — вместе с группой радиокнопок, где
+ * платформа пропускает невыбранные, и положительным `tabindex`.
+ *
+ * Края считаются положением в документе, а не совпадением узлов: фокус может
+ * стоять и на непроходимом Tab'ом узле — на самой панели сразу после открытия
+ * или на дне календаря, до которого дошли стрелками. Такой узел за первым
+ * органом управления по документу — тот же край.
+ *
+ * Пустая панель (в поповер положили одни надписи) сворачивает круг в себя: обе
+ * стороны отдают саму панель, и фокус с неё не уходит.
+ *
+ * Обработанное нажатие (`defaultPrevented`) пропускается — та же
+ * договорённость, что у `shouldPopoverTakeEscape`: виджет внутри вправе взять
+ * Tab себе, и тогда решение за ним.
+ */
+export const resolvePopoverTabTarget = (
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'defaultPrevented'>,
+  panel: HTMLElement,
+  from: HTMLElement | null,
+): HTMLElement | null => {
+  if (event.key !== 'Tab' || event.defaultPrevented) {
+    return null;
+  }
+  const tabbable = Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
+    isTabbable,
+  );
+  // Панель — запасной край: она с `tabindex="-1"`, фокус на ней держится.
+  const first = tabbable[0] ?? panel;
+  const last = tabbable[tabbable.length - 1] ?? panel;
+  // Нажатие мимо панели (фокус упал в `body`) до слоя не всплывает, но цель
+  // события может прийти и с самого перехватчика — считаем её панелью.
+  const origin = from && panel.contains(from) ? from : panel;
+  if (event.shiftKey) {
+    return isAtOrBefore(origin, first) ? last : null;
+  }
+  return isAtOrAfter(origin, last) ? first : null;
+};
+
+/**
  * Брать ли поповеру это нажатие как «закрыться по Esc».
  *
  * Пропускает два случая:

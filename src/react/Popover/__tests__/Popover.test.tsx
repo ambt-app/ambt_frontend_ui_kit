@@ -63,6 +63,60 @@ const InDrawer = ({
   );
 };
 
+/**
+ * Короткое имя узла с фокусом — для сообщения о том, куда фокус утёк из панели.
+ */
+const focusName = (node: Element | null): string =>
+  node === null || node === document.body
+    ? 'body'
+    : `${node.tagName}: ${node.textContent?.replace(/\s+/g, ' ').trim() ?? ''}`;
+
+/**
+ * Шторка задачи, как её нашло ревью: поповер исполнителя над телом шторки, а в
+ * подвале — ссылка «→ В архив». Именно до неё дотабывали сквозь открытый
+ * поповер, пока фокус не держался внутри панели.
+ */
+const InDrawerWithFooter = () => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <Drawer
+      open
+      title="Задача"
+      closeLabel="Закрыть"
+      onClose={vi.fn()}
+      actionsStart={<a href="#archive">→ В архив</a>}
+      actions={<button type="button">Сохранить</button>}
+    >
+      <button type="button" onClick={(event) => setAnchor(event.currentTarget)}>
+        Исполнитель
+      </button>
+      <Popover
+        open={anchor !== null}
+        anchor={anchor}
+        width={280}
+        label="Выбор исполнителя"
+        onClose={() => setAnchor(null)}
+      >
+        <input aria-label="Поиск участника" />
+        <button type="button">Аня</button>
+        <button type="button">Борис</button>
+      </Popover>
+    </Drawer>
+  );
+};
+
+/** Открытый поповер исполнителя в шторке с подвалом. */
+const openAssignee = async (user: ReturnType<typeof userEvent.setup>) => {
+  render(<InDrawerWithFooter />);
+  await user.click(screen.getByRole('button', { name: 'Исполнитель' }));
+  return {
+    panel: screen.getByRole('dialog', { name: 'Выбор исполнителя' }),
+    search: screen.getByLabelText('Поиск участника'),
+    last: screen.getByRole('button', { name: 'Борис' }),
+    archive: screen.getByRole('link', { name: '→ В архив' }),
+  };
+};
+
 describe('Popover (react)', () => {
   afterEach(() => {
     // Сначала размонтировать: портал React снимает свой узел из `body` сам и
@@ -237,6 +291,85 @@ describe('Popover (react)', () => {
     render(<WithSearch />);
 
     expect(screen.getByLabelText('Поиск')).toHaveFocus();
+  });
+
+  // Дефект ревью: Tab с последнего органа управления в панели уводил фокус на
+  // страницу под перехватчиком — до ссылки «→ В архив» в подвале шторки.
+  it('keeps Tab from the last control inside the panel', async () => {
+    const user = userEvent.setup();
+    const { panel, search, last, archive } = await openAssignee(user);
+    last.focus();
+
+    // Пять шагов, а не один: до подвала ревью дотабывало не сразу. Без круга
+    // фокус уходит в `body`, оттуда в шапку шторки и дальше по ней — на
+    // четвёртом Tab он стоит на «→ В архив» под открытым поповером.
+    const visited: (Element | null)[] = [];
+    for (let step = 0; step < 5; step += 1) {
+      await user.tab();
+      visited.push(document.activeElement);
+    }
+
+    expect(visited.filter((node) => !panel.contains(node)).map(focusName)).toEqual([]);
+    expect(visited).not.toContain(archive);
+    expect(visited[0]).toBe(search);
+  });
+
+  it('keeps Shift+Tab from the first control inside the panel', async () => {
+    const user = userEvent.setup();
+    const { panel, search, last } = await openAssignee(user);
+    search.focus();
+
+    await user.tab({ shift: true });
+
+    expect(last).toHaveFocus();
+    expect(panel).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  // Так поповер и открывается — фокус на самой панели. Назад отсюда платформа
+  // ушла бы на органы управления шторки за спиной поповера.
+  it('keeps Shift+Tab from the freshly opened panel inside it', async () => {
+    const user = userEvent.setup();
+    const { panel, last } = await openAssignee(user);
+    expect(panel).toHaveFocus();
+
+    await user.tab({ shift: true });
+
+    expect(last).toHaveFocus();
+  });
+
+  // Круг замыкается только на краях: внутри порядок табуляции платформенный, и
+  // вложенные виджеты со своей раскладкой фокуса работают как без поповера.
+  it('leaves a step inside the panel to the platform', async () => {
+    const user = userEvent.setup();
+    const { search } = await openAssignee(user);
+    search.focus();
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Аня' })).toHaveFocus();
+  });
+
+  // В поповере одни надписи: уходить фокусу некуда, он остаётся на панели.
+  it('keeps the focus on a panel with nothing tabbable inside', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover open anchor={makeAnchor()} width={300} label="Срок" onClose={vi.fn()}>
+        <span>Календарь</span>
+      </Popover>,
+    );
+    const panel = screen.getByRole('dialog', { name: 'Срок' });
+    expect(panel).toHaveFocus();
+
+    await user.tab();
+
+    expect(panel).toHaveFocus();
+  });
+
+  // Модальность объявлена: перехватчик не пускает мышь, круг табуляции — Tab.
+  it('announces the panel as a modal dialog', () => {
+    renderPopover(makeAnchor());
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
   });
 
   it('returns the focus to the anchor on close', () => {

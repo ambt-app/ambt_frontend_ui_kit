@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { popoverClassNames } from '../classNames';
 import {
   resolvePopoverPanelStyle,
+  resolvePopoverTabTarget,
   resolvePopoverView,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
@@ -161,5 +162,135 @@ describe('shouldPopoverTakeEscape', () => {
     });
 
     expect(shouldPopoverTakeEscape(escapeKey, anchorIn())).toBe(true);
+  });
+});
+
+describe('resolvePopoverTabTarget', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const tabKey = { key: 'Tab', shiftKey: false, defaultPrevented: false };
+  const shiftTabKey = { key: 'Tab', shiftKey: true, defaultPrevented: false };
+
+  /**
+   * Панель поповера с содержимым: строка поиска, две опции и кнопка внизу —
+   * так устроен поповер исполнителя в шторке задачи.
+   */
+  const panelWith = (html: string): HTMLElement => {
+    const panel = document.createElement('div');
+    panel.tabIndex = -1;
+    panel.innerHTML = html;
+    document.body.append(panel);
+    return panel;
+  };
+
+  const listPanel = (): HTMLElement =>
+    panelWith(
+      '<input aria-label="Поиск"><button type="button">Аня</button><button type="button">Борис</button>',
+    );
+
+  /** Органы управления панели по порядку — кортеж: сколько их, известно тут же. */
+  const nodes = (panel: HTMLElement): [HTMLElement, HTMLElement, HTMLElement] =>
+    Array.from(panel.querySelectorAll<HTMLElement>('input,button')) as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+
+  it('sends Tab from the last control back to the first', () => {
+    const panel = listPanel();
+    const [search, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(tabKey, panel, last)).toBe(search);
+  });
+
+  it('sends Shift+Tab from the first control to the last', () => {
+    const panel = listPanel();
+    const [search, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, search)).toBe(last);
+  });
+
+  // Середину ведёт платформа: перебери мы её сами — потеряли бы и группу
+  // радиокнопок, и положительный `tabindex`.
+  it('leaves a step inside the panel to the platform', () => {
+    const panel = listPanel();
+    const [search, middle] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(tabKey, panel, search)).toBeNull();
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, middle)).toBeNull();
+  });
+
+  // Так поповер и открывается: фокус на самой панели (`tabindex="-1"`). Вперёд
+  // отсюда платформа зайдёт внутрь сама, назад — ушла бы из панели.
+  it('treats the panel itself as the leading edge', () => {
+    const panel = listPanel();
+    const [, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, panel)).toBe(last);
+    expect(resolvePopoverTabTarget(tabKey, panel, panel)).toBeNull();
+  });
+
+  // Цель нажатия — перехватчик или узел чужой панели: считаем её панелью, и
+  // круг всё равно замыкается на своём содержимом.
+  it('falls back to the panel when the press came from outside it', () => {
+    const panel = listPanel();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    const [, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, outside)).toBe(last);
+    expect(resolvePopoverTabTarget(tabKey, panel, null)).toBeNull();
+  });
+
+  // День календаря вне точки табуляции (roving по APG) и выключенная кнопка
+  // краями не считаются: платформа их пропускает, и круг обязан тоже.
+  it('skips roving and disabled controls when it looks for the edges', () => {
+    const panel = panelWith(
+      '<button type="button" tabindex="-1">1</button>' +
+        '<button type="button" tabindex="0">2</button>' +
+        '<button type="button" disabled>3</button>',
+    );
+    const [roving, tabStop, off] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(tabKey, panel, tabStop)).toBe(tabStop);
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, roving)).toBe(tabStop);
+    expect(resolvePopoverTabTarget(tabKey, panel, off)).toBe(tabStop);
+  });
+
+  // Содержимое `[hidden]` браузер из порядка табуляции убирает.
+  it('skips controls hidden from the platform', () => {
+    const panel = panelWith(
+      '<button type="button">Аня</button><div hidden><button type="button">Борис</button></div>',
+    );
+    const [visible] = nodes(panel);
+
+    expect(resolvePopoverTabTarget(tabKey, panel, visible)).toBe(visible);
+  });
+
+  // В поповере одни надписи: круг сворачивается в саму панель, и фокус с неё
+  // не уходит — иначе Tab выбросил бы его на страницу под перехватчиком.
+  it('keeps the focus on a panel with nothing tabbable inside', () => {
+    const panel = panelWith('<span>Календарь</span>');
+
+    expect(resolvePopoverTabTarget(tabKey, panel, panel)).toBe(panel);
+    expect(resolvePopoverTabTarget(shiftTabKey, panel, panel)).toBe(panel);
+  });
+
+  it('ignores keys other than Tab', () => {
+    const panel = listPanel();
+    const [, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget({ ...tabKey, key: 'ArrowDown' }, panel, last)).toBeNull();
+  });
+
+  // Договорённость кита: обработанное нажатие — не наше. Виджет внутри вправе
+  // взять Tab себе, и тогда решение за ним.
+  it('skips a Tab already handled inside the panel', () => {
+    const panel = listPanel();
+    const [, , last] = nodes(panel);
+
+    expect(resolvePopoverTabTarget({ ...tabKey, defaultPrevented: true }, panel, last)).toBeNull();
   });
 });
