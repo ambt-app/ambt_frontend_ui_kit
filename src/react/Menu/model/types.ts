@@ -1,0 +1,97 @@
+import type { HTMLAttributes, ReactNode } from 'react';
+import type {
+  MenuAnchor,
+  MenuCloseReason,
+  MenuItemTone,
+  MenuPoint,
+  MenuPresentation,
+  MenuVariant,
+} from '../../../core';
+import type { PopupItemProps } from '../../Popup';
+
+export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation, MenuVariant };
+
+/**
+ * Атрибуты (`id`, `data-*`, `className`) ложатся на поверхность меню: панель или
+ * лист. Роль, подпись, стиль и обработчики щелчка и `contextmenu` компонент
+ * ставит сам — одноимённые пропы молча терялись бы, поэтому их нет в типе, как
+ * у `PopoverProps`.
+ */
+export interface MenuProps
+  extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    | 'role'
+    | 'title'
+    | 'style'
+    | 'aria-label'
+    | 'aria-labelledby'
+    | 'aria-describedby'
+    | 'onClick'
+    | 'onContextMenu'
+  > {
+  /** Намерение потребителя. Без источника позиции меню не показывается. */
+  open: boolean;
+  /**
+   * Откуда встать: элемент-якорь (`event.currentTarget` кнопки «⋯») или точка
+   * курсора (`useContextMenuPoint`). У якоря меню клавиатурное, у точки
+   * клавиатуры нет вовсе.
+   */
+  anchor: MenuAnchor | null;
+  /**
+   * Имя меню для скринридера, пока заголовок не нарисован. Нарисованный
+   * заголовок называет меню сам, так что в подменю имя меняется вместе с
+   * `title`. У облика `toolbar` панель заголовка не рисует (`title`) и всегда
+   * называется `label` — в подменю тоже, поэтому там меняйте и его; лист
+   * заголовок рисует и называется им. Кит без i18n, поэтому проп.
+   */
+  label: string;
+  /**
+   * Заголовок в шапке: «KEY · название», «Доска «имя»», в подменю — его имя
+   * (прототип :2349, :2381, :2353). У листа — заголовок `ActionSheet`. У облика
+   * `toolbar` в панели не рисуется — только в листе (:1381).
+   */
+  title?: ReactNode;
+  /**
+   * Возврат из подменю. Передан — в шапке стоит «‹» (у листа — пункт «Назад»).
+   * Подменю — это смена `children` и `title` у того же меню: роль сама
+   * перемеряет высоту.
+   */
+  onBack?: () => void;
+  /** Подпись возврата: `aria-label` у «‹», текст пункта у листа. */
+  backLabel?: string;
+  /** Пояснение под пунктами после разделителя (прототип :812, :2362). */
+  note?: ReactNode;
+  /** Панель, лист снизу или по ширине окна (по умолчанию). */
+  presentation?: MenuPresentation;
+  /**
+   * Облик панели. `context` (по умолчанию) — меню объекта у «⋯» и в точке:
+   * 236, --sfDD, заголовок в шапке (прототип :801). `toolbar` — меню кнопки в
+   * шапке экрана, «Ещё ▾» и фильтр исполнителя: 210 содержимого (224 снаружи),
+   * --surface, зазор 6, без заголовка в панели (:450, :440). Лист снизу у
+   * обликов общий.
+   */
+  variant?: MenuVariant;
+  /** Подпись затемнения листа: оно — кнопка «закрыть». */
+  closeLabel?: string;
+  /**
+   * Просьба закрыться: `outside`, `escape`, `scroll`, `select`. Закрывает
+   * потребитель, переводя `open` в `false`.
+   */
+  onClose: (reason: MenuCloseReason) => void;
+  /** Пункты: `MenuItem` и `Separator`. */
+  children?: ReactNode;
+}
+
+/**
+ * `focusableWhenDisabled` у пункта меню не задаётся: погашенный пункт меню всегда
+ * остаётся в фокусе (решение владельца 14.09).
+ */
+export interface MenuItemProps extends Omit<PopupItemProps, 'tone' | 'focusableWhenDisabled'> {
+  /** Тон подписи. `muted` у пункта меню нет: в листе его не нарисовать. */
+  tone?: MenuItemTone;
+  /**
+   * Пункт открывает подменю: стрелка «›» справа, `aria-haspopup="menu"` и
+   * `aria-expanded="false"`, и выбор такого пункта меню не закрывает.
+   */
+  submenu?: boolean;
+}
