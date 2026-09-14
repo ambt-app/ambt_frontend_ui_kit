@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { popoverClassNames } from '../../Popover/classNames';
+import { menuClassNames } from '../classNames';
+
+const rules = readScssRules('src/core/Menu/styles.scss');
+const popoverRules = readScssRules('src/core/Popover/styles.scss');
+
+/**
+ * Числа меню из прототипа (ADR-032): jsdom стилей не применяет, и без этих
+ * проверок откат литерала в `styles.scss` оставлял бы CI зелёным.
+ */
+describe('Menu styles', () => {
+  // :801 — поверхность меню та же, что у панели поповера (:1146), кроме отступа.
+  it('reuses the popover surface for the prototype panel at :801', () => {
+    expect(scssDeclarations(popoverRules, `.${popoverClassNames.panel}`)).toMatchObject({
+      'box-sizing': 'border-box',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--rc)',
+      background: 'var(--sfDD)',
+      'box-shadow': 'var(--sh)',
+      'backdrop-filter': 'var(--bf)',
+      animation: 'omFade 0.12s ease-out',
+    });
+    expect(
+      scssDeclarations(rules, `.${popoverClassNames.panel}.${menuClassNames.panel}`),
+    ).toStrictEqual({ padding: '6px' });
+    expect(scssDeclarations(rules, `.${menuClassNames.panel}`)).toMatchObject({
+      'z-index': '150',
+      inset: 'auto',
+      margin: '0',
+    });
+  });
+
+  // :802 и :804.
+  it('draws the header of the prototype', () => {
+    expect(scssDeclarations(rules, `.${menuClassNames.header}`)).toMatchObject({
+      gap: '6px',
+      padding: '5px 10px 7px',
+    });
+    expect(scssDeclarations(rules, `.${menuClassNames.title}`)).toStrictEqual({
+      overflow: 'hidden',
+      color: 'var(--sub)',
+      'font-family': 'var(--fm)',
+      'font-size': '10.5px',
+      'letter-spacing': '0.08em',
+      'text-overflow': 'ellipsis',
+      'text-transform': 'uppercase',
+      'white-space': 'nowrap',
+    });
+  });
+
+  // :803 — «‹» 20×20.
+  it('draws the back button of the prototype', () => {
+    expect(scssDeclarations(rules, `.${menuClassNames.back}`)).toMatchObject({
+      width: '20px',
+      height: '20px',
+      'margin-left': '-6px',
+      padding: '0 0 2px',
+      'border-radius': 'var(--ri)',
+      color: 'var(--sub)',
+      'font-size': '15px',
+      'line-height': '1',
+    });
+    expect(scssDeclarations(rules, `.${menuClassNames.back}:hover`)).toStrictEqual({
+      background: 'var(--s2)',
+      color: 'var(--ink)',
+    });
+  });
+
+  // :812 — пояснение панели; :1405 — пояснение листа.
+  it('draws both notes of the prototype', () => {
+    expect(scssDeclarations(rules, `.${menuClassNames.note}`)).toMatchObject({
+      padding: '6px 10px 4px',
+      color: 'var(--sub)',
+      'font-size': '11px',
+      'line-height': '1.45',
+    });
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetNote}`)).toMatchObject({
+      padding: '10px 20px 0',
+      'font-size': '12px',
+      'line-height': '1.45',
+    });
+  });
+
+  // :1393 — слой листа и затемнение.
+  it('draws the sheet layer of the prototype', () => {
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetLayer}`)).toMatchObject({
+      'z-index': '100',
+      overflow: 'hidden',
+      'overscroll-behavior': 'contain',
+    });
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetBackdrop}`)).toMatchObject({
+      background: 'rgb(18 16 13 / 42%)',
+      'backdrop-filter': 'var(--scrimBf)',
+      animation: 'var(--oAnim)',
+    });
+  });
+});

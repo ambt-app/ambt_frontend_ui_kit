@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MENU_ANCHOR_GAP,
+  MENU_POINT_GAP,
+  MENU_VIEWPORT_MARGIN,
+  MENU_WIDTH,
+  planMenuPosition,
+  readMenuAnchorRect,
+} from '../logic';
+
+const viewport = { width: 1280, height: 800 };
+
+/** Кнопка «⋯» 22×22 (прототип :487). */
+const dots = (top: number, right: number) => ({
+  top,
+  bottom: top + 22,
+  left: right - 22,
+  right,
+});
+
+const point = (x: number, y: number) => readMenuAnchorRect({ x, y });
+
+describe('planMenuPosition', () => {
+  it('uses the prototype numbers', () => {
+    // :801 и :2206 — ширина; :2208 — зазор; :2217 — без зазора; :2207 — отступ.
+    expect(MENU_WIDTH).toBe(236);
+    expect(MENU_ANCHOR_GAP).toBe(4);
+    expect(MENU_POINT_GAP).toBe(0);
+    expect(MENU_VIEWPORT_MARGIN).toBe(8);
+  });
+
+  describe('от якоря (прототип :2207–2208)', () => {
+    // `l = r.right − W`, `t = r.bottom + 4`.
+    it('puts the right edge on the anchor right edge, 4px below it', () => {
+      const plan = planMenuPosition({
+        rect: dots(100, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(422 - 236);
+      expect(plan.top).toBe(122 + 4);
+      expect(plan.width).toBe(236);
+      expect(plan.placement).toBe('bottom');
+    });
+
+    // `max(8, …)`: у левого края окна панель не уходит за него.
+    it('clamps to 8px from the left edge', () => {
+      const plan = planMenuPosition({
+        rect: dots(100, 100),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(8);
+    });
+
+    // `min(…, vw − W − 8)`: у правого края — 8 от него.
+    it('clamps to 8px from the right edge', () => {
+      const plan = planMenuPosition({
+        rect: dots(100, 1280),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(1280 - 236 - 8);
+    });
+
+    // `r.bottom + 4 + H > vh ? max(8, r.top − 4 − H)`: низ панели на 4 выше якоря.
+    it('flips above the anchor when it does not fit below', () => {
+      const plan = planMenuPosition({
+        rect: dots(678, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.placement).toBe('top');
+      expect(plan.top).toBe(678 - 4 - 250);
+      // Держится за нижнюю кромку: 800 − (678 − 4).
+      expect(plan.bottom).toBe(800 - 674);
+    });
+
+    // Сверху места тоже нет — верх на 8 от края, панель наезжает на якорь.
+    it('keeps the top 8px from the edge when it does not fit above either', () => {
+      const plan = planMenuPosition({
+        rect: dots(200, 422),
+        fromPoint: false,
+        viewport: { width: 1280, height: 400 },
+        contentHeight: 250,
+      });
+
+      expect(plan.placement).toBe('top');
+      expect(plan.top).toBe(8);
+    });
+
+    // Отступление (ADR-032 р.3): отступ 8 держится и снизу. 538 + 4 + 250 = 792 —
+    // ровно до отступа, панель внизу; на пиксель ниже — уже вверх. Прототип
+    // (`> vh`) перевернул бы только с 547.
+    it('keeps the 8px margin at the bottom edge too', () => {
+      const fits = planMenuPosition({
+        rect: dots(516, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+      const overflows = planMenuPosition({
+        rect: dots(517, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(fits.placement).toBe('bottom');
+      expect(overflows.placement).toBe('top');
+    });
+
+    // Панель выше окна: верх и низ на отступах, остальное — в прокрутку.
+    it('caps a panel taller than the window and scrolls it', () => {
+      const plan = planMenuPosition({
+        rect: dots(100, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 1000,
+      });
+
+      expect(plan.maxHeight).toBe(800 - 16);
+      expect(plan.top).toBe(8);
+      expect(plan.bottom).toBe(8);
+    });
+  });
+
+  describe('от точки (прототип :2216–2217)', () => {
+    // `l = clientX`, `t = clientY` — без зазора.
+    it('puts the top-left corner at the point', () => {
+      const plan = planMenuPosition({
+        rect: point(500, 300),
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(500);
+      expect(plan.top).toBe(300);
+      expect(plan.placement).toBe('bottom');
+    });
+
+    // Влево не отражается: у правого края — на `vw − W − 8`.
+    it('clamps to 8px from the right edge instead of mirroring', () => {
+      const plan = planMenuPosition({
+        rect: point(1200, 300),
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(1280 - 236 - 8);
+    });
+
+    it('clamps to 8px from the left edge', () => {
+      const plan = planMenuPosition({
+        rect: point(2, 300),
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.left).toBe(8);
+    });
+
+    // `clientY + H > vh ? max(8, clientY − H)`: низ панели на уровне курсора.
+    it('puts the bottom edge at the point when it does not fit below', () => {
+      const plan = planMenuPosition({
+        rect: point(500, 700),
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.placement).toBe('top');
+      expect(plan.top).toBe(700 - 250);
+      expect(plan.bottom).toBe(800 - 700);
+    });
+
+    it('does not rise above 8px from the top edge', () => {
+      const plan = planMenuPosition({
+        rect: point(500, 200),
+        fromPoint: true,
+        viewport: { width: 1280, height: 400 },
+        contentHeight: 250,
+      });
+
+      expect(plan.placement).toBe('top');
+      expect(plan.top).toBe(8);
+    });
+
+    // Окно уже панели с отступами: ширина ужимается, левый край — на отступе.
+    it('narrows the panel in a window narrower than 236 + 16', () => {
+      const plan = planMenuPosition({
+        rect: point(100, 100),
+        fromPoint: true,
+        viewport: { width: 200, height: 800 },
+        contentHeight: 250,
+      });
+
+      expect(plan.width).toBe(200 - 16);
+      expect(plan.left).toBe(8);
+    });
+  });
+});

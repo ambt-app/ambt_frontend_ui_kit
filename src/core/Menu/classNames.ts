@@ -1,0 +1,25 @@
+/**
+ * Имена классов продублированы литералами, а не импортированы из CSS-модуля:
+ * импорт `*.module.scss` затянул бы стили в тот вход пакета, который его сделал,
+ * и каждый фреймворковый вход эмитил бы свою копию одного и того же CSS.
+ * Источник правды по самим правилам — `styles.scss` рядом; классы там ровно эти.
+ */
+export const menuClassNames = {
+  panel: 'ambt-menu',
+  header: 'ambt-menu__header',
+  back: 'ambt-menu__back',
+  title: 'ambt-menu__title',
+  note: 'ambt-menu__note',
+  chevron: 'ambt-menu__chevron',
+  sheetLayer: 'ambt-menu-sheet',
+  sheetBackdrop: 'ambt-menu-sheet__backdrop',
+  sheet: 'ambt-menu-sheet__surface',
+  sheetBackIcon: 'ambt-menu-sheet__back-icon',
+  sheetNote: 'ambt-menu-sheet__note',
+} as const;
+
+/**
+ * Атрибут кнопки возврата из подменю. По нему роль отличает «‹» от пунктов:
+ * возврат не закрывает меню и не получает фокус первым.
+ */
+export const MENU_BACK_ATTRIBUTE = 'data-ambt-menu-back';
