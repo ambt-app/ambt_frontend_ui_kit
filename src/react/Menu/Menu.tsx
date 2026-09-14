@@ -32,6 +32,7 @@ import {
   resolveMenuView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
+  shouldReturnPopoverFocus,
 } from '../../core';
 import { ActionSheet, ActionSheetItem } from '../ActionSheet';
 import { Separator } from '../Separator';
@@ -328,6 +329,28 @@ export const Menu: FC<MenuProps> = ({
       window.removeEventListener('scroll', onScroll, true);
     };
   }, [shown]);
+
+  /**
+   * Возврат фокуса на якорь после закрытия — у меню от якоря, как у `Popover`
+   * (`shouldReturnPopoverFocus`). Выбор пункта с клавиатуры снимает пункт с
+   * фокусом вместе с панелью, и фокус падал в `body`: следующий Tab шёл от места
+   * портала в конце документа, а не от карточки. Только если фокус потерян:
+   * модалка, которую открыл пункт, или поле, по которому щёлкнули мимо, свой
+   * фокус оставляют. Esc возвращает фокус сам, до закрытия. Меню в точке фокуса не
+   * касается (решение владельца 14.09), снятому с документа якорю его не отдать.
+   * `preventScroll` — закрытие прокруткой не должно дёрнуть страницу обратно.
+   */
+  useEffect(() => {
+    if (!shown || anchorElement === null) {
+      return;
+    }
+    const anchor = anchorElement;
+    return () => {
+      if (anchor.isConnected && shouldReturnPopoverFocus(anchor)) {
+        anchor.focus({ preventScroll: true });
+      }
+    };
+  }, [shown, anchorElement]);
 
   // Новый якорь — новое открытие: фокус ставится заново.
   // biome-ignore lint/correctness/useExhaustiveDependencies: сброс привязан к смене якоря, в теле он не читается

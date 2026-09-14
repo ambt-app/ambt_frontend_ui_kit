@@ -687,6 +687,60 @@ describe('Menu (react)', () => {
       expect(anchor).toHaveFocus();
     });
 
+    // Ревью «доступность», 2: Enter на пункте закрывает меню, и фокус
+    // возвращается на «⋯», а не падает в `body` (как у `Popover` кита).
+    it('returns the focus to the anchor after an item was chosen', async () => {
+      const user = userEvent.setup();
+      const anchor = makeAnchor();
+      const Host = () => {
+        const [open, setOpen] = useState(true);
+        return (
+          <Menu
+            open={open}
+            anchor={anchor}
+            label="Действия с задачей"
+            onClose={() => setOpen(false)}
+          >
+            <MenuItem>Копировать ссылку</MenuItem>
+          </Menu>
+        );
+      };
+      render(<Host />);
+      expect(screen.getByRole('menuitem', { name: 'Копировать ссылку' })).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+
+      expect(panelOf()).toBeNull();
+      expect(anchor).toHaveFocus();
+    });
+
+    // Фокус, который увёл сам пункт (поле модалки переименования), не отнимается.
+    it('leaves the focus where the chosen item moved it', async () => {
+      const user = userEvent.setup();
+      const anchor = makeAnchor();
+      const field = document.createElement('input');
+      document.body.append(field);
+      const Host = () => {
+        const [open, setOpen] = useState(true);
+        return (
+          <Menu
+            open={open}
+            anchor={anchor}
+            label="Действия с доской"
+            onClose={() => setOpen(false)}
+          >
+            <MenuItem onClick={() => field.focus()}>Переименовать доску</MenuItem>
+          </Menu>
+        );
+      };
+      render(<Host />);
+
+      await user.keyboard('{Enter}');
+
+      expect(panelOf()).toBeNull();
+      expect(field).toHaveFocus();
+    });
+
     // Снятому с документа якорю фокус не отдать: Esc только закрывает.
     it('does not focus an anchor that left the document on Escape', () => {
       const anchor = makeDetachableAnchor();

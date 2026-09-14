@@ -753,6 +753,56 @@ describe('Menu (vue)', () => {
       expect(document.activeElement).toBe(anchor);
     });
 
+    // Ревью «доступность», 2: Enter на пункте закрывает меню, и фокус
+    // возвращается на «⋯», а не падает в `body` (как у `Popover` кита).
+    const mountClosable = async (anchor: HTMLElement, onClick?: () => void) => {
+      const open = ref(true);
+      const Host = defineComponent({
+        setup: () => () =>
+          h(
+            Menu,
+            {
+              open: open.value,
+              anchor,
+              label: 'Действия с доской',
+              onClose: () => {
+                open.value = false;
+              },
+            },
+            { default: () => h(MenuItem, { onClick }, () => 'Переименовать доску') },
+          ),
+      });
+      mount(Host, { attachTo: document.body });
+      await flushPromises();
+    };
+
+    it('returns the focus to the anchor after an item was chosen', async () => {
+      const user = userEvent.setup();
+      const anchor = makeAnchor();
+      await mountClosable(anchor);
+      expect(document.activeElement).toBe(itemNamed('Переименовать доску'));
+
+      await user.keyboard('{Enter}');
+      await flushPromises();
+
+      expect(panelOf()).toBeNull();
+      expect(document.activeElement).toBe(anchor);
+    });
+
+    // Фокус, который увёл сам пункт (поле модалки переименования), не отнимается.
+    it('leaves the focus where the chosen item moved it', async () => {
+      const user = userEvent.setup();
+      const field = document.createElement('input');
+      document.body.append(field);
+      await mountClosable(makeAnchor(), () => field.focus());
+
+      await user.keyboard('{Enter}');
+      await flushPromises();
+
+      expect(panelOf()).toBeNull();
+      expect(document.activeElement).toBe(field);
+    });
+
     // Снятому с документа якорю фокус не отдать: Esc только закрывает.
     it('does not focus an anchor that left the document on Escape', async () => {
       const anchor = makeDetachableAnchor();

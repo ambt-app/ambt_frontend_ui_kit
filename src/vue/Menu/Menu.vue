@@ -35,6 +35,7 @@ import {
   resolveMenuView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
+  shouldReturnPopoverFocus,
 } from '../../core';
 import ActionSheet from '../ActionSheet/ActionSheet.vue';
 import ActionSheetItem from '../ActionSheet/ActionSheetItem.vue';
@@ -403,6 +404,34 @@ const onSurfaceClick = (event: MouseEvent): void => {
     emit('close', 'select');
   }
 };
+
+/**
+ * Возврат фокуса на якорь после закрытия — у меню от якоря, как у `Popover`
+ * (`shouldReturnPopoverFocus`). Выбор пункта с клавиатуры снимает пункт с
+ * фокусом вместе с панелью, и фокус падал в `body`: следующий Tab шёл от места
+ * портала в конце документа, а не от карточки. Только если фокус потерян:
+ * модалка, которую открыл пункт, или поле, по которому щёлкнули мимо, свой
+ * фокус оставляют. Esc возвращает фокус сам, до закрытия. Меню в точке фокуса не
+ * касается (решение владельца 14.09), снятому с документа якорю его не отдать.
+ * `preventScroll` — закрытие прокруткой не должно дёрнуть страницу обратно.
+ * Проверка — после патча: к этому моменту панель снята.
+ */
+watch(
+  [shown, anchorElement],
+  ([isShown, anchor], _previous, onCleanup) => {
+    if (!isShown || anchor === null) {
+      return;
+    }
+    onCleanup(() => {
+      void nextTick(() => {
+        if (anchor.isConnected && shouldReturnPopoverFocus(anchor)) {
+          anchor.focus({ preventScroll: true });
+        }
+      });
+    });
+  },
+  { immediate: true },
+);
 
 // Ветки листа и панели в шаблоне — два `v-if`, а не `v-if` / `v-else`:
 // комментарий biome-ignore перед `v-else` dev-компилятор кладёт внутрь ветки, и
