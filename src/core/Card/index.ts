@@ -1,3 +1,9 @@
 export { cardClassNames } from './classNames';
-export { resolveCardView } from './logic';
-export type { CardTitleTag, CardView, CardViewInput } from './model/types';
+export { resolveCardActionsView, resolveCardView } from './logic';
+export type {
+  CardActionsView,
+  CardActionsViewInput,
+  CardTitleTag,
+  CardView,
+  CardViewInput,
+} from './model/types';
