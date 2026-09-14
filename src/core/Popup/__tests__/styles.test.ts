@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { popupClassNames } from '../classNames';
+
+const rules = readScssRules('src/core/Popup/styles.scss');
+
+/**
+ * Числа пункта меню из прототипа (ADR-032): jsdom стилей не применяет, и без
+ * этих проверок откат литерала в `styles.scss` оставлял бы CI зелёным.
+ */
+describe('PopupItem styles', () => {
+  // :809 (контекстное меню) и :442 (фильтр исполнителя): зазор 8, поля 8/10, 13px.
+  it('draws the menu item of the prototype', () => {
+    expect(scssDeclarations(rules, `.${popupClassNames.item}`)).toMatchObject({
+      gap: '8px',
+      padding: '8px 10px',
+      'border-radius': 'var(--ri)',
+      'font-size': '13px',
+    });
+  });
+
+  // :2355, :2374 — погашенный пункт цветом --sub. Прозрачность .55 — записанное
+  // отступление (решение владельца 14.09): без неё погашенный неотличим от muted.
+  it('keeps the recorded opacity of a disabled item apart from the muted tone', () => {
+    expect(scssDeclarations(rules, `.${popupClassNames.itemDisabled}`)).toStrictEqual({
+      color: 'var(--sub)',
+      opacity: '0.55',
+    });
+    expect(scssDeclarations(rules, `.${popupClassNames.itemMuted}`)).toStrictEqual({
+      color: 'var(--sub)',
+    });
+  });
+});

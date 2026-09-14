@@ -41,7 +41,7 @@ describe('PopupItem (vue)', () => {
     expect(wrapper.attributes('disabled')).toBeUndefined();
     expect(wrapper.text()).toBe('Rename');
     // Ни одного слота не передали — в разметке должна остаться только подпись,
-    // иначе пустые span-ы съедают gap 10 и пункт разъезжается.
+    // иначе пустые span-ы съедают gap 8 и пункт разъезжается.
     expect([...wrapper.element.children].map((child) => child.className)).toEqual([
       popupClassNames.itemLabel,
     ]);

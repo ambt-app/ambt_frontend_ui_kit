@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import { popoverClassNames } from '../../Popover/classNames';
+import { separatorClassNames } from '../../Separator/classNames';
 import { menuClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/Menu/styles.scss');
 const popoverRules = readScssRules('src/core/Popover/styles.scss');
+const separatorRules = readScssRules('src/core/Separator/styles.scss');
 
 /**
  * Числа меню из прототипа (ADR-032): jsdom стилей не применяет, и без этих
@@ -80,6 +82,23 @@ describe('Menu styles', () => {
       padding: '10px 20px 0',
       'font-size': '12px',
       'line-height': '1.45',
+    });
+  });
+
+  // :807 и :812 — `border-top: 1px`, `margin: 5px 0` (решение владельца 14.09).
+  // Перекрыто только в панели: у `Separator` вне меню (лист, витрина) числа кита.
+  it('draws the separator of the prototype inside the panel only', () => {
+    expect(
+      scssDeclarations(rules, `.${menuClassNames.panel} .${separatorClassNames.root}`),
+    ).toStrictEqual({ padding: '5px 0' });
+    expect(
+      scssDeclarations(rules, `.${menuClassNames.panel} .${separatorClassNames.line}`),
+    ).toStrictEqual({ height: '1px' });
+    expect(scssDeclarations(separatorRules, `.${separatorClassNames.root}`)).toMatchObject({
+      padding: '4px 0',
+    });
+    expect(scssDeclarations(separatorRules, `.${separatorClassNames.line}`)).toMatchObject({
+      height: 'var(--bw)',
     });
   });
 

@@ -39,7 +39,7 @@ describe('PopupItem', () => {
     expect(item).toHaveAttribute('type', 'button');
     expect(item).not.toBeDisabled();
     // Ни одного слота не передали — в разметке должна остаться только подпись,
-    // иначе пустые span-ы съедают gap 10 и пункт разъезжается.
+    // иначе пустые span-ы съедают gap 8 и пункт разъезжается.
     expect([...item.children].map((child) => child.className)).toEqual([popupClassNames.itemLabel]);
   });
 
