@@ -568,6 +568,24 @@ describe('Select embedded', () => {
     expect(handled).toEqual([true]);
   });
 
+  // Список на месте сам не прячется: без `onOpenChange` Esc не закрывает
+  // никого, и помечать его нельзя. Пометку поповер-контейнер читает как
+  // «обработано» и пропускает свой Esc — единственный выход из модальной
+  // панели с клавиатуры.
+  it('leaves the Escape unmarked when the close reaches nobody', async () => {
+    const user = userEvent.setup();
+    const handled: boolean[] = [];
+    const spy = (event: KeyboardEvent) => handled.push(event.defaultPrevented);
+    document.addEventListener('keydown', spy);
+
+    render(<Select embedded aria-label="Список" options={options} />);
+    await user.keyboard('{Escape}');
+
+    document.removeEventListener('keydown', spy);
+    expect(handled).toEqual([false]);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
   it('shows emptyText when nothing matches', async () => {
     const user = userEvent.setup();
 

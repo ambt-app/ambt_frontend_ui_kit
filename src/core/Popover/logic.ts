@@ -128,10 +128,11 @@ export const resolvePopoverPanelStyle = (plan: PopoverPlan | null): PopoverPanel
  * Вернуть ли фокус на якорь, когда поповер закрылся.
  *
  * Только если фокус потерялся вместе с панелью: браузер, у которого сняли
- * узел с фокусом, отдаёт его `body`. Сюда же попадает щелчок мимо — нажатие на
- * нефокусируемый перехватчик уводит фокус в `body` (или в `<dialog>`, в который
- * уехал поповер). Если же фокус к закрытию стоит на чём-то живом, его перевёл
- * туда потребитель, и отнимать его обратно нельзя.
+ * узел с фокусом, отдаёт его `body` (или `<dialog>`, в который уехал поповер).
+ * Сюда же попадает щелчок мимо: нажатие на перехватчик отменено и фокус до
+ * конца держится в панели, а уходит он вместе с ней. Если же фокус к закрытию
+ * стоит на чём-то живом, его перевёл туда потребитель, и отнимать его обратно
+ * нельзя.
  */
 export const shouldReturnPopoverFocus = (anchor: HTMLElement): boolean => {
   const active = anchor.ownerDocument.activeElement;
@@ -140,6 +141,139 @@ export const shouldReturnPopoverFocus = (anchor: HTMLElement): boolean => {
     active === anchor.ownerDocument.body ||
     active === resolveSelectDropdownTarget(anchor)
   );
+};
+
+/**
+ * Узлы, которые платформа сама ставит в порядок табуляции.
+ *
+ * Список ролевой, а не исчерпывающий: отбор ниже всё равно перепроверяет
+ * каждого кандидата по `tabIndex`, поэтому лишнее в селекторе безвредно, а
+ * недостающее (`[tabindex]` ловит любой узел, которому табуляцию дали руками)
+ * добирается последней строкой.
+ */
+const TABBABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'audio[controls]',
+  'button',
+  'details > summary:first-of-type',
+  'embed',
+  'iframe',
+  'input',
+  'object',
+  'select',
+  'textarea',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]',
+].join(',');
+
+/**
+ * Отрисован ли узел.
+ *
+ * В браузере это знает платформа: `checkVisibility` учитывает и предков — узел
+ * внутри `display: none` не отрисован, хотя собственный computed-стиль у него
+ * обычный. В jsdom нет ни раскладки, ни `checkVisibility` (проверено на
+ * jsdom 30), поэтому там остаётся собственный computed-стиль: прямой
+ * `display: none` / `visibility: hidden` на самом узле он ловит, и правило
+ * остаётся проверяемым тестом. `getClientRects` не годится вовсе: в jsdom он
+ * пуст у всех узлов, и правило по нему отсекало бы панель целиком.
+ */
+const isRendered = (element: HTMLElement): boolean => {
+  const check = (
+    element as HTMLElement & {
+      checkVisibility?: (options?: { visibilityProperty?: boolean }) => boolean;
+    }
+  ).checkVisibility;
+  if (typeof check === 'function') {
+    // Проверки у `checkVisibility` включаются по одной: без `visibilityProperty`
+    // он зовёт видимым и узел с `visibility: hidden`, а тот из порядка табуляции
+    // выпадает. `opacity: 0` не спрашиваем намеренно: такой узел браузер табает,
+    // и выкидывать его из круга значило бы расходиться с платформой.
+    return check.call(element, { visibilityProperty: true });
+  }
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  return style === undefined || (style.display !== 'none' && style.visibility !== 'hidden');
+};
+
+/**
+ * Стоит ли узел в порядке табуляции.
+ *
+ * `tabIndex >= 0` — одна проверка на все случаи отрицательной табуляции:
+ * `tabindex="-1"` у дня календаря вне точки табуляции (roving по APG), опция
+ * списка `Select`, сама панель. Выключенный орган управления и содержимое
+ * `[hidden]` / `[inert]` браузер тоже пропускает.
+ *
+ * Спрятанное стилями отсеивает `isRendered`: иначе такой узел на краю панели
+ * считался бы краем, а фокус на настоящий край не приходил бы никогда — и круг
+ * молча отдавал бы Tab платформе, возвращая ровно ту утечку, которую чинит.
+ */
+const isTabbable = (element: HTMLElement): boolean =>
+  element.tabIndex >= 0 &&
+  !(element as HTMLElement & { disabled?: boolean }).disabled &&
+  element.closest('[hidden],[inert]') === null &&
+  isRendered(element);
+
+/** Идёт ли `node` в документе не позже `edge`. */
+const isAtOrBefore = (node: HTMLElement, edge: HTMLElement): boolean =>
+  node === edge || (node.compareDocumentPosition(edge) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+/** Идёт ли `node` в документе не раньше `edge`. */
+const isAtOrAfter = (node: HTMLElement, edge: HTMLElement): boolean =>
+  node === edge || (node.compareDocumentPosition(edge) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+
+/**
+ * Куда увести фокус, чтобы Tab не вывел его из открытого поповера. `null` —
+ * нажатие не наше, платформа разбирается сама.
+ *
+ * Круг замыкается только НА КРАЯХ панели: с последнего органа управления Tab
+ * приводит к первому, с первого Shift+Tab — к последнему. В середине порядок
+ * табуляции остаётся платформенным, и вложенные виджеты со своей раскладкой
+ * фокуса (roving tabindex календаря, список `Select` с `aria-activedescendant`)
+ * работают ровно как без поповера. Перебирать весь путь самим значило бы
+ * заново реализовать порядок табуляции — вместе с группой радиокнопок, где
+ * платформа пропускает невыбранные, и положительным `tabindex`.
+ *
+ * Края считаются положением в документе, а не совпадением узлов: фокус может
+ * стоять и на непроходимом Tab'ом узле — на самой панели сразу после открытия
+ * или на дне календаря, до которого дошли стрелками. Такой узел за первым
+ * органом управления по документу — тот же край. Порядок документа тут не
+ * равен порядку табуляции: положительный `tabindex` внутри панели сдвинул бы
+ * края, и круг замкнулся бы не туда. Кит такого не делает нигде, а платить за
+ * это разбором всего порядка табуляции дороже, чем назвать ограничение.
+ *
+ * Пустая панель (в поповер положили одни надписи) сворачивает круг в себя: обе
+ * стороны отдают саму панель, и фокус с неё не уходит.
+ *
+ * Нажатие не из панели — не наше: `null`. В React синтетические события
+ * всплывают по дереву компонентов, а не по DOM, поэтому Tab из вложенного
+ * поповера, уехавшего своим порталом, приходит и в слой внешнего; его круг —
+ * его дело, а внешний, приняв это нажатие за своё, утащил бы фокус из чужой
+ * открытой панели к себе. Во Vue телепорт всплывает по DOM и такое нажатие
+ * сюда не доходит вовсе — правило выравнивает адаптеры.
+ *
+ * Обработанное нажатие (`defaultPrevented`) пропускается — та же
+ * договорённость, что у `shouldPopoverTakeEscape`: виджет внутри вправе взять
+ * Tab себе, и тогда решение за ним.
+ */
+export const resolvePopoverTabTarget = (
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'defaultPrevented'>,
+  panel: HTMLElement,
+  from: HTMLElement | null,
+): HTMLElement | null => {
+  if (event.key !== 'Tab' || event.defaultPrevented || from === null || !panel.contains(from)) {
+    return null;
+  }
+  const tabbable = Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
+    isTabbable,
+  );
+  // Панель — запасной край: она с `tabindex="-1"`, фокус на ней держится.
+  const first = tabbable[0] ?? panel;
+  const last = tabbable[tabbable.length - 1] ?? panel;
+  if (event.shiftKey) {
+    return isAtOrBefore(from, first) ? last : null;
+  }
+  return isAtOrAfter(from, last) ? first : null;
 };
 
 /**

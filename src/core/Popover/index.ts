@@ -5,6 +5,7 @@ export {
   POPOVER_VIEWPORT_MARGIN,
   planPopoverPosition,
   resolvePopoverPanelStyle,
+  resolvePopoverTabTarget,
   resolvePopoverView,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,

@@ -151,6 +151,19 @@ export const Select: FC<SelectProps> = ({
     onSearchChange?.(next);
   };
 
+  /**
+   * Дойдёт ли Esc до того, кто на него закроется.
+   *
+   * Встроенный список сам не прячется — закрытие только сообщается наружу, и
+   * без `onOpenChange` не закрывает никого. Пометить такое нажатие
+   * `preventDefault` нельзя: по договорённости кита (1674fde) пометка значит
+   * «я обработал», и поповер-контейнер её пропускает
+   * (`shouldPopoverTakeEscape`). Раз поповер модален и для клавиатуры, Esc в
+   * нём — единственный выход, и отнимать его нажатием, которое ничего не
+   * закрыло, значит запереть пользователя в панели.
+   */
+  const escapeReachesSomeone = !embedded || onOpenChange !== undefined;
+
   const setOpen = (next: boolean) => {
     if (view.isDisabled) {
       return;
@@ -401,8 +414,9 @@ export const Select: FC<SelectProps> = ({
       case 'Escape':
         // Встроенный открыт всегда: Esc в строке поиска закрывает контейнер
         // (прототип :2695). preventDefault — чтобы шторка под поповером этот
-        // Esc пропустила.
-        if (open) {
+        // Esc пропустила, но только когда закрывать и правда есть кому
+        // (`escapeReachesSomeone`).
+        if (open && escapeReachesSomeone) {
           event.preventDefault();
           setOpen(false);
         }
