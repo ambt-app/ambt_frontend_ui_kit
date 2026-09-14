@@ -30,6 +30,9 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
    * клавиатурный фокус не внутри них; на таче видны всегда. Действия — слот
    * `actions` и `CardActions` в содержимом. Медиазапрос и прозрачность пишет
    * кит, не потребитель.
+   *
+   * Карточки с действиями в карточку с этой осью не вкладывайте: ось прячет
+   * и их действия, а `actionsActive` вложенной их не удерживает.
    */
   actionsOnHover?: boolean;
   /**
