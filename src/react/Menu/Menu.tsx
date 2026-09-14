@@ -192,34 +192,49 @@ export const Menu: FC<MenuProps> = ({
     setPlan((current) => (isSameMenuPlan(current, next) ? current : next));
   });
 
-  // Изменение окна — перезамер, а не закрытие (конвенция кита: `Popover`,
-  // `Select`). Прототип не слушает `resize` вовсе (разведка CM-20). Это новая
-  // раскладка, а не смена содержимого: план с нуля, сторона выбирается заново.
+  /**
+   * Перемер вне рендера меню.
+   *
+   * - Изменение окна — перемер, а не закрытие (конвенция кита: `Popover`,
+   *   `Select`). Прототип не слушает `resize` вовсе (разведка CM-20). Это новая
+   *   раскладка, а не смена содержимого: план с нуля, сторона выбирается заново.
+   * - Размер самой панели — `ResizeObserver`. Содержимое меняется и без рендера
+   *   меню: дочерний компонент сам дозагрузил пункты (подменю досок со своим
+   *   запросом), и замер после рендера меню этого не увидел бы — панель ушла бы
+   *   низом за край окна. Это смена содержимого: сторона и верх держатся
+   *   (`MenuPlanPin`). Перестановка панели по новому плану даёт тот же план —
+   *   цикла нет. Без `ResizeObserver` (jsdom) остаётся замер после рендера.
+   */
   useLayoutEffect(() => {
-    if (!shown || view.isSheet) {
+    const panel = panelRef.current;
+    if (!shown || view.isSheet || !portalTarget || !panel) {
       return;
     }
-    const onResize = (): void => {
-      const panel = panelRef.current;
+    const remeasure = (fresh: boolean): void => {
       const current = anchorRef.current;
-      if (panel && current) {
-        const {
-          plan: next,
-          pin,
-          rectMemory,
-        } = measureMenu(current, panel, {
-          rectMemory: rectMemoryRef.current,
-        });
-        pinRef.current = pin;
-        rectMemoryRef.current = rectMemory;
-        setPlan((previous) => (isSameMenuPlan(previous, next) ? previous : next));
+      if (current === null) {
+        return;
       }
+      const measured = measureMenu(current, panel, {
+        pin: fresh ? null : pinRef.current,
+        rectMemory: rectMemoryRef.current,
+      });
+      pinRef.current = measured.pin;
+      rectMemoryRef.current = measured.rectMemory;
+      setPlan((previous) => (isSameMenuPlan(previous, measured.plan) ? previous : measured.plan));
+    };
+    const onResize = (): void => {
+      remeasure(true);
     };
     window.addEventListener('resize', onResize);
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(() => remeasure(false)) : null;
+    observer?.observe(panel);
     return () => {
       window.removeEventListener('resize', onResize);
+      observer?.disconnect();
     };
-  }, [shown, view.isSheet]);
+  }, [shown, view.isSheet, portalTarget]);
 
   useEffect(() => {
     if (!shown) {

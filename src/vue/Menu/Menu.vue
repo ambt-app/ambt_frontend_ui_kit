@@ -342,6 +342,27 @@ const onWindowScroll = (event: Event): void => {
 // а не смена содержимого: план с нуля.
 const onWindowResize = (): void => measure(true);
 
+/**
+ * Размер самой панели — `ResizeObserver`. Содержимое меняется и без обновления
+ * меню: дочерний компонент сам дозагрузил пункты (подменю досок со своим
+ * запросом), а `onUpdated` меню на обновление потомка не срабатывает — панель
+ * ушла бы низом за край окна. Это смена содержимого: сторона и верх держатся
+ * (`MenuPlanPin`). Перестановка панели по новому плану даёт тот же план — цикла
+ * нет. Без `ResizeObserver` (jsdom) остаётся замер после обновления.
+ */
+watch(
+  [shown, resolved, panelRef],
+  ([isShown, presentation, panel], _previous, onCleanup) => {
+    if (!isShown || presentation === 'sheet' || !panel || typeof ResizeObserver !== 'function') {
+      return;
+    }
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(panel);
+    onCleanup(() => observer.disconnect());
+  },
+  { flush: 'post' },
+);
+
 watch(
   shown,
   (isShown, _previous, onCleanup) => {

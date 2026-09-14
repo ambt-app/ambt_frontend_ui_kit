@@ -112,6 +112,40 @@ const refuseFocusWhileHidden = (): void => {
   });
 };
 
+/** `ResizeObserver` под рукой теста: jsdom его не реализует. */
+const installResizeObserver = (): { notify: () => void } => {
+  const observed = new Map<Element, ResizeObserverCallback>();
+  class FakeResizeObserver {
+    readonly callback: ResizeObserverCallback;
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
+    }
+    observe(target: Element): void {
+      observed.set(target, this.callback);
+    }
+    unobserve(target: Element): void {
+      observed.delete(target);
+    }
+    disconnect(): void {
+      for (const [target, callback] of observed) {
+        if (callback === this.callback) {
+          observed.delete(target);
+        }
+      }
+    }
+  }
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  return {
+    notify: () => {
+      act(() => {
+        for (const callback of observed.values()) {
+          callback([], {} as ResizeObserver);
+        }
+      });
+    },
+  };
+};
+
 const panelOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.${menuClassNames.panel}`);
 
@@ -206,6 +240,7 @@ describe('Menu (react)', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     cleanup();
     document.body.innerHTML = '';
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
@@ -333,6 +368,33 @@ describe('Menu (react)', () => {
 
       rerenderWith(seven);
       expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
+    });
+
+    // Ревью «поведение», 4: дочерний компонент сам дозагрузил пункты — меню не
+    // перерисовывалось, но панель перемеряется по своему размеру.
+    it('re-measures when a child grew the panel without rendering the menu', () => {
+      const observer = installResizeObserver();
+      const boards = { grow: () => {} };
+      const Boards = () => {
+        const [count, setCount] = useState(2);
+        boards.grow = () => setCount(12);
+        return (
+          <>
+            {Array.from({ length: count }, (_, index) => `Доска ${index}`).map((name) => (
+              <MenuItem key={name}>{name}</MenuItem>
+            ))}
+          </>
+        );
+      };
+      renderMenu(makeAnchor(578, 422), { children: <Boards /> });
+      // Два пункта: 604 + 80 влезают — вниз.
+      expect(panelOf()?.style.top).toBe('604px');
+
+      act(() => boards.grow());
+      observer.notify();
+
+      // 12 пунктов: 420px от 604 до отступа не достают — сдвиг вверх, сторона та же.
+      expect(panelOf()?.style.top).toBe(`${792 - heightOf(12)}px`);
     });
 
     it('re-plans on window resize instead of closing', () => {
