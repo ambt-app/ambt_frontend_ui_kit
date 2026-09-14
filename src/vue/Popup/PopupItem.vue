@@ -21,6 +21,7 @@ const view = computed(() => {
   return resolvePopupItemView({
     tone: props.tone,
     disabled: props.disabled,
+    focusableWhenDisabled: props.focusableWhenDisabled,
     hasIcon: Boolean(slots.icon),
     hasDot: props.dot,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
@@ -31,9 +32,31 @@ const view = computed(() => {
   });
 });
 
+/**
+ * Щелчок по пункту, выключенному без потери фокуса. Enter и пробел на кнопке
+ * рождают тот же `click`, так что гасится и выбор с клавиатуры. `preventDefault`
+ * — договорённость кита «обработано» (1674fde): меню по нему не закрывается, а
+ * кнопка формы не отправляет форму.
+ */
+const preventActivation = (event: MouseEvent): void => {
+  event.preventDefault();
+};
+
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
-  return { ...rest, class: view.value.className, role: view.value.role };
+  if (view.value.ariaDisabled === undefined) {
+    return { ...rest, class: view.value.className, role: view.value.role };
+  }
+  // Обработчик потребителя (`@click` проваливается сюда атрибутом `onClick`) у
+  // пункта, выключенного без потери фокуса, не зовётся: нативный `disabled` не
+  // пропустил бы щелчок вовсе.
+  return {
+    ...rest,
+    class: view.value.className,
+    role: view.value.role,
+    'aria-disabled': view.value.ariaDisabled,
+    onClick: preventActivation,
+  };
 });
 </script>
 

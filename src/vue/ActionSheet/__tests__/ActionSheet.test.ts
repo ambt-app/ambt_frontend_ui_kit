@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
@@ -90,7 +91,33 @@ describe('ActionSheetItem (vue)', () => {
     // Тон вытеснен, а не сложен с disabled — как в React и в PopupItem.
     expect(wrapper.classes()).toContain(actionSheetClassNames.itemDisabled);
     expect(wrapper.classes()).not.toContain(actionSheetClassNames.itemDanger);
+    expect(wrapper.attributes('aria-disabled')).toBeUndefined();
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // Лист меню с клавиатурой: погашенный пункт фокус принимает, но не выбирается.
+  it('keeps a disabled item focusable when asked but never activates it', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const wrapper = mount(ActionSheetItem, {
+      props: { disabled: true, focusableWhenDisabled: true },
+      attrs: { onClick },
+      slots: { default: () => 'В архив' },
+      attachTo: document.body,
+    });
+    const item = wrapper.element as HTMLButtonElement;
+
+    expect(item.disabled).toBe(false);
+    expect(wrapper.attributes('aria-disabled')).toBe('true');
+    expect(wrapper.classes()).toContain(actionSheetClassNames.itemDisabled);
+
+    await user.click(item);
+    expect(document.activeElement).toBe(item);
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+
+    expect(onClick).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 
   it('renders icon, label and trailing in the layout order', () => {

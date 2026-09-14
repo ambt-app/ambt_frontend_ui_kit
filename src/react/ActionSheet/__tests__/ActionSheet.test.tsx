@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { actionSheetClassNames } from '../../../core/ActionSheet';
 import { ActionSheet } from '../ActionSheet';
@@ -82,6 +83,30 @@ describe('ActionSheetItem', () => {
     // Тон вытеснен, а не сложен с disabled — см. resolveActionSheetItemView.
     expect(item).toHaveClass(actionSheetClassNames.itemDisabled);
     expect(item).not.toHaveClass(actionSheetClassNames.itemDanger);
+    expect(item).not.toHaveAttribute('aria-disabled');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // Лист меню с клавиатурой: погашенный пункт фокус принимает, но не выбирается.
+  it('keeps a disabled item focusable when asked but never activates it', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <ActionSheetItem disabled focusableWhenDisabled onClick={onClick}>
+        В архив
+      </ActionSheetItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'В архив' });
+    expect(item).not.toBeDisabled();
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveClass(actionSheetClassNames.itemDisabled);
+
+    await user.click(item);
+    expect(item).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+
     expect(onClick).not.toHaveBeenCalled();
   });
 

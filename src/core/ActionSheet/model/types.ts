@@ -27,6 +27,8 @@ export interface ActionSheetView {
 export interface ActionSheetItemViewInput {
   tone?: ActionSheetItemTone;
   disabled?: boolean;
+  /** Выключенный пункт остаётся в фокусе: `aria-disabled` вместо `disabled` — как у `PopupItem`. */
+  focusableWhenDisabled?: boolean;
   hasIcon?: boolean;
   hasTrailing?: boolean;
   className?: string;
@@ -41,5 +43,8 @@ export interface ActionSheetItemView {
   showIcon: boolean;
   showTrailing: boolean;
   role: 'menuitem';
+  /** Нативный `disabled`: пункт выключен и фокус не принимает. */
   disabled: boolean;
+  /** `aria-disabled` пункта, выключенного без потери фокуса; `undefined` — атрибута нет. */
+  ariaDisabled: 'true' | undefined;
 }

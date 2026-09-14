@@ -6,17 +6,42 @@
  */
 export type PopoverCloseReason = 'outside' | 'escape';
 
-/** Прямоугольник якоря в координатах вьюпорта (`getBoundingClientRect`). */
+/**
+ * Прямоугольник якоря в координатах вьюпорта (`getBoundingClientRect`).
+ *
+ * Точка курсора — тот же прямоугольник нулевого размера: `top === bottom`,
+ * `left === right`.
+ */
 export interface PopoverAnchor {
   top: number;
   bottom: number;
   left: number;
+  /** Правая кромка. Нужна выравниванию `align: 'end'`; без неё край — `left`. */
+  right?: number;
 }
 
 export interface PopoverViewport {
   width: number;
   height: number;
 }
+
+/**
+ * По какой кромке якоря выравнивается панель: левой (`start`) или правой
+ * (`end`). Правое — у меню «⋯»: панель уходит под карточку, а не за её край
+ * (прототип :2207, `r.right - W`).
+ */
+export type PopoverAlign = 'start' | 'end';
+
+/**
+ * Правило переворота.
+ *
+ * - `larger-side` — правило `Select`: вниз, пока панель там помещается; не
+ *   помещается, а сверху места больше — вверх, и панель ужимается до стороны.
+ * - `overflow` — правило контекстного меню прототипа (:2208, :2217): вверх, как
+ *   только панель не влезает вниз, независимо от места сверху; верх при этом не
+ *   поднимается выше отступа от края, даже если панель наедет на якорь.
+ */
+export type PopoverFlip = 'larger-side' | 'overflow';
 
 export interface PopoverPlanInput {
   anchor: PopoverAnchor;
@@ -29,6 +54,10 @@ export interface PopoverPlanInput {
   gap?: number;
   /** Отступ панели от края окна. По умолчанию — `POPOVER_VIEWPORT_MARGIN`. */
   margin?: number;
+  /** Кромка якоря, по которой встаёт панель. По умолчанию — `start`. */
+  align?: PopoverAlign;
+  /** Правило переворота. По умолчанию — `larger-side`, как у `Select`. */
+  flip?: PopoverFlip;
 }
 
 /**

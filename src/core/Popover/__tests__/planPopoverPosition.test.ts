@@ -131,3 +131,56 @@ describe('planPopoverPosition', () => {
     expect(Math.min(600, popover.maxHeight)).toBe(select.maxHeight);
   });
 });
+
+describe('planPopoverPosition: параметры меню', () => {
+  // `align: 'end'` — правый край панели по правой кромке якоря (прототип :2207).
+  it('aligns the panel to the right edge of the anchor', () => {
+    const plan = planPopoverPosition({
+      anchor: { top: 100, bottom: 140, left: 300, right: 420 },
+      viewport,
+      width: 280,
+      contentHeight: 250,
+      align: 'end',
+    });
+
+    expect(plan.left).toBe(420 - 280);
+    // Остальное — прежний план: зазор и переворот поповера не тронуты.
+    expect(plan.top).toBe(146);
+    expect(plan.placement).toBe('bottom');
+  });
+
+  // `flip: 'overflow'` — вверх, как только не влезает вниз, даже если сверху
+  // места меньше; верх прижат к отступу, панель вправе наехать на якорь.
+  it('flips up whenever the panel does not fit below, regardless of the room above', () => {
+    const plan = planPopoverPosition({
+      anchor: { top: 200, bottom: 240, left: 300 },
+      viewport: { width: 1280, height: 400 },
+      width: 280,
+      contentHeight: 250,
+      flip: 'overflow',
+    });
+
+    expect(plan.placement).toBe('top');
+    expect(plan.top).toBe(12);
+    // Высота не ужата до места над якорем — всё окно без двух отступов.
+    expect(plan.maxHeight).toBe(400 - 24);
+    expect(plan.bottom).toBe(400 - 12 - 250);
+  });
+
+  // Умолчания — прежний план: тот же вход без параметров даёт тот же ответ.
+  it('keeps the select rule when the options are omitted', () => {
+    const input = {
+      anchor: { top: 200, bottom: 240, left: 300, right: 420 },
+      viewport: { width: 1280, height: 400 },
+      width: 280,
+      contentHeight: 250,
+    };
+
+    expect(planPopoverPosition(input)).toStrictEqual(
+      planPopoverPosition({ ...input, align: 'start', flip: 'larger-side' }),
+    );
+    // Правило `Select`: сверху места больше — туда, и панель ужата до него
+    // (200 − 6 − 12), а не до всего окна, как при `overflow`.
+    expect(planPopoverPosition(input).maxHeight).toBe(182);
+  });
+});

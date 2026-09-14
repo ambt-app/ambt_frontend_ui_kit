@@ -21,6 +21,7 @@ export const resolvePopupView = ({ className }: PopupViewInput): PopupView => ({
 export const resolvePopupItemView = ({
   tone = 'normal',
   disabled = false,
+  focusableWhenDisabled = false,
   hasIcon = false,
   hasDot = false,
   hasCounter = false,
@@ -49,5 +50,6 @@ export const resolvePopupItemView = ({
   showKey: hasKey,
   showTrailing: hasTrailing,
   role: 'menuitem',
-  disabled,
+  disabled: disabled && !focusableWhenDisabled,
+  ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
 });

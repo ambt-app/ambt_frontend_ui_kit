@@ -20,17 +20,33 @@ const view = computed(() => {
   return resolveActionSheetItemView({
     tone: props.tone,
     disabled: props.disabled,
+    focusableWhenDisabled: props.focusableWhenDisabled,
     hasIcon: Boolean(slots.icon),
     hasTrailing: Boolean(slots.trailing),
     className: consumerClass || undefined,
   });
 });
 
+/**
+ * Щелчок по пункту, выключенному без потери фокуса: Enter и пробел рождают тот
+ * же `click`. `preventDefault` — «обработано» (1674fde), как у `PopupItem`.
+ */
+const preventActivation = (event: MouseEvent): void => {
+  event.preventDefault();
+};
+
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
+  if (view.value.ariaDisabled === undefined) {
+    return { ...rest, class: view.value.className };
+  }
+  // Обработчик потребителя у пункта, выключенного без потери фокуса, не зовётся:
+  // нативный `disabled` не пропустил бы щелчок вовсе.
   return {
     ...rest,
     class: view.value.className,
+    'aria-disabled': view.value.ariaDisabled,
+    onClick: preventActivation,
   };
 });
 </script>
