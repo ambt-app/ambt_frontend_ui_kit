@@ -8,7 +8,10 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./test/setup.ts'],
     restoreMocks: true,
-    include: ['src/**/__tests__/**/*.{test,spec}.{ts,tsx}'],
+    // Помощники прогона (`test/scssRules.ts`) тоже под тестом: разбор SCSS
+    // охраняет литералы кита, и его собственная поломка тихо обесценила бы
+    // каждый стилевой тест сразу.
+    include: ['src/**/__tests__/**/*.{test,spec}.{ts,tsx}', 'test/__tests__/**/*.{test,spec}.ts'],
     alias: {
       // `react-router` и `react-router/dom` резолвятся в разные сборки (CJS vs ESM),
       // из-за чего получаются два Router-контекста и useLocation() падает. DOM-энтри
