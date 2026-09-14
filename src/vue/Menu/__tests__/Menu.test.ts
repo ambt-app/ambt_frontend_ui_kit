@@ -195,6 +195,7 @@ const TaskMenu = defineComponent({
   props: {
     anchor: { type: Object as PropType<MenuAnchor>, required: true },
     onClose: { type: Function as PropType<(reason: string) => void>, default: () => {} },
+    presentation: { type: String as PropType<'panel' | 'sheet'>, default: undefined },
   },
   setup(props) {
     const sub = ref(false);
@@ -204,6 +205,7 @@ const TaskMenu = defineComponent({
         {
           open: true,
           anchor: props.anchor,
+          presentation: props.presentation,
           label: 'Действия с задачей',
           title: sub.value ? 'Перенести в колонку' : 'DEV-14 · Починить импорт',
           onBack: sub.value
@@ -277,7 +279,8 @@ describe('Menu (vue)', () => {
 
     const menu = panelOf() as HTMLElement;
     expect(menu.getAttribute('role')).toBe('menu');
-    expect(menu.getAttribute('aria-label')).toBe('Действия с задачей');
+    // С заголовком меню называется им (как `ActionSheet`), `label` — без него.
+    expect(menu).toHaveAccessibleName('DEV-14 · Починить импорт');
     expect(menu.parentElement).toBe(document.body);
     expect(menu.classList.contains(popoverClassNames.panel)).toBe(true);
     expect(menu.querySelector(`.${menuClassNames.title}`)?.textContent).toBe(
@@ -819,6 +822,39 @@ describe('Menu (vue)', () => {
       await flushPromises();
       expect(itemNamed('Открыть задачу')).toBeDefined();
       expect(panelOf()?.style.top).toBe('600px');
+    });
+
+    // Ревью «доступность», 1: имя меню — заголовок. В подменю оно меняется, в
+    // панели так же, как в листе, а пояснение описывает меню.
+    it.each(['panel', 'sheet'] as const)(
+      'renames the %s after the submenu swapped the content',
+      async (presentation) => {
+        const user = userEvent.setup();
+        mount(TaskMenu, {
+          props: { anchor: makeAnchor(), presentation },
+          attachTo: document.body,
+        });
+        await flushPromises();
+        const menu = (): HTMLElement => document.querySelector('[role="menu"]') as HTMLElement;
+        expect(menu()).toHaveAccessibleName('DEV-14 · Починить импорт');
+
+        await user.click(itemNamed('Перенести в колонку'));
+        await flushPromises();
+
+        expect(menu()).toHaveAccessibleName('Перенести в колонку');
+        expect(menu()).toHaveAccessibleDescription('Ключ не меняется');
+      },
+    );
+
+    it('names an untitled menu by its label', async () => {
+      mount(Menu, {
+        props: { open: true, anchor: { x: 10, y: 10 }, label: 'Фильтр по исполнителю' },
+        slots: { default: () => h(MenuItem, null, () => 'Все') },
+        attachTo: document.body,
+      });
+      await flushPromises();
+
+      expect(document.querySelector('[role="menu"]')).toHaveAccessibleName('Фильтр по исполнителю');
     });
 
     it('marks a submenu item for assistive tech and draws the chevron', async () => {

@@ -80,6 +80,10 @@ const preventContextMenu = (event: ReactMouseEvent): void => {
  * Слой и цель портала — те же, что у панели `Select`: ближайший `<dialog>` от
  * источника, иначе `body`, и верхний слой браузера (`popover="manual"`).
  *
+ * Имя меню — заголовок шапки, пока он есть (`aria-labelledby`), иначе `label`:
+ * так же называется лист (`ActionSheet`), и в подменю имя меняется вместе с
+ * заголовком — «Перенести на доску», а не прежнее «Действия с задачей».
+ *
  * События из панели всплывают по дереву компонентов, как у любого портала: меню,
  * отрисованное внутри кликабельной карточки, отдаст ей и щелчок по пункту.
  * Ставьте меню рядом с карточкой, а не в неё.
@@ -106,6 +110,7 @@ export const Menu: FC<MenuProps> = ({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [plan, setPlan] = useState<PopoverPlan | null>(null);
   const noteId = useId();
+  const titleId = useId();
 
   const sheetQuery = useMediaQueryMatch(MENU_SHEET_MEDIA_QUERY, presentation === 'auto');
   const resolved = resolveMenuPresentation(presentation, sheetQuery);
@@ -448,7 +453,8 @@ export const Menu: FC<MenuProps> = ({
         className={view.panelClassName}
         style={resolveMenuPanelStyle(plan)}
         role="menu"
-        aria-label={label}
+        aria-label={view.showTitle ? undefined : label}
+        aria-labelledby={view.showTitle ? titleId : undefined}
         aria-describedby={hasNote ? noteId : undefined}
         onClick={onSurfaceClick}
         onContextMenu={preventContextMenu}
@@ -467,7 +473,11 @@ export const Menu: FC<MenuProps> = ({
                 ‹
               </button>
             ) : null}
-            {view.showTitle ? <span className={view.titleClassName}>{title}</span> : null}
+            {view.showTitle ? (
+              <span id={titleId} className={view.titleClassName}>
+                {title}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {children}

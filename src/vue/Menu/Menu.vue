@@ -74,6 +74,10 @@ import type { MenuCloseReason, MenuProps } from './model/types';
  *
  * Слой и цель телепорта — те же, что у панели `Select`: ближайший `<dialog>` от
  * источника, иначе `body`, и верхний слой браузера (`popover="manual"`).
+ *
+ * Имя меню — заголовок шапки, пока он есть (`aria-labelledby`), иначе `label`:
+ * так же называется лист (`ActionSheet`), и в подменю имя меняется вместе с
+ * заголовком — «Перенести на доску», а не прежнее «Действия с задачей».
  */
 
 // Атрибуты потребителя — на поверхность меню, `class` — через ядро.
@@ -97,6 +101,7 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const slots = useSlots();
 const noteId = useId();
+const titleId = useId();
 
 /** Поверхность с пунктами: панель или обёртка листа. */
 const panelRef = ref<HTMLElement | null>(null);
@@ -457,7 +462,8 @@ const onBackClick = (): void => {
       :class="view().panelClassName"
       :style="panelStyle"
       role="menu"
-      :aria-label="label"
+      :aria-label="view().showTitle ? undefined : label"
+      :aria-labelledby="view().showTitle ? titleId : undefined"
       :aria-describedby="hasNote() ? noteId : undefined"
       @click="onSurfaceClick"
       @contextmenu.prevent
@@ -474,7 +480,7 @@ const onBackClick = (): void => {
         >
           ‹
         </button>
-        <span v-if="view().showTitle" :class="view().titleClassName">
+        <span v-if="view().showTitle" :id="titleId" :class="view().titleClassName">
           <slot name="title">{{ title }}</slot>
         </span>
       </div>

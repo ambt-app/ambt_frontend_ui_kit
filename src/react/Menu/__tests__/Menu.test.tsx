@@ -192,12 +192,21 @@ const renderMenu = (
  * Меню задачи, как в трекере: подменю колонок подменяет список, «‹» возвращает,
  * выбор закрывает.
  */
-const TaskMenu = ({ anchor, onClose }: { anchor: MenuAnchor; onClose: () => void }) => {
+const TaskMenu = ({
+  anchor,
+  onClose,
+  presentation,
+}: {
+  anchor: MenuAnchor;
+  onClose: () => void;
+  presentation?: 'panel' | 'sheet';
+}) => {
   const [sub, setSub] = useState(false);
   return (
     <Menu
       open
       anchor={anchor}
+      presentation={presentation}
       label="Действия с задачей"
       title={sub ? 'Перенести в колонку' : 'DEV-14 · Починить импорт'}
       onBack={sub ? () => setSub(false) : undefined}
@@ -249,7 +258,8 @@ describe('Menu (react)', () => {
   it('renders a labelled menu with a header into the body', () => {
     renderMenu(makeAnchor());
 
-    const menu = screen.getByRole('menu', { name: 'Действия с задачей' });
+    // С заголовком меню называется им (как `ActionSheet`), `label` — без него.
+    const menu = screen.getByRole('menu', { name: 'DEV-14 · Починить импорт' });
     expect(menu.parentElement).toBe(document.body);
     expect(menu).toHaveClass(popoverClassNames.panel, menuClassNames.panel);
     expect(menu.querySelector(`.${menuClassNames.title}`)).toHaveTextContent(
@@ -743,6 +753,32 @@ describe('Menu (react)', () => {
       await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
       expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toBeInTheDocument();
       expect(panelOf()?.style.top).toBe('600px');
+    });
+
+    // Ревью «доступность», 1: имя меню — заголовок. В подменю оно меняется, в
+    // панели так же, как в листе, а пояснение описывает меню.
+    it.each(['panel', 'sheet'] as const)(
+      'renames the %s after the submenu swapped the content',
+      async (presentation) => {
+        const user = userEvent.setup();
+        render(<TaskMenu anchor={makeAnchor()} onClose={vi.fn()} presentation={presentation} />);
+        expect(screen.getByRole('menu')).toHaveAccessibleName('DEV-14 · Починить импорт');
+
+        await user.click(screen.getByRole('menuitem', { name: 'Перенести в колонку' }));
+
+        expect(screen.getByRole('menu')).toHaveAccessibleName('Перенести в колонку');
+        expect(screen.getByRole('menu')).toHaveAccessibleDescription('Ключ не меняется');
+      },
+    );
+
+    it('names an untitled menu by its label', () => {
+      render(
+        <Menu open anchor={{ x: 10, y: 10 }} label="Фильтр по исполнителю" onClose={vi.fn()}>
+          <MenuItem>Все</MenuItem>
+        </Menu>,
+      );
+
+      expect(screen.getByRole('menu')).toHaveAccessibleName('Фильтр по исполнителю');
     });
 
     it('marks a submenu item for assistive tech and draws the chevron', () => {

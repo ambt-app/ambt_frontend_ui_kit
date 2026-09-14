@@ -19,7 +19,14 @@ export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresenta
 export interface MenuProps
   extends Omit<
     HTMLAttributes<HTMLDivElement>,
-    'role' | 'title' | 'style' | 'aria-label' | 'aria-describedby' | 'onClick' | 'onContextMenu'
+    | 'role'
+    | 'title'
+    | 'style'
+    | 'aria-label'
+    | 'aria-labelledby'
+    | 'aria-describedby'
+    | 'onClick'
+    | 'onContextMenu'
   > {
   /** Намерение потребителя. Без источника позиции меню не показывается. */
   open: boolean;
@@ -29,7 +36,11 @@ export interface MenuProps
    * клавиатуры нет вовсе.
    */
   anchor: MenuAnchor | null;
-  /** Подпись меню для скринридера (`aria-label`). Кит без i18n, поэтому проп. */
+  /**
+   * Имя меню для скринридера, пока у него нет заголовка. С заголовком меню
+   * называется им — и в панели, и в листе, — так что в подменю имя меняется
+   * вместе с `title`. Кит без i18n, поэтому проп.
+   */
   label: string;
   /**
    * Заголовок в шапке: «KEY · название», «Доска «имя»», в подменю — его имя
