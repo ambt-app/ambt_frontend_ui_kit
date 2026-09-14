@@ -1,0 +1,340 @@
+import { CheckIcon } from '@ambt-app/icons/vue';
+import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import { defineComponent, type PropType, ref } from 'vue';
+import Button from '../Button';
+import Separator from '../Separator';
+import Menu from './Menu.vue';
+import MenuItem from './MenuItem.vue';
+import type { MenuAnchor, MenuPresentation } from './model/types';
+import { useContextMenuPoint } from './useContextMenuPoint';
+
+// Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
+const meta: Meta<typeof Menu> = {
+  title: 'UI/Menu',
+  component: Menu,
+  parameters: {
+    // Меню само себе раскладка: панель `fixed` от якоря или от курсора.
+    layout: 'fullscreen',
+  },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof Menu>;
+
+type Sub = 'col' | 'board' | null;
+
+/**
+ * Меню задачи прототипа (:2339–2375): подменю колонок и досок подменяют список
+ * (:2352–2362), «‹» возвращает (:2399), у списка досок пояснение (:2362).
+ */
+const TaskMenu = defineComponent({
+  components: { Menu, MenuItem, Separator },
+  props: {
+    anchor: { type: Object as PropType<MenuAnchor | null>, default: null },
+    initialSub: { type: String as PropType<Sub>, default: null },
+    canArchive: { type: Boolean, default: true },
+    presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
+  },
+  emits: ['close'],
+  setup(props, { emit }) {
+    const sub = ref<Sub>(props.initialSub);
+    const close = () => {
+      sub.value = props.initialSub;
+      emit('close');
+    };
+    const back = () => {
+      sub.value = null;
+    };
+    return {
+      sub,
+      close,
+      back,
+      columns: ['Бэклог', 'В работе', 'Ревью', 'Готово'],
+      boards: [
+        { key: 'DEV', name: 'Разработка' },
+        { key: 'OPS', name: 'Операции' },
+        { key: 'DES', name: 'Дизайн' },
+      ],
+    };
+  },
+  template: `
+    <Menu
+      :open="anchor !== null"
+      :anchor="anchor"
+      label="Действия с задачей"
+      :title="sub === 'col' ? 'Перенести в колонку' : sub === 'board' ? 'Перенести на доску' : 'DEV-14 · Починить импорт CSV'"
+      :on-back="sub ? back : undefined"
+      back-label="Назад"
+      close-label="Закрыть"
+      :note="sub === 'board' ? 'Ключ не меняется: DEV-14 останется DEV-14' : undefined"
+      :presentation="presentation"
+      @close="close"
+    >
+      <template v-if="sub === 'col'">
+        <MenuItem v-for="column in columns" :key="column" :disabled="column === 'В работе'">
+          {{ column === 'В работе' ? column + ' · текущая' : column }}
+        </MenuItem>
+      </template>
+      <template v-else-if="sub === 'board'">
+        <MenuItem v-for="board in boards" :key="board.key" :disabled="board.key === 'DEV'">
+          {{ board.key === 'DEV' ? board.key + ' · текущая' : board.key + ' · ' + board.name }}
+        </MenuItem>
+      </template>
+      <template v-else>
+        <MenuItem>Открыть задачу</MenuItem>
+        <MenuItem>Взять себе</MenuItem>
+        <MenuItem submenu @click="sub = 'col'">Перенести в колонку</MenuItem>
+        <MenuItem submenu @click="sub = 'board'">Перенести на доску</MenuItem>
+        <MenuItem>Копировать ссылку</MenuItem>
+        <Separator />
+        <MenuItem v-if="canArchive" tone="danger">В архив</MenuItem>
+        <MenuItem v-else disabled>В архив — доступно владельцу и администратору</MenuItem>
+      </template>
+    </Menu>
+  `,
+});
+
+/** Карточка задачи: «⋯» в углу, правый клик по телу — то же меню в точке. */
+const CARD = `
+  <div
+    style="width: 296px; box-sizing: border-box; padding: 12px 13px; border: var(--bw) solid var(--line); border-radius: var(--rc); background: var(--surface); color: var(--ink); user-select: none"
+    @contextmenu="onContext"
+  >
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-family: var(--fm); color: var(--accT)">DEV-14</span>
+      <Button v-if="withDots" variant="ghost" size="small" aria-haspopup="menu" @click="onDots">⋯</Button>
+    </div>
+    <div style="margin-top: 7px; font-size: 13px">Починить импорт CSV</div>
+  </div>
+`;
+
+const useAnchor = (withDots = true) => {
+  const anchor = ref<MenuAnchor | null>(null);
+  const onDots = (event: MouseEvent) => {
+    const target = event.currentTarget as HTMLElement;
+    anchor.value = anchor.value ? null : target;
+  };
+  const close = () => {
+    anchor.value = null;
+  };
+  return { anchor, onDots, close, withDots, onContext: () => {} };
+};
+
+/** Меню у кнопки «⋯»: правый край по кнопке, фокус на первом пункте, ↑↓ и Esc. */
+export const AtButton: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        ${CARD}
+        <TaskMenu :anchor="anchor" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Правый клик по карточке — меню в точке курсора. Клавиатуры у него нет, касание
+ * его не открывает. Правый клик по другой карточке переносит меню.
+ */
+export const AtPoint: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => {
+      const state = useAnchor(false);
+      const contextPoint = useContextMenuPoint();
+      const onContext = (event: MouseEvent) => {
+        const point = contextPoint(event);
+        if (point) {
+          state.anchor.value = point;
+        }
+      };
+      return { ...state, onContext };
+    },
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        <div style="display: flex; gap: 16px; flex-wrap: wrap">
+          ${CARD}
+          ${CARD}
+        </div>
+        <TaskMenu :anchor="anchor" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/** Подменю на месте: «‹» в шапке возвращает к списку, высота перемеряется. */
+export const Submenu: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        <Button variant="secondary" @click="onDots">Перенести в колонку</Button>
+        <TaskMenu :anchor="anchor" initial-sub="col" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/** Пояснение под списком досок (прототип :2362): разделитель и блок 11px. */
+export const WithNote: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        <Button variant="secondary" @click="onDots">Перенести на доску</Button>
+        <TaskMenu :anchor="anchor" initial-sub="board" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Недоступный пункт (прототип :2374): на месте, серый, не выбирается. У меню от
+ * «⋯» стрелки встают и на него — скринридер читает «недоступно» (WAI-ARIA APG).
+ */
+export const DisabledItem: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        ${CARD}
+        <TaskMenu :anchor="anchor" :can-archive="false" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Лист снизу на узком экране (прототип :1392–1409). `presentation="auto"` сам
+ * рисует его уже 768; здесь вид задан явно, чтобы лист был виден на любом окне.
+ */
+export const Sheet: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        ${CARD}
+        <TaskMenu :anchor="anchor" presentation="sheet" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Шапка доски прототипа (:436–458): фильтр исполнителя (:438–444) и «Ещё ▾»
+ * (:448–455) — оба меню обликом `toolbar`.
+ *
+ * Выбранный исполнитель отмечен `CheckIcon` в слоте `#icon`; у остальных слот
+ * передан пустым, иначе подпись выбранного стояла бы правее прочих. Отступление
+ * от :442 (ADR-032, решение 3): у прототипа колонка отметки 14px с «●»
+ * моноширинным 11px цветом --accT, у слота `#icon` — 16px и иконка тоном пункта,
+ * подпись сдвинута на 24 против 22. Своей отметки выбора у пункта меню нет:
+ * пункт остаётся `menuitem`, и выбранное скринридер не читает.
+ */
+const BoardHeader = defineComponent({
+  components: { Button, CheckIcon, Menu, MenuItem },
+  props: {
+    presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
+  },
+  setup() {
+    const menu = ref<{ kind: 'filter' | 'more'; anchor: HTMLElement } | null>(null);
+    const assignee = ref('Все');
+    const toggle = (kind: 'filter' | 'more', event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      menu.value = menu.value?.kind === kind ? null : { kind, anchor: target };
+    };
+    const close = () => {
+      menu.value = null;
+    };
+    return {
+      menu,
+      assignee,
+      toggle,
+      close,
+      assignees: ['Все', 'Мои', 'К. Кузнецова', 'М. Орлова', 'И. Гусев', 'Не назначен'],
+    };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.kind === 'filter'"
+          @click="toggle('filter', $event)"
+        >
+          Исполнитель: {{ assignee }} ▾
+        </Button>
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.kind === 'more'"
+          @click="toggle('more', $event)"
+        >
+          Ещё ▾
+        </Button>
+      </div>
+      <Menu
+        :open="menu?.kind === 'filter'"
+        :anchor="menu?.kind === 'filter' ? menu.anchor : null"
+        variant="toolbar"
+        label="Фильтр по исполнителю"
+        title="Исполнитель"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="close"
+      >
+        <MenuItem v-for="name in assignees" :key="name" @click="assignee = name">
+          <template #icon>
+            <CheckIcon v-if="name === assignee" aria-hidden="true" />
+          </template>
+          {{ name }}
+        </MenuItem>
+      </Menu>
+      <Menu
+        :open="menu?.kind === 'more'"
+        :anchor="menu?.kind === 'more' ? menu.anchor : null"
+        variant="toolbar"
+        label="Действия с доской"
+        title="Доска «Разработка»"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="close"
+      >
+        <MenuItem>Переименовать доску</MenuItem>
+        <MenuItem>Участники продукта</MenuItem>
+        <MenuItem>Колонки доски</MenuItem>
+        <MenuItem>Копировать ссылку</MenuItem>
+        <MenuItem tone="danger">Архивировать доску</MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/**
+ * Облик `toolbar` — меню кнопок в шапке экрана: «Ещё ▾» (прототип :450) и фильтр
+ * исполнителя (:440). Панель 210 содержимого (224 снаружи) на --surface без
+ * появления, правый край по кнопке, зазор 6, заголовка в панели нет. Поведение роли то же: клавиатура у
+ * кнопки, закрытие щелчком мимо, Esc, прокрутка.
+ */
+export const Toolbar: Story = {
+  render: () => ({
+    components: { BoardHeader },
+    template: '<BoardHeader />',
+  }),
+};
+
+/** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
+export const ToolbarSheet: Story = {
+  render: () => ({
+    components: { BoardHeader },
+    template: '<BoardHeader presentation="sheet" />',
+  }),
+};
