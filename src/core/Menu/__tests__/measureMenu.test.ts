@@ -36,7 +36,7 @@ describe('measureMenu', () => {
     });
     panel.style.maxHeight = '40px';
 
-    const plan = measureMenu({ x: 500, y: 700 }, panel);
+    const { plan } = measureMenu({ x: 500, y: 700 }, panel);
 
     expect(width).toBe('236px');
     // 248 + рамка 2 = 250; 700 + 250 не влезает — низ на уровне курсора.
@@ -55,12 +55,50 @@ describe('measureMenu', () => {
       ({ top: 500, bottom: 522, left: 400, right: 422, width: 22, height: 22 }) as DOMRect;
     document.body.append(anchor);
 
-    expect(measureMenu(anchor, panel).placement).toBe('bottom');
+    expect(measureMenu(anchor, panel).plan.placement).toBe('bottom');
     height = 298;
-    const plan = measureMenu(anchor, panel);
+    const { plan } = measureMenu(anchor, panel);
 
     expect(plan.placement).toBe('top');
     expect(plan.top).toBe(500 - 4 - 300);
     expect(plan.left).toBe(422 - 236);
+  });
+
+  // Подменю короче списка: перемер с `pin` прошлого замера сторону не меняет.
+  it('keeps the side of the previous measure of the same source', () => {
+    setViewport(1280, 800);
+    let height = 252;
+    const panel = panelOf(() => height);
+    const anchor = document.createElement('button');
+    anchor.getBoundingClientRect = () =>
+      ({ top: 578, bottom: 600, left: 400, right: 422, width: 22, height: 22 }) as DOMRect;
+    document.body.append(anchor);
+
+    const opened = measureMenu(anchor, panel);
+    expect(opened.plan.placement).toBe('top');
+    expect(opened.plan.top).toBe(578 - 4 - 254);
+
+    height = 180;
+    const submenu = measureMenu(anchor, panel, { pin: opened.pin });
+
+    expect(submenu.plan.placement).toBe('top');
+    expect(submenu.plan.top).toBe(opened.plan.top);
+    expect(submenu.pin).toBe(opened.pin);
+  });
+
+  // Другой источник — новое открытие: `pin` прошлого не держит.
+  it('drops the pin of another source', () => {
+    setViewport(1280, 800);
+    let height = 252;
+    const panel = panelOf(() => height);
+
+    const opened = measureMenu({ x: 500, y: 600 }, panel);
+    expect(opened.plan.placement).toBe('top');
+
+    height = 180;
+    const elsewhere = measureMenu({ x: 500, y: 590 }, panel, { pin: opened.pin });
+
+    expect(elsewhere.plan.placement).toBe('bottom');
+    expect(elsewhere.plan.top).toBe(590);
   });
 });

@@ -18,16 +18,17 @@ import {
   isSameMenuPlan,
   MENU_BACK_ATTRIBUTE,
   MENU_SHEET_MEDIA_QUERY,
+  type MenuPlanPin,
   type MenuView,
   measureMenu,
   type PopoverPlan,
   raiseSelectDropdown,
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
+  resolveMenuPanelStyle,
   resolveMenuPortalTarget,
   resolveMenuPresentation,
   resolveMenuView,
-  resolvePopoverPanelStyle,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
 } from '../../core';
@@ -63,7 +64,9 @@ import type { MenuCloseReason, MenuProps } from './model/types';
  *
  * Подменю подменяет содержимое той же панели (прототип :2368–2369): потребитель
  * меняет слот и заголовок и передаёт `@back`. Высота замеряется после каждого
- * обновления меню и на `resize`, так что панель встаёт по новой высоте.
+ * обновления меню и на `resize`, так что панель встаёт по новой высоте. Сторону
+ * и верх смена содержимого не меняет: шапка с «‹» остаётся на месте, как `l` и
+ * `t` прототипа (`MenuPlanPin`).
  *
  * Слой и цель телепорта — те же, что у панели `Select`: ближайший `<dialog>` от
  * источника, иначе `body`, и верхний слой браузера (`popover="manual"`).
@@ -98,6 +101,8 @@ const layerRef = ref<HTMLElement | null>(null);
 const portalTarget = ref<HTMLElement | null>(null);
 const plan = ref<PopoverPlan | null>(null);
 const sheetQuery = ref(false);
+/** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
+let pin: MenuPlanPin | null = null;
 /** Якорь, для которого фокус этого открытия уже поставлен. */
 let focusedAnchor: HTMLElement | null = null;
 /** На прошлом обновлении фокус был в меню — см. `refocusIfLost`. */
@@ -159,19 +164,24 @@ const surfaceAttrs = computed(() => {
   return rest;
 });
 
-const panelStyle = computed(() => resolvePopoverPanelStyle(plan.value));
+const panelStyle = computed(() => resolveMenuPanelStyle(plan.value));
 const backAttribute = { [MENU_BACK_ATTRIBUTE]: '' };
 
-/** Перезамер панели. Одинаковый план не кладётся — лишнего обновления нет. */
-const measure = (): void => {
+/**
+ * Перезамер панели. Одинаковый план не кладётся — лишнего обновления нет.
+ * `fresh` — план с нуля (изменение окна): сторона выбирается заново, а смена
+ * содержимого держит сторону и верх прошлого плана.
+ */
+const measure = (fresh = false): void => {
   const anchor = props.anchor;
   const panel = panelRef.value;
   if (!shown.value || anchor === null || !panel || resolved.value === 'sheet') {
     return;
   }
-  const next = measureMenu(anchor, panel);
-  if (!isSameMenuPlan(plan.value, next)) {
-    plan.value = next;
+  const measured = measureMenu(anchor, panel, { pin: fresh ? null : pin });
+  pin = measured.pin;
+  if (!isSameMenuPlan(plan.value, measured.plan)) {
+    plan.value = measured.plan;
   }
 };
 
@@ -218,6 +228,7 @@ const refocusIfLost = (): void => {
 const sync = async (): Promise<void> => {
   if (!shown.value || props.anchor === null) {
     plan.value = null;
+    pin = null;
     portalTarget.value = null;
     focusedAnchor = null;
     focusInside = false;
@@ -233,6 +244,7 @@ const sync = async (): Promise<void> => {
   raiseSelectDropdown(resolved.value === 'sheet' ? layerRef.value : panelRef.value);
   if (resolved.value === 'sheet') {
     plan.value = null;
+    pin = null;
   } else {
     measure();
   }
@@ -307,8 +319,9 @@ const onWindowScroll = (event: Event): void => {
   emit('close', 'scroll');
 };
 
-// Изменение окна — перезамер, а не закрытие (конвенция кита).
-const onWindowResize = (): void => measure();
+// Изменение окна — перезамер, а не закрытие (конвенция кита). Новая раскладка,
+// а не смена содержимого: план с нуля.
+const onWindowResize = (): void => measure(true);
 
 watch(
   shown,

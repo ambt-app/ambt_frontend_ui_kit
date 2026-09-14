@@ -2,6 +2,7 @@ export { MENU_BACK_ATTRIBUTE, menuClassNames } from './classNames';
 export {
   isMenuFocusLost,
   isMenuPoint,
+  isSameMenuAnchor,
   isSameMenuPlan,
   listMenuItems,
   MENU_ANCHOR_GAP,
@@ -10,6 +11,8 @@ export {
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
   type MenuPlanInput,
+  type MenuPlanPin,
+  pinMenuPlan,
   planMenuPosition,
   readMenuAnchorRect,
   resolveContextMenuInput,
@@ -17,6 +20,7 @@ export {
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
   resolveMenuItemView,
+  resolveMenuPanelStyle,
   resolveMenuPortalTarget,
   resolveMenuPresentation,
   resolveMenuView,
@@ -38,4 +42,8 @@ export type {
   MenuViewInput,
 } from './model/types';
 export { acquireContextMenuInputTracker } from './utils/contextMenuInput';
-export { measureMenu } from './utils/measureMenu';
+export {
+  type MenuMeasurement,
+  type MenuMeasureOptions,
+  measureMenu,
+} from './utils/measureMenu';

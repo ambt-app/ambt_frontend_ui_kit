@@ -16,15 +16,16 @@ import {
   isSameMenuPlan,
   MENU_BACK_ATTRIBUTE,
   MENU_SHEET_MEDIA_QUERY,
+  type MenuPlanPin,
   measureMenu,
   type PopoverPlan,
   raiseSelectDropdown,
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
+  resolveMenuPanelStyle,
   resolveMenuPortalTarget,
   resolveMenuPresentation,
   resolveMenuView,
-  resolvePopoverPanelStyle,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
 } from '../../core';
@@ -69,7 +70,8 @@ const preventContextMenu = (event: ReactMouseEvent): void => {
  * Подменю подменяет содержимое той же панели (прототип :2368–2369): потребитель
  * меняет `children` и `title` и передаёт `onBack`. Высота замеряется после
  * каждого рендера меню и на `resize`, так что панель встаёт по новой высоте, а
- * не по той, с которой открылась.
+ * не по той, с которой открылась. Сторону и верх смена содержимого не меняет:
+ * шапка с «‹» остаётся на месте, как `l` и `t` прототипа (`MenuPlanPin`).
  *
  * Слой и цель портала — те же, что у панели `Select`: ближайший `<dialog>` от
  * источника, иначе `body`, и верхний слой браузера (`popover="manual"`).
@@ -128,6 +130,8 @@ export const Menu: FC<MenuProps> = ({
   anchorRef.current = anchor;
   const sheetRef = useRef(view.isSheet);
   sheetRef.current = view.isSheet;
+  /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
+  const pinRef = useRef<MenuPlanPin | null>(null);
   /** Фокус этого открытия уже поставлен: перезамер его не отнимает. */
   const focusedRef = useRef(false);
   /** На прошлом коммите фокус был в меню — см. эффект возврата фокуса. */
@@ -153,6 +157,7 @@ export const Menu: FC<MenuProps> = ({
    */
   useLayoutEffect(() => {
     if (!shown || !portalTarget || anchor === null) {
+      pinRef.current = null;
       setPlan(null);
       return;
     }
@@ -162,15 +167,18 @@ export const Menu: FC<MenuProps> = ({
     raiseSelectDropdown(view.isSheet ? layerRef.current : panelRef.current);
     const panel = panelRef.current;
     if (view.isSheet || !panel) {
+      pinRef.current = null;
       setPlan(null);
       return;
     }
-    const next = measureMenu(anchor, panel);
+    const { plan: next, pin } = measureMenu(anchor, panel, { pin: pinRef.current });
+    pinRef.current = pin;
     setPlan((current) => (isSameMenuPlan(current, next) ? current : next));
   });
 
   // Изменение окна — перезамер, а не закрытие (конвенция кита: `Popover`,
-  // `Select`). Прототип не слушает `resize` вовсе (разведка CM-20).
+  // `Select`). Прототип не слушает `resize` вовсе (разведка CM-20). Это новая
+  // раскладка, а не смена содержимого: план с нуля, сторона выбирается заново.
   useLayoutEffect(() => {
     if (!shown || view.isSheet) {
       return;
@@ -179,7 +187,8 @@ export const Menu: FC<MenuProps> = ({
       const panel = panelRef.current;
       const current = anchorRef.current;
       if (panel && current) {
-        const next = measureMenu(current, panel);
+        const { plan: next, pin } = measureMenu(current, panel);
+        pinRef.current = pin;
         setPlan((previous) => (isSameMenuPlan(previous, next) ? previous : next));
       }
     };
@@ -387,7 +396,7 @@ export const Menu: FC<MenuProps> = ({
         {...rest}
         ref={panelRef}
         className={view.panelClassName}
-        style={resolvePopoverPanelStyle(plan)}
+        style={resolveMenuPanelStyle(plan)}
         role="menu"
         aria-label={label}
         aria-describedby={hasNote ? noteId : undefined}

@@ -42,6 +42,8 @@ const installPanelHeight = (): void => {
   });
 };
 
+const heightOf = (items: number): number => items * ITEM_PX + PADDING_PX;
+
 /** Кнопка «⋯» 22×22 у правого края карточки (прототип :487). */
 const makeAnchor = (top = 100, right = 422): HTMLButtonElement => {
   const anchor = document.createElement('button');
@@ -214,12 +216,13 @@ describe('Menu (vue)', () => {
       expect(panel.style.width).toBe('236px');
     });
 
+    // Стиль — от верхнего края, как `top:{{ cmT }}` прототипа (:801).
     it('flips above the anchor near the bottom edge', async () => {
       await mountMenu(makeAnchor(700, 422));
       const panel = panelOf() as HTMLElement;
 
-      expect(panel.style.top).toBe('');
-      expect(panel.style.bottom).toBe(`${800 - (700 - 4)}px`);
+      expect(panel.style.top).toBe(`${700 - 4 - heightOf(5)}px`);
+      expect(panel.style.bottom).toBe('');
     });
 
     // Прототип :2216–2217: у правого края прижим к 8, у нижнего — низ на курсоре.
@@ -228,7 +231,7 @@ describe('Menu (vue)', () => {
       const panel = panelOf() as HTMLElement;
 
       expect(panel.style.left).toBe(`${1280 - 236 - 8}px`);
-      expect(panel.style.bottom).toBe(`${800 - 760}px`);
+      expect(panel.style.top).toBe(`${760 - heightOf(5)}px`);
     });
 
     it('stands at the point with its top-left corner', async () => {
@@ -240,6 +243,7 @@ describe('Menu (vue)', () => {
     });
 
     // 5 пунктов от 600 влезают (600 + 182 ≤ 792), 6 — уже нет (600 + 216).
+    // Сторона остаётся (прототип :2368–2369): сдвиг вверх на выход за отступ.
     it('re-measures after the content changed', async () => {
       const count = ref(5);
       const Host = defineComponent({
@@ -262,8 +266,39 @@ describe('Menu (vue)', () => {
       count.value = 6;
       await flushPromises();
 
-      expect(panelOf()?.style.top).toBe('');
-      expect(panelOf()?.style.bottom).toBe(`${800 - 600}px`);
+      expect(panelOf()?.style.top).toBe(`${792 - heightOf(6)}px`);
+    });
+
+    // Ревью «прототип», 1: меню, раскрытое над курсором, от подменю покороче не
+    // перепрыгивает под курсор — шапка с «‹» остаётся на месте.
+    it('keeps the side and the header in place when the submenu is shorter', async () => {
+      const count = ref(7);
+      const Host = defineComponent({
+        setup: () => () =>
+          h(
+            Menu,
+            { open: true, anchor: { x: 300, y: 600 }, label: 'Меню', onClose: () => {} },
+            {
+              default: () =>
+                Array.from({ length: count.value }, (_, index) =>
+                  h(MenuItem, { key: `${count.value}-${index}` }, () => `Пункт ${index}`),
+                ),
+            },
+          ),
+      });
+      mount(Host, { attachTo: document.body });
+      await flushPromises();
+      // 600 + 250 > 792 — над курсором: 350–600.
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
+
+      count.value = 4;
+      await flushPromises();
+      // 600 + 148 влезло бы вниз, но верх держится.
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
+
+      count.value = 7;
+      await flushPromises();
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
     });
 
     it('re-plans on window resize instead of closing', async () => {
@@ -564,8 +599,9 @@ describe('Menu (vue)', () => {
       const note = panel.querySelector(`.${menuClassNames.note}`) as HTMLElement;
       expect(note.textContent?.trim()).toBe('Ключ не меняется');
       expect(panel.getAttribute('aria-describedby')).toBe(note.id);
-      // Шесть колонок и «‹»: 7 × 34 + 12 = 250, от 600 не влезает — вверх.
-      expect(panel.style.bottom).toBe(`${800 - 600}px`);
+      // Шесть колонок и «‹»: 7 × 34 + 12 = 250, от 600 до отступа не достаёт —
+      // сдвиг вверх на выход за край, сторона та же.
+      expect(panel.style.top).toBe(`${792 - 250}px`);
 
       await user.click(itemNamed('Назад'));
       await flushPromises();

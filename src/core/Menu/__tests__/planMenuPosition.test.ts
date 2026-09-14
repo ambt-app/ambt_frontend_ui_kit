@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isSameMenuAnchor,
   MENU_ANCHOR_GAP,
   MENU_POINT_GAP,
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
+  pinMenuPlan,
   planMenuPosition,
   readMenuAnchorRect,
+  resolveMenuPanelStyle,
 } from '../logic';
 
 const viewport = { width: 1280, height: 800 };
@@ -208,6 +211,130 @@ describe('planMenuPosition', () => {
 
       expect(plan.width).toBe(200 - 16);
       expect(plan.left).toBe(8);
+    });
+  });
+
+  // Прототип :2368–2369: подменю меняет содержимое, `l` и `t` остаются.
+  describe('перемер того же открытия (pin)', () => {
+    const source = { x: 500, y: 600 };
+    const rect = point(source.x, source.y);
+
+    // Меню задачи 254px от курсора на 600 вниз не влезает — вверх, 346–600.
+    // Подменю колонок 182px вниз бы влезло (600 + 182 ≤ 792), но сторона
+    // остаётся: шапка с «‹» на 346, под курсором.
+    it('keeps the side and the top when the submenu is shorter', () => {
+      const opened = planMenuPosition({ rect, fromPoint: true, viewport, contentHeight: 254 });
+      expect(opened.placement).toBe('top');
+      expect(opened.top).toBe(346);
+
+      const submenu = planMenuPosition({
+        rect,
+        fromPoint: true,
+        viewport,
+        contentHeight: 182,
+        pin: pinMenuPlan(source, rect, opened),
+      });
+
+      expect(submenu.placement).toBe('top');
+      expect(submenu.top).toBe(346);
+      expect(submenu.bottom).toBe(800 - 346 - 182);
+    });
+
+    // Вниз от 300 меню 250px, подменю 520px до отступа не достаёт — сдвиг вверх
+    // ровно на выход за край (300 + 520 − 792 = 28), а не переворот над курсором.
+    it('shifts up by the overflow instead of flipping when the submenu is taller', () => {
+      const from = point(500, 300);
+      const opened = planMenuPosition({
+        rect: from,
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+      expect(opened.placement).toBe('bottom');
+
+      const submenu = planMenuPosition({
+        rect: from,
+        fromPoint: true,
+        viewport,
+        contentHeight: 520,
+        pin: pinMenuPlan({ x: 500, y: 300 }, from, opened),
+      });
+
+      expect(submenu.placement).toBe('bottom');
+      expect(submenu.top).toBe(792 - 520);
+    });
+
+    // Выше окна — на верхнем отступе, остальное в прокрутку.
+    it('caps a submenu taller than the window', () => {
+      const opened = planMenuPosition({ rect, fromPoint: true, viewport, contentHeight: 254 });
+
+      const submenu = planMenuPosition({
+        rect,
+        fromPoint: true,
+        viewport,
+        contentHeight: 1000,
+        pin: pinMenuPlan(source, rect, opened),
+      });
+
+      expect(submenu.top).toBe(8);
+      expect(submenu.maxHeight).toBe(784);
+      expect(submenu.bottom).toBe(8);
+    });
+
+    // Якорь сдвинулся (перерисовка доски без прокрутки) — панель едет за ним:
+    // держится смещение от источника, а не число в окне.
+    it('follows the anchor that moved by keeping the offset', () => {
+      const opened = planMenuPosition({
+        rect: dots(100, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 250,
+      });
+      const anchor = document.createElement('button');
+
+      const moved = planMenuPosition({
+        rect: dots(140, 422),
+        fromPoint: false,
+        viewport,
+        contentHeight: 182,
+        pin: pinMenuPlan(anchor, dots(100, 422), opened),
+      });
+
+      expect(moved.top).toBe(162 + 4);
+    });
+  });
+
+  describe('isSameMenuAnchor', () => {
+    it('compares points by coordinates and elements by identity', () => {
+      const a = document.createElement('button');
+      const b = document.createElement('button');
+
+      expect(isSameMenuAnchor({ x: 1, y: 2 }, { x: 1, y: 2 })).toBe(true);
+      expect(isSameMenuAnchor({ x: 1, y: 2 }, { x: 1, y: 3 })).toBe(false);
+      expect(isSameMenuAnchor(a, a)).toBe(true);
+      expect(isSameMenuAnchor(a, b)).toBe(false);
+      expect(isSameMenuAnchor(a, { x: 0, y: 0 })).toBe(false);
+    });
+  });
+
+  // Верх неподвижен (`top:{{ cmT }}`, :801) — стиль всегда от верхнего края.
+  describe('resolveMenuPanelStyle', () => {
+    it('anchors a flipped panel by its top edge', () => {
+      const plan = planMenuPosition({
+        rect: point(500, 700),
+        fromPoint: true,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.placement).toBe('top');
+      expect(resolveMenuPanelStyle(plan)).toStrictEqual({
+        left: '500px',
+        top: '450px',
+        width: '236px',
+        maxHeight: '784px',
+      });
+      expect(resolveMenuPanelStyle(null)).toStrictEqual({ visibility: 'hidden' });
     });
   });
 });

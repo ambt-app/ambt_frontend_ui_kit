@@ -1,6 +1,11 @@
 import { popoverClassNames } from '../Popover/classNames';
 import { planPopoverPosition } from '../Popover/logic';
-import type { PopoverAnchor, PopoverPlan, PopoverViewport } from '../Popover/model/types';
+import type {
+  PopoverAnchor,
+  PopoverPanelStyle,
+  PopoverPlan,
+  PopoverViewport,
+} from '../Popover/model/types';
 import { resolveSelectDropdownTarget } from '../Select/utils/selectDropdownLayer';
 import { MENU_BACK_ATTRIBUTE, menuClassNames } from './classNames';
 import type {
@@ -103,6 +108,14 @@ export const readMenuAnchorRect = (anchor: MenuAnchor): PopoverAnchor => {
   return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
 };
 
+/** Совпадают ли источники: элемент — тот же узел, точка — те же координаты. */
+export const isSameMenuAnchor = (a: MenuAnchor, b: MenuAnchor): boolean => {
+  if (isMenuPoint(a) || isMenuPoint(b)) {
+    return isMenuPoint(a) && isMenuPoint(b) && a.x === b.x && a.y === b.y;
+  }
+  return a === b;
+};
+
 export interface MenuPlanInput {
   /** Прямоугольник источника (`readMenuAnchorRect`). */
   rect: PopoverAnchor;
@@ -111,7 +124,37 @@ export interface MenuPlanInput {
   viewport: PopoverViewport;
   /** ЗАМЕРЕННАЯ полная высота панели по границе рамки. */
   contentHeight: number;
+  /**
+   * Сторона и верх, выбранные первым планом этого открытия. Передан — план
+   * сторону заново не выбирает (`pinMenuPlan`).
+   */
+  pin?: MenuPlanPin | null;
 }
+
+/**
+ * Сторона и верхний край панели, выбранные при открытии от источника.
+ *
+ * Прототип считает `l` и `t` один раз, в `openCm` / `openCtx` (:2207–2208,
+ * :2216–2217), а подменю меняет только содержимое: `cm: {...s.cm, sub}`
+ * (:2368–2369). Шапка с «‹» остаётся под курсором, куда бы ни выросла панель.
+ * Перемер после подмены (решение владельца: высота замеряется, ADR-032 р.3)
+ * этого не отменяет: новая высота уточняет прижим к краю окна, но сторону не
+ * перевыбирает. Иначе меню, раскрытое вверх, от подменю покороче перепрыгивало
+ * бы под курсор, а «‹» уезжала бы на сотни пикселей.
+ */
+export interface MenuPlanPin {
+  /** Источник, для которого выбраны сторона и верх. Другой источник — новый план. */
+  source: MenuAnchor;
+  placement: PopoverPlan['placement'];
+  /** Верх панели от верхней кромки источника: `top − rect.top`. */
+  offset: number;
+}
+
+export const pinMenuPlan = (
+  source: MenuAnchor,
+  rect: PopoverAnchor,
+  plan: PopoverPlan,
+): MenuPlanPin => ({ source, placement: plan.placement, offset: plan.top - rect.top });
 
 /**
  * Координаты панели меню — план `Popover` с числами и правилами меню.
@@ -122,14 +165,22 @@ export interface MenuPlanInput {
  *
  * В обоих случаях отступ от окна 8 и переворот «вверх, как только не влезает
  * вниз» (`flip: 'overflow'`).
+ *
+ * С `pin` — перемер того же открытия (подменю, пояснение, дозагрузка пунктов):
+ * сторона и верх берутся из `pin`, как `l` и `t` прототипа (:2368–2369). Если
+ * новая высота до нижнего отступа не достаёт, панель сдвигается вверх ровно на
+ * выход за него, а не переворачивается; выше окна — ужимается до окна без двух
+ * отступов, остальное в прокрутку. У прототипа низ в этом случае уходил за край
+ * — отступление по ADR-032 р.3, то же, что у первого плана.
  */
 export const planMenuPosition = ({
   rect,
   fromPoint,
   viewport,
   contentHeight,
-}: MenuPlanInput): PopoverPlan =>
-  planPopoverPosition({
+  pin = null,
+}: MenuPlanInput): PopoverPlan => {
+  const plan = planPopoverPosition({
     anchor: rect,
     viewport,
     width: MENU_WIDTH,
@@ -139,6 +190,37 @@ export const planMenuPosition = ({
     align: fromPoint ? 'start' : 'end',
     flip: 'overflow',
   });
+  if (pin === null) {
+    return plan;
+  }
+  const height = Math.min(contentHeight, plan.maxHeight);
+  const top = Math.max(
+    MENU_VIEWPORT_MARGIN,
+    Math.min(rect.top + pin.offset, viewport.height - MENU_VIEWPORT_MARGIN - height),
+  );
+  return { ...plan, top, bottom: viewport.height - top - height, placement: pin.placement };
+};
+
+/**
+ * Инлайн-стиль панели меню: всегда от верхнего края.
+ *
+ * `resolvePopoverPanelStyle` раскрытую вверх панель держит за нижний край — у
+ * поповера выбора так и надо, он растёт от якоря. У меню неподвижен верх
+ * (`top:{{ cmT }}`, прототип :801; `MenuPlanPin`): нижняя кромка съехала бы
+ * вместе с шапкой в тот кадр, когда содержимое уже сменилось, а перемер ещё не
+ * применён (рост пунктов внутри дочернего компонента).
+ */
+export const resolveMenuPanelStyle = (plan: PopoverPlan | null): PopoverPanelStyle => {
+  if (!plan) {
+    return { visibility: 'hidden' };
+  }
+  return {
+    left: `${plan.left}px`,
+    top: `${plan.top}px`,
+    width: `${plan.width}px`,
+    maxHeight: `${plan.maxHeight}px`,
+  };
+};
 
 /** Совпадают ли два плана: перезамер без изменений не должен рождать рендер. */
 export const isSameMenuPlan = (a: PopoverPlan | null, b: PopoverPlan | null): boolean =>

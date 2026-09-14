@@ -3,12 +3,29 @@ import type { PopoverPlan } from '../../Popover/model/types';
 import { readPanelContentHeight } from '../../Popover/utils/readPanelContentHeight';
 import {
   isMenuPoint,
+  isSameMenuAnchor,
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
+  type MenuPlanPin,
+  pinMenuPlan,
   planMenuPosition,
   readMenuAnchorRect,
 } from '../logic';
 import type { MenuAnchor } from '../model/types';
+
+export interface MenuMeasureOptions {
+  /**
+   * Сторона и верх прошлого плана этого открытия. `null` — план с нуля:
+   * открытие, другой источник, изменение окна.
+   */
+  pin?: MenuPlanPin | null;
+}
+
+export interface MenuMeasurement {
+  plan: PopoverPlan;
+  /** Что передать следующему перемеру того же открытия. */
+  pin: MenuPlanPin;
+}
 
 /**
  * Замер меню: полная высота панели и прямоугольник источника.
@@ -16,15 +33,24 @@ import type { MenuAnchor } from '../model/types';
  * Высота ЗАМЕРЯЕТСЯ, а не оценивается (`estH` прототипа, :2520 и :2532) — как в
  * меню трекера (`Menu.tsx:100`, `:113`). Адаптеры зовут замер на открытии, после
  * каждой смены содержимого (подменю вместо списка — другая высота) и на
- * `resize`.
+ * `resize`. Смена содержимого приходит с `pin` прошлого замера и сторону не
+ * перевыбирает (`MenuPlanPin`); `pin` другого источника отбрасывается.
  */
-export const measureMenu = (anchor: MenuAnchor, panel: HTMLElement): PopoverPlan => {
+export const measureMenu = (
+  anchor: MenuAnchor,
+  panel: HTMLElement,
+  { pin = null }: MenuMeasureOptions = {},
+): MenuMeasurement => {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const width = fitPopoverWidth(MENU_WIDTH, viewport.width, MENU_VIEWPORT_MARGIN);
-  return planMenuPosition({
-    rect: readMenuAnchorRect(anchor),
+  const rect = readMenuAnchorRect(anchor);
+  const kept = pin !== null && isSameMenuAnchor(pin.source, anchor) ? pin : null;
+  const plan = planMenuPosition({
+    rect,
     fromPoint: isMenuPoint(anchor),
     viewport,
     contentHeight: readPanelContentHeight(panel, width),
+    pin: kept,
   });
+  return { plan, pin: kept ?? pinMenuPlan(anchor, rect, plan) };
 };

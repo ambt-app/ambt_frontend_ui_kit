@@ -195,13 +195,14 @@ describe('Menu (react)', () => {
       expect(panel.style.width).toBe('236px');
     });
 
-    // Не влезает вниз — над якорем: низ панели на 4 выше него.
+    // Не влезает вниз — над якорем: низ панели на 4 выше него. Стиль — от
+    // верхнего края, как `top:{{ cmT }}` прототипа (:801).
     it('flips above the anchor near the bottom edge', () => {
       renderMenu(makeAnchor(700, 422));
       const panel = panelOf() as HTMLElement;
 
-      expect(panel.style.top).toBe('');
-      expect(panel.style.bottom).toBe(`${800 - (700 - 4)}px`);
+      expect(panel.style.top).toBe(`${700 - 4 - heightOf(5)}px`);
+      expect(panel.style.bottom).toBe('');
     });
 
     // Прототип :2216–2217: у правого края прижим к 8, у нижнего — низ на курсоре.
@@ -210,7 +211,7 @@ describe('Menu (react)', () => {
       const panel = panelOf() as HTMLElement;
 
       expect(panel.style.left).toBe(`${1280 - 236 - 8}px`);
-      expect(panel.style.bottom).toBe(`${800 - 760}px`);
+      expect(panel.style.top).toBe(`${760 - heightOf(5)}px`);
     });
 
     it('stands at the point with its top-left corner', () => {
@@ -222,7 +223,8 @@ describe('Menu (react)', () => {
     });
 
     // Подменю вместо списка — другая высота: 5 пунктов от 600 влезают (600 + 182
-    // ≤ 792), 6 — уже нет (600 + 216), и меню встаёт по новой высоте.
+    // ≤ 792), 6 — уже нет (600 + 216). Сторона остаётся (прототип :2368–2369):
+    // панель сдвигается вверх ровно на выход за отступ, а не переворачивается.
     it('re-measures after the content changed', () => {
       const five = (
         <>
@@ -244,8 +246,36 @@ describe('Menu (react)', () => {
 
       rerenderWith(six);
 
-      expect(panelOf()?.style.top).toBe('');
-      expect(panelOf()?.style.bottom).toBe(`${800 - 600}px`);
+      expect(panelOf()?.style.top).toBe(`${792 - heightOf(6)}px`);
+    });
+
+    // Ревью «прототип», 1: меню, раскрытое над курсором, от подменю покороче не
+    // перепрыгивает под курсор — шапка с «‹» остаётся на месте.
+    it('keeps the side and the header in place when the submenu is shorter', () => {
+      const seven = (
+        <>
+          {['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((key) => (
+            <MenuItem key={key}>{key}</MenuItem>
+          ))}
+        </>
+      );
+      const four = (
+        <>
+          {['h', 'i', 'j', 'k'].map((key) => (
+            <MenuItem key={key}>{key}</MenuItem>
+          ))}
+        </>
+      );
+      const { rerenderWith } = renderMenu({ x: 300, y: 600 }, { children: seven });
+      // 600 + 250 > 792 — над курсором: 350–600.
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
+
+      rerenderWith(four);
+      // 600 + 148 влезло бы вниз, но верх держится.
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
+
+      rerenderWith(seven);
+      expect(panelOf()?.style.top).toBe(`${600 - heightOf(7)}px`);
     });
 
     it('re-plans on window resize instead of closing', () => {
@@ -514,8 +544,9 @@ describe('Menu (react)', () => {
       );
       expect(panel.querySelector(`.${menuClassNames.note}`)).toHaveTextContent('Ключ не меняется');
       expect(screen.getByRole('menu')).toHaveAccessibleDescription('Ключ не меняется');
-      // Шесть колонок и «‹»: 7 × 34 + 12 = 250, от 600 не влезает — вверх.
-      expect(panel.style.bottom).toBe(`${800 - 600}px`);
+      // Шесть колонок и «‹»: 7 × 34 + 12 = 250, от 600 до отступа не достаёт —
+      // сдвиг вверх на выход за край, сторона та же.
+      expect(panel.style.top).toBe(`${792 - 250}px`);
 
       await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
       expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toBeInTheDocument();
