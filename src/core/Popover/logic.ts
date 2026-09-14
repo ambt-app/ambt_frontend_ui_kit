@@ -58,6 +58,13 @@ export const fitPopoverWidth = (
  * окна. Кит в этом случае садится на большую сторону и отдаёт панели всё место
  * на ней, а остальное уходит в прокрутку панели: календарь, срезанный краем
  * окна, недоступен вовсе, прокручиваемый — доступен.
+ *
+ * Меню карточек (`Menu`) берёт этот же план с двумя параметрами, которых у
+ * поповера выбора нет: выравнивание по правой кромке якоря (`align: 'end'`,
+ * прототип :2207) и переворот по правилу контекстного меню (`flip: 'overflow'`,
+ * :2208 и :2217). Точка курсора подаётся прямоугольником нулевого размера. По
+ * умолчанию оба параметра дают прежнее поведение — поповер и `Select` их не
+ * замечают.
  */
 export const planPopoverPosition = ({
   anchor,
@@ -66,8 +73,26 @@ export const planPopoverPosition = ({
   contentHeight,
   gap = POPOVER_GAP,
   margin = POPOVER_VIEWPORT_MARGIN,
+  align = 'start',
+  flip = 'larger-side',
 }: PopoverPlanInput): PopoverPlan => {
   const panelWidth = fitPopoverWidth(width, viewport.width, margin);
+  // Выравнивание по правой кромке — тот же прижим, только от другого желаемого
+  // левого края: панель правым краем на правую кромку якоря.
+  const desiredLeft = align === 'end' ? (anchor.right ?? anchor.left) - panelWidth : anchor.left;
+
+  if (flip === 'overflow') {
+    return planOverflowFlip({
+      anchor,
+      viewport,
+      contentHeight,
+      gap,
+      margin,
+      panelWidth,
+      desiredLeft,
+    });
+  }
+
   const shiftGap = gap - SELECT_DROPDOWN_GAP;
   const shiftMargin = margin - SELECT_DROPDOWN_VIEWPORT_MARGIN;
 
@@ -75,7 +100,7 @@ export const planPopoverPosition = ({
     anchor: {
       top: anchor.top - shiftGap - shiftMargin,
       bottom: anchor.bottom + shiftGap - shiftMargin,
-      left: anchor.left - shiftMargin,
+      left: desiredLeft - shiftMargin,
       width: panelWidth,
     },
     viewport: {
@@ -96,6 +121,63 @@ export const planPopoverPosition = ({
 
   return {
     left: select.left + shiftMargin,
+    top,
+    bottom: viewport.height - top - height,
+    width: panelWidth,
+    maxHeight,
+    placement,
+  };
+};
+
+/**
+ * Переворот по правилу контекстного меню прототипа (`flip: 'overflow'`).
+ *
+ * Формулы прототипа — :2207–2208 от кнопки «⋯» и :2216–2217 от курсора:
+ * - левый край `max(m, min(желаемый, vw − W − m))`;
+ * - вниз на `gap` от нижней кромки; не влезает — низ панели на `gap` выше
+ *   верхней кромки, но верх не выше `m` от края окна.
+ *
+ * Два отступления (ADR-032, решение 3):
+ * - высота ЗАМЕРЕННАЯ, а не оценка `estH` (300 у задачи и 260 у доски, :2532 и
+ *   :2520): оценка на ~50px выше настоящей панели задачи, и перевёрнутое меню
+ *   отрывалось от курсора;
+ * - проверка «влезает ли вниз» держит отступ `m` и снизу. Прототип сравнивает
+ *   с самим краем окна (`> vh`), и панель могла лечь на нижний край вплотную,
+ *   тогда как слева, справа и сверху её держат 8. Меню трекера держало отступ со
+ *   всех сторон и до переезда — отступление сохраняет его поведение.
+ *
+ * Третье — то, чего у прототипа нет вовсе: панель выше окна. Прототип садит её
+ * на верхний отступ, и низ уходит за край — нижние пункты недоступны. Здесь
+ * `maxHeight` — всё окно без двух отступов, и остальное уходит в прокрутку
+ * панели (то же решение, что у `larger-side`).
+ */
+const planOverflowFlip = ({
+  anchor,
+  viewport,
+  contentHeight,
+  gap,
+  margin,
+  panelWidth,
+  desiredLeft,
+}: {
+  anchor: PopoverPlanInput['anchor'];
+  viewport: PopoverPlanInput['viewport'];
+  contentHeight: number;
+  gap: number;
+  margin: number;
+  panelWidth: number;
+  desiredLeft: number;
+}): PopoverPlan => {
+  const maxHeight = Math.max(viewport.height - margin * 2, 0);
+  const height = Math.min(contentHeight, maxHeight);
+  const below = anchor.bottom + gap;
+  const placement: PopoverPlan['placement'] =
+    below + height > viewport.height - margin ? 'top' : 'bottom';
+  const top = placement === 'bottom' ? below : Math.max(margin, anchor.top - gap - height);
+  const left = Math.max(margin, Math.min(desiredLeft, viewport.width - panelWidth - margin));
+
+  return {
+    left,
     top,
     bottom: viewport.height - top - height,
     width: panelWidth,
