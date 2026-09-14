@@ -59,8 +59,8 @@ export type {
 export { Button } from './Button';
 export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
 export { Calendar } from './Calendar';
-export type { CardProps, CardTitleTag } from './Card';
-export { Card } from './Card';
+export type { CardActionsProps, CardProps, CardTitleTag } from './Card';
+export { Card, CardActions } from './Card';
 export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';
