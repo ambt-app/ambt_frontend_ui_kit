@@ -345,10 +345,15 @@ export const Menu: FC<MenuProps> = ({
    * и браузер отдаёт фокус `body` — стрелки дальше не с чего вести. Правило
    * срабатывает, только если на прошлом коммите фокус был в меню: увёл его
    * человек сам (Tab) — не отнимаем.
+   *
+   * Лист на 768 становится панелью — пункты тоже новые, но первый коммит
+   * панели ещё без координат (`visibility: hidden`), и скрытый пункт фокус не
+   * примет. Тогда ждём коммита с планом и отметку «фокус был в меню» не
+   * сбрасываем: иначе клавиатурное меню осталось бы видимым без фокуса.
    */
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    if (!keyboard || !focusedRef.current || !panel) {
+    if (!keyboard || !focusedRef.current || !panel || (!view.isSheet && plan === null)) {
       return;
     }
     if (focusInsideRef.current && isMenuFocusLost(panel)) {

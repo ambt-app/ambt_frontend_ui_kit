@@ -220,10 +220,15 @@ const focusInitial = (): void => {
  * Фокус, потерянный вместе с пунктом, возвращается на первый пункт: подменю
  * подменяет пункты, и браузер отдаёт фокус `body`. Только если на прошлом
  * обновлении фокус был в меню — увёл его человек сам (Tab), не отнимаем.
+ *
+ * Лист на 768 становится панелью — пункты тоже новые, но в первом патче панель
+ * ещё без координат (`visibility: hidden`), и скрытый пункт фокус не примет.
+ * Смотрим на DOM, а не на `plan`: замер кладёт план раньше патча. Пока панель
+ * скрыта, ждём, и отметку «фокус был в меню» не сбрасываем.
  */
 const refocusIfLost = (): void => {
   const panel = panelRef.value;
-  if (!keyboard.value || focusedAnchor === null || !panel) {
+  if (!keyboard.value || focusedAnchor === null || !panel || panel.style.visibility === 'hidden') {
     return;
   }
   if (focusInside && isMenuFocusLost(panel)) {

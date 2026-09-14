@@ -96,6 +96,22 @@ const installSheetMedia = (initial: boolean): { set: (matches: boolean) => void 
   };
 };
 
+/**
+ * Браузер не ставит фокус в скрытое поддерево (`visibility: hidden`), jsdom —
+ * ставит. Без этого переход фокуса в ещё не показанную панель не проверить.
+ */
+const refuseFocusWhileHidden = (): void => {
+  const focus = HTMLElement.prototype.focus;
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+    this: HTMLElement,
+    options?: FocusOptions,
+  ) {
+    if (this.closest('[style*="visibility: hidden"]') === null) {
+      focus.call(this, options);
+    }
+  });
+};
+
 const panelOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.${menuClassNames.panel}`);
 
@@ -707,6 +723,23 @@ describe('Menu (react)', () => {
       expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveClass(
         actionSheetClassNames.item,
       );
+    });
+
+    // Ревью «поведение», 2: Enter на «⋯» в узком окне, окно расширили — фокус
+    // переходит на первый пункт панели, а не падает в `body`.
+    it('keeps the focus in the menu when the sheet turns into a panel', () => {
+      refuseFocusWhileHidden();
+      const media = installSheetMedia(true);
+      renderMenu(makeAnchor());
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveClass(
+        actionSheetClassNames.item,
+      );
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
+
+      media.set(false);
+
+      expect(panelOf()).not.toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
     });
 
     // Клавиатура у «⋯» работает и в листе — иначе «⋯» на узком окне без мыши мёртв.

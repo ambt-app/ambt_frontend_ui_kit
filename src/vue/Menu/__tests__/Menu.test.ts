@@ -95,6 +95,22 @@ const installSheetMedia = (initial: boolean): { set: (matches: boolean) => Promi
   };
 };
 
+/**
+ * Браузер не ставит фокус в скрытое поддерево (`visibility: hidden`), jsdom —
+ * ставит. Без этого переход фокуса в ещё не показанную панель не проверить.
+ */
+const refuseFocusWhileHidden = (): void => {
+  const focus = HTMLElement.prototype.focus;
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+    this: HTMLElement,
+    options?: FocusOptions,
+  ) {
+    if (this.closest('[style*="visibility: hidden"]') === null) {
+      focus.call(this, options);
+    }
+  });
+};
+
 const panelOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.${menuClassNames.panel}`);
 
@@ -759,6 +775,21 @@ describe('Menu (vue)', () => {
       expect(panelOf()).toBeNull();
       expect(document.querySelector(`.${menuClassNames.sheetLayer}`)).not.toBeNull();
       expect(itemNamed('Открыть задачу').classList.contains(actionSheetClassNames.item)).toBe(true);
+    });
+
+    // Ревью «поведение», 2: Enter на «⋯» в узком окне, окно расширили — фокус
+    // переходит на первый пункт панели, а не падает в `body`.
+    it('keeps the focus in the menu when the sheet turns into a panel', async () => {
+      refuseFocusWhileHidden();
+      const media = installSheetMedia(true);
+      await mountMenu(makeAnchor());
+      expect(itemNamed('Открыть задачу').classList.contains(actionSheetClassNames.item)).toBe(true);
+      expect(document.activeElement).toBe(itemNamed('Открыть задачу'));
+
+      await media.set(false);
+
+      expect(panelOf()).not.toBeNull();
+      expect(document.activeElement).toBe(itemNamed('Открыть задачу'));
     });
 
     it('keeps the anchor keyboard in the sheet', async () => {
