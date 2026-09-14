@@ -995,6 +995,8 @@ describe('Menu (react)', () => {
 
       expect(panel.querySelector(`.${menuClassNames.header}`)).not.toBeNull();
       expect(panel.querySelector(`.${menuClassNames.title}`)).toBeNull();
+      // Заголовок не нарисован и в подменю — имя по-прежнему `label`.
+      expect(panel).toHaveAccessibleName('Действия с доской');
       await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
       expect(onBack).toHaveBeenCalledTimes(1);
     });
