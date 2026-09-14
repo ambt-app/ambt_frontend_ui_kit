@@ -75,6 +75,17 @@ export type { InputProps, InputType, InputVariant } from './Input';
 export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
+export type {
+  MenuAnchor,
+  MenuCloseReason,
+  MenuItemProps,
+  MenuItemTone,
+  MenuPoint,
+  MenuPresentation,
+  MenuProps,
+  MenuVariant,
+} from './Menu';
+export { Menu, MenuItem, useContextMenuPoint } from './Menu';
 export type { ModalProps, ModalSize } from './Modal';
 export { Modal } from './Modal';
 export type { PopoverCloseReason, PopoverProps } from './Popover';
