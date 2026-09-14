@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cardClassNames } from '../../../core';
-import { Card } from '../Card';
+import { Card, CardActions } from '../index';
 
 describe('Card', () => {
   it('renders the title and content', () => {
@@ -92,5 +92,87 @@ describe('Card', () => {
     render(<Card title="Title" titleAs="div" />);
 
     expect(screen.getByText('Title').tagName).toBe('DIV');
+  });
+
+  // Ось без модификатора бесполезна: стили прячут действия только под ним.
+  it('marks the root actions-on-hover only when asked', () => {
+    const { container, rerender } = render(<Card title="Title" />);
+
+    expect(container.firstElementChild).not.toHaveClass(cardClassNames.actionsOnHover);
+
+    rerender(<Card title="Title" actionsOnHover />);
+
+    expect(container.firstElementChild).toHaveClass(
+      cardClassNames.root,
+      cardClassNames.actionsOnHover,
+    );
+  });
+
+  // Меню открыто, указатель ушёл в поповер — «⋯» остаётся видимой
+  // (прототип :2520, :2532). Переключение туда и обратно, а не два рендера:
+  // так живёт трекер, меню открывается и закрывается на той же карточке.
+  it('keeps actions visible while they are active and hides them again after', () => {
+    const { container, rerender } = render(
+      <Card actionsOnHover actionsActive>
+        <span>Body</span>
+      </Card>,
+    );
+
+    expect(container.firstElementChild).not.toHaveClass(cardClassNames.actionsOnHover);
+
+    rerender(
+      <Card actionsOnHover actionsActive={false}>
+        <span>Body</span>
+      </Card>,
+    );
+
+    expect(container.firstElementChild).toHaveClass(cardClassNames.actionsOnHover);
+  });
+
+  // Полная строка: toHaveClass прошёл бы и при классе потребителя не последним.
+  it('keeps the consumer className last with every axis on', () => {
+    const { container } = render(
+      <Card interactive compact actionsOnHover className="kanban-card">
+        <span>Body</span>
+      </Card>,
+    );
+
+    expect(container.firstElementChild?.getAttribute('class')).toBe(
+      `${cardClassNames.root} ${cardClassNames.interactive} ${cardClassNames.compact} ${cardClassNames.actionsOnHover} kanban-card`,
+    );
+  });
+});
+
+describe('CardActions', () => {
+  // Класс слота шапки — на обёртке в содержимом: стили оси ищут именно его.
+  it('wraps content actions in a span with the actions class', () => {
+    render(
+      <Card actionsOnHover>
+        <div>
+          <span>DEV-14</span>
+          <CardActions>
+            <button type="button">More</button>
+          </CardActions>
+        </div>
+      </Card>,
+    );
+
+    const wrapper = screen.getByRole('button', { name: 'More' }).parentElement;
+
+    expect(wrapper?.tagName).toBe('SPAN');
+    expect(wrapper?.getAttribute('class')).toBe(cardClassNames.actions);
+  });
+
+  it('passes attributes through and keeps the consumer className last', () => {
+    render(
+      <CardActions className="card-menu" data-testid="actions" aria-label="Task actions">
+        <button type="button">More</button>
+      </CardActions>,
+    );
+
+    const wrapper = screen.getByTestId('actions');
+
+    expect(wrapper.getAttribute('class')).toBe(`${cardClassNames.actions} card-menu`);
+    expect(wrapper).toHaveAttribute('aria-label', 'Task actions');
   });
 });

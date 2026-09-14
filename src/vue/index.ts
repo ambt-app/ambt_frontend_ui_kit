@@ -60,7 +60,7 @@ export { default as Button } from './Button';
 export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
 export { default as Calendar } from './Calendar';
 export type { CardProps, CardTitleTag } from './Card';
-export { default as Card } from './Card';
+export { CardActions, default as Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
 export { default as Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';

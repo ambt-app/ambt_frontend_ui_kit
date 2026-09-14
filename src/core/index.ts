@@ -116,10 +116,13 @@ export {
 } from './Calendar';
 
 export {
+  type CardActionsView,
+  type CardActionsViewInput,
   type CardTitleTag,
   type CardView,
   type CardViewInput,
   cardClassNames,
+  resolveCardActionsView,
   resolveCardView,
 } from './Card';
 export {

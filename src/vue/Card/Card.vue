@@ -12,6 +12,8 @@ const props = withDefaults(defineProps<CardProps>(), {
   // ядро получало бы не то, что написал потребитель.
   interactive: false,
   compact: false,
+  actionsOnHover: false,
+  actionsActive: false,
 });
 const slots = useSlots();
 const attrs = useAttrs();
@@ -24,6 +26,8 @@ const view = computed(() => {
     hasContent: Boolean(slots.default),
     interactive: props.interactive,
     compact: props.compact,
+    actionsOnHover: props.actionsOnHover,
+    actionsActive: props.actionsActive,
     titleAs: props.titleAs,
     className: consumerClass || undefined,
   });
