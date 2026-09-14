@@ -23,10 +23,29 @@ const hidden = `${onHover} ${actions}`;
  */
 describe('Card actions-on-hover styles', () => {
   it('прячет действия при точном указателе с наведением (прототип :2241, :487, :167)', () => {
-    expect(scssDeclarations(rules, `${FINE_HOVER} ${hidden}`)).toStrictEqual({
+    const { opacity, transition } = scssDeclarations(rules, `${FINE_HOVER} ${hidden}`);
+
+    expect({ opacity, transition }).toStrictEqual({
       opacity: '0',
       transition: 'opacity 0.12s',
     });
+  });
+
+  // Прозрачность меньше 1 делает обёртку слоем наложения, и `z-index` кнопки
+  // потребителя внутри него уже не поднимает её над растянутым `::after`
+  // заголовка или ссылки: клик в первые 0.12s проявления открывал карточку.
+  // Подъём обязан стоять в том же правиле, что прозрачность, — не шире и не
+  // уже: вне медиазапроса слоя нет, и трогать наложение там незачем.
+  it('держит прозрачные действия над растянутой ссылкой карточки', () => {
+    expect(scssDeclarations(rules, `${FINE_HOVER} ${hidden}`)).toStrictEqual({
+      opacity: '0',
+      transition: 'opacity 0.12s',
+      position: 'relative',
+      'z-index': '1',
+    });
+    expect(
+      rules.filter((rule) => 'z-index' in rule.declarations).map((rule) => rule.selector),
+    ).toStrictEqual([`${FINE_HOVER} ${hidden}`]);
   });
 
   // Прототип :2241: вне `hov` переменная `--mo` равна '1'. Правило вне

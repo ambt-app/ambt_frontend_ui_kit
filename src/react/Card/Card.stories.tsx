@@ -140,6 +140,10 @@ export const Compact: Story = {
  * «⋯» стоит не в шапке, а в строке ключа, — поэтому `CardActions`, а не слот
  * `actions`: у плотной карточки шапки в прототипе нет. Слот шапки ось прячет
  * так же — включите `actionsOnHover` у «WithActions».
+ *
+ * Заголовок — ссылка, растянутая по карточке, как у карточек задачи и доски
+ * трекера. «⋯» обязана попадать поверх неё и в покое, и пока проявляется:
+ * быстрый клик по ней открывает меню, а не задачу.
  */
 export const ActionsOnHover: Story = {
   argTypes: {
@@ -152,6 +156,8 @@ export const ActionsOnHover: Story = {
     interactive: true,
     actionsOnHover: true,
     actionsActive: false,
+    // Опора растянутой ссылки — забота потребителя, не карточки.
+    style: { position: 'relative' },
     children: (
       <>
         <div
@@ -170,10 +176,25 @@ export const ActionsOnHover: Story = {
               iconOnly
               icon={<MoreIcon />}
               aria-label="Действия с задачей"
+              // Над ссылкой кнопку поднимает потребитель, как «⋯» трекера: на
+              // таче прозрачности нет, и слоя оси тоже.
+              style={{ zIndex: 1 }}
             />
           </CardActions>
         </div>
-        <div style={{ fontSize: 13.5, fontWeight: 500 }}>Починить импорт CSV с BOM</div>
+        <a
+          href="#task"
+          style={{
+            display: 'block',
+            color: 'inherit',
+            textDecoration: 'none',
+            fontSize: 13.5,
+            fontWeight: 500,
+          }}
+        >
+          Починить импорт CSV с BOM
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0 }} />
+        </a>
       </>
     ),
   },

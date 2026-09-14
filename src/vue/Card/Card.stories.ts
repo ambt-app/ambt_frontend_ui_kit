@@ -177,6 +177,10 @@ export const Compact: Story = {
  * «⋯» стоит не в шапке, а в строке ключа, — поэтому `CardActions`, а не слот
  * `#actions`: у плотной карточки шапки в прототипе нет. Слот шапки ось прячет
  * так же.
+ *
+ * Заголовок — ссылка, растянутая по карточке, как у карточек задачи и доски
+ * трекера. «⋯» обязана попадать поверх неё и в покое, и пока проявляется:
+ * быстрый клик по ней открывает меню, а не задачу.
  */
 export const ActionsOnHover: Story = {
   argTypes: {
@@ -199,16 +203,20 @@ export const ActionsOnHover: Story = {
         :interactive="args.interactive"
         :actions-on-hover="args.actionsOnHover"
         :actions-active="args.actionsActive"
+        style="position: relative"
       >
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px">
           <span style="color: var(--accT); font-family: var(--fm)">DEV-14</span>
           <CardActions>
-            <Button variant="ghost" size="small" icon-only aria-label="Действия с задачей">
+            <Button variant="ghost" size="small" icon-only aria-label="Действия с задачей" style="z-index: 1">
               <template #icon><MoreIcon /></template>
             </Button>
           </CardActions>
         </div>
-        <div style="font-size: 13.5px; font-weight: 500">Починить импорт CSV с BOM</div>
+        <a href="#task" style="display: block; color: inherit; text-decoration: none; font-size: 13.5px; font-weight: 500">
+          Починить импорт CSV с BOM
+          <span aria-hidden="true" style="position: absolute; inset: 0"></span>
+        </a>
       </Card>
     `,
   }),
