@@ -257,6 +257,17 @@ describe('Menu core', () => {
       expect(shouldMenuCloseOnClick(click(item(panel, 'back')), panel)).toBe(false);
     });
 
+    // Ревью «поведение», 3: `aria-haspopup="dialog"` — модалка поверх, а не
+    // подменю. Меню под ней оставаться незачем.
+    it('closes on an item that opens a dialog and keeps it for aria-haspopup="true"', () => {
+      const panel = panelWith('Rename', 'More');
+      item(panel, 'Rename').setAttribute('aria-haspopup', 'dialog');
+      item(panel, 'More').setAttribute('aria-haspopup', 'true');
+
+      expect(shouldMenuCloseOnClick(click(item(panel, 'Rename')), panel)).toBe(true);
+      expect(shouldMenuCloseOnClick(click(item(panel, 'More')), panel)).toBe(false);
+    });
+
     it('keeps the menu for a disabled item, a handled click and a click off items', () => {
       const panel = panelWith('off:Archive', 'Open');
       const note = document.createElement('div');
