@@ -52,9 +52,12 @@ describe('PopupItem styles', () => {
 
   // :2355, :2374 — погашенный пункт цветом --sub. Прозрачность .55 — записанное
   // отступление (решение владельца 14.09): без неё погашенный неотличим от muted.
+  // Она на содержимом, а не на кнопке: иначе гасла бы и подсветка фокуса.
   it('keeps the recorded opacity of a disabled item apart from the muted tone', () => {
     expect(scssDeclarations(rules, `.${popupClassNames.itemDisabled}`)).toStrictEqual({
       color: 'var(--sub)',
+    });
+    expect(scssDeclarations(rules, `.${popupClassNames.itemDisabled} > *`)).toStrictEqual({
       opacity: '0.55',
     });
     expect(scssDeclarations(rules, `.${popupClassNames.itemMuted}`)).toStrictEqual({
