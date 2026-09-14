@@ -1,0 +1,431 @@
+<script setup lang="ts">
+import { ArrowIcon } from '@ambt-app/icons/vue';
+import {
+  computed,
+  nextTick,
+  normalizeClass,
+  onUpdated,
+  provide,
+  ref,
+  useAttrs,
+  useId,
+  useSlots,
+  watch,
+} from 'vue';
+import {
+  isMenuFocusLost,
+  isMenuPoint,
+  isSameMenuPlan,
+  MENU_BACK_ATTRIBUTE,
+  MENU_SHEET_MEDIA_QUERY,
+  type MenuView,
+  measureMenu,
+  type PopoverPlan,
+  raiseSelectDropdown,
+  resolveMenuArrowTarget,
+  resolveMenuInitialFocus,
+  resolveMenuPortalTarget,
+  resolveMenuPresentation,
+  resolveMenuView,
+  resolvePopoverPanelStyle,
+  shouldMenuCloseOnClick,
+  shouldPopoverTakeEscape,
+} from '../../core';
+import ActionSheet from '../ActionSheet/ActionSheet.vue';
+import ActionSheetItem from '../ActionSheet/ActionSheetItem.vue';
+import Separator from '../Separator/Separator.vue';
+import { MENU_PRESENTATION_KEY } from './lib/presentation';
+import type { MenuCloseReason, MenuProps } from './model/types';
+
+/**
+ * Меню карточек: у кнопки «⋯» или в точке правого клика (прототип :800–814,
+ * :2203–2219), лист снизу на узком экране (:1392–1409).
+ *
+ * ## Закрытие немодальное
+ *
+ * Перехватчика во весь экран нет (прототип :1916). Нажатие мимо панели
+ * закрывает меню и доходит до того, что под ним: щелчок по соседней карточке
+ * открывает её, правый клик переносит меню к ней. Механика — выпадашки `Select`:
+ * `mousedown` на документе, Esc в захвате, прокрутка вне панели. Нажатие на сам
+ * якорь меню не закрывает: кнопка «⋯» переключает его своим обработчиком, и
+ * двойное закрытие открыло бы меню заново (меню трекера, `Menu.tsx:171–173`).
+ * У точки якоря нет — там закрывает любое нажатие мимо панели.
+ *
+ * ## Клавиатура только у якоря
+ *
+ * Открытое от якоря меню ставит фокус на первый доступный пункт, ↑↓ ходят по
+ * кругу, Esc закрывает и возвращает фокус на якорь — перенос меню трекера
+ * (`Menu.tsx:145–191`). Сменилось содержимое (подменю), и пункт с фокусом ушёл
+ * из документа — фокус снова на первом пункте. Меню в точке фокус не трогает и
+ * стрелок не слушает (решение владельца 14.09); Esc закрывает и его.
+ *
+ * ## Подменю на месте
+ *
+ * Подменю подменяет содержимое той же панели (прототип :2368–2369): потребитель
+ * меняет слот и заголовок и передаёт `@back`. Высота замеряется после каждого
+ * обновления меню и на `resize`, так что панель встаёт по новой высоте.
+ *
+ * Слой и цель телепорта — те же, что у панели `Select`: ближайший `<dialog>` от
+ * источника, иначе `body`, и верхний слой браузера (`popover="manual"`).
+ */
+
+// Атрибуты потребителя — на поверхность меню, `class` — через ядро.
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<MenuProps>(), {
+  title: undefined,
+  onBack: undefined,
+  backLabel: 'Back',
+  note: undefined,
+  presentation: 'auto',
+  closeLabel: 'Close',
+});
+const emit = defineEmits<{
+  /**
+   * Просьба закрыться: `outside`, `escape`, `scroll`, `select`. Закрывает
+   * потребитель, переводя `open` в `false`.
+   */
+  close: [reason: MenuCloseReason];
+}>();
+const attrs = useAttrs();
+const slots = useSlots();
+const noteId = useId();
+
+/** Поверхность с пунктами: панель или обёртка листа. */
+const panelRef = ref<HTMLElement | null>(null);
+/** Слой листа с затемнением. У панели слоя нет. */
+const layerRef = ref<HTMLElement | null>(null);
+const portalTarget = ref<HTMLElement | null>(null);
+const plan = ref<PopoverPlan | null>(null);
+const sheetQuery = ref(false);
+/** Якорь, для которого фокус этого открытия уже поставлен. */
+let focusedAnchor: HTMLElement | null = null;
+/** На прошлом обновлении фокус был в меню — см. `refocusIfLost`. */
+let focusInside = false;
+
+// Вид по ширине окна — только у `auto`: заданному виду медиазапрос не нужен.
+watch(
+  () => props.presentation,
+  (presentation, _previous, onCleanup) => {
+    if (
+      presentation !== 'auto' ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      sheetQuery.value = false;
+      return;
+    }
+    const list = window.matchMedia(MENU_SHEET_MEDIA_QUERY);
+    const onChange = (): void => {
+      sheetQuery.value = list.matches;
+    };
+    onChange();
+    list.addEventListener('change', onChange);
+    onCleanup(() => list.removeEventListener('change', onChange));
+  },
+  { immediate: true },
+);
+
+const resolved = computed(() => resolveMenuPresentation(props.presentation, sheetQuery.value));
+provide(MENU_PRESENTATION_KEY, resolved);
+
+const shown = computed(() => props.open && props.anchor !== null);
+const anchorElement = computed(() =>
+  props.anchor !== null && !isMenuPoint(props.anchor) ? props.anchor : null,
+);
+/** Клавиатурное ли меню: открыто от якоря. */
+const keyboard = computed(() => shown.value && anchorElement.value !== null);
+
+// Слоты нереактивны: наличие заголовка и пояснения читается на каждом рендере,
+// а не кешируется — подменю приносит пояснение слотом, и кеш его бы не увидел.
+const hasTitle = (): boolean =>
+  Boolean(slots.title) || (props.title !== undefined && props.title !== '');
+const hasNote = (): boolean =>
+  Boolean(slots.note) || (props.note !== undefined && props.note !== '');
+
+const view = (): MenuView => {
+  const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
+  return resolveMenuView({
+    presentation: resolved.value,
+    hasTitle: hasTitle(),
+    hasBack: props.onBack !== undefined,
+    hasNote: hasNote(),
+    className: consumerClass || undefined,
+  });
+};
+
+const surfaceAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs;
+  return rest;
+});
+
+const panelStyle = computed(() => resolvePopoverPanelStyle(plan.value));
+const backAttribute = { [MENU_BACK_ATTRIBUTE]: '' };
+
+/** Перезамер панели. Одинаковый план не кладётся — лишнего обновления нет. */
+const measure = (): void => {
+  const anchor = props.anchor;
+  const panel = panelRef.value;
+  if (!shown.value || anchor === null || !panel || resolved.value === 'sheet') {
+    return;
+  }
+  const next = measureMenu(anchor, panel);
+  if (!isSameMenuPlan(plan.value, next)) {
+    plan.value = next;
+  }
+};
+
+/**
+ * Фокус на первый доступный пункт — у меню от якоря. После замера и патча: до
+ * него панель скрыта (`visibility: hidden`), а скрытый элемент фокус не
+ * принимает. `preventScroll` — фокус не должен прокрутить страницу: прокрутка
+ * закрыла бы меню тем же жестом, которым его открыли.
+ */
+const focusInitial = (): void => {
+  const panel = panelRef.value;
+  const anchor = anchorElement.value;
+  if (!keyboard.value || anchor === null || focusedAnchor === anchor || !panel) {
+    return;
+  }
+  if (resolved.value === 'panel' && plan.value === null) {
+    return;
+  }
+  focusedAnchor = anchor;
+  resolveMenuInitialFocus(panel)?.focus({ preventScroll: true });
+  focusInside = panel.contains(document.activeElement);
+};
+
+/**
+ * Фокус, потерянный вместе с пунктом, возвращается на первый пункт: подменю
+ * подменяет пункты, и браузер отдаёт фокус `body`. Только если на прошлом
+ * обновлении фокус был в меню — увёл его человек сам (Tab), не отнимаем.
+ */
+const refocusIfLost = (): void => {
+  const panel = panelRef.value;
+  if (!keyboard.value || focusedAnchor === null || !panel) {
+    return;
+  }
+  if (focusInside && isMenuFocusLost(panel)) {
+    resolveMenuInitialFocus(panel)?.focus({ preventScroll: true });
+  }
+  focusInside = panel.contains(document.activeElement);
+};
+
+/**
+ * Цель телепорта, слой и замер: при открытии, смене источника и вида.
+ * nextTick обязателен — до него телепорт ещё не вставил поверхность.
+ */
+const sync = async (): Promise<void> => {
+  if (!shown.value || props.anchor === null) {
+    plan.value = null;
+    portalTarget.value = null;
+    focusedAnchor = null;
+    focusInside = false;
+    return;
+  }
+  portalTarget.value = resolveMenuPortalTarget(props.anchor);
+  await nextTick();
+  if (!shown.value) {
+    return;
+  }
+  // В верхний слой — до замера. У листа поднимается слой целиком: затемнение
+  // обязано лечь поверх страницы.
+  raiseSelectDropdown(resolved.value === 'sheet' ? layerRef.value : panelRef.value);
+  if (resolved.value === 'sheet') {
+    plan.value = null;
+  } else {
+    measure();
+  }
+  await nextTick();
+  focusInitial();
+};
+
+watch([shown, () => props.anchor, resolved], sync, { immediate: true });
+
+// Содержимое приходит слотами, и любая его смена — обновление меню: подменю
+// вместо списка, пояснение у списка досок. Замер дёшев, одинаковый план не
+// кладётся, так что цикла нет.
+onUpdated(() => {
+  measure();
+  refocusIfLost();
+});
+
+/**
+ * Нажатие мимо закрывает и дальше идёт своим путём: ни отмены, ни остановки.
+ * Слой листа целиком — «внутри»: его затемнение закрывает щелчком (:1393).
+ */
+const onDocumentMouseDown = (event: MouseEvent): void => {
+  const target = event.target as Node | null;
+  if (target === null || panelRef.value?.contains(target) || layerRef.value?.contains(target)) {
+    return;
+  }
+  if (anchorElement.value?.contains(target)) {
+    return;
+  }
+  emit('close', 'outside');
+};
+
+/**
+ * Esc — в захвате на документе и с `preventDefault`, как у списка `Select`:
+ * шторка пропускает обработанное нажатие (1674fde), модалка с меню внутри не
+ * закрывается тем же нажатием. Чужая модалка поверх меню Esc забирает себе.
+ */
+const onDocumentEscape = (event: KeyboardEvent): void => {
+  const within = panelRef.value ?? layerRef.value;
+  if (!within || !shouldPopoverTakeEscape(event, within)) {
+    return;
+  }
+  event.preventDefault();
+  anchorElement.value?.focus();
+  emit('close', 'escape');
+};
+
+/** Стрелки — только у меню от якоря. */
+const onDocumentArrow = (event: KeyboardEvent): void => {
+  const anchor = anchorElement.value;
+  const panel = panelRef.value;
+  if (anchor === null || !panel) {
+    return;
+  }
+  const target = resolveMenuArrowTarget(event, panel, anchor);
+  if (!target) {
+    return;
+  }
+  event.preventDefault();
+  target.focus();
+  focusInside = true;
+};
+
+/**
+ * Прокрутка страницы уводит карточку из-под панели — закрываем (:1924).
+ * Прокрутка в самой панели не закрывает, лист остаётся (там же).
+ */
+const onWindowScroll = (event: Event): void => {
+  if (resolved.value === 'sheet' || panelRef.value?.contains(event.target as Node)) {
+    return;
+  }
+  emit('close', 'scroll');
+};
+
+// Изменение окна — перезамер, а не закрытие (конвенция кита).
+const onWindowResize = (): void => measure();
+
+watch(
+  shown,
+  (isShown, _previous, onCleanup) => {
+    if (!isShown) {
+      return;
+    }
+    document.addEventListener('mousedown', onDocumentMouseDown);
+    document.addEventListener('keydown', onDocumentEscape, true);
+    document.addEventListener('keydown', onDocumentArrow);
+    window.addEventListener('scroll', onWindowScroll, true);
+    window.addEventListener('resize', onWindowResize);
+    onCleanup(() => {
+      document.removeEventListener('mousedown', onDocumentMouseDown);
+      document.removeEventListener('keydown', onDocumentEscape, true);
+      document.removeEventListener('keydown', onDocumentArrow);
+      window.removeEventListener('scroll', onWindowScroll, true);
+      window.removeEventListener('resize', onWindowResize);
+    });
+  },
+  { immediate: true },
+);
+
+/** Выбор пункта: щелчок доходит сюда после обработчика пункта. */
+const onSurfaceClick = (event: MouseEvent): void => {
+  const panel = panelRef.value;
+  if (panel && shouldMenuCloseOnClick(event, panel)) {
+    emit('close', 'select');
+  }
+};
+
+// Ветки листа и панели в шаблоне — два `v-if`, а не `v-if` / `v-else`:
+// комментарий biome-ignore перед `v-else` dev-компилятор кладёт внутрь ветки, и
+// та становится фрагментом прямо в цели телепорта. Снять такой фрагмент из уже
+// очищенной цели Vue не может (TypeError на `nextSibling`).
+const onBackClick = (): void => {
+  props.onBack?.();
+};
+</script>
+
+<template>
+  <Teleport v-if="portalTarget" :to="portalTarget">
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions: обработчик только гасит системное меню браузера над листом, действия у слоя нет -->
+    <div
+      v-if="shown && resolved === 'sheet'"
+      ref="layerRef"
+      :class="view().sheetLayerClassName"
+      @contextmenu.prevent
+    >
+      <button
+        type="button"
+        :class="view().sheetBackdropClassName"
+        :aria-label="closeLabel"
+        @click="emit('close', 'outside')"
+      />
+      <!-- biome-ignore lint/a11y/noStaticElementInteractions: щелчок всплывает сюда от пунктов листа — это выбор, клавиатура выбирает пункт Enter'ом на нём самом -->
+      <!-- biome-ignore lint/a11y/useKeyWithClickEvents: см. строку выше — у обёртки своего действия нет -->
+      <div ref="panelRef" :class="view().sheetClassName" @click="onSurfaceClick">
+        <ActionSheet
+          v-bind="surfaceAttrs"
+          :class="attrs.class"
+          :title="hasTitle() && !$slots.title ? title : undefined"
+          :aria-label="label"
+          :aria-describedby="hasNote() ? noteId : undefined"
+        >
+          <template v-if="$slots.title" #title>
+            <slot name="title" />
+          </template>
+          <ActionSheetItem v-if="onBack !== undefined" v-bind="backAttribute" @click="onBackClick">
+            <template #icon>
+              <ArrowIcon aria-hidden="true" :class="view().sheetBackIconClassName" />
+            </template>
+            {{ backLabel }}
+          </ActionSheetItem>
+          <slot />
+          <div v-if="hasNote()" :id="noteId" :class="view().sheetNoteClassName">
+            <slot name="note">{{ note }}</slot>
+          </div>
+        </ActionSheet>
+      </div>
+    </div>
+    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: щелчок всплывает сюда от пунктов — это выбор; клавиатура выбирает Enter'ом на самом пункте, стрелки слушает документ -->
+    <div
+      v-if="shown && resolved === 'panel'"
+      v-bind="surfaceAttrs"
+      ref="panelRef"
+      :class="view().panelClassName"
+      :style="panelStyle"
+      role="menu"
+      :aria-label="label"
+      :aria-describedby="hasNote() ? noteId : undefined"
+      @click="onSurfaceClick"
+      @contextmenu.prevent
+    >
+      <div v-if="view().showHeader" :class="view().headerClassName">
+        <button
+          v-if="view().showBack"
+          v-bind="backAttribute"
+          type="button"
+          role="menuitem"
+          :class="view().backClassName"
+          :aria-label="backLabel"
+          @click="onBackClick"
+        >
+          ‹
+        </button>
+        <span v-if="view().showTitle" :class="view().titleClassName">
+          <slot name="title">{{ title }}</slot>
+        </span>
+      </div>
+      <slot />
+      <template v-if="view().showNote">
+        <Separator />
+        <div :id="noteId" :class="view().noteClassName">
+          <slot name="note">{{ note }}</slot>
+        </div>
+      </template>
+    </div>
+  </Teleport>
+</template>
