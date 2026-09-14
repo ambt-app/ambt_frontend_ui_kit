@@ -12,6 +12,13 @@ import type { MenuItemProps } from './model/types';
  *
  * Точка, счётчик и ключ живут только в панели — у пункта листа таких слотов нет,
  * и меню трекера в листе их тоже не рисовало.
+ *
+ * Погашенный пункт (`disabled`) остаётся в фокусе — `focusableWhenDisabled` у
+ * обоих видов: `aria-disabled` вместо нативного `disabled`, стрелки встают и на
+ * него, а щелчок и Enter/пробел его не выбирают и меню не закрывают (решение
+ * владельца 14.09, WAI-ARIA APG). Так в панели и в листе, у меню от якоря и в
+ * точке: разметка пункта от способа открытия не зависит, клавиатуры у меню в
+ * точке нет и так.
  */
 export const MenuItem: FC<MenuItemProps> = ({
   submenu = false,
@@ -36,7 +43,14 @@ export const MenuItem: FC<MenuItemProps> = ({
 
   if (presentation === 'sheet') {
     return (
-      <ActionSheetItem {...aria} {...rest} tone={tone} icon={icon} trailing={slot}>
+      <ActionSheetItem
+        {...aria}
+        {...rest}
+        focusableWhenDisabled
+        tone={tone}
+        icon={icon}
+        trailing={slot}
+      >
         {children}
       </ActionSheetItem>
     );
@@ -46,6 +60,7 @@ export const MenuItem: FC<MenuItemProps> = ({
     <PopupItem
       {...aria}
       {...rest}
+      focusableWhenDisabled
       tone={tone}
       icon={icon}
       dot={dot}

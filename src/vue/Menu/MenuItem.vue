@@ -12,6 +12,13 @@ import type { MenuItemProps } from './model/types';
 // Точка, счётчик и ключ живут только в панели — у пункта листа таких слотов нет,
 // и меню трекера в листе их тоже не рисовало. Атрибуты (`onClick`, `class`)
 // проваливаются на корень — на тот из двух пунктов, что нарисован.
+//
+// Погашенный пункт (`disabled`) остаётся в фокусе — `focusable-when-disabled` у
+// обоих видов: `aria-disabled` вместо нативного `disabled`, стрелки встают и на
+// него, а щелчок и Enter/пробел его не выбирают и меню не закрывают (решение
+// владельца 14.09, WAI-ARIA APG). Так в панели и в листе, у меню от якоря и в
+// точке: разметка пункта от способа открытия не зависит, клавиатуры у меню в
+// точке нет и так.
 
 const props = withDefaults(defineProps<MenuItemProps>(), {
   type: 'button',
@@ -39,6 +46,7 @@ const view = computed(() =>
     :type="type"
     :tone="tone"
     :disabled="disabled"
+    focusable-when-disabled
     :aria-haspopup="view.ariaHaspopup"
     :aria-expanded="view.ariaExpanded"
   >
@@ -57,6 +65,7 @@ const view = computed(() =>
     :type="type"
     :tone="tone"
     :disabled="disabled"
+    focusable-when-disabled
     :dot="dot"
     :counter="counter"
     :key-label="keyLabel"

@@ -628,10 +628,13 @@ describe('Menu (react)', () => {
       const user = userEvent.setup();
       const onBack = vi.fn();
       const onClose = vi.fn();
+      const onArchive = vi.fn();
       render(
         <Menu open anchor={{ x: 10, y: 10 }} label="Меню" onBack={onBack} onClose={onClose}>
           <MenuItem submenu>Перенести в колонку</MenuItem>
-          <MenuItem disabled>В архив</MenuItem>
+          <MenuItem disabled onClick={onArchive}>
+            В архив
+          </MenuItem>
         </Menu>,
       );
 
@@ -640,6 +643,9 @@ describe('Menu (react)', () => {
       await user.click(screen.getByRole('menuitem', { name: 'Back' }));
 
       expect(onBack).toHaveBeenCalledTimes(1);
+      // Погашенный пункт щелчок получает (`aria-disabled`, а не `disabled`), но
+      // обработчик не зовётся.
+      expect(onArchive).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -661,20 +667,67 @@ describe('Menu (react)', () => {
       expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
     });
 
-    // Menu.tsx:153–166: ↑↓ по кругу, выключенный «В архив» пропускается.
-    it('cycles the arrows through enabled items at an anchor', async () => {
+    // Menu.tsx:153–166: ↑↓ по кругу. Погашенный «В архив» в обходе (решение
+    // владельца 14.09, WAI-ARIA APG). Прежде тест закреплял обратное — ↑ с первого
+    // пункта вёл на «Копировать ссылку», мимо «В архив»: так пропускало погашенные
+    // меню трекера (Menu.tsx:158), и перенос это повторял.
+    it('cycles the arrows through every item at an anchor, a disabled one included', async () => {
       const user = userEvent.setup();
       renderMenu(makeAnchor());
 
       await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'В архив' })).toHaveFocus();
+
+      await user.keyboard('{ArrowUp}');
       expect(screen.getByRole('menuitem', { name: 'Копировать ссылку' })).toHaveFocus();
 
-      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{ArrowDown}{ArrowDown}');
       expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
 
       await user.keyboard('{ArrowDown}{ArrowDown}');
       expect(screen.getByRole('menuitem', { name: 'Перенести в колонку' })).toHaveFocus();
     });
+
+    // Скринридер читает погашенный пункт «недоступно» (`aria-disabled`), фокус на
+    // нём стоит, а Enter, пробел и щелчок его не выбирают и меню не закрывают.
+    it.each(['panel', 'sheet'] as const)(
+      'lands on a disabled item in the %s and never chooses it',
+      async (presentation) => {
+        const user = userEvent.setup();
+        const onArchive = vi.fn();
+        const onClose = vi.fn();
+        render(
+          <Menu
+            open
+            anchor={makeAnchor()}
+            label="Действия с задачей"
+            presentation={presentation}
+            onClose={onClose}
+          >
+            <MenuItem>Открыть задачу</MenuItem>
+            <MenuItem disabled onClick={onArchive}>
+              В архив
+            </MenuItem>
+          </Menu>,
+        );
+
+        await user.keyboard('{ArrowDown}');
+        const archive = screen.getByRole('menuitem', { name: 'В архив' });
+        expect(archive).toHaveFocus();
+        expect(archive).toHaveAttribute('aria-disabled', 'true');
+        // Нативного `disabled` нет — иначе фокус на пункт не встал бы.
+        expect(archive).not.toBeDisabled();
+
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+        await user.click(archive);
+
+        expect(onArchive).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        expect(archive).toHaveFocus();
+      },
+    );
 
     // Menu.tsx:179–186: Esc возвращает фокус на «⋯».
     it('returns the focus to the anchor on Escape', async () => {
@@ -773,7 +826,9 @@ describe('Menu (react)', () => {
     });
 
     // Подменю подменяет пункты — фокус с ушедшего пункта встаёт на первый
-    // пункт подменю, а не остаётся в `body`.
+    // доступный пункт подменю, а не остаётся в `body`. Стрелка вверх идёт через
+    // погашенную текущую колонку к «‹»: прежде тест закреплял переход прямо на
+    // «‹» — погашенные пункты тогда из обхода выпадали.
     it('moves the focus into the submenu that replaced the items', async () => {
       const user = userEvent.setup();
       render(<TaskMenu anchor={makeAnchor()} onClose={vi.fn()} />);
@@ -781,6 +836,8 @@ describe('Menu (react)', () => {
       await user.keyboard('{ArrowDown}{Enter}');
 
       expect(screen.getByRole('menuitem', { name: 'В работе' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'Бэклог · текущая' })).toHaveFocus();
       await user.keyboard('{ArrowUp}');
       expect(screen.getByRole('menuitem', { name: 'Назад' })).toHaveFocus();
     });

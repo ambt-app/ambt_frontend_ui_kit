@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { popupClassNames } from '../../../core/Popup';
@@ -103,9 +104,72 @@ describe('PopupItem (vue)', () => {
     await wrapper.trigger('click');
 
     expect(wrapper.attributes('disabled')).toBeDefined();
+    expect(wrapper.attributes('aria-disabled')).toBeUndefined();
     expect(wrapper.classes()).toContain(popupClassNames.itemDisabled);
     expect(wrapper.classes()).not.toContain(popupClassNames.itemDanger);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // Пункт меню с клавиатурой (решение владельца 14.09, WAI-ARIA APG): фокус
+  // принимает, скринридер читает «недоступно», но ни щелчок, ни Enter, ни пробел
+  // его не выбирают.
+  it('keeps a disabled item focusable when asked but never activates it', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const wrapper = mount(PopupItem, {
+      props: { tone: 'danger', disabled: true, focusableWhenDisabled: true },
+      attrs: { onClick },
+      slots: { default: 'Archive' },
+      attachTo: document.body,
+    });
+    const item = wrapper.element as HTMLButtonElement;
+
+    expect(item.disabled).toBe(false);
+    expect(wrapper.attributes('aria-disabled')).toBe('true');
+    expect(wrapper.classes()).toContain(popupClassNames.itemDisabled);
+
+    await user.click(item);
+    expect(document.activeElement).toBe(item);
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+
+    expect(onClick).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  // `preventDefault` гасит и действие по умолчанию: кнопка формы форму не шлёт.
+  it('does not submit the form from a focusable disabled item', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const form = document.createElement('form');
+    form.addEventListener('submit', onSubmit);
+    document.body.append(form);
+    const wrapper = mount(PopupItem, {
+      props: { type: 'submit', disabled: true, focusableWhenDisabled: true },
+      slots: { default: 'Save' },
+      attachTo: form,
+    });
+
+    await user.click(wrapper.element);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    wrapper.unmount();
+    form.remove();
+  });
+
+  // Остальные случаи не меняются: включённый пункт выбирается как раньше.
+  it('lets an enabled item that may stay focusable handle the click', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(PopupItem, {
+      props: { focusableWhenDisabled: true },
+      attrs: { onClick },
+      slots: { default: 'Rename' },
+    });
+
+    await wrapper.trigger('click');
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(wrapper.attributes('aria-disabled')).toBeUndefined();
   });
 
   it('merges the consumer class onto the item, keeping it last', () => {

@@ -22,4 +22,10 @@ export interface ActionSheetItemProps {
    * как в Button, — заодно на `<button>` уезжает нативный `disabled`.
    */
   disabled?: boolean;
+  /**
+   * Выключенный пункт остаётся в фокусе: `aria-disabled="true"` вместо нативного
+   * `disabled`, щелчок и Enter/пробел гасятся — `@click` не зовётся. Как у
+   * `PopupItem`; `MenuItem` ставит его сам.
+   */
+  focusableWhenDisabled?: boolean;
 }

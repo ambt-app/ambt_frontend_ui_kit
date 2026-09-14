@@ -70,7 +70,11 @@ export interface MenuProps
   children?: ReactNode;
 }
 
-export interface MenuItemProps extends Omit<PopupItemProps, 'tone'> {
+/**
+ * `focusableWhenDisabled` у пункта меню не задаётся: погашенный пункт меню всегда
+ * остаётся в фокусе (решение владельца 14.09).
+ */
+export interface MenuItemProps extends Omit<PopupItemProps, 'tone' | 'focusableWhenDisabled'> {
   /** Тон подписи. `muted` у пункта меню нет: в листе его не нарисовать. */
   tone?: MenuItemTone;
   /**

@@ -28,6 +28,7 @@ export const resolveActionSheetView = ({
 export const resolveActionSheetItemView = ({
   tone = 'normal',
   disabled = false,
+  focusableWhenDisabled = false,
   hasIcon = false,
   hasTrailing = false,
   className,
@@ -48,5 +49,6 @@ export const resolveActionSheetItemView = ({
   showIcon: hasIcon,
   showTrailing: hasTrailing,
   role: 'menuitem',
-  disabled,
+  disabled: disabled && !focusableWhenDisabled,
+  ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
 });

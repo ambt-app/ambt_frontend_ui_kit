@@ -692,12 +692,13 @@ describe('Menu (vue)', () => {
     it('does not close on a submenu item, a disabled item or the back button', async () => {
       const user = userEvent.setup();
       const onBack = vi.fn();
+      const onArchive = vi.fn();
       const wrapper = mount(Menu, {
         props: { open: true, anchor: { x: 10, y: 10 }, label: 'Меню', onBack },
         slots: {
           default: () => [
             h(MenuItem, { submenu: true }, () => 'Перенести в колонку'),
-            h(MenuItem, { disabled: true }, () => 'В архив'),
+            h(MenuItem, { disabled: true, onClick: onArchive }, () => 'В архив'),
           ],
         },
         attachTo: document.body,
@@ -709,6 +710,9 @@ describe('Menu (vue)', () => {
       await user.click(itemNamed('Back'));
 
       expect(onBack).toHaveBeenCalledTimes(1);
+      // Погашенный пункт щелчок получает (`aria-disabled`, а не `disabled`), но
+      // обработчик не зовётся.
+      expect(onArchive).not.toHaveBeenCalled();
       expect(wrapper.emitted('close')).toBeUndefined();
     });
 
@@ -729,19 +733,61 @@ describe('Menu (vue)', () => {
       expect(document.activeElement).toBe(itemNamed('Открыть задачу'));
     });
 
-    it('cycles the arrows through enabled items at an anchor', async () => {
+    // Погашенный «В архив» в обходе (решение владельца 14.09, WAI-ARIA APG).
+    // Прежде тест закреплял обратное — ↑ с первого пункта вёл на «Копировать
+    // ссылку», мимо «В архив»: так пропускало погашенные меню трекера
+    // (Menu.tsx:158), и перенос это повторял.
+    it('cycles the arrows through every item at an anchor, a disabled one included', async () => {
       const user = userEvent.setup();
       await mountMenu(makeAnchor());
 
       await user.keyboard('{ArrowUp}');
+      expect(document.activeElement).toBe(itemNamed('В архив'));
+
+      await user.keyboard('{ArrowUp}');
       expect(document.activeElement).toBe(itemNamed('Копировать ссылку'));
 
-      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{ArrowDown}{ArrowDown}');
       expect(document.activeElement).toBe(itemNamed('Открыть задачу'));
 
       await user.keyboard('{ArrowDown}{ArrowDown}');
       expect(document.activeElement).toBe(itemNamed('Перенести в колонку'));
     });
+
+    // Скринридер читает погашенный пункт «недоступно» (`aria-disabled`), фокус на
+    // нём стоит, а Enter, пробел и щелчок его не выбирают и меню не закрывают.
+    it.each(['panel', 'sheet'] as const)(
+      'lands on a disabled item in the %s and never chooses it',
+      async (presentation) => {
+        const user = userEvent.setup();
+        const onArchive = vi.fn();
+        const wrapper = await mountMenu(makeAnchor(), {
+          presentation,
+          items: () => [
+            h(MenuItem, null, () => 'Открыть задачу'),
+            h(MenuItem, { disabled: true, onClick: onArchive }, () => 'В архив'),
+          ],
+        });
+
+        await user.keyboard('{ArrowDown}');
+        const archive = itemNamed('В архив') as HTMLButtonElement;
+        expect(document.activeElement).toBe(archive);
+        expect(archive.getAttribute('role')).toBe('menuitem');
+        expect(archive.getAttribute('aria-disabled')).toBe('true');
+        // Нативного `disabled` нет — иначе фокус на пункт не встал бы.
+        expect(archive.disabled).toBe(false);
+
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+        await user.click(archive);
+        await flushPromises();
+
+        expect(onArchive).not.toHaveBeenCalled();
+        expect(wrapper.emitted('close')).toBeUndefined();
+        expect(archive.isConnected).toBe(true);
+        expect(document.activeElement).toBe(archive);
+      },
+    );
 
     it('returns the focus to the anchor on Escape', async () => {
       const user = userEvent.setup();
@@ -842,6 +888,10 @@ describe('Menu (vue)', () => {
       await flushPromises();
 
       expect(document.activeElement).toBe(itemNamed('В работе'));
+      // Через погашенную текущую колонку к «‹»: прежде тест закреплял переход
+      // прямо на «‹» — погашенные пункты тогда из обхода выпадали.
+      await user.keyboard('{ArrowUp}');
+      expect(document.activeElement).toBe(itemNamed('Бэклог · текущая'));
       await user.keyboard('{ArrowUp}');
       expect(document.activeElement).toBe(itemNamed('Назад'));
     });

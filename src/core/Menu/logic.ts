@@ -284,32 +284,55 @@ export const resolveMenuPortalTarget = (anchor: MenuAnchor): HTMLElement => {
 
 const MENU_ITEM_SELECTOR = '[role="menuitem"]';
 
+/** Пункт принимает фокус: кнопку с нативным `disabled` браузер в фокус не пустит. */
+const isFocusableItem = (item: HTMLElement): boolean =>
+  !(item as HTMLElement & { disabled?: boolean }).disabled;
+
+/** Пункт можно выбрать: он в фокусе и не погашен ни `disabled`, ни `aria-disabled`. */
 const isEnabledItem = (item: HTMLElement): boolean =>
-  !(item as HTMLElement & { disabled?: boolean }).disabled &&
-  item.getAttribute('aria-disabled') !== 'true';
+  isFocusableItem(item) && item.getAttribute('aria-disabled') !== 'true';
 
 /**
- * Доступные пункты меню в порядке документа. Выключенный пункт остаётся на
- * месте, но в обход не попадает — как в меню трекера (`Menu.tsx:158`).
+ * Пункты обхода стрелками в порядке документа.
+ *
+ * Погашенный пункт в обходе (решение владельца 14.09, WAI-ARIA APG): стрелка
+ * встаёт и на него, скринридер читает «недоступно», а выбрать его нельзя —
+ * `MenuItem` гасит его `aria-disabled` и глушит щелчок. Так человек с
+ * клавиатурой узнаёт, что действие есть, но сейчас закрыто. Меню трекера
+ * погашенные пропускало (`Menu.tsx:158`) — это расширение переноса.
+ *
+ * Пункт с нативным `disabled` в обход не попадает: фокус он не примет, и стрелка
+ * на нём застряла бы. Так выглядит `PopupItem` или `ActionSheetItem`, положенный
+ * в меню напрямую, без `MenuItem`.
  */
 export const listMenuItems = (panel: HTMLElement): HTMLElement[] =>
-  Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)).filter(isEnabledItem);
+  Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)).filter(isFocusableItem);
 
 /**
  * Куда поставить фокус, когда меню у якоря открылось или сменило содержимое:
  * первый доступный пункт. Возврат «‹» пропускается — в подменю человек пришёл
- * выбирать в нём, а не возвращаться; до «‹» он дойдёт стрелкой вверх.
+ * выбирать в нём, а не возвращаться; до «‹» он дойдёт стрелкой вверх. Погашенный
+ * пункт первым не берётся — открытие ведёт к действию, а до погашенного
+ * дотянется стрелка. Доступных нет вовсе — фокус на первом погашенном: он всё
+ * равно уходит в меню, и скринридер прочитает, что пункты недоступны.
  */
 export const resolveMenuInitialFocus = (panel: HTMLElement): HTMLElement | null => {
   const items = listMenuItems(panel);
-  return items.find((item) => !item.hasAttribute(MENU_BACK_ATTRIBUTE)) ?? items[0] ?? null;
+  const enabled = items.filter(isEnabledItem);
+  return (
+    enabled.find((item) => !item.hasAttribute(MENU_BACK_ATTRIBUTE)) ??
+    enabled[0] ??
+    items[0] ??
+    null
+  );
 };
 
 /**
  * Куда увести фокус по стрелке. `null` — нажатие не наше.
  *
- * Перенос из меню трекера (`Menu.tsx:153–166`, `:188–191`): ↑↓ по кругу по
- * доступным пунктам. Два уточнения:
+ * Перенос из меню трекера (`Menu.tsx:153–166`, `:188–191`): ↑↓ по кругу — по
+ * всем пунктам, которые принимают фокус, погашенные включительно
+ * (`listMenuItems`). Два уточнения:
  * - нажатие берётся, только пока фокус в меню, на якоре или потерян (`body`):
  *   слушатель висит на документе, и стрелки в поле на странице иначе уходили
  *   бы в меню;
@@ -365,8 +388,9 @@ export const isMenuFocusLost = (panel: HTMLElement): boolean => {
  *   `dialog` у «Переименовать доску» — это модалка поверх, и меню под ней
  *   оставаться незачем (та же пометка у `FieldButton` кита);
  * - «‹» — возвращает из подменю (:2399);
- * - выключенный пункт — браузер щелчок и так не пропустит, `aria-disabled` —
- *   на случай пункта-не-кнопки;
+ * - выключенный пункт — браузер щелчок у `disabled` и так не пропустит, а
+ *   `aria-disabled` у `MenuItem` пункт гасит без потери фокуса (щелчок глушит
+ *   сам пункт, эта проверка — на случай пункта не из кита);
  * - щелчок, обработанный пунктом (`defaultPrevented`): договорённость кита
  *   «preventDefault — я обработал» (1674fde), и пункт вправе оставить меню
  *   открытым.

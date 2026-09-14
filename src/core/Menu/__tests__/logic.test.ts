@@ -18,7 +18,10 @@ import {
   shouldMenuCloseOnClick,
 } from '../logic';
 
-/** Панель с пунктами: `null` — выключенный, `back` — «‹». */
+/**
+ * Панель с пунктами: `off:` — нативный `disabled`, `aria-off:` — погашенный без
+ * потери фокуса (так гасит `MenuItem`), `sub:` — с подменю, `back` — «‹».
+ */
 const panelWith = (...labels: string[]): HTMLElement => {
   const panel = document.createElement('div');
   panel.setAttribute('role', 'menu');
@@ -30,6 +33,9 @@ const panelWith = (...labels: string[]): HTMLElement => {
     }
     if (label.startsWith('off:')) {
       button.disabled = true;
+    }
+    if (label.startsWith('aria-off:')) {
+      button.setAttribute('aria-disabled', 'true');
     }
     if (label.startsWith('sub:')) {
       button.setAttribute('aria-haspopup', 'menu');
@@ -159,40 +165,58 @@ describe('Menu core', () => {
   });
 
   describe('клавиатура меню у якоря', () => {
-    it('lists only enabled items', () => {
-      const panel = panelWith('Open', 'off:Archive', 'Copy');
+    // Решение владельца 14.09 (WAI-ARIA APG): погашенный пункт в обходе. Кнопка
+    // с нативным `disabled` — нет: фокус она не примет, и стрелка застряла бы.
+    it('lists a disabled item for the arrows unless it is natively disabled', () => {
+      const panel = panelWith('Open', 'aria-off:Archive', 'off:Native', 'Copy');
 
-      expect(listMenuItems(panel).map((node) => node.textContent)).toStrictEqual(['Open', 'Copy']);
+      expect(listMenuItems(panel).map((node) => node.textContent)).toStrictEqual([
+        'Open',
+        'aria-off:Archive',
+        'Copy',
+      ]);
     });
 
     // Первый доступный пункт; «‹» — не первым: в подменю пришли выбирать.
-    it('focuses the first enabled item, not the back button', () => {
-      const panel = panelWith('back', 'off:Todo', 'Doing');
+    // Погашенный — тоже не первым: открытие ведёт к действию.
+    it('focuses the first enabled item, not the back button or a disabled one', () => {
+      const panel = panelWith('back', 'aria-off:Todo', 'off:Native', 'Doing');
 
       expect(resolveMenuInitialFocus(panel)).toBe(item(panel, 'Doing'));
     });
 
     it('falls back to the back button when nothing else is enabled', () => {
-      const panel = panelWith('back', 'off:Todo');
+      const panel = panelWith('back', 'aria-off:Todo');
 
       expect(resolveMenuInitialFocus(panel)).toBe(item(panel, 'back'));
     });
 
-    // По кругу, мимо выключенных (меню трекера, Menu.tsx:153–166).
-    it('cycles the arrows through enabled items', () => {
-      const panel = panelWith('Open', 'off:Locked', 'Archive');
-      item(panel, 'Archive').focus();
+    // Доступных нет вовсе — фокус всё равно уходит в меню, на первый погашенный.
+    it('falls back to the first disabled item when nothing is enabled', () => {
+      const panel = panelWith('off:Native', 'aria-off:Todo', 'aria-off:Done');
+
+      expect(resolveMenuInitialFocus(panel)).toBe(item(panel, 'aria-off:Todo'));
+    });
+
+    // По кругу (меню трекера, Menu.tsx:153–166) — и через погашенный пункт.
+    it('cycles the arrows through a disabled item', () => {
+      const panel = panelWith('Open', 'aria-off:Locked', 'off:Native', 'Archive');
+      item(panel, 'Open').focus();
 
       expect(
         resolveMenuArrowTarget({ key: 'ArrowDown', defaultPrevented: false }, panel, null),
-      ).toBe(item(panel, 'Open'));
-      item(panel, 'Open').focus();
+      ).toBe(item(panel, 'aria-off:Locked'));
+      item(panel, 'aria-off:Locked').focus();
       expect(
         resolveMenuArrowTarget({ key: 'ArrowDown', defaultPrevented: false }, panel, null),
       ).toBe(item(panel, 'Archive'));
       expect(resolveMenuArrowTarget({ key: 'ArrowUp', defaultPrevented: false }, panel, null)).toBe(
-        item(panel, 'Archive'),
+        item(panel, 'Open'),
       );
+      item(panel, 'Archive').focus();
+      expect(
+        resolveMenuArrowTarget({ key: 'ArrowDown', defaultPrevented: false }, panel, null),
+      ).toBe(item(panel, 'Open'));
     });
 
     it('enters from nowhere at the first or the last item', () => {
@@ -269,11 +293,12 @@ describe('Menu core', () => {
     });
 
     it('keeps the menu for a disabled item, a handled click and a click off items', () => {
-      const panel = panelWith('off:Archive', 'Open');
+      const panel = panelWith('off:Archive', 'aria-off:Move', 'Open');
       const note = document.createElement('div');
       panel.append(note);
 
       expect(shouldMenuCloseOnClick(click(item(panel, 'off:Archive')), panel)).toBe(false);
+      expect(shouldMenuCloseOnClick(click(item(panel, 'aria-off:Move')), panel)).toBe(false);
       expect(shouldMenuCloseOnClick(click(item(panel, 'Open'), true), panel)).toBe(false);
       expect(shouldMenuCloseOnClick(click(note), panel)).toBe(false);
     });

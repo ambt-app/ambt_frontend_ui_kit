@@ -19,6 +19,24 @@ describe('PopupItem styles', () => {
     });
   });
 
+  // :2342 — у погашенного пункта нет подсветки наведением и курсор `default`.
+  // `aria-disabled` гасит так же, как `disabled`: так выключен пункт меню,
+  // оставшийся в фокусе. Фокус с клавиатуры фон даёт — иначе он невидим.
+  it('does not highlight a disabled item on hover but shows the keyboard focus on it', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `.${popupClassNames.item}:hover:not(:disabled, [aria-disabled='true'])`,
+      ),
+    ).toStrictEqual({ background: 'var(--s2)' });
+    expect(
+      scssDeclarations(rules, `.${popupClassNames.item}:focus-visible:not(:disabled)`),
+    ).toStrictEqual({ background: 'var(--s2)' });
+    expect(scssDeclarations(rules, `.${popupClassNames.item}[aria-disabled='true']`)).toStrictEqual(
+      { cursor: 'default' },
+    );
+  });
+
   // :2355, :2374 — погашенный пункт цветом --sub. Прозрачность .55 — записанное
   // отступление (решение владельца 14.09): без неё погашенный неотличим от muted.
   it('keeps the recorded opacity of a disabled item apart from the muted tone', () => {

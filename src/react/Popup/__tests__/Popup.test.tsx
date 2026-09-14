@@ -1,5 +1,6 @@
 import { ArrowIcon, EditIcon } from '@ambt-app/icons/react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { popupClassNames } from '../../../core/Popup';
 import { Popup } from '../Popup';
@@ -105,8 +106,70 @@ describe('PopupItem', () => {
     fireEvent.click(item);
 
     expect(item).toBeDisabled();
+    expect(item).not.toHaveAttribute('aria-disabled');
     expect(item).toHaveClass(popupClassNames.itemDisabled);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // Пункт меню с клавиатурой (решение владельца 14.09, WAI-ARIA APG): фокус
+  // принимает, скринридер читает «недоступно», но ни щелчок, ни Enter, ни пробел
+  // его не выбирают.
+  it('keeps a disabled item focusable when asked but never activates it', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <PopupItem tone="danger" disabled focusableWhenDisabled onClick={onClick}>
+        Archive
+      </PopupItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'Archive' });
+    expect(item).not.toBeDisabled();
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveClass(popupClassNames.itemDisabled);
+
+    await user.click(item);
+    expect(item).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // `preventDefault` гасит и действие по умолчанию: кнопка формы форму не шлёт.
+  it('does not submit the form from a focusable disabled item', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const form = document.createElement('form');
+    form.addEventListener('submit', onSubmit);
+    document.body.append(form);
+    render(
+      <PopupItem type="submit" disabled focusableWhenDisabled>
+        Save
+      </PopupItem>,
+      { container: form },
+    );
+
+    await user.click(screen.getByRole('menuitem', { name: 'Save' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    form.remove();
+  });
+
+  // Остальные случаи не меняются: включённый пункт выбирается как раньше.
+  it('lets an enabled item that may stay focusable handle the click', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <PopupItem focusableWhenDisabled onClick={onClick}>
+        Rename
+      </PopupItem>,
+    );
+
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menuitem')).not.toHaveAttribute('aria-disabled');
   });
 
   it('merges the consumer className onto the item, keeping it last', () => {
