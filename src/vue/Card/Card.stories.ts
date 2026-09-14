@@ -1,6 +1,8 @@
+import { MoreIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import Button from '../Button';
 import Card from './Card.vue';
+import CardActions from './CardActions.vue';
 import type { CardProps } from './model/types';
 
 type CardArgs = CardProps & {
@@ -160,6 +162,61 @@ export const Compact: Story = {
       <Card :compact="args.compact" :interactive="args.interactive">
         <div style="margin-bottom: 7px; color: var(--accT); font-family: var(--fm)">DEV-14</div>
         <div style="font-size: 13.5px; font-weight: 500">Починить импорт CSV с BOM</div>
+      </Card>
+    `,
+  }),
+};
+
+/**
+ * Действия по наведению — «⋯» карточки задачи и карточки доски в прототипе
+ * (:482, :487, :159, :167). Мышью кнопка прозрачна, пока указатель не над
+ * карточкой; Tab до неё проявляет её фокусом; на таче она видна всегда.
+ * `actionsActive` — меню открыто: кнопка держится видимой, когда указатель
+ * ушёл с карточки.
+ *
+ * «⋯» стоит не в шапке, а в строке ключа, — поэтому `CardActions`, а не слот
+ * `#actions`: у плотной карточки шапки в прототипе нет. Слот шапки ось прячет
+ * так же.
+ *
+ * Заголовок — ссылка, растянутая по карточке, как у карточек задачи и доски
+ * трекера. «⋯» обязана попадать поверх неё и в покое, и пока проявляется:
+ * быстрый клик по ней открывает меню, а не задачу.
+ */
+export const ActionsOnHover: Story = {
+  argTypes: {
+    actionsOnHover: { control: 'boolean' },
+    actionsActive: { control: 'boolean' },
+  },
+  args: {
+    title: undefined,
+    compact: true,
+    interactive: true,
+    actionsOnHover: true,
+    actionsActive: false,
+  },
+  render: (args) => ({
+    components: { Card, CardActions, Button, MoreIcon },
+    setup: () => ({ args }),
+    template: `
+      <Card
+        :compact="args.compact"
+        :interactive="args.interactive"
+        :actions-on-hover="args.actionsOnHover"
+        :actions-active="args.actionsActive"
+        style="position: relative"
+      >
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px">
+          <span style="color: var(--accT); font-family: var(--fm)">DEV-14</span>
+          <CardActions>
+            <Button variant="ghost" size="small" icon-only aria-label="Действия с задачей" style="z-index: 1">
+              <template #icon><MoreIcon /></template>
+            </Button>
+          </CardActions>
+        </div>
+        <a href="#task" style="display: block; color: inherit; text-decoration: none; font-size: 13.5px; font-weight: 500">
+          Починить импорт CSV с BOM
+          <span aria-hidden="true" style="position: absolute; inset: 0"></span>
+        </a>
       </Card>
     `,
   }),
