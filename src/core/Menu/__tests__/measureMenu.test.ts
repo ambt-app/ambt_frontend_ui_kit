@@ -45,26 +45,61 @@ describe('measureMenu', () => {
     expect(panel.style.maxHeight).toBe('40px');
   });
 
-  // Облик `toolbar` мерит высоту по своей ширине 210 (прототип :450): переносы
-  // зависят от ширины. Зазор от кнопки — 6.
-  it('measures the toolbar panel at its own width and gap', () => {
+  /** Кнопка «Ещё ▾» в шапке доски, 36px высотой. */
+  const moreButton = (): HTMLButtonElement => {
+    const anchor = document.createElement('button');
+    anchor.getBoundingClientRect = () =>
+      ({ top: 60, bottom: 96, left: 1180, right: 1256, width: 76, height: 36 }) as DOMRect;
+    document.body.append(anchor);
+    return anchor;
+  };
+
+  // Облик `toolbar` мерит высоту по своей ширине (переносы зависят от ширины), а
+  // ширина — 210 СОДЕРЖИМОГО (прототип :450, `box-sizing` не задан) плюс поля и
+  // рамка, прочитанные у панели: 6 + 6 и 1 + 1 дают 224. Зазор от кнопки — 6.
+  it('measures the toolbar panel at 210 of content plus its padding and border', () => {
     setViewport(1280, 800);
     let width = '';
     const panel = panelOf(() => {
       width = panel.style.width;
       return 188;
     });
-    const anchor = document.createElement('button');
-    anchor.getBoundingClientRect = () =>
-      ({ top: 60, bottom: 96, left: 1180, right: 1256, width: 76, height: 36 }) as DOMRect;
-    document.body.append(anchor);
+    panel.style.padding = '6px';
 
-    const { plan } = measureMenu(anchor, panel, { variant: 'toolbar' });
+    const { plan } = measureMenu(moreButton(), panel, { variant: 'toolbar' });
 
-    expect(width).toBe('210px');
-    expect(plan.width).toBe(210);
-    expect(plan.left).toBe(1256 - 210);
+    expect(width).toBe('224px');
+    expect(plan.width).toBe(224);
+    expect(plan.left).toBe(1256 - 224);
     expect(plan.top).toBe(96 + 6);
+  });
+
+  // Рамка --bw у стилистик разная (у Бетона 2px) — читается, а не повторяется.
+  it('reads the border of the stylistic into the toolbar width', () => {
+    setViewport(1280, 800);
+    const panel = panelOf(() => 188);
+    panel.style.padding = '6px';
+    panel.style.borderWidth = '2px';
+
+    expect(measureMenu(moreButton(), panel, { variant: 'toolbar' }).plan.width).toBe(226);
+  });
+
+  // Рамки без стиля нет: браузер её обнуляет, а jsdom отдал бы 16px.
+  it('does not count a border without a style', () => {
+    setViewport(1280, 800);
+    const panel = panelOf(() => 188);
+    panel.style.border = '';
+
+    expect(measureMenu(moreButton(), panel, { variant: 'toolbar' }).plan.width).toBe(210);
+  });
+
+  // У `context` 236 — внешняя ширина (:801, `box-sizing:border-box`).
+  it('keeps the context panel 236 whatever its padding', () => {
+    setViewport(1280, 800);
+    const panel = panelOf(() => 248);
+    panel.style.padding = '6px';
+
+    expect(measureMenu(moreButton(), panel).plan.width).toBe(236);
   });
 
   // Подменю вместо списка — другая высота, и перезамер это видит.

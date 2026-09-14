@@ -8,6 +8,19 @@ const rules = readScssRules('src/core/Popup/styles.scss');
  * Числа пункта меню из прототипа (ADR-032): jsdom стилей не применяет, и без
  * этих проверок откат литерала в `styles.scss` оставлял бы CI зелёным.
  */
+describe('Popup styles', () => {
+  // :450 — `min-width:210px` без `box-sizing`: 210 — ширина содержимого, поля 6 и
+  // рамка --bw снаружи. У `border-box` поверхность была бы на 14px уже.
+  it('keeps 210 of the prototype as the content width', () => {
+    expect(scssDeclarations(rules, `.${popupClassNames.root}`)).toMatchObject({
+      'box-sizing': 'content-box',
+      'min-width': '210px',
+      padding: '6px',
+      border: 'var(--bw) solid var(--line)',
+    });
+  });
+});
+
 describe('PopupItem styles', () => {
   // :809 (контекстное меню) и :442 (фильтр исполнителя): зазор 8, поля 8/10, 13px.
   it('draws the menu item of the prototype', () => {

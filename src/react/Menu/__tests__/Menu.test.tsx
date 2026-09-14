@@ -946,9 +946,14 @@ describe('Menu (react)', () => {
       </Menu>
     );
 
-    // :450 — `min-width:210px`, `top:calc(100% + 6px)`, `right:0`; поверхность
-    // --surface без появления — модификатор (styles.test.ts).
-    it('stands under the button at 210px with the toolbar surface', () => {
+    // :450 — `min-width:210px` без `box-sizing`, `top:calc(100% + 6px)`, `right:0`;
+    // поверхность --surface без появления — модификатор (styles.test.ts). jsdom
+    // стилей кита не грузит, поэтому поле 6 и рамка 1px панели (styles.scss
+    // Popover и Menu) поставлены здесь: 210 содержимого + 12 + 2 = 224 снаружи.
+    it('stands under the button at 210px of content with the toolbar surface', () => {
+      const surface = document.createElement('style');
+      surface.textContent = `.${popoverClassNames.panel}.${menuClassNames.panel} { padding: 6px; border: 1px solid; }`;
+      document.body.append(surface);
       render(<BoardMore anchor={makeMoreButton()} />);
       const panel = panelOf() as HTMLElement;
 
@@ -957,8 +962,8 @@ describe('Menu (react)', () => {
         menuClassNames.panel,
         menuClassNames.panelToolbar,
       );
-      expect(panel.style.width).toBe('210px');
-      expect(panel.style.left).toBe(`${1256 - 210}px`);
+      expect(panel.style.width).toBe('224px');
+      expect(panel.style.left).toBe(`${1256 - 224}px`);
       expect(panel.style.top).toBe(`${96 + 6}px`);
     });
 

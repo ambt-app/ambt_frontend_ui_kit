@@ -150,19 +150,50 @@ describe('planMenuPosition', () => {
     /** Кнопка «Ещё ▾» 36px высотой в шапке доски. */
     const more = { top: 60, bottom: 96, left: 1180, right: 1256 };
 
-    it('puts the right edge on the button, 6px below it, 210px wide', () => {
+    // 210 у :450 — ширина содержимого (`box-sizing` не задан): поля 6 + 6 и
+    // рамка 1 + 1 снаружи, панель 224. Правый край — по кнопке.
+    it('puts the right edge on the button, 6px below it, 210px of content wide', () => {
       const plan = planMenuPosition({
         rect: more,
         fromPoint: false,
         variant: 'toolbar',
+        panelInset: 6 + 6 + 1 + 1,
         viewport,
         contentHeight: 190,
       });
 
-      expect(plan.left).toBe(1256 - 210);
+      expect(plan.left).toBe(1256 - 224);
       expect(plan.top).toBe(96 + 6);
-      expect(plan.width).toBe(210);
+      expect(plan.width).toBe(224);
       expect(plan.placement).toBe('bottom');
+    });
+
+    // Рамка --bw 2px у Бетона: у прототипа панель 226, и у роли так же.
+    it('adds the thicker border of a stylistic to the content width', () => {
+      const plan = planMenuPosition({
+        rect: more,
+        fromPoint: false,
+        variant: 'toolbar',
+        panelInset: 6 + 6 + 2 + 2,
+        viewport,
+        contentHeight: 190,
+      });
+
+      expect(plan.width).toBe(226);
+      expect(plan.left).toBe(1256 - 226);
+    });
+
+    // 236 у :801 — уже внешняя (`box-sizing:border-box`): поля и рамка не в счёт.
+    it('keeps the context panel 236 outside whatever the panel inset', () => {
+      const plan = planMenuPosition({
+        rect: dots(100, 422),
+        fromPoint: false,
+        panelInset: 14,
+        viewport,
+        contentHeight: 250,
+      });
+
+      expect(plan.width).toBe(236);
     });
 
     // Отступ от окна — правило роли, общее для обликов (у :450 прижима нет).
@@ -184,12 +215,13 @@ describe('planMenuPosition', () => {
         rect: point(500, 300),
         fromPoint: true,
         variant: 'toolbar',
+        panelInset: 14,
         viewport,
         contentHeight: 190,
       });
 
       expect(plan.top).toBe(300);
-      expect(plan.width).toBe(210);
+      expect(plan.width).toBe(224);
     });
   });
 

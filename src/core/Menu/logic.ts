@@ -29,15 +29,24 @@ export const MENU_WIDTH = 236;
 export const MENU_ANCHOR_GAP = 4;
 
 /**
- * Ширина панели облика `toolbar` — 210 (прототип :450, «Ещё ▾»,
+ * Ширина СОДЕРЖИМОГО панели облика `toolbar` — 210 (прототип :450, «Ещё ▾»,
  * `min-width:210px`).
+ *
+ * У :450 `box-sizing` не задан, а общего сброса у прототипа нет (`<style>`
+ * :17–39, `support.js`): 210 — ширина содержимого, и поля 6 + 6 и рамка --bw
+ * ложатся снаружи. Снаружи панель 224, у Бетона (--bw 2px) 226. У контекстной
+ * панели наоборот — `box-sizing:border-box;width:236px` (:801), и 236 уже
+ * внешняя. Поэтому план прибавляет к 210 поля и рамку, прочитанные у самой панели
+ * (`panelInset`, замер `measureMenu`), — и ширина совпадает с прототипом при
+ * любой стилистике.
  *
  * Отступление (ADR-032, решение 3): у прототипа это нижняя граница, и панель
  * росла бы по длинной подписи, а у роли ширина точная, как 236 у `context`.
  * План прижимает панель к краю окна и должен знать ширину до отрисовки;
  * длинная подпись пункта уходит в многоточие (`PopupItem`, так же у :809). Пункты
  * «Ещё ▾» (:451–455) в 210 помещаются. Фильтр исполнителя в прототипе держит
- * `min-width:200px` (:440) — облик один на обе кнопки, и фильтр на 10px шире.
+ * `min-width:200px` (:440), снаружи 214 — облик один на обе кнопки, и фильтр на
+ * 10px шире.
  */
 export const MENU_TOOLBAR_WIDTH = 210;
 
@@ -74,12 +83,20 @@ export const resolveMenuPresentation = (
   return presentation;
 };
 
-/** Ширина панели и зазор от якоря облика (у точки зазор 0 при любом облике). */
+/**
+ * Внешняя ширина панели и зазор от якоря облика (у точки зазор 0 при любом
+ * облике).
+ *
+ * `panelInset` — поля и рамка панели по горизонтали. Нужны только облику
+ * `toolbar`: его 210 — ширина содержимого (`MENU_TOOLBAR_WIDTH`), а 236 у
+ * `context` — уже внешняя.
+ */
 export const resolveMenuGeometry = (
   variant: MenuVariant = 'context',
+  panelInset = 0,
 ): { width: number; anchorGap: number } =>
   variant === 'toolbar'
-    ? { width: MENU_TOOLBAR_WIDTH, anchorGap: MENU_TOOLBAR_ANCHOR_GAP }
+    ? { width: MENU_TOOLBAR_WIDTH + panelInset, anchorGap: MENU_TOOLBAR_ANCHOR_GAP }
     : { width: MENU_WIDTH, anchorGap: MENU_ANCHOR_GAP };
 
 export const resolveMenuView = ({
@@ -192,6 +209,12 @@ export interface MenuPlanInput {
   fromPoint: boolean;
   /** Облик: ширина и зазор от якоря (`resolveMenuGeometry`). По умолчанию `context`. */
   variant?: MenuVariant;
+  /**
+   * Поля и рамка панели по горизонтали, ЗАМЕРЕННЫЕ (`measureMenu`). Облик
+   * `toolbar` прибавляет их к ширине содержимого 210; `context` их не читает.
+   * По умолчанию 0.
+   */
+  panelInset?: number;
   viewport: PopoverViewport;
   /** ЗАМЕРЕННАЯ полная высота панели по границе рамки. */
   contentHeight: number;
@@ -231,7 +254,8 @@ export const pinMenuPlan = (
  * Координаты панели меню — план `Popover` с числами и правилами меню.
  *
  * - от якоря: правый край панели по правому краю якоря, зазор 4 (прототип
- *   :2207–2208); у облика `toolbar` — зазор 6 (:450, `right:0`);
+ *   :2207–2208); у облика `toolbar` — зазор 6 и ширина 210 плюс `panelInset`
+ *   (:450, `right:0`);
  * - от точки: левый край в `x`, верх в `y`, зазор 0 (:2216–2217).
  *
  * В обоих случаях отступ от окна 8 и переворот «вверх, как только не влезает
@@ -251,11 +275,12 @@ export const planMenuPosition = ({
   rect,
   fromPoint,
   variant = 'context',
+  panelInset = 0,
   viewport,
   contentHeight,
   pin = null,
 }: MenuPlanInput): PopoverPlan => {
-  const geometry = resolveMenuGeometry(variant);
+  const geometry = resolveMenuGeometry(variant, panelInset);
   const plan = planPopoverPosition({
     anchor: rect,
     viewport,
