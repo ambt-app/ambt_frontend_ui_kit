@@ -49,3 +49,4 @@ export {
   type MenuMeasureOptions,
   measureMenu,
 } from './utils/measureMenu';
+export { isTopOpenMenu, registerOpenMenu } from './utils/openMenuStack';

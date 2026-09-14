@@ -16,6 +16,7 @@ import {
   isMenuFocusLost,
   isMenuPoint,
   isSameMenuPlan,
+  isTopOpenMenu,
   MENU_BACK_ATTRIBUTE,
   MENU_SHEET_MEDIA_QUERY,
   type MenuAnchorRectMemory,
@@ -24,6 +25,7 @@ import {
   measureMenu,
   type PopoverPlan,
   raiseSelectDropdown,
+  registerOpenMenu,
   rememberMenuAnchorRect,
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
@@ -296,11 +298,13 @@ const onDocumentMouseDown = (event: MouseEvent): void => {
 /**
  * Esc — в захвате на документе и с `preventDefault`, как у списка `Select`:
  * шторка пропускает обработанное нажатие (1674fde), модалка с меню внутри не
- * закрывается тем же нажатием. Чужая модалка поверх меню Esc забирает себе.
+ * закрывается тем же нажатием. Чужая модалка поверх меню Esc забирает себе. Из
+ * двух открытых меню Esc берёт последнее (`registerOpenMenu`).
  */
+const openToken = {};
 const onDocumentEscape = (event: KeyboardEvent): void => {
   const within = panelRef.value ?? layerRef.value;
-  if (!within || !shouldPopoverTakeEscape(event, within)) {
+  if (!within || !isTopOpenMenu(openToken) || !shouldPopoverTakeEscape(event, within)) {
     return;
   }
   event.preventDefault();
@@ -369,12 +373,14 @@ watch(
     if (!isShown) {
       return;
     }
+    const unregister = registerOpenMenu(openToken);
     document.addEventListener('mousedown', onDocumentMouseDown);
     document.addEventListener('keydown', onDocumentEscape, true);
     document.addEventListener('keydown', onDocumentArrow);
     window.addEventListener('scroll', onWindowScroll, true);
     window.addEventListener('resize', onWindowResize);
     onCleanup(() => {
+      unregister();
       document.removeEventListener('mousedown', onDocumentMouseDown);
       document.removeEventListener('keydown', onDocumentEscape, true);
       document.removeEventListener('keydown', onDocumentArrow);

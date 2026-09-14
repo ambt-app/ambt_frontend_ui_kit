@@ -524,6 +524,37 @@ describe('Menu (react)', () => {
       expect(notPrevented).toBe(false);
     });
 
+    // Ревью «поведение», 5: меню доски открыто, с клавиатуры открыли меню задачи
+    // — Esc закрывает последнее и отдаёт фокус его «⋯», следующий Esc — первое.
+    it('gives Escape to the menu opened last', () => {
+      const board = makeAnchor(40, 1200);
+      const task = makeAnchor(300, 422);
+      const onBoardClose = vi.fn();
+      const onTaskClose = vi.fn();
+      const ui = (taskOpen: boolean) => (
+        <>
+          <Menu open anchor={board} label="Действия с доской" onClose={onBoardClose}>
+            <MenuItem>Переименовать доску</MenuItem>
+          </Menu>
+          <Menu open={taskOpen} anchor={task} label="Действия с задачей" onClose={onTaskClose}>
+            <MenuItem>Открыть задачу</MenuItem>
+          </Menu>
+        </>
+      );
+      const { rerender } = render(ui(false));
+      rerender(ui(true));
+
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onTaskClose).toHaveBeenCalledWith('escape');
+      expect(onBoardClose).not.toHaveBeenCalled();
+      expect(task).toHaveFocus();
+
+      rerender(ui(false));
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onBoardClose).toHaveBeenCalledWith('escape');
+      expect(board).toHaveFocus();
+    });
+
     // Шторка слушает документ во всплытии и пропускает обработанный Esc.
     it('takes the first Escape inside a Drawer', async () => {
       const user = userEvent.setup();

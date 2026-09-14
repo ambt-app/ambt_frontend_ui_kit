@@ -548,6 +548,55 @@ describe('Menu (vue)', () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
+    // Ревью «поведение», 5: меню доски открыто, с клавиатуры открыли меню задачи
+    // — Esc закрывает последнее и отдаёт фокус его «⋯», следующий Esc — первое.
+    it('gives Escape to the menu opened last', async () => {
+      const board = makeAnchor(40, 1200);
+      const task = makeAnchor(300, 422);
+      const closed: string[] = [];
+      const taskOpen = ref(false);
+      const Host = defineComponent({
+        setup: () => () => [
+          h(
+            Menu,
+            {
+              open: true,
+              anchor: board,
+              label: 'Действия с доской',
+              onClose: (reason: string) => closed.push(`board:${reason}`),
+            },
+            { default: () => h(MenuItem, null, () => 'Переименовать доску') },
+          ),
+          h(
+            Menu,
+            {
+              open: taskOpen.value,
+              anchor: task,
+              label: 'Действия с задачей',
+              onClose: (reason: string) => {
+                closed.push(`task:${reason}`);
+                taskOpen.value = false;
+              },
+            },
+            { default: () => h(MenuItem, null, () => 'Открыть задачу') },
+          ),
+        ],
+      });
+      mount(Host, { attachTo: document.body });
+      await flushPromises();
+      taskOpen.value = true;
+      await flushPromises();
+
+      keydown('Escape');
+      await flushPromises();
+      expect(closed).toStrictEqual(['task:escape']);
+      expect(document.activeElement).toBe(task);
+
+      keydown('Escape');
+      expect(closed).toStrictEqual(['task:escape', 'board:escape']);
+      expect(document.activeElement).toBe(board);
+    });
+
     it('takes the first Escape inside a Drawer', async () => {
       const user = userEvent.setup();
       const onDrawerClose = vi.fn();
