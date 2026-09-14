@@ -38,6 +38,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
   /**
    * Действия заняты — например, открыто их меню: остаются видимыми, когда
    * указатель ушёл с карточки. Без `actionsOnHover` ничего не меняет.
+   * Только видимость: «нажатый» вид кнопки при открытом меню рисует она сама.
    */
   actionsActive?: boolean;
 }
