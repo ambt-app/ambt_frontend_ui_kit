@@ -1,0 +1,70 @@
+import type { HTMLAttributes, ReactNode } from 'react';
+import type {
+  MenuAnchor,
+  MenuCloseReason,
+  MenuItemTone,
+  MenuPoint,
+  MenuPresentation,
+} from '../../../core';
+import type { PopupItemProps } from '../../Popup';
+
+export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation };
+
+/**
+ * Атрибуты (`id`, `data-*`, `className`) ложатся на поверхность меню: панель или
+ * лист. Роль, подпись, стиль и обработчики щелчка и `contextmenu` компонент
+ * ставит сам — одноимённые пропы молча терялись бы, поэтому их нет в типе, как
+ * у `PopoverProps`.
+ */
+export interface MenuProps
+  extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'role' | 'title' | 'style' | 'aria-label' | 'aria-describedby' | 'onClick' | 'onContextMenu'
+  > {
+  /** Намерение потребителя. Без источника позиции меню не показывается. */
+  open: boolean;
+  /**
+   * Откуда встать: элемент-якорь (`event.currentTarget` кнопки «⋯») или точка
+   * курсора (`useContextMenuPoint`). У якоря меню клавиатурное, у точки
+   * клавиатуры нет вовсе.
+   */
+  anchor: MenuAnchor | null;
+  /** Подпись меню для скринридера (`aria-label`). Кит без i18n, поэтому проп. */
+  label: string;
+  /**
+   * Заголовок в шапке: «KEY · название», «Доска «имя»», в подменю — его имя
+   * (прототип :2349, :2381, :2353). У листа — заголовок `ActionSheet`.
+   */
+  title?: ReactNode;
+  /**
+   * Возврат из подменю. Передан — в шапке стоит «‹» (у листа — пункт «Назад»).
+   * Подменю — это смена `children` и `title` у того же меню: роль сама
+   * перемеряет высоту.
+   */
+  onBack?: () => void;
+  /** Подпись возврата: `aria-label` у «‹», текст пункта у листа. */
+  backLabel?: string;
+  /** Пояснение под пунктами после разделителя (прототип :812, :2362). */
+  note?: ReactNode;
+  /** Панель, лист снизу или по ширине окна (по умолчанию). */
+  presentation?: MenuPresentation;
+  /** Подпись затемнения листа: оно — кнопка «закрыть». */
+  closeLabel?: string;
+  /**
+   * Просьба закрыться: `outside`, `escape`, `scroll`, `select`. Закрывает
+   * потребитель, переводя `open` в `false`.
+   */
+  onClose: (reason: MenuCloseReason) => void;
+  /** Пункты: `MenuItem` и `Separator`. */
+  children?: ReactNode;
+}
+
+export interface MenuItemProps extends Omit<PopupItemProps, 'tone'> {
+  /** Тон подписи. `muted` у пункта меню нет: в листе его не нарисовать. */
+  tone?: MenuItemTone;
+  /**
+   * Пункт открывает подменю: стрелка «›» справа, `aria-haspopup="menu"` и
+   * `aria-expanded="false"`, и выбор такого пункта меню не закрывает.
+   */
+  submenu?: boolean;
+}

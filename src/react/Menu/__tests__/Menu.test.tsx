@@ -1,0 +1,676 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type ReactNode, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  actionSheetClassNames,
+  MENU_SHEET_MEDIA_QUERY,
+  type MenuAnchor,
+  type MenuCloseReason,
+  menuClassNames,
+  popoverClassNames,
+  popupClassNames,
+} from '../../../core';
+import { Drawer } from '../../Drawer';
+import { Separator } from '../../Separator';
+import { Menu } from '../Menu';
+import { MenuItem } from '../MenuItem';
+import { useContextMenuPoint } from '../useContextMenuPoint';
+
+/** Высота пункта в замере: jsdom раскладки не считает, все размеры нули. */
+const ITEM_PX = 34;
+/** Отступы панели сверху и снизу (прототип :801, 6 + 6). */
+const PADDING_PX = 12;
+
+/**
+ * Полная высота панели — по числу пунктов в ней, как в браузере. Рамка jsdom
+ * (у элемента без стилей он отдаёт 16px) вычитается: замер прибавит её обратно.
+ */
+const installPanelHeight = (): void => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      if (!this.classList.contains(menuClassNames.panel)) {
+        return 0;
+      }
+      const styles = getComputedStyle(this);
+      const borders =
+        Number.parseFloat(styles.borderTopWidth || '0') +
+        Number.parseFloat(styles.borderBottomWidth || '0');
+      return this.querySelectorAll('[role="menuitem"]').length * ITEM_PX + PADDING_PX - borders;
+    },
+  });
+};
+
+const heightOf = (items: number): number => items * ITEM_PX + PADDING_PX;
+
+/** Кнопка «⋯» 22×22 у правого края карточки (прототип :487). */
+const makeAnchor = (top = 100, right = 422): HTMLButtonElement => {
+  const anchor = document.createElement('button');
+  anchor.type = 'button';
+  anchor.textContent = '⋯';
+  anchor.getBoundingClientRect = () =>
+    ({ top, bottom: top + 22, left: right - 22, right, width: 22, height: 22 }) as DOMRect;
+  document.body.append(anchor);
+  return anchor;
+};
+
+const panelOf = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`.${menuClassNames.panel}`);
+
+const TASK_ITEMS = (
+  <>
+    <MenuItem>Открыть задачу</MenuItem>
+    <MenuItem>Взять себе</MenuItem>
+    <MenuItem submenu>Перенести в колонку</MenuItem>
+    <MenuItem>Копировать ссылку</MenuItem>
+    <Separator />
+    <MenuItem disabled>В архив</MenuItem>
+  </>
+);
+
+const renderMenu = (
+  anchor: MenuAnchor | null,
+  {
+    children = TASK_ITEMS,
+    onClose = vi.fn(),
+    presentation,
+  }: {
+    children?: ReactNode;
+    onClose?: (reason: MenuCloseReason) => void;
+    presentation?: 'panel' | 'sheet';
+  } = {},
+) => {
+  const ui = (content: ReactNode) => (
+    <Menu
+      open
+      anchor={anchor}
+      label="Действия с задачей"
+      title="DEV-14 · Починить импорт"
+      presentation={presentation}
+      onClose={onClose}
+    >
+      {content}
+    </Menu>
+  );
+  const view = render(ui(children));
+  return { ...view, onClose, rerenderWith: (next: ReactNode) => view.rerender(ui(next)) };
+};
+
+/**
+ * Меню задачи, как в трекере: подменю колонок подменяет список, «‹» возвращает,
+ * выбор закрывает.
+ */
+const TaskMenu = ({ anchor, onClose }: { anchor: MenuAnchor; onClose: () => void }) => {
+  const [sub, setSub] = useState(false);
+  return (
+    <Menu
+      open
+      anchor={anchor}
+      label="Действия с задачей"
+      title={sub ? 'Перенести в колонку' : 'DEV-14 · Починить импорт'}
+      onBack={sub ? () => setSub(false) : undefined}
+      backLabel="Назад"
+      note={sub ? 'Ключ не меняется' : undefined}
+      onClose={onClose}
+    >
+      {sub ? (
+        <>
+          <MenuItem key="todo" disabled>
+            Бэклог · текущая
+          </MenuItem>
+          <MenuItem key="doing">В работе</MenuItem>
+          <MenuItem key="done">Готово</MenuItem>
+          <MenuItem key="review">Ревью</MenuItem>
+          <MenuItem key="blocked">Заблокировано</MenuItem>
+          <MenuItem key="later">Потом</MenuItem>
+        </>
+      ) : (
+        <>
+          <MenuItem key="open">Открыть задачу</MenuItem>
+          <MenuItem key="move" submenu onClick={() => setSub(true)}>
+            Перенести в колонку
+          </MenuItem>
+        </>
+      )}
+    </Menu>
+  );
+};
+
+const setViewport = (width: number, height: number): void => {
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(width);
+  vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height);
+};
+
+describe('Menu (react)', () => {
+  beforeEach(() => {
+    installPanelHeight();
+    setViewport(1280, 800);
+  });
+
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+  });
+
+  it('renders a labelled menu with a header into the body', () => {
+    renderMenu(makeAnchor());
+
+    const menu = screen.getByRole('menu', { name: 'Действия с задачей' });
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu).toHaveClass(popoverClassNames.panel, menuClassNames.panel);
+    expect(menu.querySelector(`.${menuClassNames.title}`)).toHaveTextContent(
+      'DEV-14 · Починить импорт',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveClass(
+      popupClassNames.item,
+    );
+  });
+
+  it('renders nothing while closed or without an anchor', () => {
+    const { rerender } = render(
+      <Menu open={false} anchor={makeAnchor()} label="Меню" onClose={vi.fn()}>
+        {TASK_ITEMS}
+      </Menu>,
+    );
+    expect(panelOf()).toBeNull();
+
+    rerender(
+      <Menu open anchor={null} label="Меню" onClose={vi.fn()}>
+        {TASK_ITEMS}
+      </Menu>,
+    );
+    expect(panelOf()).toBeNull();
+  });
+
+  describe('позиция', () => {
+    // Прототип :2207–2208: правый край по «⋯», на 4 ниже.
+    it('stands under the anchor with the right edges aligned', () => {
+      renderMenu(makeAnchor(100, 422));
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.style.left).toBe(`${422 - 236}px`);
+      expect(panel.style.top).toBe(`${122 + 4}px`);
+      expect(panel.style.width).toBe('236px');
+    });
+
+    // Не влезает вниз — над якорем: низ панели на 4 выше него.
+    it('flips above the anchor near the bottom edge', () => {
+      renderMenu(makeAnchor(700, 422));
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.style.top).toBe('');
+      expect(panel.style.bottom).toBe(`${800 - (700 - 4)}px`);
+    });
+
+    // Прототип :2216–2217: у правого края прижим к 8, у нижнего — низ на курсоре.
+    it('stands at the point, pressed to the right and bottom edges', () => {
+      renderMenu({ x: 1250, y: 760 });
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.style.left).toBe(`${1280 - 236 - 8}px`);
+      expect(panel.style.bottom).toBe(`${800 - 760}px`);
+    });
+
+    it('stands at the point with its top-left corner', () => {
+      renderMenu({ x: 300, y: 200 });
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.style.left).toBe('300px');
+      expect(panel.style.top).toBe('200px');
+    });
+
+    // Подменю вместо списка — другая высота: 5 пунктов от 600 влезают (600 + 182
+    // ≤ 792), 6 — уже нет (600 + 216), и меню встаёт по новой высоте.
+    it('re-measures after the content changed', () => {
+      const five = (
+        <>
+          {['a', 'b', 'c', 'd', 'e'].map((key) => (
+            <MenuItem key={key}>{key}</MenuItem>
+          ))}
+        </>
+      );
+      const six = (
+        <>
+          {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
+            <MenuItem key={key}>{key}</MenuItem>
+          ))}
+        </>
+      );
+      const { rerenderWith } = renderMenu({ x: 300, y: 600 }, { children: five });
+      expect(panelOf()?.style.top).toBe('600px');
+      expect(600 + heightOf(5)).toBeLessThanOrEqual(792);
+
+      rerenderWith(six);
+
+      expect(panelOf()?.style.top).toBe('');
+      expect(panelOf()?.style.bottom).toBe(`${800 - 600}px`);
+    });
+
+    it('re-plans on window resize instead of closing', () => {
+      const { onClose } = renderMenu({ x: 1000, y: 200 });
+      expect(panelOf()?.style.left).toBe('1000px');
+
+      setViewport(1100, 800);
+      fireEvent(window, new Event('resize'));
+
+      expect(panelOf()?.style.left).toBe(`${1100 - 236 - 8}px`);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    // Модалка — верхний слой, из `body` меню было бы не видно.
+    it('stays inside the dialog that holds the anchor', () => {
+      const dialog = document.createElement('dialog');
+      document.body.append(dialog);
+      const anchor = makeAnchor();
+      dialog.append(anchor);
+
+      renderMenu(anchor);
+
+      expect(panelOf()?.parentElement).toBe(dialog);
+    });
+
+    // Перехватчика нет: в верхний слой поднимается сама панель.
+    it('raises the panel itself into the top layer', () => {
+      const showPopover = vi.fn();
+      Object.defineProperty(HTMLElement.prototype, 'showPopover', {
+        configurable: true,
+        value: showPopover,
+      });
+      try {
+        renderMenu(makeAnchor());
+
+        expect(panelOf()).toHaveAttribute('popover', 'manual');
+        expect(showPopover).toHaveBeenCalled();
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+      }
+    });
+  });
+
+  describe('закрытие', () => {
+    // Прототип :1916: без перехватчика щелчок мимо закрывает и доходит до того,
+    // что под ним.
+    it('closes on a press outside and lets the click reach the element under it', async () => {
+      const user = userEvent.setup();
+      const neighbour = vi.fn();
+      const card = document.createElement('button');
+      card.textContent = 'Соседняя карточка';
+      card.addEventListener('click', neighbour);
+      document.body.append(card);
+      const { onClose } = renderMenu(makeAnchor());
+
+      expect(document.querySelector(`.${popoverClassNames.layer}`)).toBeNull();
+      await user.click(card);
+
+      expect(onClose).toHaveBeenCalledWith('outside');
+      expect(neighbour).toHaveBeenCalledTimes(1);
+    });
+
+    // Правый клик по соседней карточке: нажатие закрывает, `contextmenu` доходит
+    // до карточки и не отменён — потребитель откроет меню у неё.
+    it('lets a right click through to the neighbour card', () => {
+      const card = document.createElement('div');
+      const onContextMenu = vi.fn();
+      card.addEventListener('contextmenu', onContextMenu);
+      document.body.append(card);
+      const { onClose } = renderMenu({ x: 300, y: 200 });
+
+      const pressed = fireEvent.mouseDown(card, { button: 2 });
+      const opened = fireEvent.contextMenu(card);
+
+      expect(onClose).toHaveBeenCalledWith('outside');
+      expect(pressed).toBe(true);
+      expect(opened).toBe(true);
+      expect(onContextMenu).toHaveBeenCalledTimes(1);
+    });
+
+    // «⋯» переключает меню своим щелчком; закрой нажатие — щелчок открыл бы заново.
+    it('keeps the menu open on a press on its own anchor', () => {
+      const anchor = makeAnchor();
+      const { onClose } = renderMenu(anchor);
+
+      fireEvent.mouseDown(anchor);
+      fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Открыть задачу' }));
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('closes on Escape and marks the key handled', () => {
+      const { onClose } = renderMenu({ x: 300, y: 200 });
+
+      const notPrevented = fireEvent.keyDown(document.body, { key: 'Escape' });
+
+      expect(onClose).toHaveBeenCalledWith('escape');
+      expect(notPrevented).toBe(false);
+    });
+
+    // Шторка слушает документ во всплытии и пропускает обработанный Esc.
+    it('takes the first Escape inside a Drawer', async () => {
+      const user = userEvent.setup();
+      const onDrawerClose = vi.fn();
+      const InDrawer = () => {
+        const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+        return (
+          <Drawer open title="Задача" closeLabel="Закрыть" onClose={onDrawerClose}>
+            <button type="button" onClick={(event) => setAnchor(event.currentTarget)}>
+              ⋯
+            </button>
+            <Menu
+              open={anchor !== null}
+              anchor={anchor}
+              label="Действия"
+              onClose={() => setAnchor(null)}
+            >
+              <MenuItem>Открыть</MenuItem>
+            </Menu>
+          </Drawer>
+        );
+      };
+      render(<InDrawer />);
+      await user.click(screen.getByRole('button', { name: '⋯' }));
+
+      await user.keyboard('{Escape}');
+      expect(panelOf()).toBeNull();
+      expect(onDrawerClose).not.toHaveBeenCalled();
+
+      await user.keyboard('{Escape}');
+      expect(onDrawerClose).toHaveBeenCalledTimes(1);
+    });
+
+    // Прототип :1924: страница уехала — панель в координатах окна за ней не
+    // поедет. Прокрутка в самой панели меню не закрывает.
+    it('closes on a page scroll but not on a scroll inside the panel', () => {
+      const { onClose } = renderMenu(makeAnchor());
+
+      fireEvent.scroll(panelOf() as HTMLElement);
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.scroll(document);
+      expect(onClose).toHaveBeenCalledWith('scroll');
+    });
+
+    // Щелчок доходит до панели после пункта: действие успевает до закрытия.
+    it('closes on an item after its own handler', async () => {
+      const user = userEvent.setup();
+      const calls: string[] = [];
+      renderMenu(makeAnchor(), {
+        onClose: (reason) => calls.push(`close:${reason}`),
+        children: <MenuItem onClick={() => calls.push('item')}>Копировать ссылку</MenuItem>,
+      });
+
+      await user.click(screen.getByRole('menuitem', { name: 'Копировать ссылку' }));
+
+      expect(calls).toStrictEqual(['item', 'close:select']);
+    });
+
+    it('does not close on a submenu item, a disabled item or the back button', async () => {
+      const user = userEvent.setup();
+      const onBack = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <Menu open anchor={{ x: 10, y: 10 }} label="Меню" onBack={onBack} onClose={onClose}>
+          <MenuItem submenu>Перенести в колонку</MenuItem>
+          <MenuItem disabled>В архив</MenuItem>
+        </Menu>,
+      );
+
+      await user.click(screen.getByRole('menuitem', { name: 'Перенести в колонку' }));
+      await user.click(screen.getByRole('menuitem', { name: 'В архив' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Back' }));
+
+      expect(onBack).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    // Правый клик внутри открытой панели — не системное меню браузера.
+    it('suppresses the browser context menu inside the panel', () => {
+      renderMenu({ x: 300, y: 200 });
+
+      expect(fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Взять себе' }))).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('клавиатура', () => {
+    // Перенос меню трекера (Menu.tsx:145–151): фокус на первый доступный пункт.
+    it('focuses the first enabled item when opened at an anchor', () => {
+      renderMenu(makeAnchor());
+
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
+    });
+
+    // Menu.tsx:153–166: ↑↓ по кругу, выключенный «В архив» пропускается.
+    it('cycles the arrows through enabled items at an anchor', async () => {
+      const user = userEvent.setup();
+      renderMenu(makeAnchor());
+
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'Копировать ссылку' })).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Перенести в колонку' })).toHaveFocus();
+    });
+
+    // Menu.tsx:179–186: Esc возвращает фокус на «⋯».
+    it('returns the focus to the anchor on Escape', async () => {
+      const user = userEvent.setup();
+      const anchor = makeAnchor();
+      renderMenu(anchor);
+
+      await user.keyboard('{Escape}');
+
+      expect(anchor).toHaveFocus();
+    });
+
+    // Решение владельца 14.09: у меню в точке клавиатуры нет.
+    it('neither moves the focus nor takes the arrows at a point', async () => {
+      const user = userEvent.setup();
+      const field = document.createElement('input');
+      document.body.append(field);
+      field.focus();
+      renderMenu({ x: 300, y: 200 });
+
+      expect(field).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(field).toHaveFocus();
+
+      field.blur();
+      const notPrevented = fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+      expect(notPrevented).toBe(true);
+      expect(document.body).toHaveFocus();
+    });
+
+    // Подменю подменяет пункты — фокус с ушедшего пункта встаёт на первый
+    // пункт подменю, а не остаётся в `body`.
+    it('moves the focus into the submenu that replaced the items', async () => {
+      const user = userEvent.setup();
+      render(<TaskMenu anchor={makeAnchor()} onClose={vi.fn()} />);
+
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(screen.getByRole('menuitem', { name: 'В работе' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'Назад' })).toHaveFocus();
+    });
+  });
+
+  describe('подменю на месте', () => {
+    it('swaps the content with a back button, a note and a new height', async () => {
+      const user = userEvent.setup();
+      render(<TaskMenu anchor={{ x: 300, y: 600 }} onClose={vi.fn()} />);
+      expect(panelOf()?.style.top).toBe('600px');
+
+      await user.click(screen.getByRole('menuitem', { name: 'Перенести в колонку' }));
+
+      const panel = panelOf() as HTMLElement;
+      expect(panel.querySelector(`.${menuClassNames.title}`)).toHaveTextContent(
+        'Перенести в колонку',
+      );
+      expect(panel.querySelector(`.${menuClassNames.note}`)).toHaveTextContent('Ключ не меняется');
+      expect(screen.getByRole('menu')).toHaveAccessibleDescription('Ключ не меняется');
+      // Шесть колонок и «‹»: 7 × 34 + 12 = 250, от 600 не влезает — вверх.
+      expect(panel.style.bottom).toBe(`${800 - 600}px`);
+
+      await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toBeInTheDocument();
+      expect(panelOf()?.style.top).toBe('600px');
+    });
+
+    it('marks a submenu item for assistive tech and draws the chevron', () => {
+      renderMenu(makeAnchor());
+      const item = screen.getByRole('menuitem', { name: 'Перенести в колонку' });
+
+      expect(item).toHaveAttribute('aria-haspopup', 'menu');
+      expect(item).toHaveAttribute('aria-expanded', 'false');
+      expect(item.querySelector(`.${menuClassNames.chevron}`)).not.toBeNull();
+    });
+  });
+
+  describe('лист снизу', () => {
+    it('draws an action sheet with the title, items, back and note', async () => {
+      const user = userEvent.setup();
+      const onBack = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <Menu
+          open
+          anchor={makeAnchor()}
+          label="Действия с задачей"
+          title="Перенести на доску"
+          onBack={onBack}
+          backLabel="Назад"
+          note="Ключ не меняется"
+          presentation="sheet"
+          onClose={onClose}
+        >
+          <MenuItem>OPS · Операции</MenuItem>
+        </Menu>,
+      );
+
+      const sheet = screen.getByRole('menu', { name: 'Перенести на доску' });
+      expect(sheet).toHaveClass(actionSheetClassNames.root);
+      expect(panelOf()).toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'OPS · Операции' })).toHaveClass(
+        actionSheetClassNames.item,
+      );
+      expect(document.querySelector(`.${menuClassNames.sheetNote}`)).toHaveTextContent(
+        'Ключ не меняется',
+      );
+
+      await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
+      expect(onBack).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Лист от карточки не зависит — прокрутка его не закрывает (прототип :1924).
+      fireEvent.scroll(document);
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      expect(onClose).toHaveBeenCalledWith('outside');
+    });
+
+    // По умолчанию вид решает ширина окна: `max-width: 767px` (прототип :1911).
+    it('turns into a sheet on a narrow window by itself', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === MENU_SHEET_MEDIA_QUERY,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+          }) as unknown as MediaQueryList,
+      );
+      renderMenu(makeAnchor());
+
+      expect(panelOf()).toBeNull();
+      expect(document.querySelector(`.${menuClassNames.sheetLayer}`)).not.toBeNull();
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveClass(
+        actionSheetClassNames.item,
+      );
+    });
+
+    // Клавиатура у «⋯» работает и в листе — иначе «⋯» на узком окне без мыши мёртв.
+    it('keeps the anchor keyboard in the sheet', async () => {
+      const user = userEvent.setup();
+      renderMenu(makeAnchor(), { presentation: 'sheet' });
+
+      expect(screen.getByRole('menuitem', { name: 'Открыть задачу' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Взять себе' })).toHaveFocus();
+    });
+  });
+
+  describe('useContextMenuPoint', () => {
+    const pointerDown = (target: Element, pointerType: string): void => {
+      const event = new Event('pointerdown', { bubbles: true });
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      target.dispatchEvent(event);
+    };
+
+    const Card = ({ onPoint }: { onPoint: (point: unknown) => void }) => {
+      const contextPoint = useContextMenuPoint();
+      return (
+        // biome-ignore lint/a11y/noStaticElementInteractions: карточка витрины теста, правый клик — дубль «⋯»
+        <div data-testid="card" onContextMenu={(event) => onPoint(contextPoint(event))}>
+          Карточка
+        </div>
+      );
+    };
+
+    it('opens for a mouse at the cursor and cancels the browser menu', () => {
+      const onPoint = vi.fn();
+      render(<Card onPoint={onPoint} />);
+      const card = screen.getByTestId('card');
+
+      pointerDown(card, 'mouse');
+      const notPrevented = fireEvent.contextMenu(card, { clientX: 40, clientY: 60 });
+
+      expect(onPoint).toHaveBeenCalledWith({ x: 40, y: 60 });
+      expect(notPrevented).toBe(false);
+    });
+
+    // Прототип :2211: перо — как мышь.
+    it('opens for a pen', () => {
+      const onPoint = vi.fn();
+      render(<Card onPoint={onPoint} />);
+      const card = screen.getByTestId('card');
+
+      pointerDown(card, 'pen');
+      fireEvent.contextMenu(card, { clientX: 40, clientY: 60 });
+
+      expect(onPoint).toHaveBeenCalledWith({ x: 40, y: 60 });
+    });
+
+    // Прототип :2214: касание не открывает, а системная выноска остаётся.
+    it('ignores a touch and leaves the browser menu alone', () => {
+      const onPoint = vi.fn();
+      render(<Card onPoint={onPoint} />);
+      const card = screen.getByTestId('card');
+
+      pointerDown(card, 'touch');
+      const notPrevented = fireEvent.contextMenu(card, { clientX: 40, clientY: 60 });
+
+      expect(onPoint).toHaveBeenCalledWith(null);
+      expect(notPrevented).toBe(true);
+    });
+
+    it('ignores the context menu key', () => {
+      const onPoint = vi.fn();
+      render(<Card onPoint={onPoint} />);
+      const card = screen.getByTestId('card');
+
+      pointerDown(card, 'mouse');
+      fireEvent.keyDown(card, { key: 'ContextMenu' });
+      const notPrevented = fireEvent.contextMenu(card);
+
+      expect(onPoint).toHaveBeenCalledWith(null);
+      expect(notPrevented).toBe(true);
+    });
+  });
+});
