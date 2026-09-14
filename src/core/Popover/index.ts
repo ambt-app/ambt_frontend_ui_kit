@@ -11,8 +11,10 @@ export {
   shouldReturnPopoverFocus,
 } from './logic';
 export type {
+  PopoverAlign,
   PopoverAnchor,
   PopoverCloseReason,
+  PopoverFlip,
   PopoverPanelStyle,
   PopoverPlan,
   PopoverPlanInput,
@@ -21,3 +23,4 @@ export type {
   PopoverViewport,
 } from './model/types';
 export { measurePopover } from './utils/measurePopover';
+export { readPanelContentHeight } from './utils/readPanelContentHeight';
