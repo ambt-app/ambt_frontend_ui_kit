@@ -953,10 +953,17 @@ describe('Menu (vue)', () => {
       document.dispatchEvent(new Event('scroll'));
       expect(wrapper.emitted('close')).toBeUndefined();
 
-      await user.click(
-        document.querySelector(`.${menuClassNames.sheetBackdrop}`) as HTMLButtonElement,
-      );
+      // Ревью «прототип», 4: у затемнения нет `stopDD` (:1393) — закрывает уже
+      // нажатие, в том числе правой кнопкой (`_ddDoc`, :1916).
+      const backdrop = document.querySelector(
+        `.${menuClassNames.sheetBackdrop}`,
+      ) as HTMLButtonElement;
+      backdrop.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
       expect(wrapper.emitted('close')).toEqual([['outside']]);
+
+      // С клавиатуры затемнение — кнопка «закрыть»: щелчок без нажатия.
+      backdrop.click();
+      expect(wrapper.emitted('close')).toEqual([['outside'], ['outside']]);
     });
 
     it('turns into a sheet on a narrow window by itself', async () => {

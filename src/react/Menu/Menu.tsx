@@ -255,16 +255,14 @@ export const Menu: FC<MenuProps> = ({
     }
     /**
      * Нажатие мимо закрывает и дальше идёт своим путём: ни отмены, ни остановки.
-     * Слой листа целиком — «внутри»: его затемнение закрывает щелчком, а не
-     * нажатием (прототип :1393).
+     * У листа «внутри» только сам лист: нажатие на затемнение закрывает — у
+     * затемнения прототипа нет `stopDD` (:1393), и нажатие любой кнопкой доходит
+     * до `_ddDoc` (:1916); так же закрывало меню трекера (`Menu.tsx:173`).
+     * Щелчок по затемнению-кнопке остаётся путём клавиатуры.
      */
     const onMouseDown = (event: MouseEvent): void => {
       const target = event.target as Node | null;
-      if (
-        target === null ||
-        panelRef.current?.contains(target) ||
-        layerRef.current?.contains(target)
-      ) {
+      if (target === null || panelRef.current?.contains(target)) {
         return;
       }
       const current = anchorRef.current;

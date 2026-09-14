@@ -288,11 +288,14 @@ onUpdated(() => {
 
 /**
  * Нажатие мимо закрывает и дальше идёт своим путём: ни отмены, ни остановки.
- * Слой листа целиком — «внутри»: его затемнение закрывает щелчком (:1393).
+ * У листа «внутри» только сам лист: нажатие на затемнение закрывает — у
+ * затемнения прототипа нет `stopDD` (:1393), и нажатие любой кнопкой доходит до
+ * `_ddDoc` (:1916); так же закрывало меню трекера (`Menu.tsx:173`). Щелчок по
+ * затемнению-кнопке остаётся путём клавиатуры.
  */
 const onDocumentMouseDown = (event: MouseEvent): void => {
   const target = event.target as Node | null;
-  if (target === null || panelRef.value?.contains(target) || layerRef.value?.contains(target)) {
+  if (target === null || panelRef.value?.contains(target)) {
     return;
   }
   if (anchorElement.value?.contains(target)) {

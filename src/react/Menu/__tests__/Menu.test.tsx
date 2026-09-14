@@ -884,8 +884,17 @@ describe('Menu (react)', () => {
       fireEvent.scroll(document);
       expect(onClose).not.toHaveBeenCalled();
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
-      expect(onClose).toHaveBeenCalledWith('outside');
+      // Ревью «прототип», 4: у затемнения нет `stopDD` (:1393) — закрывает уже
+      // нажатие, в том числе правой кнопкой (`_ddDoc`, :1916).
+      const backdrop = screen.getByRole('button', { name: 'Close' });
+      fireEvent.mouseDown(backdrop, { button: 2 });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenLastCalledWith('outside');
+
+      // С клавиатуры затемнение — кнопка «закрыть»: щелчок без нажатия.
+      fireEvent.click(backdrop);
+      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(onClose).toHaveBeenLastCalledWith('outside');
     });
 
     // По умолчанию вид решает ширина окна: `max-width: 767px` (прототип :1911).
