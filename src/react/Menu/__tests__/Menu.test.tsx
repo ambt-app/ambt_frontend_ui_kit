@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,47 @@ const makeAnchor = (top = 100, right = 422): HTMLButtonElement => {
     ({ top, bottom: top + 22, left: right - 22, right, width: 22, height: 22 }) as DOMRect;
   document.body.append(anchor);
   return anchor;
+};
+
+/**
+ * Якорь, который, как в браузере, после снятия с документа отдаёт нулевой
+ * прямоугольник: трекер на 768 меняет дерево канбана целиком.
+ */
+const makeDetachableAnchor = (top = 100, right = 422): HTMLButtonElement => {
+  const anchor = makeAnchor(top, right);
+  const connected = anchor.getBoundingClientRect;
+  anchor.getBoundingClientRect = () =>
+    anchor.isConnected
+      ? connected()
+      : ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 } as DOMRect);
+  return anchor;
+};
+
+/** `max-width: 767px` с подпиской: ширину окна можно перевести через 768 на ходу. */
+const installSheetMedia = (initial: boolean): { set: (matches: boolean) => void } => {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === MENU_SHEET_MEDIA_QUERY && current;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    set: (matches) => {
+      current = matches;
+      act(() => {
+        for (const listener of listeners) {
+          listener();
+        }
+      });
+    },
+  };
 };
 
 const panelOf = (): HTMLElement | null =>
@@ -289,6 +330,35 @@ describe('Menu (react)', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    // Ревью «поведение», 1: якорь сняли с документа (перемонтирование карточки),
+    // а меню открыто — панель остаётся у него, а не уходит в угол (8, 4).
+    it('keeps its place when the anchor left the document', () => {
+      const anchor = makeDetachableAnchor(100, 422);
+      const { rerenderWith } = renderMenu(anchor);
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+
+      anchor.remove();
+      rerenderWith(TASK_ITEMS);
+
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+      expect(panelOf()?.style.top).toBe(`${122 + 4}px`);
+    });
+
+    // Лист на узком окне, окно расширили: трекер сменил дерево, старой «⋯» в
+    // документе нет, а меню стало панелью — у того места, где «⋯» была.
+    it('becomes a panel at the old anchor after the page swapped its tree at 768', () => {
+      const media = installSheetMedia(true);
+      const anchor = makeDetachableAnchor(100, 422);
+      renderMenu(anchor);
+      expect(panelOf()).toBeNull();
+
+      anchor.remove();
+      media.set(false);
+
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+      expect(panelOf()?.style.top).toBe(`${122 + 4}px`);
+    });
+
     // Модалка — верхний слой, из `body` меню было бы не видно.
     it('stays inside the dialog that holds the anchor', () => {
       const dialog = document.createElement('dialog');
@@ -496,6 +566,19 @@ describe('Menu (react)', () => {
       await user.keyboard('{Escape}');
 
       expect(anchor).toHaveFocus();
+    });
+
+    // Снятому с документа якорю фокус не отдать: Esc только закрывает.
+    it('does not focus an anchor that left the document on Escape', () => {
+      const anchor = makeDetachableAnchor();
+      const { onClose } = renderMenu(anchor);
+      anchor.remove();
+      const focus = vi.spyOn(anchor, 'focus');
+
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+
+      expect(onClose).toHaveBeenCalledWith('escape');
+      expect(focus).not.toHaveBeenCalled();
     });
 
     // Решение владельца 14.09: у меню в точке клавиатуры нет.

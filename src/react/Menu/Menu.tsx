@@ -16,10 +16,12 @@ import {
   isSameMenuPlan,
   MENU_BACK_ATTRIBUTE,
   MENU_SHEET_MEDIA_QUERY,
+  type MenuAnchorRectMemory,
   type MenuPlanPin,
   measureMenu,
   type PopoverPlan,
   raiseSelectDropdown,
+  rememberMenuAnchorRect,
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
   resolveMenuPanelStyle,
@@ -132,6 +134,8 @@ export const Menu: FC<MenuProps> = ({
   sheetRef.current = view.isSheet;
   /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
   const pinRef = useRef<MenuPlanPin | null>(null);
+  /** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
+  const rectMemoryRef = useRef<MenuAnchorRectMemory | null>(null);
   /** Фокус этого открытия уже поставлен: перезамер его не отнимает. */
   const focusedRef = useRef(false);
   /** На прошлом коммите фокус был в меню — см. эффект возврата фокуса. */
@@ -158,6 +162,7 @@ export const Menu: FC<MenuProps> = ({
   useLayoutEffect(() => {
     if (!shown || !portalTarget || anchor === null) {
       pinRef.current = null;
+      rectMemoryRef.current = null;
       setPlan(null);
       return;
     }
@@ -167,12 +172,23 @@ export const Menu: FC<MenuProps> = ({
     raiseSelectDropdown(view.isSheet ? layerRef.current : panelRef.current);
     const panel = panelRef.current;
     if (view.isSheet || !panel) {
+      // Лист якорь не мерит, но помнит: на 768 он становится панелью, а якорь к
+      // этому коммиту мог уйти из документа вместе со старым деревом страницы.
       pinRef.current = null;
+      rectMemoryRef.current = rememberMenuAnchorRect(anchor, rectMemoryRef.current);
       setPlan(null);
       return;
     }
-    const { plan: next, pin } = measureMenu(anchor, panel, { pin: pinRef.current });
+    const {
+      plan: next,
+      pin,
+      rectMemory,
+    } = measureMenu(anchor, panel, {
+      pin: pinRef.current,
+      rectMemory: rectMemoryRef.current,
+    });
     pinRef.current = pin;
+    rectMemoryRef.current = rectMemory;
     setPlan((current) => (isSameMenuPlan(current, next) ? current : next));
   });
 
@@ -187,8 +203,15 @@ export const Menu: FC<MenuProps> = ({
       const panel = panelRef.current;
       const current = anchorRef.current;
       if (panel && current) {
-        const { plan: next, pin } = measureMenu(current, panel);
+        const {
+          plan: next,
+          pin,
+          rectMemory,
+        } = measureMenu(current, panel, {
+          rectMemory: rectMemoryRef.current,
+        });
         pinRef.current = pin;
+        rectMemoryRef.current = rectMemory;
         setPlan((previous) => (isSameMenuPlan(previous, next) ? previous : next));
       }
     };
@@ -236,7 +259,8 @@ export const Menu: FC<MenuProps> = ({
       }
       event.preventDefault();
       const current = anchorRef.current;
-      if (current !== null && !isMenuPoint(current)) {
+      // Снятому с документа якорю фокус не отдать — он упал бы в `body`.
+      if (current !== null && !isMenuPoint(current) && current.isConnected) {
         current.focus();
       }
       closeRef.current('escape');

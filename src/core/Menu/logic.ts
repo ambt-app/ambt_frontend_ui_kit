@@ -99,14 +99,43 @@ export const resolveMenuItemView = ({
   ariaExpanded: submenu ? false : undefined,
 });
 
-/** Прямоугольник источника: у точки — нулевого размера. */
-export const readMenuAnchorRect = (anchor: MenuAnchor): PopoverAnchor => {
+/** Последний прямоугольник источника, прочитанный, пока тот был в документе. */
+export interface MenuAnchorRectMemory {
+  source: MenuAnchor;
+  rect: PopoverAnchor;
+}
+
+/**
+ * Прямоугольник источника: у точки — нулевого размера.
+ *
+ * Якорь, снятый с документа, отдаёт нули, и план поставил бы панель в угол окна
+ * (8, 4). Открытое меню переживает такое без закрытия: на 768 оно по решению не
+ * закрывается, а меняет вид (прототип :2395–2396), а трекер на той же ширине
+ * меняет дерево канбана целиком (`KanbanBoard` ↔ `KanbanBoardMobile`) — старая
+ * «⋯» уходит из документа; карточку перемонтирует и дозагрузка доски. Тогда
+ * берётся последний прямоугольник того же якоря из `memory` — так прототип
+ * держит `l` и `t`, посчитанные при открытии (:2207–2208), что бы ни стало с
+ * кнопкой.
+ */
+export const readMenuAnchorRect = (
+  anchor: MenuAnchor,
+  memory: MenuAnchorRectMemory | null = null,
+): PopoverAnchor => {
   if (isMenuPoint(anchor)) {
     return { top: anchor.y, bottom: anchor.y, left: anchor.x, right: anchor.x };
+  }
+  if (!anchor.isConnected && memory !== null && memory.source === anchor) {
+    return memory.rect;
   }
   const rect = anchor.getBoundingClientRect();
   return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
 };
+
+/** Запомнить прямоугольник источника — снятый с документа якорь оставляет прежний. */
+export const rememberMenuAnchorRect = (
+  anchor: MenuAnchor,
+  memory: MenuAnchorRectMemory | null,
+): MenuAnchorRectMemory => ({ source: anchor, rect: readMenuAnchorRect(anchor, memory) });
 
 /** Совпадают ли источники: элемент — тот же узел, точка — те же координаты. */
 export const isSameMenuAnchor = (a: MenuAnchor, b: MenuAnchor): boolean => {

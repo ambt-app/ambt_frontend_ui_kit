@@ -55,6 +55,46 @@ const makeAnchor = (top = 100, right = 422): HTMLButtonElement => {
   return anchor;
 };
 
+/**
+ * Якорь, который, как в браузере, после снятия с документа отдаёт нулевой
+ * прямоугольник: трекер на 768 меняет дерево канбана целиком.
+ */
+const makeDetachableAnchor = (top = 100, right = 422): HTMLButtonElement => {
+  const anchor = makeAnchor(top, right);
+  const connected = anchor.getBoundingClientRect;
+  anchor.getBoundingClientRect = () =>
+    anchor.isConnected
+      ? connected()
+      : ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 } as DOMRect);
+  return anchor;
+};
+
+/** `max-width: 767px` с подпиской: ширину окна можно перевести через 768 на ходу. */
+const installSheetMedia = (initial: boolean): { set: (matches: boolean) => Promise<void> } => {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === MENU_SHEET_MEDIA_QUERY && current;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    set: async (matches) => {
+      current = matches;
+      for (const listener of listeners) {
+        listener();
+      }
+      await flushPromises();
+    },
+  };
+};
+
 const panelOf = (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.${menuClassNames.panel}`);
 
@@ -313,6 +353,36 @@ describe('Menu (vue)', () => {
       expect(wrapper.emitted('close')).toBeUndefined();
     });
 
+    // Ревью «поведение», 1: якорь сняли с документа (перемонтирование карточки),
+    // а меню открыто — панель остаётся у него, а не уходит в угол (8, 4).
+    it('keeps its place when the anchor left the document', async () => {
+      const anchor = makeDetachableAnchor(100, 422);
+      const wrapper = await mountMenu(anchor);
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+
+      anchor.remove();
+      await wrapper.setProps({ title: 'DEV-14 · Починить импорт, перемонтирована' });
+      await flushPromises();
+
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+      expect(panelOf()?.style.top).toBe(`${122 + 4}px`);
+    });
+
+    // Лист на узком окне, окно расширили: трекер сменил дерево, старой «⋯» в
+    // документе нет, а меню стало панелью — у того места, где «⋯» была.
+    it('becomes a panel at the old anchor after the page swapped its tree at 768', async () => {
+      const media = installSheetMedia(true);
+      const anchor = makeDetachableAnchor(100, 422);
+      await mountMenu(anchor);
+      expect(panelOf()).toBeNull();
+
+      anchor.remove();
+      await media.set(false);
+
+      expect(panelOf()?.style.left).toBe(`${422 - 236}px`);
+      expect(panelOf()?.style.top).toBe(`${122 + 4}px`);
+    });
+
     it('stays inside the dialog that holds the anchor', async () => {
       const dialog = document.createElement('dialog');
       document.body.append(dialog);
@@ -549,6 +619,19 @@ describe('Menu (vue)', () => {
       await user.keyboard('{Escape}');
 
       expect(document.activeElement).toBe(anchor);
+    });
+
+    // Снятому с документа якорю фокус не отдать: Esc только закрывает.
+    it('does not focus an anchor that left the document on Escape', async () => {
+      const anchor = makeDetachableAnchor();
+      const wrapper = await mountMenu(anchor);
+      anchor.remove();
+      const focus = vi.spyOn(anchor, 'focus');
+
+      keydown('Escape');
+
+      expect(wrapper.emitted('close')).toEqual([['escape']]);
+      expect(focus).not.toHaveBeenCalled();
     });
 
     // Решение владельца 14.09: у меню в точке клавиатуры нет.

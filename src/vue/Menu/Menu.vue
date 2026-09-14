@@ -18,11 +18,13 @@ import {
   isSameMenuPlan,
   MENU_BACK_ATTRIBUTE,
   MENU_SHEET_MEDIA_QUERY,
+  type MenuAnchorRectMemory,
   type MenuPlanPin,
   type MenuView,
   measureMenu,
   type PopoverPlan,
   raiseSelectDropdown,
+  rememberMenuAnchorRect,
   resolveMenuArrowTarget,
   resolveMenuInitialFocus,
   resolveMenuPanelStyle,
@@ -103,6 +105,8 @@ const plan = ref<PopoverPlan | null>(null);
 const sheetQuery = ref(false);
 /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
 let pin: MenuPlanPin | null = null;
+/** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
+let rectMemory: MenuAnchorRectMemory | null = null;
 /** Якорь, для которого фокус этого открытия уже поставлен. */
 let focusedAnchor: HTMLElement | null = null;
 /** На прошлом обновлении фокус был в меню — см. `refocusIfLost`. */
@@ -175,11 +179,18 @@ const backAttribute = { [MENU_BACK_ATTRIBUTE]: '' };
 const measure = (fresh = false): void => {
   const anchor = props.anchor;
   const panel = panelRef.value;
-  if (!shown.value || anchor === null || !panel || resolved.value === 'sheet') {
+  if (!shown.value || anchor === null) {
     return;
   }
-  const measured = measureMenu(anchor, panel, { pin: fresh ? null : pin });
+  if (!panel || resolved.value === 'sheet') {
+    // Лист якорь не мерит, но помнит: на 768 он становится панелью, а якорь к
+    // этому обновлению мог уйти из документа вместе со старым деревом страницы.
+    rectMemory = rememberMenuAnchorRect(anchor, rectMemory);
+    return;
+  }
+  const measured = measureMenu(anchor, panel, { pin: fresh ? null : pin, rectMemory });
   pin = measured.pin;
+  rectMemory = measured.rectMemory;
   if (!isSameMenuPlan(plan.value, measured.plan)) {
     plan.value = measured.plan;
   }
@@ -229,6 +240,7 @@ const sync = async (): Promise<void> => {
   if (!shown.value || props.anchor === null) {
     plan.value = null;
     pin = null;
+    rectMemory = null;
     portalTarget.value = null;
     focusedAnchor = null;
     focusInside = false;
@@ -245,9 +257,8 @@ const sync = async (): Promise<void> => {
   if (resolved.value === 'sheet') {
     plan.value = null;
     pin = null;
-  } else {
-    measure();
   }
+  measure();
   await nextTick();
   focusInitial();
 };
@@ -288,7 +299,10 @@ const onDocumentEscape = (event: KeyboardEvent): void => {
     return;
   }
   event.preventDefault();
-  anchorElement.value?.focus();
+  // Снятому с документа якорю фокус не отдать — он упал бы в `body`.
+  if (anchorElement.value?.isConnected) {
+    anchorElement.value.focus();
+  }
   emit('close', 'escape');
 };
 

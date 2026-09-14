@@ -8,6 +8,7 @@ import {
   pinMenuPlan,
   planMenuPosition,
   readMenuAnchorRect,
+  rememberMenuAnchorRect,
   resolveMenuPanelStyle,
 } from '../logic';
 
@@ -301,6 +302,44 @@ describe('planMenuPosition', () => {
       });
 
       expect(moved.top).toBe(162 + 4);
+    });
+  });
+
+  // Ревью «поведение», 1: снятый с документа якорь отдаёт нули — берётся
+  // последний прямоугольник того же якоря.
+  describe('readMenuAnchorRect', () => {
+    const makeButton = (top: number, right: number): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.getBoundingClientRect = () =>
+        (button.isConnected
+          ? { ...dots(top, right), width: 22, height: 22 }
+          : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect;
+      document.body.append(button);
+      return button;
+    };
+
+    it('falls back to the remembered rect of a detached anchor', () => {
+      const button = makeButton(100, 422);
+      const memory = rememberMenuAnchorRect(button, null);
+      expect(memory.rect).toStrictEqual(dots(100, 422));
+
+      button.remove();
+
+      expect(readMenuAnchorRect(button, memory)).toStrictEqual(dots(100, 422));
+      expect(rememberMenuAnchorRect(button, memory).rect).toStrictEqual(dots(100, 422));
+      // Чужая память не годится, без памяти — честные нули.
+      expect(readMenuAnchorRect(button, { source: makeButton(1, 2), rect: dots(1, 2) }).top).toBe(
+        0,
+      );
+      expect(readMenuAnchorRect(button).top).toBe(0);
+    });
+
+    it('reads a connected anchor afresh', () => {
+      const button = makeButton(100, 422);
+
+      expect(readMenuAnchorRect(button, { source: button, rect: dots(1, 2) })).toStrictEqual(
+        dots(100, 422),
+      );
     });
   });
 
