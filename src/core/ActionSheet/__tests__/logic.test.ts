@@ -62,6 +62,21 @@ describe('resolveActionSheetItemView', () => {
     );
     expect(view.className).not.toContain(actionSheetClassNames.itemDanger);
     expect(view.disabled).toBe(true);
+    expect(view.ariaDisabled).toBeUndefined();
+  });
+
+  // Пункт листа в меню с клавиатурой: погашен `aria-disabled`, фокус принимает.
+  it('keeps a disabled item focusable with aria-disabled when asked', () => {
+    const view = resolveActionSheetItemView({ disabled: true, focusableWhenDisabled: true });
+
+    expect(view.className).toBe(
+      `${actionSheetClassNames.item} ${actionSheetClassNames.itemDisabled}`,
+    );
+    expect(view.disabled).toBe(false);
+    expect(view.ariaDisabled).toBe('true');
+    expect(
+      resolveActionSheetItemView({ focusableWhenDisabled: true }).ariaDisabled,
+    ).toBeUndefined();
   });
 
   it('reports icon and trailing slots', () => {

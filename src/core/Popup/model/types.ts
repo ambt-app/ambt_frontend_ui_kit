@@ -25,6 +25,13 @@ export interface PopupView {
 export interface PopupItemViewInput {
   tone?: PopupItemTone;
   disabled?: boolean;
+  /**
+   * Выключенный пункт остаётся в фокусе: `aria-disabled` вместо нативного
+   * `disabled`. Так пункт живёт в меню с клавиатурой (WAI-ARIA APG: погашенный
+   * пункт встаёт в обход стрелками, скринридер читает «недоступно»). Выбрать его
+   * нельзя — щелчок и Enter/пробел гасит адаптер.
+   */
+  focusableWhenDisabled?: boolean;
   hasIcon?: boolean;
   /** Точка категории колонки слева от подписи. */
   hasDot?: boolean;
@@ -50,5 +57,8 @@ export interface PopupItemView {
   showKey: boolean;
   showTrailing: boolean;
   role: 'menuitem';
+  /** Нативный `disabled`: пункт выключен и фокус не принимает. */
   disabled: boolean;
+  /** `aria-disabled` пункта, выключенного без потери фокуса; `undefined` — атрибута нет. */
+  ariaDisabled: 'true' | undefined;
 }

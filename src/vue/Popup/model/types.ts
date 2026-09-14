@@ -15,6 +15,14 @@ export interface PopupItemProps {
    */
   tone?: PopupItemTone;
   disabled?: boolean;
+  /**
+   * Выключенный пункт остаётся в фокусе: вместо нативного `disabled` на кнопке
+   * `aria-disabled="true"`, а щелчок и Enter/пробел гасятся — `@click` не
+   * зовётся. Нужен меню с клавиатурой (WAI-ARIA APG): стрелки встают и на
+   * погашенный пункт, скринридер читает «недоступно». `MenuItem` ставит его сам.
+   * Имя как в React-адаптере.
+   */
+  focusableWhenDisabled?: boolean;
   /** Точка категории колонки слева от подписи. */
   dot?: boolean;
   /** Счётчик задач справа. */

@@ -55,6 +55,28 @@ describe('resolvePopupItemView', () => {
     expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemDisabled}`);
     expect(view.className).not.toContain(popupClassNames.itemDanger);
     expect(view.disabled).toBe(true);
+    expect(view.ariaDisabled).toBeUndefined();
+  });
+
+  // Пункт меню с клавиатурой: погашен `aria-disabled`, фокус принимает (APG).
+  it('keeps a disabled item focusable with aria-disabled when asked', () => {
+    const view = resolvePopupItemView({
+      tone: 'danger',
+      disabled: true,
+      focusableWhenDisabled: true,
+    });
+
+    expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemDisabled}`);
+    expect(view.disabled).toBe(false);
+    expect(view.ariaDisabled).toBe('true');
+  });
+
+  it('adds nothing to an enabled item that may stay focusable', () => {
+    const view = resolvePopupItemView({ focusableWhenDisabled: true });
+
+    expect(view.disabled).toBe(false);
+    expect(view.ariaDisabled).toBeUndefined();
+    expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemNormal}`);
   });
 
   it('turns the slot flags on', () => {
