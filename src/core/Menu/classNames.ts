@@ -6,6 +6,8 @@
  */
 export const menuClassNames = {
   panel: 'ambt-menu',
+  /** Облик `toolbar`: «Ещё ▾» и фильтр в шапке доски (прототип :450, :440). */
+  panelToolbar: 'ambt-menu--toolbar',
   header: 'ambt-menu__header',
   back: 'ambt-menu__back',
   title: 'ambt-menu__title',

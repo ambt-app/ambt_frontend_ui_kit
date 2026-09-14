@@ -45,7 +45,9 @@ import type { MenuCloseReason, MenuProps } from './model/types';
 
 /**
  * Меню карточек: у кнопки «⋯» или в точке правого клика (прототип :800–814,
- * :2203–2219), лист снизу на узком экране (:1392–1409).
+ * :2203–2219), лист снизу на узком экране (:1392–1409). Облик `toolbar` — меню
+ * кнопки в шапке экрана: «Ещё ▾» и фильтр исполнителя (:450, :440) — панель 210
+ * на --surface без заголовка; поведение то же.
  *
  * ## Закрытие немодальное
  *
@@ -93,6 +95,7 @@ const props = withDefaults(defineProps<MenuProps>(), {
   backLabel: 'Back',
   note: undefined,
   presentation: 'auto',
+  variant: 'context',
   closeLabel: 'Close',
 });
 const emit = defineEmits<{
@@ -167,6 +170,7 @@ const view = (): MenuView => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveMenuView({
     presentation: resolved.value,
+    variant: props.variant,
     hasTitle: hasTitle(),
     hasBack: props.onBack !== undefined,
     hasNote: hasNote(),
@@ -199,7 +203,11 @@ const measure = (fresh = false): void => {
     rectMemory = rememberMenuAnchorRect(anchor, rectMemory);
     return;
   }
-  const measured = measureMenu(anchor, panel, { pin: fresh ? null : pin, rectMemory });
+  const measured = measureMenu(anchor, panel, {
+    pin: fresh ? null : pin,
+    rectMemory,
+    variant: props.variant,
+  });
   pin = measured.pin;
   rectMemory = measured.rectMemory;
   if (!isSameMenuPlan(plan.value, measured.plan)) {

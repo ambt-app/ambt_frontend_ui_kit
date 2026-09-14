@@ -1,3 +1,4 @@
+import { CheckIcon } from '@ambt-app/icons/react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
@@ -259,4 +260,95 @@ export const Sheet: Story = {
       </Stage>
     );
   },
+};
+
+const ASSIGNEES = ['Все', 'Мои', 'К. Кузнецова', 'М. Орлова', 'И. Гусев', 'Не назначен'];
+
+/**
+ * Шапка доски прототипа (:436–458): фильтр исполнителя (:438–444) и «Ещё ▾»
+ * (:448–455) — оба меню обликом `toolbar`. Выбранный исполнитель отмечен слева,
+ * как колонка отметки у :442.
+ */
+const BoardHeader = ({ presentation }: { presentation?: MenuPresentation }) => {
+  const [menu, setMenu] = useState<{ kind: 'filter' | 'more'; anchor: HTMLElement } | null>(null);
+  const [assignee, setAssignee] = useState('Все');
+  const toggle = (kind: 'filter' | 'more') => (event: MouseEvent<HTMLButtonElement>) => {
+    const target = event.currentTarget;
+    setMenu((current) => (current?.kind === kind ? null : { kind, anchor: target }));
+  };
+  const close = () => setMenu(null);
+
+  return (
+    <Stage>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          aria-expanded={menu?.kind === 'filter'}
+          onClick={toggle('filter')}
+        >
+          Исполнитель: {assignee} ▾
+        </Button>
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          aria-expanded={menu?.kind === 'more'}
+          onClick={toggle('more')}
+        >
+          Ещё ▾
+        </Button>
+      </div>
+      <Menu
+        open={menu?.kind === 'filter'}
+        anchor={menu?.kind === 'filter' ? menu.anchor : null}
+        variant="toolbar"
+        label="Фильтр по исполнителю"
+        title="Исполнитель"
+        closeLabel="Закрыть"
+        presentation={presentation}
+        onClose={close}
+      >
+        {ASSIGNEES.map((name) => (
+          <MenuItem
+            key={name}
+            icon={name === assignee ? <CheckIcon aria-hidden /> : <span aria-hidden />}
+            onClick={() => setAssignee(name)}
+          >
+            {name}
+          </MenuItem>
+        ))}
+      </Menu>
+      <Menu
+        open={menu?.kind === 'more'}
+        anchor={menu?.kind === 'more' ? menu.anchor : null}
+        variant="toolbar"
+        label="Действия с доской"
+        title="Доска «Разработка»"
+        closeLabel="Закрыть"
+        presentation={presentation}
+        onClose={close}
+      >
+        <MenuItem>Переименовать доску</MenuItem>
+        <MenuItem>Участники продукта</MenuItem>
+        <MenuItem>Колонки доски</MenuItem>
+        <MenuItem>Копировать ссылку</MenuItem>
+        <MenuItem tone="danger">Архивировать доску</MenuItem>
+      </Menu>
+    </Stage>
+  );
+};
+
+/**
+ * Облик `toolbar` — меню кнопок в шапке экрана: «Ещё ▾» (прототип :450) и фильтр
+ * исполнителя (:440). Панель 210 на --surface без появления, правый край по
+ * кнопке, зазор 6, заголовка в панели нет. Поведение роли то же: клавиатура у
+ * кнопки, закрытие щелчком мимо, Esc, прокрутка.
+ */
+export const Toolbar: Story = {
+  render: () => <BoardHeader />,
+};
+
+/** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
+export const ToolbarSheet: Story = {
+  render: () => <BoardHeader presentation="sheet" />,
 };

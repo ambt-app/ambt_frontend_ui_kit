@@ -283,6 +283,7 @@ describe('Menu (vue)', () => {
     expect(menu).toHaveAccessibleName('DEV-14 · Починить импорт');
     expect(menu.parentElement).toBe(document.body);
     expect(menu.classList.contains(popoverClassNames.panel)).toBe(true);
+    expect(menu.classList.contains(menuClassNames.panelToolbar)).toBe(false);
     expect(menu.querySelector(`.${menuClassNames.title}`)?.textContent).toBe(
       'DEV-14 · Починить импорт',
     );
@@ -964,6 +965,113 @@ describe('Menu (vue)', () => {
       expect(item.getAttribute('aria-haspopup')).toBe('menu');
       expect(item.getAttribute('aria-expanded')).toBe('false');
       expect(item.querySelector(`.${menuClassNames.chevron}`)).not.toBeNull();
+    });
+  });
+
+  describe('облик toolbar (прототип :450, :440)', () => {
+    /** Кнопка «Ещё ▾» в шапке доски (прототип :448), 36px высотой. */
+    const makeMoreButton = (): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Ещё ▾';
+      button.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 1180, right: 1256, width: 76, height: 36 }) as DOMRect;
+      document.body.append(button);
+      return button;
+    };
+
+    /** Меню доски «Ещё ▾» (:451–455). */
+    const mountBoardMore = async (
+      anchor: MenuAnchor,
+      { presentation, onBack }: { presentation?: 'panel' | 'sheet'; onBack?: () => void } = {},
+    ) => {
+      const wrapper = mount(Menu, {
+        props: {
+          open: true,
+          anchor,
+          variant: 'toolbar',
+          label: 'Действия с доской',
+          title: 'Доска «Разработка»',
+          presentation,
+          onBack,
+          backLabel: 'Назад',
+        },
+        slots: {
+          default: () => [
+            h(MenuItem, null, () => 'Переименовать доску'),
+            h(MenuItem, null, () => 'Участники продукта'),
+            h(MenuItem, null, () => 'Колонки доски'),
+            h(MenuItem, null, () => 'Копировать ссылку'),
+            h(MenuItem, { tone: 'danger' }, () => 'Архивировать доску'),
+          ],
+        },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      return wrapper;
+    };
+
+    // :450 — `min-width:210px`, `top:calc(100% + 6px)`, `right:0`; поверхность
+    // --surface без появления — модификатор (styles.test.ts).
+    it('stands under the button at 210px with the toolbar surface', async () => {
+      await mountBoardMore(makeMoreButton());
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.classList.contains(popoverClassNames.panel)).toBe(true);
+      expect(panel.classList.contains(menuClassNames.panel)).toBe(true);
+      expect(panel.classList.contains(menuClassNames.panelToolbar)).toBe(true);
+      expect(panel.style.width).toBe('210px');
+      expect(panel.style.left).toBe(`${1256 - 210}px`);
+      expect(panel.style.top).toBe(`${96 + 6}px`);
+    });
+
+    // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
+    it('draws no title in the panel and names the menu by its label', async () => {
+      await mountBoardMore(makeMoreButton());
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.querySelector(`.${menuClassNames.header}`)).toBeNull();
+      expect(panel.textContent).not.toContain('Доска «Разработка»');
+      expect(panel).toHaveAccessibleName('Действия с доской');
+    });
+
+    // Лист на узком экране заголовок рисует (:1381): кнопки там не видно.
+    it('shows the title in the sheet', async () => {
+      await mountBoardMore(makeMoreButton(), { presentation: 'sheet' });
+      const sheet = document.querySelector<HTMLElement>(`.${actionSheetClassNames.root}`);
+
+      expect(sheet).toHaveAccessibleName('Доска «Разработка»');
+      expect(sheet?.querySelector(`.${actionSheetClassNames.title}`)?.textContent).toBe(
+        'Доска «Разработка»',
+      );
+      expect(document.querySelector(`.${menuClassNames.panelToolbar}`)).toBeNull();
+    });
+
+    // Шапка остаётся ради «‹»: без неё из подменю мышью не вернуться.
+    it('keeps the back button of a submenu without the title', async () => {
+      const user = userEvent.setup();
+      const onBack = vi.fn();
+      await mountBoardMore({ x: 300, y: 200 }, { onBack });
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.querySelector(`.${menuClassNames.header}`)).not.toBeNull();
+      expect(panel.querySelector(`.${menuClassNames.title}`)).toBeNull();
+      await user.click(itemNamed('Назад'));
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    // Поведение у обликов общее: фокус на первый пункт, стрелки, Esc — на кнопку.
+    it('keeps the anchor keyboard of the role', async () => {
+      const user = userEvent.setup();
+      const button = makeMoreButton();
+      const wrapper = await mountBoardMore(button);
+
+      expect(document.activeElement).toBe(itemNamed('Переименовать доску'));
+      await user.keyboard('{ArrowUp}');
+      expect(document.activeElement).toBe(itemNamed('Архивировать доску'));
+      await user.keyboard('{Escape}');
+      expect(wrapper.emitted('close')).toEqual([['escape']]);
+      expect(document.activeElement).toBe(button);
     });
   });
 

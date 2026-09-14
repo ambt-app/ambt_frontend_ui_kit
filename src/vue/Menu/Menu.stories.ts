@@ -1,3 +1,4 @@
+import { CheckIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
@@ -223,5 +224,111 @@ export const Sheet: Story = {
         <TaskMenu :anchor="anchor" presentation="sheet" @close="close" />
       </div>
     `,
+  }),
+};
+
+/**
+ * Шапка доски прототипа (:436–458): фильтр исполнителя (:438–444) и «Ещё ▾»
+ * (:448–455) — оба меню обликом `toolbar`. Выбранный исполнитель отмечен слева,
+ * как колонка отметки у :442.
+ */
+const BoardHeader = defineComponent({
+  components: { Button, CheckIcon, Menu, MenuItem },
+  props: {
+    presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
+  },
+  setup() {
+    const menu = ref<{ kind: 'filter' | 'more'; anchor: HTMLElement } | null>(null);
+    const assignee = ref('Все');
+    const toggle = (kind: 'filter' | 'more', event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      menu.value = menu.value?.kind === kind ? null : { kind, anchor: target };
+    };
+    const close = () => {
+      menu.value = null;
+    };
+    return {
+      menu,
+      assignee,
+      toggle,
+      close,
+      assignees: ['Все', 'Мои', 'К. Кузнецова', 'М. Орлова', 'И. Гусев', 'Не назначен'],
+    };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.kind === 'filter'"
+          @click="toggle('filter', $event)"
+        >
+          Исполнитель: {{ assignee }} ▾
+        </Button>
+        <Button
+          variant="secondary"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.kind === 'more'"
+          @click="toggle('more', $event)"
+        >
+          Ещё ▾
+        </Button>
+      </div>
+      <Menu
+        :open="menu?.kind === 'filter'"
+        :anchor="menu?.kind === 'filter' ? menu.anchor : null"
+        variant="toolbar"
+        label="Фильтр по исполнителю"
+        title="Исполнитель"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="close"
+      >
+        <MenuItem v-for="name in assignees" :key="name" @click="assignee = name">
+          <template #icon>
+            <CheckIcon v-if="name === assignee" aria-hidden="true" />
+          </template>
+          {{ name }}
+        </MenuItem>
+      </Menu>
+      <Menu
+        :open="menu?.kind === 'more'"
+        :anchor="menu?.kind === 'more' ? menu.anchor : null"
+        variant="toolbar"
+        label="Действия с доской"
+        title="Доска «Разработка»"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="close"
+      >
+        <MenuItem>Переименовать доску</MenuItem>
+        <MenuItem>Участники продукта</MenuItem>
+        <MenuItem>Колонки доски</MenuItem>
+        <MenuItem>Копировать ссылку</MenuItem>
+        <MenuItem tone="danger">Архивировать доску</MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/**
+ * Облик `toolbar` — меню кнопок в шапке экрана: «Ещё ▾» (прототип :450) и фильтр
+ * исполнителя (:440). Панель 210 на --surface без появления, правый край по
+ * кнопке, зазор 6, заголовка в панели нет. Поведение роли то же: клавиатура у
+ * кнопки, закрытие щелчком мимо, Esc, прокрутка.
+ */
+export const Toolbar: Story = {
+  render: () => ({
+    components: { BoardHeader },
+    template: '<BoardHeader />',
+  }),
+};
+
+/** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
+export const ToolbarSheet: Story = {
+  render: () => ({
+    components: { BoardHeader },
+    template: '<BoardHeader presentation="sheet" />',
   }),
 };

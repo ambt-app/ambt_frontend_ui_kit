@@ -5,10 +5,11 @@ import type {
   MenuItemTone,
   MenuPoint,
   MenuPresentation,
+  MenuVariant,
 } from '../../../core';
 import type { PopupItemProps } from '../../Popup';
 
-export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation };
+export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation, MenuVariant };
 
 /**
  * Атрибуты (`id`, `data-*`, `className`) ложатся на поверхность меню: панель или
@@ -44,7 +45,8 @@ export interface MenuProps
   label: string;
   /**
    * Заголовок в шапке: «KEY · название», «Доска «имя»», в подменю — его имя
-   * (прототип :2349, :2381, :2353). У листа — заголовок `ActionSheet`.
+   * (прототип :2349, :2381, :2353). У листа — заголовок `ActionSheet`. У облика
+   * `toolbar` в панели не рисуется — только в листе (:1381).
    */
   title?: ReactNode;
   /**
@@ -59,6 +61,13 @@ export interface MenuProps
   note?: ReactNode;
   /** Панель, лист снизу или по ширине окна (по умолчанию). */
   presentation?: MenuPresentation;
+  /**
+   * Облик панели. `context` (по умолчанию) — меню объекта у «⋯» и в точке:
+   * 236, --sfDD, заголовок в шапке (прототип :801). `toolbar` — меню кнопки в
+   * шапке экрана, «Ещё ▾» и фильтр исполнителя: 210, --surface, зазор 6, без
+   * заголовка в панели (:450, :440). Лист снизу у обликов общий.
+   */
+  variant?: MenuVariant;
   /** Подпись затемнения листа: оно — кнопка «закрыть». */
   closeLabel?: string;
   /**

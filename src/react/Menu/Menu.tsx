@@ -55,7 +55,9 @@ const preventContextMenu = (event: ReactMouseEvent): void => {
 
 /**
  * Меню карточек: у кнопки «⋯» или в точке правого клика (прототип :800–814,
- * :2203–2219), лист снизу на узком экране (:1392–1409).
+ * :2203–2219), лист снизу на узком экране (:1392–1409). Облик `toolbar` — меню
+ * кнопки в шапке экрана: «Ещё ▾» и фильтр исполнителя (:450, :440) — панель 210
+ * на --surface без заголовка; поведение то же.
  *
  * ## Закрытие немодальное
  *
@@ -106,6 +108,7 @@ export const Menu: FC<MenuProps> = ({
   backLabel = 'Back',
   note,
   presentation = 'auto',
+  variant = 'context',
   closeLabel = 'Close',
   onClose,
   className,
@@ -131,6 +134,7 @@ export const Menu: FC<MenuProps> = ({
   const hasNote = hasContent(note);
   const view = resolveMenuView({
     presentation: resolved,
+    variant,
     hasTitle,
     hasBack: onBack !== undefined,
     hasNote,
@@ -148,6 +152,8 @@ export const Menu: FC<MenuProps> = ({
   anchorRef.current = anchor;
   const sheetRef = useRef(view.isSheet);
   sheetRef.current = view.isSheet;
+  const variantRef = useRef(variant);
+  variantRef.current = variant;
   /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
   const pinRef = useRef<MenuPlanPin | null>(null);
   /** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
@@ -202,6 +208,7 @@ export const Menu: FC<MenuProps> = ({
     } = measureMenu(anchor, panel, {
       pin: pinRef.current,
       rectMemory: rectMemoryRef.current,
+      variant,
     });
     pinRef.current = pin;
     rectMemoryRef.current = rectMemory;
@@ -234,6 +241,7 @@ export const Menu: FC<MenuProps> = ({
       const measured = measureMenu(current, panel, {
         pin: fresh ? null : pinRef.current,
         rectMemory: rectMemoryRef.current,
+        variant: variantRef.current,
       });
       pinRef.current = measured.pin;
       rectMemoryRef.current = measured.rectMemory;

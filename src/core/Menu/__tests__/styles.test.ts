@@ -34,6 +34,14 @@ describe('Menu styles', () => {
     });
   });
 
+  // :450 — «Ещё ▾»: фон --surface и без появления. Остальное у поверхности
+  // общее с :801, и модификатор его не трогает.
+  it('repaints the toolbar surface of the prototype at :450', () => {
+    expect(
+      scssDeclarations(rules, `.${popoverClassNames.panel}.${menuClassNames.panelToolbar}`),
+    ).toStrictEqual({ background: 'var(--surface)', animation: 'none' });
+  });
+
   // :802 и :804.
   it('draws the header of the prototype', () => {
     expect(scssDeclarations(rules, `.${menuClassNames.header}`)).toMatchObject({

@@ -83,6 +83,7 @@ export type {
   MenuPoint,
   MenuPresentation,
   MenuProps,
+  MenuVariant,
 } from './Menu';
 export { Menu, MenuItem, useContextMenuPoint } from './Menu';
 export type { ModalProps, ModalSize } from './Modal';

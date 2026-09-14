@@ -45,6 +45,28 @@ describe('measureMenu', () => {
     expect(panel.style.maxHeight).toBe('40px');
   });
 
+  // Облик `toolbar` мерит высоту по своей ширине 210 (прототип :450): переносы
+  // зависят от ширины. Зазор от кнопки — 6.
+  it('measures the toolbar panel at its own width and gap', () => {
+    setViewport(1280, 800);
+    let width = '';
+    const panel = panelOf(() => {
+      width = panel.style.width;
+      return 188;
+    });
+    const anchor = document.createElement('button');
+    anchor.getBoundingClientRect = () =>
+      ({ top: 60, bottom: 96, left: 1180, right: 1256, width: 76, height: 36 }) as DOMRect;
+    document.body.append(anchor);
+
+    const { plan } = measureMenu(anchor, panel, { variant: 'toolbar' });
+
+    expect(width).toBe('210px');
+    expect(plan.width).toBe(210);
+    expect(plan.left).toBe(1256 - 210);
+    expect(plan.top).toBe(96 + 6);
+  });
+
   // Подменю вместо списка — другая высота, и перезамер это видит.
   it('re-plans after the content changed height', () => {
     setViewport(1280, 800);

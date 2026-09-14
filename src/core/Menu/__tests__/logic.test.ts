@@ -96,6 +96,45 @@ describe('Menu core', () => {
       expect(view.showBack).toBe(true);
       expect(view.isSheet).toBe(true);
     });
+
+    // Облик «Ещё ▾» (прототип :450): модификатор поверхности и без заголовка в
+    // панели; шапка остаётся ради «‹» подменю.
+    it('marks the toolbar panel and hides its title in the panel', () => {
+      const view = resolveMenuView({
+        presentation: 'panel',
+        variant: 'toolbar',
+        hasTitle: true,
+        className: 'board-menu',
+      });
+
+      expect(view.panelClassName).toBe(
+        `${popoverClassNames.panel} ${menuClassNames.panel} ${menuClassNames.panelToolbar} board-menu`,
+      );
+      expect(view.showTitle).toBe(false);
+      expect(view.showHeader).toBe(false);
+      expect(
+        resolveMenuView({
+          presentation: 'panel',
+          variant: 'toolbar',
+          hasTitle: true,
+          hasBack: true,
+        }).showHeader,
+      ).toBe(true);
+    });
+
+    // Заголовок облика `toolbar` — только в листе (:1381): кнопки там не видно.
+    it('keeps the toolbar title in the sheet', () => {
+      const view = resolveMenuView({ presentation: 'sheet', variant: 'toolbar', hasTitle: true });
+
+      expect(view.showTitle).toBe(true);
+    });
+
+    it('defaults to the context panel', () => {
+      const view = resolveMenuView({ presentation: 'panel', hasTitle: true });
+
+      expect(view.panelClassName).not.toContain(menuClassNames.panelToolbar);
+      expect(view.showTitle).toBe(true);
+    });
   });
 
   describe('resolveMenuItemView', () => {

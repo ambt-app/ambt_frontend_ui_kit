@@ -262,6 +262,7 @@ describe('Menu (react)', () => {
     const menu = screen.getByRole('menu', { name: 'DEV-14 · Починить импорт' });
     expect(menu.parentElement).toBe(document.body);
     expect(menu).toHaveClass(popoverClassNames.panel, menuClassNames.panel);
+    expect(menu).not.toHaveClass(menuClassNames.panelToolbar);
     expect(menu.querySelector(`.${menuClassNames.title}`)).toHaveTextContent(
       'DEV-14 · Починить импорт',
     );
@@ -899,6 +900,113 @@ describe('Menu (react)', () => {
       expect(item).toHaveAttribute('aria-haspopup', 'menu');
       expect(item).toHaveAttribute('aria-expanded', 'false');
       expect(item.querySelector(`.${menuClassNames.chevron}`)).not.toBeNull();
+    });
+  });
+
+  describe('облик toolbar (прототип :450, :440)', () => {
+    /** Кнопка «Ещё ▾» в шапке доски (прототип :448), 36px высотой. */
+    const makeMoreButton = (): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Ещё ▾';
+      button.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 1180, right: 1256, width: 76, height: 36 }) as DOMRect;
+      document.body.append(button);
+      return button;
+    };
+
+    /** Меню доски «Ещё ▾» (:451–455). */
+    const BoardMore = ({
+      anchor,
+      presentation,
+      onBack,
+      onClose = vi.fn(),
+    }: {
+      anchor: MenuAnchor;
+      presentation?: 'panel' | 'sheet';
+      onBack?: () => void;
+      onClose?: (reason: MenuCloseReason) => void;
+    }) => (
+      <Menu
+        open
+        anchor={anchor}
+        variant="toolbar"
+        label="Действия с доской"
+        title="Доска «Разработка»"
+        presentation={presentation}
+        onBack={onBack}
+        backLabel="Назад"
+        onClose={onClose}
+      >
+        <MenuItem>Переименовать доску</MenuItem>
+        <MenuItem>Участники продукта</MenuItem>
+        <MenuItem>Колонки доски</MenuItem>
+        <MenuItem>Копировать ссылку</MenuItem>
+        <MenuItem tone="danger">Архивировать доску</MenuItem>
+      </Menu>
+    );
+
+    // :450 — `min-width:210px`, `top:calc(100% + 6px)`, `right:0`; поверхность
+    // --surface без появления — модификатор (styles.test.ts).
+    it('stands under the button at 210px with the toolbar surface', () => {
+      render(<BoardMore anchor={makeMoreButton()} />);
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel).toHaveClass(
+        popoverClassNames.panel,
+        menuClassNames.panel,
+        menuClassNames.panelToolbar,
+      );
+      expect(panel.style.width).toBe('210px');
+      expect(panel.style.left).toBe(`${1256 - 210}px`);
+      expect(panel.style.top).toBe(`${96 + 6}px`);
+    });
+
+    // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
+    it('draws no title in the panel and names the menu by its label', () => {
+      render(<BoardMore anchor={makeMoreButton()} />);
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.querySelector(`.${menuClassNames.header}`)).toBeNull();
+      expect(screen.queryByText('Доска «Разработка»')).toBeNull();
+      expect(screen.getByRole('menu')).toHaveAccessibleName('Действия с доской');
+    });
+
+    // Лист на узком экране заголовок рисует (:1381): кнопки там не видно.
+    it('shows the title in the sheet', () => {
+      render(<BoardMore anchor={makeMoreButton()} presentation="sheet" />);
+
+      expect(screen.getByRole('menu')).toHaveAccessibleName('Доска «Разработка»');
+      expect(screen.getByText('Доска «Разработка»')).toHaveClass(actionSheetClassNames.title);
+      expect(document.querySelector(`.${menuClassNames.panelToolbar}`)).toBeNull();
+    });
+
+    // Шапка остаётся ради «‹»: без неё из подменю мышью не вернуться.
+    it('keeps the back button of a submenu without the title', async () => {
+      const user = userEvent.setup();
+      const onBack = vi.fn();
+      render(<BoardMore anchor={{ x: 300, y: 200 }} onBack={onBack} />);
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.querySelector(`.${menuClassNames.header}`)).not.toBeNull();
+      expect(panel.querySelector(`.${menuClassNames.title}`)).toBeNull();
+      await user.click(screen.getByRole('menuitem', { name: 'Назад' }));
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+
+    // Поведение у обликов общее: фокус на первый пункт, стрелки, Esc — на кнопку.
+    it('keeps the anchor keyboard of the role', async () => {
+      const user = userEvent.setup();
+      const button = makeMoreButton();
+      const onClose = vi.fn();
+      render(<BoardMore anchor={button} onClose={onClose} />);
+
+      expect(screen.getByRole('menuitem', { name: 'Переименовать доску' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'Архивировать доску' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledWith('escape');
+      expect(button).toHaveFocus();
     });
   });
 

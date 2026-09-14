@@ -17,6 +17,7 @@ import type {
   MenuPoint,
   MenuPresentation,
   MenuResolvedPresentation,
+  MenuVariant,
   MenuView,
   MenuViewInput,
 } from './model/types';
@@ -26,6 +27,25 @@ export const MENU_WIDTH = 236;
 
 /** Зазор между якорем и панелью — 4 (прототип :2208, `r.bottom + 4`). */
 export const MENU_ANCHOR_GAP = 4;
+
+/**
+ * Ширина панели облика `toolbar` — 210 (прототип :450, «Ещё ▾»,
+ * `min-width:210px`).
+ *
+ * Отступление (ADR-032, решение 3): у прототипа это нижняя граница, и панель
+ * росла бы по длинной подписи, а у роли ширина точная, как 236 у `context`.
+ * План прижимает панель к краю окна и должен знать ширину до отрисовки;
+ * длинная подпись пункта уходит в многоточие (`PopupItem`, так же у :809). Пункты
+ * «Ещё ▾» (:451–455) в 210 помещаются. Фильтр исполнителя в прототипе держит
+ * `min-width:200px` (:440) — облик один на обе кнопки, и фильтр на 10px шире.
+ */
+export const MENU_TOOLBAR_WIDTH = 210;
+
+/**
+ * Зазор между кнопкой и панелью облика `toolbar` — 6 (прототип :450 и :440,
+ * `top:calc(100% + 6px)`).
+ */
+export const MENU_TOOLBAR_ANCHOR_GAP = 6;
 
 /** Зазор от точки курсора — 0: верх панели ровно в `clientY` (прототип :2217). */
 export const MENU_POINT_GAP = 0;
@@ -54,19 +74,37 @@ export const resolveMenuPresentation = (
   return presentation;
 };
 
+/** Ширина панели и зазор от якоря облика (у точки зазор 0 при любом облике). */
+export const resolveMenuGeometry = (
+  variant: MenuVariant = 'context',
+): { width: number; anchorGap: number } =>
+  variant === 'toolbar'
+    ? { width: MENU_TOOLBAR_WIDTH, anchorGap: MENU_TOOLBAR_ANCHOR_GAP }
+    : { width: MENU_WIDTH, anchorGap: MENU_ANCHOR_GAP };
+
 export const resolveMenuView = ({
   presentation,
+  variant = 'context',
   hasTitle = false,
   hasBack = false,
   hasNote = false,
   className,
 }: MenuViewInput): MenuView => {
   const isSheet = presentation === 'sheet';
+  // Облик `toolbar` заголовка в панели не рисует: чьё меню, говорит кнопка под
+  // ним. Лист заголовок рисует всегда — кнопки там не видно (прототип :1381).
+  const showTitle = hasTitle && (isSheet || variant === 'context');
   return {
     // Поверхность — панель `Popover` (--sfDD, рамка, радиус, тень, размытие,
     // omFade .12s — прототип :801 и :1146 из одного семейства), своё у меню —
-    // отступ, слой и сброс умолчаний `[popover]` (styles.scss).
-    panelClassName: [popoverClassNames.panel, menuClassNames.panel, className]
+    // отступ, слой и сброс умолчаний `[popover]` (styles.scss). Облик `toolbar`
+    // перекрашивает её модификатором.
+    panelClassName: [
+      popoverClassNames.panel,
+      menuClassNames.panel,
+      variant === 'toolbar' ? menuClassNames.panelToolbar : undefined,
+      className,
+    ]
       .filter(Boolean)
       .join(' '),
     headerClassName: menuClassNames.header,
@@ -79,8 +117,10 @@ export const resolveMenuView = ({
     sheetBackIconClassName: menuClassNames.sheetBackIcon,
     sheetNoteClassName: menuClassNames.sheetNote,
     // У листа шапку рисует `ActionSheet` (заголовок), а возврат — пункт листа.
-    showHeader: !isSheet && (hasTitle || hasBack),
-    showTitle: hasTitle,
+    // У облика `toolbar` шапка панели — только ради «‹» подменю: без неё мышью из
+    // подменю не вернуться.
+    showHeader: !isSheet && (showTitle || hasBack),
+    showTitle,
     showBack: hasBack,
     showNote: hasNote,
     isSheet,
@@ -150,6 +190,8 @@ export interface MenuPlanInput {
   rect: PopoverAnchor;
   /** Источник — точка курсора, а не якорь. */
   fromPoint: boolean;
+  /** Облик: ширина и зазор от якоря (`resolveMenuGeometry`). По умолчанию `context`. */
+  variant?: MenuVariant;
   viewport: PopoverViewport;
   /** ЗАМЕРЕННАЯ полная высота панели по границе рамки. */
   contentHeight: number;
@@ -189,11 +231,14 @@ export const pinMenuPlan = (
  * Координаты панели меню — план `Popover` с числами и правилами меню.
  *
  * - от якоря: правый край панели по правому краю якоря, зазор 4 (прототип
- *   :2207–2208);
+ *   :2207–2208); у облика `toolbar` — зазор 6 (:450, `right:0`);
  * - от точки: левый край в `x`, верх в `y`, зазор 0 (:2216–2217).
  *
  * В обоих случаях отступ от окна 8 и переворот «вверх, как только не влезает
- * вниз» (`flip: 'overflow'`).
+ * вниз» (`flip: 'overflow'`). У «Ещё ▾» прототипа (:450) панель `absolute`, не
+ * прижимается к окну и не переворачивается; роль держит одно правило на оба
+ * облика (ADR-032, решение 3): кнопка в шапке экрана стоит у верхнего края, и
+ * переворот там не срабатывает, а прижим к краю окна спасает панель от обрезки.
  *
  * С `pin` — перемер того же открытия (подменю, пояснение, дозагрузка пунктов):
  * сторона и верх берутся из `pin`, как `l` и `t` прототипа (:2368–2369). Если
@@ -205,16 +250,18 @@ export const pinMenuPlan = (
 export const planMenuPosition = ({
   rect,
   fromPoint,
+  variant = 'context',
   viewport,
   contentHeight,
   pin = null,
 }: MenuPlanInput): PopoverPlan => {
+  const geometry = resolveMenuGeometry(variant);
   const plan = planPopoverPosition({
     anchor: rect,
     viewport,
-    width: MENU_WIDTH,
+    width: geometry.width,
     contentHeight,
-    gap: fromPoint ? MENU_POINT_GAP : MENU_ANCHOR_GAP,
+    gap: fromPoint ? MENU_POINT_GAP : geometry.anchorGap,
     margin: MENU_VIEWPORT_MARGIN,
     align: fromPoint ? 'start' : 'end',
     flip: 'overflow',

@@ -3,6 +3,8 @@ import {
   isSameMenuAnchor,
   MENU_ANCHOR_GAP,
   MENU_POINT_GAP,
+  MENU_TOOLBAR_ANCHOR_GAP,
+  MENU_TOOLBAR_WIDTH,
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
   pinMenuPlan,
@@ -134,6 +136,60 @@ describe('planMenuPosition', () => {
       expect(plan.maxHeight).toBe(800 - 16);
       expect(plan.top).toBe(8);
       expect(plan.bottom).toBe(8);
+    });
+  });
+
+  // «Ещё ▾» в шапке доски (прототип :450): `min-width:210px`, `top:calc(100% + 6px)`,
+  // `right:0` — правый край по кнопке. Фильтр исполнителя (:440) — тот же зазор.
+  describe('облик toolbar (прототип :450, :440)', () => {
+    it('uses the prototype numbers', () => {
+      expect(MENU_TOOLBAR_WIDTH).toBe(210);
+      expect(MENU_TOOLBAR_ANCHOR_GAP).toBe(6);
+    });
+
+    /** Кнопка «Ещё ▾» 36px высотой в шапке доски. */
+    const more = { top: 60, bottom: 96, left: 1180, right: 1256 };
+
+    it('puts the right edge on the button, 6px below it, 210px wide', () => {
+      const plan = planMenuPosition({
+        rect: more,
+        fromPoint: false,
+        variant: 'toolbar',
+        viewport,
+        contentHeight: 190,
+      });
+
+      expect(plan.left).toBe(1256 - 210);
+      expect(plan.top).toBe(96 + 6);
+      expect(plan.width).toBe(210);
+      expect(plan.placement).toBe('bottom');
+    });
+
+    // Отступ от окна — правило роли, общее для обликов (у :450 прижима нет).
+    it('clamps to 8px from the window edge like the context panel', () => {
+      const plan = planMenuPosition({
+        rect: { top: 60, bottom: 96, left: 0, right: 90 },
+        fromPoint: false,
+        variant: 'toolbar',
+        viewport,
+        contentHeight: 190,
+      });
+
+      expect(plan.left).toBe(8);
+    });
+
+    // У точки зазора нет при любом облике (:2217).
+    it('keeps no gap at a point', () => {
+      const plan = planMenuPosition({
+        rect: point(500, 300),
+        fromPoint: true,
+        variant: 'toolbar',
+        viewport,
+        contentHeight: 190,
+      });
+
+      expect(plan.top).toBe(300);
+      expect(plan.width).toBe(210);
     });
   });
 

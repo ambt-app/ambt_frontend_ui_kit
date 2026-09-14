@@ -8,5 +8,6 @@ export type {
   MenuPoint,
   MenuPresentation,
   MenuProps,
+  MenuVariant,
 } from './model/types';
 export { useContextMenuPoint } from './useContextMenuPoint';

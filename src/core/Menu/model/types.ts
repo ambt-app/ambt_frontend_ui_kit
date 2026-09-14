@@ -48,6 +48,23 @@ export type MenuPresentation = 'auto' | 'panel' | 'sheet';
 export type MenuResolvedPresentation = 'panel' | 'sheet';
 
 /**
+ * Облик панели — по роли меню в интерфейсе (ADR-032, решение 2).
+ *
+ * - `context` — меню объекта: карточки задачи или доски, у «⋯» и в точке
+ *   правого клика (прототип :801). Ширина 236, поверхность --sfDD с появлением
+ *   omFade, шапка с заголовком объекта («KEY · название») — без неё у меню в
+ *   точке не видно, чьё оно;
+ * - `toolbar` — меню кнопки в ряду действий экрана: «Ещё ▾» в шапке доски
+ *   (:450) и фильтр исполнителя рядом с ней (:440). Ширина 210, поверхность
+ *   --surface без появления, заголовка в панели нет — чьё меню, говорит кнопка
+ *   под ним. Заголовок остаётся листу на узком экране (:1381): там кнопки не
+ *   видно.
+ *
+ * Лист снизу, пункты, клавиатура и закрытие у обликов общие.
+ */
+export type MenuVariant = 'context' | 'toolbar';
+
+/**
  * Тон пункта меню. Без `muted` у `PopupItem`: пункт меню рисуется и в листе,
  * а у `ActionSheetItem` такого тона нет.
  */
@@ -56,6 +73,8 @@ export type MenuItemTone = 'normal' | 'danger';
 /** Всё, что нужно ядру для расчёта вида меню, без типов конкретного фреймворка. */
 export interface MenuViewInput {
   presentation: MenuResolvedPresentation;
+  /** Облик панели, по умолчанию `context`. */
+  variant?: MenuVariant;
   hasTitle?: boolean;
   hasBack?: boolean;
   hasNote?: boolean;
@@ -75,8 +94,12 @@ export interface MenuView {
   sheetClassName: string;
   sheetBackIconClassName: string;
   sheetNoteClassName: string;
-  /** Шапка панели: есть заголовок или возврат из подменю. */
+  /** Шапка панели: заголовок или возврат из подменю. */
   showHeader: boolean;
+  /**
+   * Заголовок нарисован: в листе — всегда, когда он есть; в панели — только у
+   * облика `context`. Нарисованный заголовок и называет меню.
+   */
   showTitle: boolean;
   showBack: boolean;
   showNote: boolean;

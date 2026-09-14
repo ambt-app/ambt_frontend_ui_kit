@@ -5,14 +5,14 @@ import {
   isMenuPoint,
   isSameMenuAnchor,
   MENU_VIEWPORT_MARGIN,
-  MENU_WIDTH,
   type MenuAnchorRectMemory,
   type MenuPlanPin,
   pinMenuPlan,
   planMenuPosition,
   rememberMenuAnchorRect,
+  resolveMenuGeometry,
 } from '../logic';
-import type { MenuAnchor } from '../model/types';
+import type { MenuAnchor, MenuVariant } from '../model/types';
 
 export interface MenuMeasureOptions {
   /**
@@ -22,6 +22,8 @@ export interface MenuMeasureOptions {
   pin?: MenuPlanPin | null;
   /** Последний прямоугольник источника — на случай якоря, снятого с документа. */
   rectMemory?: MenuAnchorRectMemory | null;
+  /** Облик панели: от него ширина, по которой мерится высота, и зазор. */
+  variant?: MenuVariant;
 }
 
 export interface MenuMeasurement {
@@ -44,15 +46,20 @@ export interface MenuMeasurement {
 export const measureMenu = (
   anchor: MenuAnchor,
   panel: HTMLElement,
-  { pin = null, rectMemory = null }: MenuMeasureOptions = {},
+  { pin = null, rectMemory = null, variant = 'context' }: MenuMeasureOptions = {},
 ): MenuMeasurement => {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const width = fitPopoverWidth(MENU_WIDTH, viewport.width, MENU_VIEWPORT_MARGIN);
+  const width = fitPopoverWidth(
+    resolveMenuGeometry(variant).width,
+    viewport.width,
+    MENU_VIEWPORT_MARGIN,
+  );
   const remembered = rememberMenuAnchorRect(anchor, rectMemory);
   const kept = pin !== null && isSameMenuAnchor(pin.source, anchor) ? pin : null;
   const plan = planMenuPosition({
     rect: remembered.rect,
     fromPoint: isMenuPoint(anchor),
+    variant,
     viewport,
     contentHeight: readPanelContentHeight(panel, width),
     pin: kept,
