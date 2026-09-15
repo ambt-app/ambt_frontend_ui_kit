@@ -283,7 +283,7 @@ export const ItemHint: Story = {
   },
 };
 
-/** Подсказка пункта в листе снизу: кегль соразмерен пункту 15px, высота 56 та же. */
+/** Подсказка пункта в листе снизу: кегль соразмерен пункту 15px, пункт растёт от 56. */
 export const ItemHintSheet: Story = {
   render: () => {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);

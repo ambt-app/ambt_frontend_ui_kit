@@ -90,6 +90,17 @@ describe('resolveActionSheetItemView', () => {
     expect(view.showHint).toBe(true);
   });
 
+  // Пункт с подсказкой растёт от высоты 56: колонка переносится и растёт при
+  // увеличенном шрифте. Без подсказки модификатора нет — пункт ровно 56.
+  it('marks the item with a hint so it grows from the height of 56', () => {
+    expect(resolveActionSheetItemView({ hasHint: true, className: 'board-item' }).className).toBe(
+      `${actionSheetClassNames.item} ${actionSheetClassNames.itemNormal} ${actionSheetClassNames.itemWithHint} board-item`,
+    );
+    expect(resolveActionSheetItemView({}).className).not.toContain(
+      actionSheetClassNames.itemWithHint,
+    );
+  });
+
   it('appends the consumer className last after the modifiers', () => {
     const view = resolveActionSheetItemView({ disabled: true, className: 'archive-item' });
 

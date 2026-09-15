@@ -167,6 +167,8 @@ describe('ActionSheetItem (vue)', () => {
     expect(text.children[1]?.textContent?.trim()).toBe(
       'В доске нет колонок — задачу принять некуда',
     );
+    // Пункт с подсказкой растёт от высоты 56 (правило модификатора в styles.scss).
+    expect(wrapper.classes()).toContain(actionSheetClassNames.itemWithHint);
   });
 
   // Имя пункта — подпись, подсказка — описание; описание потребителя остаётся.
@@ -231,6 +233,7 @@ describe('ActionSheetItem (vue)', () => {
     const hint = wrapper.get(`.${actionSheetClassNames.itemHint}`);
     expect(hint.text()).toBe('В доске нет колонок');
     expect(wrapper.get('button').attributes('aria-describedby')).toBe(hint.attributes('id'));
+    expect(wrapper.get('button').classes()).toContain(actionSheetClassNames.itemWithHint);
   });
 
   // Без подсказки разметка прежняя: ни колонки, ни пустого узла, ни описания.
@@ -247,6 +250,7 @@ describe('ActionSheetItem (vue)', () => {
     expect([...wrapper.element.children].map((child) => child.className)).toEqual([
       actionSheetClassNames.itemLabel,
     ]);
+    expect(wrapper.classes()).not.toContain(actionSheetClassNames.itemWithHint);
     expect(wrapper.attributes('aria-describedby')).toBeUndefined();
   });
 

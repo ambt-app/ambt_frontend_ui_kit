@@ -22,18 +22,17 @@ describe('ActionSheetItem styles', () => {
 
   // Подсказка листа соразмерна пункту 15px: 12.5 — шаг пояснения меню из панели в
   // лист (:812 11px → :1405 12px) от подсказки панели 11.5 (:792). Остальное — как
-  // у подсказки панели. Высота пункта 56 остаётся.
+  // у подсказки панели, и так же переносится, а не режется многоточием. Пункт без
+  // подсказки остаётся ровно 56.
   it('draws the hint under the label at the sheet scale', () => {
     expect(scssDeclarations(rules, `.${actionSheetClassNames.itemHint}`)).toStrictEqual({
       display: 'block',
       'margin-top': '1px',
-      overflow: 'hidden',
       color: 'var(--sub)',
       'font-size': '12.5px',
       'font-weight': '400',
       'line-height': '1.4',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap',
+      'overflow-wrap': 'anywhere',
     });
     expect(scssDeclarations(rules, `.${actionSheetClassNames.itemText}`)).toStrictEqual({
       flex: '1 0 0',
@@ -49,6 +48,24 @@ describe('ActionSheetItem styles', () => {
       height: '56px',
       'font-size': '15px',
     });
+  });
+
+  // Две строки колонки растут при переносе подсказки и при увеличенном только
+  // тексте, а px-высота пункта — нет: колонка вылезла бы на соседние пункты. Пункт
+  // с подсказкой растёт от 56; поля 7 оставляют его ровно 56 на 100% (расчёт у
+  // правила). Модификатор идёт после базового правила и перекрывает высоту.
+  it('lets an item with a hint grow from the height of 56', () => {
+    const selectors = rules.map((rule) => rule.selector);
+
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.itemWithHint}`)).toStrictEqual({
+      height: 'auto',
+      'min-height': '56px',
+      'padding-top': '7px',
+      'padding-bottom': '7px',
+    });
+    expect(selectors.indexOf(`.${actionSheetClassNames.itemWithHint}`)).toBeGreaterThan(
+      selectors.indexOf(`.${actionSheetClassNames.item}`),
+    );
   });
 
   // Подсказка держит 4.5:1 на листе только без прозрачности (ADR-034, расчёт у

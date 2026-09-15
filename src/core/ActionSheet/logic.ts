@@ -40,6 +40,7 @@ export const resolveActionSheetItemView = ({
   className: [
     actionSheetClassNames.item,
     disabled ? actionSheetClassNames.itemDisabled : toneClass[tone],
+    hasHint && actionSheetClassNames.itemWithHint,
     className,
   ]
     .filter(Boolean)

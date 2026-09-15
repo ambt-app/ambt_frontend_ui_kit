@@ -158,6 +158,8 @@ describe('ActionSheetItem', () => {
       actionSheetClassNames.itemHint,
     ]);
     expect(text.children[1]).toHaveTextContent('В доске нет колонок — задачу принять некуда');
+    // Пункт с подсказкой растёт от высоты 56 (правило модификатора в styles.scss).
+    expect(item).toHaveClass(actionSheetClassNames.itemWithHint);
   });
 
   // Имя пункта — подпись, подсказка — описание; описание потребителя остаётся.
@@ -192,6 +194,7 @@ describe('ActionSheetItem', () => {
       expect([...item.children].map((child) => child.className)).toEqual([
         actionSheetClassNames.itemLabel,
       ]);
+      expect(item).not.toHaveClass(actionSheetClassNames.itemWithHint);
       expect(item).not.toHaveAttribute('aria-describedby');
     };
 

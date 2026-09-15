@@ -88,19 +88,19 @@ describe('PopupItem styles', () => {
   });
 
   // Подсказка второй строкой — числа пояснения опции прототипа :792 (11.5px,
-  // --sub, отступ 1) и те же отступления, что у `.ambt-select__option-hint`.
+  // --sub, отступ 1) и межстрочный 1.4, как у `.ambt-select__option-hint`. В
+  // отличие от `Select`, переносится, как у :792: причина первого потребителя в
+  // одну строку панели 236 не помещается (замер у правила).
   // Подпись и подсказка — одна колонка на месте подписи.
   it('draws the hint under the label as the option hint of the prototype at :792', () => {
     expect(scssDeclarations(rules, `.${popupClassNames.itemHint}`)).toStrictEqual({
       display: 'block',
       'margin-top': '1px',
-      overflow: 'hidden',
       color: 'var(--sub)',
       'font-size': '11.5px',
       'font-weight': '400',
       'line-height': '1.4',
-      'text-overflow': 'ellipsis',
-      'white-space': 'nowrap',
+      'overflow-wrap': 'anywhere',
     });
     expect(scssDeclarations(rules, `.${popupClassNames.itemText}`)).toStrictEqual({
       flex: '1 0 0',

@@ -30,7 +30,7 @@ export interface ActionSheetItemProps
   trailing?: ReactNode;
   /**
    * Подсказка второй строкой под подписью — как у `PopupItem`: описание пункта
-   * (`aria-describedby`), одной строкой с многоточием.
+   * (`aria-describedby`), с переносом; пункт с ней растёт от высоты 56.
    */
   hint?: ReactNode;
   children?: ReactNode;
