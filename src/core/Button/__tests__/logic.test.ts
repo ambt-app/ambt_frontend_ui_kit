@@ -27,6 +27,25 @@ describe('resolveButtonView — link', () => {
   });
 });
 
+describe('resolveButtonView — dashed', () => {
+  it('draws a dashed frame on a secondary button', () => {
+    expect(resolveButtonView({ variant: 'secondary', dashed: true }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.dashed} ${buttonClassNames.normal}`,
+    );
+  });
+
+  // Пунктир прототипа есть только у рамочной кнопки: у ссылки рамки нет, у
+  // заливных пунктира нет ни одного вхождения.
+  it.each(['primary', 'ghost', 'error', 'link'] as const)(
+    'ignores the dashed flag on the %s variant',
+    (variant) => {
+      expect(resolveButtonView({ variant, dashed: true }).className).not.toContain(
+        buttonClassNames.dashed,
+      );
+    },
+  );
+});
+
 describe('resolveButtonView', () => {
   it('defaults to the primary variant and normal size', () => {
     const view = resolveButtonView({});

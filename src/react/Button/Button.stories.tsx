@@ -33,6 +33,7 @@ const meta: Meta<typeof Button> = {
       control: 'inline-radio',
       options: ['accent', 'muted', 'danger'],
     },
+    dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
       options: ['small', 'normal', 'large'],
@@ -248,6 +249,23 @@ export const LinkVariant: Story = {
       </Button>
       <Button variant="link" disabled>
         Восстановить
+      </Button>
+    </Row>
+  ),
+};
+
+/**
+ * Пунктирная рамка вторичной кнопки — добавление того, чего ещё нет: «+ Колонка»
+ * в окне колонок доски. Справа — погашенная на пределе колонок.
+ */
+export const Dashed: Story = {
+  render: () => (
+    <Row>
+      <Button variant="secondary" dashed>
+        + Колонка
+      </Button>
+      <Button variant="secondary" dashed disabled>
+        + Колонка
       </Button>
     </Row>
   ),

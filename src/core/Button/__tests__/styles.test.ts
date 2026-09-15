@@ -103,3 +103,22 @@ describe('Button disabled and busy opacity', () => {
     );
   });
 });
+
+/** «+ Колонка» (:1362, :1858) — вторичная кнопка с `border:var(--bw) dashed var(--line)`. */
+describe('Button dashed styles', () => {
+  // Только начертание: толщину и краску рамки держит вариант, и второе их
+  // объявление здесь было бы копией токенов.
+  it('меняет у рамки только начертание', () => {
+    expect(scssDeclarations(rules, `.${buttonClassNames.dashed}`)).toStrictEqual({
+      'border-style': 'dashed',
+    });
+  });
+
+  // Базовое правило задаёт рамку сокращением `border: … solid …` той же
+  // специфичности: пунктир, склеенный раньше, оно бы перебило.
+  it('стоит после базового правила кнопки', () => {
+    expect(scssRuleIndex(rules, `.${buttonClassNames.dashed}`)).toBeGreaterThan(
+      scssRuleIndex(rules, `.${buttonClassNames.root}`),
+    );
+  });
+});

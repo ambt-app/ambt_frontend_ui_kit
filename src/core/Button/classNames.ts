@@ -14,6 +14,7 @@ export const buttonClassNames = {
   toneAccent: 'ambt-button--tone-accent',
   toneMuted: 'ambt-button--tone-muted',
   toneDanger: 'ambt-button--tone-danger',
+  dashed: 'ambt-button--dashed',
   small: 'ambt-button--small',
   normal: 'ambt-button--normal',
   large: 'ambt-button--large',

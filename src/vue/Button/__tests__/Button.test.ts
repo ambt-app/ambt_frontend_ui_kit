@@ -176,6 +176,19 @@ describe('Button (vue)', () => {
     expect(button.attributes('tone')).toBeUndefined();
   });
 
+  // Без пропа `dashed` Vue пропустил бы его атрибутом на `<button>`, а ядро так
+  // и не узнало бы о пунктире.
+  it('draws a dashed frame on a secondary button', async () => {
+    const { wrapper } = await mountWithRouter(
+      { variant: 'secondary', dashed: true },
+      { default: () => '+ Колонка' },
+    );
+
+    const button = wrapper.get('button');
+    expect(button.classes()).toContain(buttonClassNames.dashed);
+    expect(button.attributes('dashed')).toBeUndefined();
+  });
+
   it('throws when iconOnly is combined with children', () => {
     // Без роутера: assert срабатывает до RouterLink.
     expect(() =>

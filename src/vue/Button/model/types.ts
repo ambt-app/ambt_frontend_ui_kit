@@ -16,6 +16,12 @@ export interface ButtonProps {
    * По умолчанию `accent`.
    */
   tone?: ButtonTone;
+  /**
+   * Пунктирная рамка вторичной кнопки — кнопка добавляет то, чего ещё нет
+   * («+ Колонка» в окне колонок доски). Действует только у
+   * `variant: 'secondary'`: у ссылки рамки нет, у заливных пунктира в макете нет.
+   */
+  dashed?: boolean;
   /** Размер: `small` / `normal` / `large`. По умолчанию `normal`. */
   size?: ButtonSize;
   iconPosition?: ButtonIconPosition;
