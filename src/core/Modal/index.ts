@@ -1,6 +1,16 @@
 export { modalClassNames } from './classNames';
+export type { ModalFocusOnOpenInput } from './focus';
+export { focusModalOnOpen, returnModalFocus } from './focus';
 export { resolveModalView, syncModalDialog } from './logic';
-export type { ModalSize, ModalView, ModalViewInput } from './model/types';
+export type {
+  ModalInitialFocus,
+  ModalMetaTone,
+  ModalOverflowState,
+  ModalSize,
+  ModalView,
+  ModalViewInput,
+} from './model/types';
+export { observeModalOverflow, readModalOverflow } from './overflow';
 export type { SheetDetent, SheetDragOptions, SheetToggleInput, SheetToggleResult } from './sheet';
 export {
   createSheetDrag,

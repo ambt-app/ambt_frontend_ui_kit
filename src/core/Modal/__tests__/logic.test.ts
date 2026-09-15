@@ -35,6 +35,54 @@ describe('resolveModalView', () => {
   it('keeps the start group off without a consumer node', () => {
     expect(resolveModalView({ hasActions: true }).showActionsStart).toBe(false);
   });
+
+  // Ступень 480 «Новой задачи» (прототип :1230) — новое значение оси, а не сдвиг
+  // старых: `default` остаётся умолчанием.
+  it('maps the medium size to its own modifier', () => {
+    expect(resolveModalView({ size: 'medium' }).className).toBe(
+      `${modalClassNames.root} ${modalClassNames.sizeMedium}`,
+    );
+  });
+
+  it('shows the meta only when passed and paints the warning tone', () => {
+    expect(resolveModalView({}).showMeta).toBe(false);
+    expect(resolveModalView({ hasMeta: true }).metaClassName).toBe(modalClassNames.meta);
+    expect(resolveModalView({ hasMeta: true, metaTone: 'warning' }).metaClassName).toBe(
+      `${modalClassNames.meta} ${modalClassNames.metaWarning}`,
+    );
+  });
+
+  // Описание несёт зазор своей роли (10 вместо 18): тело узнаёт о нём классом.
+  it('marks the body as described when a description is passed', () => {
+    const plain = resolveModalView({});
+    const described = resolveModalView({ hasDescription: true });
+
+    expect(plain.showDescription).toBe(false);
+    expect(plain.bodyClassName).toBe(modalClassNames.body);
+    expect(described.showDescription).toBe(true);
+    expect(described.bodyClassName).toBe(
+      `${modalClassNames.body} ${modalClassNames.bodyDescribed}`,
+    );
+  });
+
+  it('adds the busy modifier while a request is pending', () => {
+    expect(resolveModalView({ busy: true }).className).toContain(modalClassNames.busy);
+    expect(resolveModalView({}).className).not.toContain(modalClassNames.busy);
+  });
+
+  // Конец прокрутки без самой прокрутки ничего не значит: класс не ставится.
+  it('adds the overflow modifiers only for a scrolling body', () => {
+    expect(resolveModalView({ overflowEnd: true }).className).not.toContain(
+      modalClassNames.overflowEnd,
+    );
+    expect(resolveModalView({ overflow: true }).className).toContain(modalClassNames.overflow);
+    expect(resolveModalView({ overflow: true }).className).not.toContain(
+      modalClassNames.overflowEnd,
+    );
+    expect(resolveModalView({ overflow: true, overflowEnd: true }).className).toContain(
+      modalClassNames.overflowEnd,
+    );
+  });
 });
 
 describe('syncModalDialog', () => {

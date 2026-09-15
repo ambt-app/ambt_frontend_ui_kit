@@ -1,2 +1,2 @@
 export { Modal } from './Modal';
-export type { ModalProps, ModalSize } from './model/types';
+export type { ModalInitialFocus, ModalMetaTone, ModalProps, ModalSize } from './model/types';

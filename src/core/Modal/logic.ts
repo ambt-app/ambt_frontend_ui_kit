@@ -1,41 +1,63 @@
 import { modalClassNames } from './classNames';
-import type { ModalSize, ModalView, ModalViewInput } from './model/types';
+import type { ModalMetaTone, ModalSize, ModalView, ModalViewInput } from './model/types';
 
 const sizeClass: Record<ModalSize, string> = {
   narrow: modalClassNames.sizeNarrow,
   default: modalClassNames.sizeDefault,
+  medium: modalClassNames.sizeMedium,
   wide: modalClassNames.sizeWide,
 };
+
+const metaToneClass: Record<ModalMetaTone, string | null> = {
+  muted: null,
+  warning: modalClassNames.metaWarning,
+};
+
+const joinClasses = (...names: (string | null | undefined | false)[]): string =>
+  names.filter(Boolean).join(' ');
 
 export const resolveModalView = ({
   size = 'default',
   hasActions = false,
   hasActionsStart = false,
+  hasMeta = false,
+  metaTone = 'muted',
+  hasDescription = false,
+  busy = false,
+  overflow = false,
+  overflowEnd = false,
   closing = false,
   expanded = false,
   className,
 }: ModalViewInput): ModalView => ({
-  className: [
+  className: joinClasses(
     modalClassNames.root,
     sizeClass[size],
-    closing ? modalClassNames.closing : null,
-    expanded ? modalClassNames.expanded : null,
+    busy && modalClassNames.busy,
+    overflow && modalClassNames.overflow,
+    // Конец прокрутки без самой прокрутки ничего не значит: затухания и так нет.
+    overflow && overflowEnd && modalClassNames.overflowEnd,
+    closing && modalClassNames.closing,
+    expanded && modalClassNames.expanded,
     className,
-  ]
-    .filter(Boolean)
-    .join(' '),
+  ),
   panelClassName: modalClassNames.panel,
   grabberClassName: modalClassNames.grabber,
   handleClassName: modalClassNames.handle,
   scrollClassName: modalClassNames.scroll,
   headerClassName: modalClassNames.header,
+  headingClassName: modalClassNames.heading,
   titleClassName: modalClassNames.title,
   subtitleClassName: modalClassNames.subtitle,
+  metaClassName: joinClasses(modalClassNames.meta, metaToneClass[metaTone]),
   closeClassName: modalClassNames.close,
-  bodyClassName: modalClassNames.body,
+  bodyClassName: joinClasses(modalClassNames.body, hasDescription && modalClassNames.bodyDescribed),
+  descriptionClassName: modalClassNames.description,
   actionsClassName: modalClassNames.actions,
   actionsStartClassName: modalClassNames.actionsStart,
   actionsSpacerClassName: modalClassNames.actionsSpacer,
+  showMeta: hasMeta,
+  showDescription: hasDescription,
   showActions: hasActions || hasActionsStart,
   showActionsStart: hasActionsStart,
 });

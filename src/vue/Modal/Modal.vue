@@ -14,12 +14,16 @@ import {
 } from 'vue';
 import {
   createSheetDrag,
+  focusModalOnOpen,
   isSheetLayout,
+  type ModalOverflowState,
+  observeModalOverflow,
   playSheetExit,
   prefersReducedMotion,
   readSheetCeiling,
   resetSheetTransform,
   resolveModalView,
+  returnModalFocus,
   SHEET_EXIT_MS,
   type SheetDetent,
   syncModalDialog,
@@ -33,55 +37,80 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ModalProps>(), {
   size: 'default',
+  metaTone: 'muted',
   expandLabel: 'Развернуть',
   collapseLabel: 'Свернуть',
+  initialFocus: null,
+  returnFocus: null,
+  busy: false,
+  replaced: false,
 });
 
 const emit = defineEmits<{
+  /** Просьба закрыть: крестик, Esc, затемнение, протяжка листа вниз. */
   close: [];
+  /**
+   * Окно закрыто: лист доехал вниз (или выезда не было) и диалог отдан платформе.
+   * Потребитель обнуляет своё состояние здесь, а не по `close`: на мобиле лист
+   * уезжает ещё 210мс, и всё это время содержимое на экране (решение владельца
+   * 15.09, В-4). Не приходит, если `open` вернулся раньше, и при размонтировании.
+   */
+  exited: [];
 }>();
 
 const attrs = useAttrs();
 const slots = useSlots();
 const titleId = useId();
 const subtitleId = useId();
+const descriptionId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const grabberRef = ref<HTMLElement | null>(null);
+const bodyRef = ref<HTMLElement | null>(null);
 const closing = ref(false);
+const overflow = shallowRef<ModalOverflowState>({ overflow: false, end: true });
 const detent = ref<SheetDetent>('collapsed');
 /** Высота свёрнутого листа: раскрытым её уже не измерить, а вернуться нужно в неё. */
 let collapsedHeight = 0;
 let detachDrag: (() => void) | null = null;
 let cancelDetent: (() => void) | null = null;
 let exitTimer: ReturnType<typeof setTimeout> | null = null;
+let detachOverflow: (() => void) | null = null;
 
 /** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
 let pressedOnBackdrop = false;
 
 /**
- * Какие группы подвала переданы. Отдельным состоянием, а не чтением `slots`
- * внутри `computed`: объект слотов нереактивен (в prod-сборке Vue это голый
- * `instance.slots`), и вид закешировал бы подвал первого рендера — слот,
+ * Какие слоты переданы. Отдельным состоянием, а не чтением `slots` внутри
+ * `computed`: объект слотов нереактивен (в prod-сборке Vue это голый
+ * `instance.slots`), и вид закешировал бы слоты первого рендера — слот,
  * появившийся позже (`<template v-if="…" #actions-start>`), остался бы без
- * подвала. `onBeforeUpdate` видит уже обновлённые слоты, и запись в нём не
+ * своего узла. `onBeforeUpdate` видит уже обновлённые слоты, и запись в нём не
  * заводит второго рендера: этот же рендер новое значение и заберёт.
  */
-const readFooterSlots = () => ({
+const readSlots = () => ({
   actions: Boolean(slots.actions),
   actionsStart: Boolean(slots['actions-start']),
+  meta: Boolean(slots.meta),
+  description: Boolean(slots.description),
 });
-const footerSlots = shallowRef(readFooterSlots());
+const passedSlots = shallowRef(readSlots());
 onBeforeUpdate(() => {
-  footerSlots.value = readFooterSlots();
+  passedSlots.value = readSlots();
 });
 
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveModalView({
     size: props.size,
-    hasActions: footerSlots.value.actions,
-    hasActionsStart: footerSlots.value.actionsStart,
+    hasActions: passedSlots.value.actions,
+    hasActionsStart: passedSlots.value.actionsStart,
+    hasMeta: passedSlots.value.meta,
+    metaTone: props.metaTone,
+    hasDescription: passedSlots.value.description,
+    busy: props.busy,
+    overflow: overflow.value.overflow,
+    overflowEnd: overflow.value.end,
     closing: closing.value,
     expanded: detent.value === 'expanded',
     className: consumerClass || undefined,
@@ -89,18 +118,27 @@ const view = computed(() => {
 });
 
 /**
- * Описание потребителя не вытесняется подзаголовком, а дополняется им — как в
- * `Input`, где к чужому идентификатору так же приклеивается свой.
+ * Описание потребителя не вытесняется подзаголовком и описанием кита, а
+ * дополняется ими — как в `Input`, где к чужому идентификатору так же
+ * приклеивается свой. Порядок — порядок чтения: шапка, затем тело.
  */
 const describedBy = computed(
   () =>
     [
       typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined,
       props.subtitle ? subtitleId : undefined,
+      passedSlots.value.description ? descriptionId : undefined,
     ]
       .filter(Boolean)
       .join(' ') || undefined,
 );
+
+/** Просьба закрыть, которую занятое окно не принимает (В-5). */
+const requestClose = (): void => {
+  if (!props.busy) {
+    emit('close');
+  }
+};
 
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
@@ -122,13 +160,18 @@ onMounted(() => {
     detent: () => detent.value,
     ceiling: () => readSheetCeiling(dialogRef.value, panelRef.value),
     collapsed: () => collapsedHeight,
-    onDismiss: () => emit('close'),
+    onDismiss: requestClose,
     onDetent: (next, collapsed) => {
       collapsedHeight = collapsed;
       detent.value = next;
     },
   });
-  syncModalDialog(dialogRef.value, props.open);
+  detachOverflow = observeModalOverflow(bodyRef.value, (state) => {
+    overflow.value = state;
+  });
+  if (props.open) {
+    openDialog();
+  }
 });
 
 /**
@@ -150,12 +193,42 @@ const onToggleDetent = (): void => {
 };
 
 /**
+ * Открыть диалог и поставить фокус. Фокус — только на настоящем открытии:
+ * вернулся `open` посреди выезда — диалог и не закрывался, и фокус человека
+ * трогать нельзя.
+ */
+function openDialog(): void {
+  const dialog = dialogRef.value;
+  const opening = dialog !== null && !dialog.open;
+  syncModalDialog(dialog, true);
+  if (opening) {
+    focusModalOnOpen({
+      panel: panelRef.value,
+      body: bodyRef.value,
+      initialFocus: props.initialFocus,
+    });
+  }
+}
+
+/** Диалог отдан платформе: вернуть фокус и сообщить, что окно ушло. */
+const finishClose = (): void => {
+  const dialog = dialogRef.value;
+  if (!dialog?.open) {
+    return;
+  }
+  syncModalDialog(dialog, false);
+  returnModalFocus(props.returnFocus);
+  emit('exited');
+};
+
+/**
  * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог платформе.
- * У диалога по центру выхода нет: в прототипе анимируется лист, не модалка.
+ * У диалога по центру выхода нет: в прототипе анимируется лист, не модалка. У
+ * окна, закрытого заменой, выхода нет тоже.
  */
 const closeWithExit = (): void => {
-  if (!isSheetLayout(grabberRef.value) || prefersReducedMotion()) {
-    syncModalDialog(dialogRef.value, false);
+  if (props.replaced || !isSheetLayout(grabberRef.value) || prefersReducedMotion()) {
+    finishClose();
     return;
   }
   closing.value = true;
@@ -163,7 +236,7 @@ const closeWithExit = (): void => {
   exitTimer = setTimeout(() => {
     exitTimer = null;
     closing.value = false;
-    syncModalDialog(dialogRef.value, false);
+    finishClose();
     resetSheetTransform(panelRef.value);
   }, SHEET_EXIT_MS - 10);
 };
@@ -184,7 +257,7 @@ watch(
       cancelDetent?.();
       cancelDetent = null;
       resetSheetTransform(panelRef.value);
-      syncModalDialog(dialogRef.value, true);
+      openDialog();
       return;
     }
     closeWithExit();
@@ -202,6 +275,7 @@ onBeforeUnmount(() => {
   }
   cancelDetent?.();
   detachDrag?.();
+  detachOverflow?.();
   dialogRef.value?.removeEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.removeEventListener('click', onBackdropClick);
   syncModalDialog(dialogRef.value, false);
@@ -211,11 +285,11 @@ onBeforeUnmount(() => {
  * Esc закрывает диалог силами платформы, но состояние снаружи об этом не знает:
  * без синхронизации повторное открытие не сработает. Именно `cancel`, а не
  * `close`: `close` приходит и на программное закрытие — на то самое, которым
- * потребитель УЖЕ ответил на просьбу.
+ * потребитель УЖЕ ответил на просьбу. Занятое окно Esc гасит, но не закрывает.
  */
 const onCancel = (event: Event): void => {
   event.preventDefault();
-  emit('close');
+  requestClose();
 };
 
 /**
@@ -234,7 +308,7 @@ const onBackdropClick = (event: MouseEvent): void => {
   const startedOnBackdrop = pressedOnBackdrop;
   pressedOnBackdrop = false;
   if (startedOnBackdrop && event.target === dialogRef.value) {
-    emit('close');
+    requestClose();
   }
 };
 
@@ -254,7 +328,8 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
     <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
-    <div ref="panelRef" :class="view.panelClassName">
+    <!-- `tabindex="-1"` — место фокуса при открытии (`focusModalOnOpen`). -->
+    <div ref="panelRef" :class="view.panelClassName" tabindex="-1">
       <button
         ref="grabberRef"
         type="button"
@@ -268,24 +343,30 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 
       <div :class="view.scrollClassName">
         <div :class="view.headerClassName">
-          <div>
+          <div :class="view.headingClassName">
             <h2 :id="titleId" :class="view.titleClassName">{{ title }}</h2>
             <!-- Подзаголовок описывает диалог, а не просто лежит в шапке: без
                  `aria-describedby` скринридер объявил бы одно имя, а почту
                  прочитал бы лишь при обходе содержимого. -->
             <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
           </div>
+          <span v-if="view.showMeta" :class="view.metaClassName"><slot name="meta" /></span>
+          <!-- Подпись видима и она же имя кнопки; знак после неё — оформление. -->
           <button
             type="button"
             :class="view.closeClassName"
             :aria-label="closeLabel"
+            :disabled="busy"
             @click="emit('close')"
           >
-            <slot name="close-icon">✕</slot>
+            {{ closeLabel }} <span aria-hidden="true"><slot name="close-icon">×</slot></span>
           </button>
         </div>
 
-        <div :class="view.bodyClassName">
+        <div ref="bodyRef" :class="view.bodyClassName">
+          <div v-if="view.showDescription" :id="descriptionId" :class="view.descriptionClassName">
+            <slot name="description" />
+          </div>
           <slot />
         </div>
       </div>
