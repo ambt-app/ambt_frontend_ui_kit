@@ -30,7 +30,7 @@ describe('Input', () => {
     expect(control).toHaveAccessibleDescription('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
   });
 
-  // При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756);
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1756–1757);
   // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
   it('keeps the hint under the error and reads both after the consumer description', () => {
     render(

@@ -3,7 +3,7 @@
  * От классов приложения-потребителя изолирует префикс `ambt-`.
  *
  * Новый язык (ADR-026): поле — та же формула, что у Input (--s2 / --line / --shI,
- * фокус и открытое состояние — рамка --accent); панель списка — своя поверхность
+ * фокус и открытое состояние — рамка --accT); панель списка — своя поверхность
  * --sfDD с блюром --bfDD, радиус --rc, тень --sh, паддинг 5px, пункты с
  * hover-подложкой --s2 и скруглением --ri.
  *
@@ -21,7 +21,8 @@
   box-sizing: border-box;
 }
 
-/* Лейбл формы — Mono/Лейбл: 11/140, трекинг 8%, верхний регистр. */
+/* Лейбл формы — Mono/Лейбл: 11/140, трекинг .1em, верхний регистр. Кегль 11 —
+ * роль «подпись поля», счёт — у `.ambt-input__label`. */
 .ambt-select__label {
   font-family: var(--fl);
   font-size: 11px;
@@ -55,9 +56,13 @@
   cursor: pointer;
   transition: border-color 0.15s ease;
 
+  /* Фокус и открытый список — рамка --accT, как у `Input`. У нативных селектов
+   * прототипа `style-focus` нет вовсе; поле селекта кит держит той же формулой,
+   * что текстовое, и рамка --accT у селекта в прототипе есть (C8 :1840).
+   * Контраст рамки — у `.ambt-input__field`. */
   &:focus-within,
   .ambt-select--open & {
-    border-color: var(--accent);
+    border-color: var(--accT);
   }
 }
 
@@ -350,14 +355,18 @@
   user-select: none;
 }
 
+/* Ошибка под полем — 12.5px --err, как у `Input` (В-13; счёт — у
+ * `.ambt-input__error`). `margin: 0` — сброс полей `<p>` браузера. */
 .ambt-select__error {
+  margin: 0;
   font-family: var(--fb);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.4;
   color: var(--err);
 }
 
-/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
+/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. Рамка
+ * краснеет — В-13, счёт у `.ambt-input--error`. */
 .ambt-select--error .ambt-select__field {
   border-color: var(--err);
 

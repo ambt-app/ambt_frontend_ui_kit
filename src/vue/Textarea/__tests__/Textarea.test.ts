@@ -67,7 +67,7 @@ describe('Textarea (vue)', () => {
     expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(hint.attributes('id'));
   });
 
-  // При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756);
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1756–1757);
   // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
   it('keeps the hint under the error and reads both after the consumer description', async () => {
     const wrapper = mount(Textarea, {
