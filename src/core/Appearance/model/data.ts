@@ -15,6 +15,12 @@
  * (ADR-034). Сдвиг — только светлоты в OKLCH, тон тот же. Там, где `accT`
  * раньше следовал акценту, он задан явно, а схемам 1–2 без своего `accT`
  * фолбэк закреплён их же акцентом — иначе они унаследовали бы `accT` схемы 0.
+ *
+ * В тёмных схемах Инея и Линзы текстовые токены светлее и первого прохода
+ * ADR-034. Интерактивная карточка под курсором наливается `--chBg`, у тёмного
+ * стекла он светлее покоя, и мелкий текст на плашке `--s2` поверх него (метка
+ * задачи) давал 3.78–4.32. Сдвиг тот же — светлота OKLCH до порога 4.6; у
+ * каждого значения рядом записаны прототипное «было» и контраст.
  * Сторож — `__tests__/contrast.test.ts`.
  */
 import type {
@@ -433,14 +439,17 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         surface: 'rgba(255,255,255,0.08)',
         s2: 'rgba(255,255,255,0.07)',
         ink: '#E9E7E0',
-        sub: '#AFAB9F',
+        // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+        // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+        // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+        sub: '#C1BCB0', // прототип #918D82, было #AFAB9F; s2 на chBg 3.80 → 4.61
         line: 'rgba(255,255,255,0.18)',
         accent: '#5FAE78',
-        accT: '#6DBC85',
+        accT: '#7ECE96', // прототип #5FAE78 (accent), было #6DBC85; s2 на chBg 3.82 → 4.64
         accInk: '#141310',
-        ok: '#6DBC85',
-        warn: '#D1A446',
-        err: '#F39175',
+        ok: '#7ECE96', // прототип #5FAE78, было #6DBC85; s2 на chBg 3.82 → 4.64
+        warn: '#E3B659', // прототип #C79A3B, было #D1A446; s2 на chBg 3.78 → 4.61
+        err: '#FFA68C', // прототип #C4674C, было #F39175; s2 на chBg 3.79 → 4.61
         tex: 'repeating-linear-gradient(0deg,rgba(233,231,224,0.04) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(233,231,224,0.04) 0 1px,transparent 1px 48px)',
       },
     },
@@ -463,13 +472,16 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
           bg: 'linear-gradient(150deg,#191D21 0%,#15181C 48%,#1B1D23 100%)',
           bgS: '#181C20',
           ink: '#E5E9ED',
-          sub: '#A0ABB6',
+          // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+          // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+          // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+          sub: '#B1BDC8', // прототип #8B96A1, было #A0ABB6; s2 на chBg 3.78 → 4.62
           accent: '#7FA9CC',
-          accT: '#84AFD2',
+          accT: '#95C1E4', // прототип #7FA9CC (accent), было #84AFD2; s2 на chBg 3.80 → 4.63
           accInk: '#101519',
-          ok: '#7CB69B',
-          warn: '#C3A760',
-          err: '#EB9380',
+          ok: '#8DC8AC', // прототип #6FA88E, было #7CB69B; s2 на chBg 3.79 → 4.62
+          warn: '#D5B971', // прототип #C0A45E, было #C3A760; s2 на chBg 3.79 → 4.63
+          err: '#FEA591', // прототип #C4705E, было #EB9380; s2 на chBg 3.79 → 4.62
           tex: 'repeating-linear-gradient(0deg,rgba(229,233,237,0.04) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(229,233,237,0.04) 0 1px,transparent 1px 48px)',
         },
       },
@@ -491,13 +503,16 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
           bg: 'linear-gradient(150deg,#201B16 0%,#1A1512 48%,#221C15 100%)',
           bgS: '#1E1914',
           ink: '#ECE5DC',
-          sub: '#B5A897',
+          // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+          // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+          // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+          sub: '#C7B9A8', // прототип #9C8F7F, было #B5A897; s2 на chBg 3.80 → 4.61
           accent: '#C98A66',
-          accT: '#DC9B77',
+          accT: '#EFAC88', // прототип #C98A66 (accent), было #DC9B77; s2 на chBg 3.79 → 4.60
           accInk: '#1B120C',
-          ok: '#A1B173',
-          warn: '#CCA652',
-          err: '#F09176',
+          ok: '#B2C283', // прототип #9CAC6E, было #A1B173; s2 на chBg 3.81 → 4.61
+          warn: '#DDB662', // прототип #CCA652; s2 на chBg 3.85 → 4.61
+          err: '#FFA489', // прототип #CE7258, было #F09176; s2 на chBg 3.80 → 4.60
           tex: 'repeating-linear-gradient(0deg,rgba(236,229,220,0.04) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(236,229,220,0.04) 0 1px,transparent 1px 48px)',
         },
       },
@@ -588,14 +603,17 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
         surface: 'rgba(255,255,255,0.07)',
         s2: 'rgba(255,255,255,0.06)',
         ink: '#EDEBE6',
-        sub: '#B7B2A8',
+        // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+        // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+        // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+        sub: '#BFB9AF', // прототип #9B968D, было #B7B2A8; s2 на chBg 4.25 → 4.60
         line: 'rgba(255,255,255,0.14)',
         accent: '#7FA6B8',
-        accT: '#8EB5C7',
+        accT: '#98C0D2', // прототип #7FA6B8 (accent), было #8EB5C7; s2 на chBg 4.09 → 4.61
         accInk: '#0F1418',
-        ok: '#96BC91',
-        warn: '#D1AE64',
-        err: '#EB9F91',
+        ok: '#9DC498', // прототип #8FB48A, было #96BC91; s2 на chBg 4.23 → 4.60
+        warn: '#D9B56B', // прототип #CFAC62, было #D1AE64; s2 на chBg 4.25 → 4.60
+        err: '#F3A798', // прототип #C87F72, было #EB9F91; s2 на chBg 4.23 → 4.61
         tex: 'none',
       },
     },
@@ -617,13 +635,16 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
           bg: 'linear-gradient(150deg,#262330 0%,#1E1B28 48%,#282133 100%)',
           bgS: '#232030',
           ink: '#ECE7F1',
-          sub: '#B7ACC5',
+          // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+          // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+          // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+          sub: '#BFB4CD', // прототип #9E93AB, было #B7ACC5; s2 на chBg 4.21 → 4.60
           accent: '#A98BC0',
-          accT: '#C0A2D8',
+          accT: '#CBADE3', // прототип #A98BC0 (accent), было #C0A2D8; s2 на chBg 4.07 → 4.60
           accInk: '#171220',
-          ok: '#95BA97',
-          warn: '#CDAC6C',
-          err: '#E79CAF',
+          ok: '#9CC29E', // прототип #8FB491, было #95BA97; s2 на chBg 4.22 → 4.60
+          warn: '#D6B474', // прототип #CBAA6A, было #CDAC6C; s2 на chBg 4.21 → 4.61
+          err: '#EFA4B7', // прототип #C87F92, было #E79CAF; s2 на chBg 4.23 → 4.62
         },
       },
       {
@@ -643,13 +664,16 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
           bg: 'linear-gradient(150deg,#1E2726 0%,#1A211F 48%,#20282A 100%)',
           bgS: '#1E2624',
           ink: '#E8EEEC',
-          sub: '#A5B7B4',
+          // Светлее, чем в ADR-034: плашка --s2 на карточке под курсором держит 4.6,
+          // а --chBg тёмного стекла светлее покоя. Сдвиг светлоты OKLCH, тон тот же
+          // (ADR-034, решение 2); отступление от прототипа — ADR-032, решение 3.
+          sub: '#ACBFBB', // прототип #93A5A2, было #A5B7B4; s2 на chBg 4.24 → 4.62
           accent: '#79B3A6',
-          accT: '#82BDAF',
+          accT: '#8BC7B8', // прототип #79B3A6 (accent), было #82BDAF; s2 на chBg 4.16 → 4.63
           accInk: '#0F1715',
-          ok: '#8AC09D',
-          warn: '#CFB26A',
-          err: '#ECA08F',
+          ok: '#90C7A3', // прототип #83B896, было #8AC09D; s2 на chBg 4.27 → 4.60
+          warn: '#D5B86F', // прототип #CFB26A; s2 на chBg 4.32 → 4.61
+          err: '#F4A896', // прототип #C98070, было #ECA08F; s2 на chBg 4.22 → 4.60
         },
       },
     ],
