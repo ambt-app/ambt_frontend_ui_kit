@@ -71,6 +71,129 @@ describe('PopupItem', () => {
     expect(screen.getByText('DEV')).toBeInTheDocument();
   });
 
+  // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи,
+  // иконка, счётчик, ключ и стрелка остаются в строке пункта.
+  it('renders the hint as a second line in one column with the label', () => {
+    render(
+      <PopupItem
+        icon={<EditIcon aria-hidden />}
+        counter={0}
+        keyLabel="ARC"
+        trailing={<ArrowIcon aria-hidden />}
+        hint="В доске нет колонок — задачу принять некуда"
+      >
+        ARC · Архив
+      </PopupItem>,
+    );
+
+    const item = screen.getByRole('menuitem');
+    const text = item.querySelector(`.${popupClassNames.itemText}`) as HTMLElement;
+
+    expect([...item.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemIcon,
+      popupClassNames.itemText,
+      popupClassNames.itemCounter,
+      popupClassNames.itemKey,
+      popupClassNames.itemTrailing,
+    ]);
+    expect([...text.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemLabel,
+      popupClassNames.itemHint,
+    ]);
+    expect(text.children[1]).toHaveTextContent('В доске нет колонок — задачу принять некуда');
+  });
+
+  // Имя пункта — подпись, подсказка — его описание: скринридер не читает её дважды.
+  it('describes the item by its hint through a stable id', () => {
+    const { rerender } = render(
+      <PopupItem hint="В доске нет колонок — задачу принять некуда">ARC · Архив</PopupItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'ARC · Архив' });
+    const hint = item.querySelector(`.${popupClassNames.itemHint}`) as HTMLElement;
+    const id = hint.id;
+
+    expect(id).not.toBe('');
+    expect(item).toHaveAttribute('aria-describedby', id);
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+
+    rerender(<PopupItem hint="Доска в архиве">ARC · Архив</PopupItem>);
+
+    expect(screen.getByRole('menuitem')).toHaveAttribute('aria-describedby', id);
+    expect(screen.getByRole('menuitem')).toHaveAccessibleDescription('Доска в архиве');
+  });
+
+  it('keeps the description of the consumer next to the hint', () => {
+    const { rerender } = render(
+      <>
+        <span id="board-note">Только чтение</span>
+        <PopupItem aria-describedby="board-note" hint="В доске нет колонок">
+          ARC · Архив
+        </PopupItem>
+      </>,
+    );
+
+    const hint = document.querySelector(`.${popupClassNames.itemHint}`) as HTMLElement;
+    expect(screen.getByRole('menuitem')).toHaveAttribute(
+      'aria-describedby',
+      `board-note ${hint.id}`,
+    );
+
+    rerender(
+      <>
+        <span id="board-note">Только чтение</span>
+        <PopupItem aria-describedby="board-note">ARC · Архив</PopupItem>
+      </>,
+    );
+
+    expect(screen.getByRole('menuitem')).toHaveAttribute('aria-describedby', 'board-note');
+  });
+
+  // Без подсказки разметка прежняя: ни колонки, ни пустого узла, ни описания —
+  // в том числе у `hint={cond && '…'}` при `false` и у пустой строки.
+  it('keeps the markup without a hint', () => {
+    const { rerender } = render(<PopupItem>ARC · Архив</PopupItem>);
+
+    const expectPlainMarkup = () => {
+      const item = screen.getByRole('menuitem');
+      expect([...item.children].map((child) => child.className)).toEqual([
+        popupClassNames.itemLabel,
+      ]);
+      expect(item).not.toHaveAttribute('aria-describedby');
+    };
+
+    expectPlainMarkup();
+    rerender(<PopupItem hint={false}>ARC · Архив</PopupItem>);
+    expectPlainMarkup();
+    rerender(<PopupItem hint="">ARC · Архив</PopupItem>);
+    expectPlainMarkup();
+  });
+
+  // Погашенный пункт меню в фокусе, и причина читается у него. Прозрачность .55
+  // гасит детей пункта, кроме колонки с подсказкой, — подсказка не внутри подписи.
+  it('describes a focusable disabled item by its hint outside the dimmed label', async () => {
+    const user = userEvent.setup();
+    render(
+      <PopupItem disabled focusableWhenDisabled hint="В доске нет колонок — задачу принять некуда">
+        ARC · Архив
+      </PopupItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'ARC · Архив' });
+    const hint = screen.getByText('В доске нет колонок — задачу принять некуда');
+
+    expect(item).toHaveClass(popupClassNames.itemDisabled);
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(hint.closest(`.${popupClassNames.itemLabel}`)).toBeNull();
+    expect(hint.parentElement).toHaveClass(popupClassNames.itemText);
+    expect(hint.parentElement?.parentElement).toBe(item);
+
+    await user.click(item);
+
+    expect(item).toHaveFocus();
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+  });
+
   it('keeps a zero counter visible', () => {
     render(<PopupItem counter={0}>Backlog</PopupItem>);
 

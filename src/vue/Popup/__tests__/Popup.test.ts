@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { popupClassNames } from '../../../core/Popup';
 import { Popup, PopupItem } from '../index';
 
@@ -68,6 +69,155 @@ describe('PopupItem (vue)', () => {
     ]);
     expect(wrapper.get(`.${popupClassNames.itemCounter}`).text()).toBe('12');
     expect(wrapper.get(`.${popupClassNames.itemKey}`).text()).toBe('DEV');
+  });
+
+  // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи,
+  // иконка, счётчик, ключ и стрелка остаются в строке пункта.
+  it('renders the hint as a second line in one column with the label', () => {
+    const wrapper = mount(PopupItem, {
+      props: { counter: 0, keyLabel: 'ARC', hint: 'В доске нет колонок — задачу принять некуда' },
+      slots: {
+        default: 'ARC · Архив',
+        icon: '<svg aria-hidden="true" />',
+        trailing: '<svg aria-hidden="true" />',
+      },
+    });
+
+    const text = wrapper.get(`.${popupClassNames.itemText}`).element;
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemIcon,
+      popupClassNames.itemText,
+      popupClassNames.itemCounter,
+      popupClassNames.itemKey,
+      popupClassNames.itemTrailing,
+    ]);
+    expect([...text.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemLabel,
+      popupClassNames.itemHint,
+    ]);
+    expect(text.children[1]?.textContent?.trim()).toBe(
+      'В доске нет колонок — задачу принять некуда',
+    );
+  });
+
+  // Имя пункта — подпись, подсказка — его описание: скринридер не читает её дважды.
+  it('describes the item by its hint through a stable id', async () => {
+    const wrapper = mount(PopupItem, {
+      props: { hint: 'В доске нет колонок — задачу принять некуда' },
+      slots: { default: 'ARC · Архив' },
+      attachTo: document.body,
+    });
+
+    const id = wrapper.get(`.${popupClassNames.itemHint}`).attributes('id') as string;
+
+    expect(id).toBeTruthy();
+    expect(wrapper.attributes('aria-describedby')).toBe(id);
+    expect(wrapper.element).toHaveAccessibleName('ARC · Архив');
+    expect(wrapper.element).toHaveAccessibleDescription(
+      'В доске нет колонок — задачу принять некуда',
+    );
+
+    await wrapper.setProps({ hint: 'Доска в архиве' });
+
+    expect(wrapper.attributes('aria-describedby')).toBe(id);
+    expect(wrapper.element).toHaveAccessibleDescription('Доска в архиве');
+    wrapper.unmount();
+  });
+
+  it('takes the hint from the slot over the prop', () => {
+    const wrapper = mount(PopupItem, {
+      props: { hint: 'Из пропа' },
+      slots: { default: 'ARC · Архив', hint: () => 'В доске нет колонок' },
+    });
+
+    expect(wrapper.get(`.${popupClassNames.itemHint}`).text()).toBe('В доске нет колонок');
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы подсказку, появившуюся позже.
+  it('picks up a hint slot that appears after mount', async () => {
+    const withHint = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          PopupItem,
+          { disabled: true, focusableWhenDisabled: true },
+          withHint.value
+            ? { default: () => 'ARC · Архив', hint: () => 'В доске нет колонок' }
+            : { default: () => 'ARC · Архив' },
+        ),
+    });
+    const wrapper = mount(Host);
+    expect(wrapper.find(`.${popupClassNames.itemHint}`).exists()).toBe(false);
+
+    withHint.value = true;
+    await nextTick();
+
+    const hint = wrapper.get(`.${popupClassNames.itemHint}`);
+    expect(hint.text()).toBe('В доске нет колонок');
+    expect(wrapper.get('button').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  it('keeps the description of the consumer next to the hint', async () => {
+    const wrapper = mount(PopupItem, {
+      props: { hint: 'В доске нет колонок' },
+      attrs: { 'aria-describedby': 'board-note' },
+      slots: { default: 'ARC · Архив' },
+    });
+
+    const id = wrapper.get(`.${popupClassNames.itemHint}`).attributes('id');
+    expect(wrapper.attributes('aria-describedby')).toBe(`board-note ${id}`);
+
+    await wrapper.setProps({ hint: undefined });
+
+    expect(wrapper.attributes('aria-describedby')).toBe('board-note');
+  });
+
+  // Без подсказки разметка прежняя: ни колонки, ни пустого узла, ни описания —
+  // в том числе у пустой строки.
+  it('keeps the markup without a hint', async () => {
+    const wrapper = mount(PopupItem, { slots: { default: 'ARC · Архив' } });
+
+    const expectPlainMarkup = () => {
+      expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+        popupClassNames.itemLabel,
+      ]);
+      expect(wrapper.attributes('aria-describedby')).toBeUndefined();
+    };
+
+    expectPlainMarkup();
+    await wrapper.setProps({ hint: '' });
+    expectPlainMarkup();
+  });
+
+  // Погашенный пункт меню в фокусе, и причина читается у него. Прозрачность .55
+  // гасит детей пункта, кроме колонки с подсказкой, — подсказка не внутри подписи.
+  it('describes a focusable disabled item by its hint outside the dimmed label', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(PopupItem, {
+      props: {
+        disabled: true,
+        focusableWhenDisabled: true,
+        hint: 'В доске нет колонок — задачу принять некуда',
+      },
+      slots: { default: 'ARC · Архив' },
+      attachTo: document.body,
+    });
+    const item = wrapper.element as HTMLButtonElement;
+    const hint = wrapper.get(`.${popupClassNames.itemHint}`).element;
+
+    expect(wrapper.classes()).toContain(popupClassNames.itemDisabled);
+    expect(wrapper.attributes('aria-disabled')).toBe('true');
+    expect(hint.closest(`.${popupClassNames.itemLabel}`)).toBeNull();
+    expect(hint.parentElement?.className).toBe(popupClassNames.itemText);
+    expect(hint.parentElement?.parentElement).toBe(item);
+
+    await user.click(item);
+
+    expect(document.activeElement).toBe(item);
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+    wrapper.unmount();
   });
 
   it('keeps a zero counter visible', () => {

@@ -1,6 +1,6 @@
 import { CheckIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
-import { defineComponent, type PropType, ref } from 'vue';
+import { computed, defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
 import Separator from '../Separator';
 import Menu from './Menu.vue';
@@ -34,6 +34,8 @@ const TaskMenu = defineComponent({
     anchor: { type: Object as PropType<MenuAnchor | null>, default: null },
     initialSub: { type: String as PropType<Sub>, default: null },
     canArchive: { type: Boolean, default: true },
+    /** В подменю досок — доска без колонок, погашенная с подсказкой. */
+    withEmptyBoard: { type: Boolean, default: false },
     presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
   },
   emits: ['close'],
@@ -51,11 +53,14 @@ const TaskMenu = defineComponent({
       close,
       back,
       columns: ['Бэклог', 'В работе', 'Ревью', 'Готово'],
-      boards: [
-        { key: 'DEV', name: 'Разработка' },
-        { key: 'OPS', name: 'Операции' },
-        { key: 'DES', name: 'Дизайн' },
-      ],
+      boards: computed(() => [
+        { key: 'DEV', name: 'Разработка', empty: false },
+        { key: 'OPS', name: 'Операции', empty: false },
+        { key: 'DES', name: 'Дизайн', empty: false },
+        // Доска без колонок: задачу на неё не перенести — принять её некуда.
+        ...(props.withEmptyBoard ? [{ key: 'MKT', name: 'Маркетинг', empty: true }] : []),
+      ]),
+      emptyBoardHint: 'В доске нет колонок — задачу принять некуда',
     };
   },
   template: `
@@ -77,7 +82,12 @@ const TaskMenu = defineComponent({
         </MenuItem>
       </template>
       <template v-else-if="sub === 'board'">
-        <MenuItem v-for="board in boards" :key="board.key" :disabled="board.key === 'DEV'">
+        <MenuItem
+          v-for="board in boards"
+          :key="board.key"
+          :disabled="board.key === 'DEV' || board.empty"
+          :hint="board.empty ? emptyBoardHint : undefined"
+        >
           {{ board.key === 'DEV' ? board.key + ' · текущая' : board.key + ' · ' + board.name }}
         </MenuItem>
       </template>
@@ -205,6 +215,47 @@ export const DisabledItem: Story = {
       <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
         ${CARD}
         <TaskMenu :anchor="anchor" :can-archive="false" @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Подсказка второй строкой у пункта — ось кита, у прототипа её нет (решение
+ * владельца 15.09). Доска без колонок в подменю «Перенести на доску» погашена, и
+ * причина стоит под подписью, а не во всплывающем `title`, которого на телефоне
+ * не видно. У меню от «⋯» стрелки встают на погашенный пункт, и скринридер
+ * читает подсказку описанием. Подсказка не тускнеет вместе с подписью: мелкий
+ * текст держит 4.5:1 (ADR-034). Проп `hint` или слот `#hint`.
+ */
+export const ItemHint: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        <Button variant="secondary" @click="onDots">Перенести на доску</Button>
+        <TaskMenu :anchor="anchor" initial-sub="board" with-empty-board @close="close" />
+      </div>
+    `,
+  }),
+};
+
+/** Подсказка пункта в листе снизу: кегль соразмерен пункту 15px, пункт растёт от 56. */
+export const ItemHintSheet: Story = {
+  render: () => ({
+    components: { Button, TaskMenu },
+    setup: () => useAnchor(),
+    template: `
+      <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+        <Button variant="secondary" @click="onDots">Перенести на доску</Button>
+        <TaskMenu
+          :anchor="anchor"
+          initial-sub="board"
+          with-empty-board
+          presentation="sheet"
+          @close="close"
+        />
       </div>
     `,
   }),

@@ -1173,6 +1173,73 @@ describe('Menu (vue)', () => {
     });
   });
 
+  // Подсказка второй строкой — ось кита (решение владельца 15.09): погашенная доска
+  // без колонок в подменю «Перенести на доску» объясняет причину и в панели, и в
+  // листе, где `title` не показать. Проп и слот `#hint` доходят до пункта оба.
+  describe('подсказка пункта', () => {
+    const HINT = 'В доске нет колонок — задачу принять некуда';
+    const boardItems = (viaSlot: boolean) => (): VNodeChild[] => [
+      h(MenuItem, { disabled: true }, () => 'DEV · текущая'),
+      viaSlot
+        ? h(MenuItem, { disabled: true }, { default: () => 'ARC · Архив', hint: () => HINT })
+        : h(MenuItem, { disabled: true, hint: HINT }, () => 'ARC · Архив'),
+      h(MenuItem, null, () => 'OPS · Операции'),
+    ];
+
+    const views = {
+      panel: {
+        item: popupClassNames.item,
+        text: popupClassNames.itemText,
+        label: popupClassNames.itemLabel,
+        hint: popupClassNames.itemHint,
+      },
+      sheet: {
+        item: actionSheetClassNames.item,
+        text: actionSheetClassNames.itemText,
+        label: actionSheetClassNames.itemLabel,
+        hint: actionSheetClassNames.itemHint,
+      },
+    };
+
+    it.each([
+      ['panel', 'prop'],
+      ['panel', 'slot'],
+      ['sheet', 'prop'],
+      ['sheet', 'slot'],
+    ] as const)(
+      'draws the hint of a disabled item as a second line and reads it in the %s (%s)',
+      async (presentation, source) => {
+        const { item: itemClass, text, label, hint: hintClass } = views[presentation];
+        const user = userEvent.setup();
+        await mountMenu(makeAnchor(), { items: boardItems(source === 'slot'), presentation });
+
+        const hint = document.querySelector(`.${hintClass}`) as HTMLElement;
+        const item = hint.closest('[role="menuitem"]') as HTMLElement;
+
+        expect(hint.textContent?.trim()).toBe(HINT);
+        expect(item.classList.contains(itemClass)).toBe(true);
+        expect(item.getAttribute('aria-disabled')).toBe('true');
+        expect(item).toHaveAccessibleName('ARC · Архив');
+        expect(hint.parentElement?.className).toBe(text);
+        expect(hint.parentElement?.parentElement).toBe(item);
+        expect(hint.closest(`.${label}`)).toBeNull();
+        expect(item.getAttribute('aria-describedby')).toBe(hint.id);
+
+        // Фокус открытия — на единственном доступном пункте; стрелка вверх встаёт
+        // на погашенный, и скринридер читает причину.
+        expect(document.activeElement).toBe(itemNamed('OPS · Операции'));
+        await user.keyboard('{ArrowUp}');
+        expect(document.activeElement).toBe(item);
+        expect(item).toHaveAccessibleDescription(HINT);
+
+        // Пункт без подсказки — прежняя разметка.
+        const plain = itemNamed('OPS · Операции');
+        expect([...plain.children].map((child) => child.className)).toEqual([label]);
+        expect(plain.hasAttribute('aria-describedby')).toBe(false);
+      },
+    );
+  });
+
   describe('useContextMenuPoint', () => {
     const pointerDown = (target: Element, pointerType: string): void => {
       const event = new Event('pointerdown', { bubbles: true });

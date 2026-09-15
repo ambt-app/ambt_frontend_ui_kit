@@ -27,6 +27,7 @@ export const resolvePopupItemView = ({
   hasCounter = false,
   hasKey = false,
   hasTrailing = false,
+  hasHint = false,
   className,
 }: PopupItemViewInput): PopupItemView => ({
   // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
@@ -40,12 +41,15 @@ export const resolvePopupItemView = ({
     .join(' '),
   iconClassName: popupClassNames.itemIcon,
   dotClassName: popupClassNames.itemDot,
+  textClassName: popupClassNames.itemText,
   labelClassName: popupClassNames.itemLabel,
+  hintClassName: popupClassNames.itemHint,
   counterClassName: popupClassNames.itemCounter,
   keyClassName: popupClassNames.itemKey,
   trailingClassName: popupClassNames.itemTrailing,
   showIcon: hasIcon,
   showDot: hasDot,
+  showHint: hasHint,
   showCounter: hasCounter,
   showKey: hasKey,
   showTrailing: hasTrailing,

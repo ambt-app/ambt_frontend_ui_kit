@@ -37,10 +37,13 @@ describe('resolveActionSheetItemView', () => {
       `${actionSheetClassNames.item} ${actionSheetClassNames.itemNormal}`,
     );
     expect(view.iconClassName).toBe(actionSheetClassNames.itemIcon);
+    expect(view.textClassName).toBe(actionSheetClassNames.itemText);
     expect(view.labelClassName).toBe(actionSheetClassNames.itemLabel);
+    expect(view.hintClassName).toBe(actionSheetClassNames.itemHint);
     expect(view.trailingClassName).toBe(actionSheetClassNames.itemTrailing);
     expect(view.showIcon).toBe(false);
     expect(view.showTrailing).toBe(false);
+    expect(view.showHint).toBe(false);
     expect(view.disabled).toBe(false);
     expect(view.role).toBe('menuitem');
   });
@@ -79,11 +82,23 @@ describe('resolveActionSheetItemView', () => {
     ).toBeUndefined();
   });
 
-  it('reports icon and trailing slots', () => {
-    const view = resolveActionSheetItemView({ hasIcon: true, hasTrailing: true });
+  it('reports icon, trailing and hint slots', () => {
+    const view = resolveActionSheetItemView({ hasIcon: true, hasTrailing: true, hasHint: true });
 
     expect(view.showIcon).toBe(true);
     expect(view.showTrailing).toBe(true);
+    expect(view.showHint).toBe(true);
+  });
+
+  // Пункт с подсказкой растёт от высоты 56: колонка переносится и растёт при
+  // увеличенном шрифте. Без подсказки модификатора нет — пункт ровно 56.
+  it('marks the item with a hint so it grows from the height of 56', () => {
+    expect(resolveActionSheetItemView({ hasHint: true, className: 'board-item' }).className).toBe(
+      `${actionSheetClassNames.item} ${actionSheetClassNames.itemNormal} ${actionSheetClassNames.itemWithHint} board-item`,
+    );
+    expect(resolveActionSheetItemView({}).className).not.toContain(
+      actionSheetClassNames.itemWithHint,
+    );
   });
 
   it('appends the consumer className last after the modifiers', () => {

@@ -31,6 +31,8 @@ export interface ActionSheetItemViewInput {
   focusableWhenDisabled?: boolean;
   hasIcon?: boolean;
   hasTrailing?: boolean;
+  /** Подсказка второй строкой под подписью — как у `PopupItem`. */
+  hasHint?: boolean;
   className?: string;
 }
 
@@ -38,9 +40,13 @@ export interface ActionSheetItemViewInput {
 export interface ActionSheetItemView {
   className: string;
   iconClassName: string;
+  /** Колонка, в которую встают подпись и подсказка. Без подсказки её нет. */
+  textClassName: string;
   labelClassName: string;
+  hintClassName: string;
   trailingClassName: string;
   showIcon: boolean;
+  showHint: boolean;
   showTrailing: boolean;
   role: 'menuitem';
   /** Нативный `disabled`: пункт выключен и фокус не принимает. */

@@ -29,6 +29,7 @@ describe('resolvePopupItemView', () => {
     expect(view.showCounter).toBe(false);
     expect(view.showKey).toBe(false);
     expect(view.showTrailing).toBe(false);
+    expect(view.showHint).toBe(false);
   });
 
   it('exposes the child class names', () => {
@@ -36,7 +37,9 @@ describe('resolvePopupItemView', () => {
 
     expect(view.iconClassName).toBe(popupClassNames.itemIcon);
     expect(view.dotClassName).toBe(popupClassNames.itemDot);
+    expect(view.textClassName).toBe(popupClassNames.itemText);
     expect(view.labelClassName).toBe(popupClassNames.itemLabel);
+    expect(view.hintClassName).toBe(popupClassNames.itemHint);
     expect(view.counterClassName).toBe(popupClassNames.itemCounter);
     expect(view.keyClassName).toBe(popupClassNames.itemKey);
     expect(view.trailingClassName).toBe(popupClassNames.itemTrailing);
@@ -86,8 +89,10 @@ describe('resolvePopupItemView', () => {
       hasCounter: true,
       hasKey: true,
       hasTrailing: true,
+      hasHint: true,
     });
 
+    expect(view.showHint).toBe(true);
     expect(view.showIcon).toBe(true);
     expect(view.showDot).toBe(true);
     expect(view.showCounter).toBe(true);

@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, normalizeClass, useAttrs, useSlots } from 'vue';
+import {
+  computed,
+  normalizeClass,
+  onBeforeUpdate,
+  shallowRef,
+  useAttrs,
+  useId,
+  useSlots,
+} from 'vue';
 import { resolvePopupItemView } from '../../core';
 import type { PopupItemProps } from './model/types';
 
@@ -12,9 +20,23 @@ const props = withDefaults(defineProps<PopupItemProps>(), {
   tone: 'normal',
   counter: undefined,
   keyLabel: undefined,
+  hint: undefined,
 });
 const attrs = useAttrs();
 const slots = useSlots();
+const hintId = useId();
+
+/**
+ * Передан ли слот `#hint`. Отдельным состоянием, а не чтением `slots` внутри
+ * `computed`: объект слотов нереактивен, и вид закешировал бы слот первого
+ * рендера — подсказка, появившаяся позже (`<template v-if="…" #hint>`), не
+ * нарисовалась бы. `onBeforeUpdate` видит уже обновлённые слоты, и запись в нём
+ * не заводит второго рендера. Тот же приём у `Modal` и `Drawer`.
+ */
+const hintSlot = shallowRef(Boolean(slots.hint));
+onBeforeUpdate(() => {
+  hintSlot.value = Boolean(slots.hint);
+});
 
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
@@ -28,6 +50,8 @@ const view = computed(() => {
     hasCounter: props.counter != null,
     hasKey: Boolean(props.keyLabel),
     hasTrailing: Boolean(slots.trailing),
+    // Слот перекрывает проп, поэтому одного `hint` для решения мало.
+    hasHint: hintSlot.value || (props.hint !== undefined && props.hint !== ''),
     className: consumerClass || undefined,
   });
 });
@@ -44,16 +68,30 @@ const preventActivation = (event: MouseEvent): void => {
 
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
+  // Описание потребителя не вытесняется подсказкой, а дополняется ей — как в
+  // `Input`. Склеивается здесь, а не в шаблоне: явный `:aria-describedby` после
+  // `v-bind` молча затёр бы пришедший атрибут.
+  const describedBy =
+    [
+      typeof rest['aria-describedby'] === 'string' ? rest['aria-describedby'] : undefined,
+      view.value.showHint ? hintId : undefined,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
+  const base = {
+    ...rest,
+    class: view.value.className,
+    role: view.value.role,
+    'aria-describedby': describedBy,
+  };
   if (view.value.ariaDisabled === undefined) {
-    return { ...rest, class: view.value.className, role: view.value.role };
+    return base;
   }
   // Обработчик потребителя (`@click` проваливается сюда атрибутом `onClick`) у
   // пункта, выключенного без потери фокуса, не зовётся: нативный `disabled` не
   // пропустил бы щелчок вовсе.
   return {
-    ...rest,
-    class: view.value.className,
-    role: view.value.role,
+    ...base,
     'aria-disabled': view.value.ariaDisabled,
     onClick: preventActivation,
   };
@@ -66,7 +104,20 @@ const rootAttrs = computed(() => {
       <slot name="icon" />
     </span>
     <span v-if="view.showDot" :class="view.dotClassName" />
-    <span :class="view.labelClassName">
+    <span v-if="view.showHint" :class="view.textClassName">
+      <span :class="view.labelClassName">
+        <slot />
+      </span>
+      <!-- Подсказка — описание пункта, а не часть имени: имя кнопки собирается из
+           её текста, и без `aria-hidden` скринридер прочёл бы подсказку дважды —
+           в имени и в описании. `aria-describedby` текст скрытого узла берёт:
+           узел указан прямо. Погашенный пункт в фокусе меню остаётся, и причина
+           читается и у него. -->
+      <span :id="hintId" :class="view.hintClassName" aria-hidden="true">
+        <slot name="hint">{{ hint }}</slot>
+      </span>
+    </span>
+    <span v-else :class="view.labelClassName">
       <slot />
     </span>
     <span v-if="view.showCounter" :class="view.counterClassName">{{ counter }}</span>

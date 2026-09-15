@@ -23,11 +23,14 @@ export default meta;
 type Story = StoryObj<typeof Menu>;
 
 const COLUMNS = ['Бэклог', 'В работе', 'Ревью', 'Готово'];
-const BOARDS = [
+const BOARDS: { key: string; name: string; empty?: boolean }[] = [
   { key: 'DEV', name: 'Разработка' },
   { key: 'OPS', name: 'Операции' },
   { key: 'DES', name: 'Дизайн' },
 ];
+/** Доска без колонок: задачу на неё не перенести — принять её некуда. */
+const EMPTY_BOARD = { key: 'MKT', name: 'Маркетинг', empty: true };
+const EMPTY_BOARD_HINT = 'В доске нет колонок — задачу принять некуда';
 
 type Sub = 'col' | 'board' | null;
 
@@ -39,12 +42,15 @@ const TaskMenu = ({
   anchor,
   initialSub = null,
   canArchive = true,
+  withEmptyBoard = false,
   presentation,
   onClose,
 }: {
   anchor: MenuAnchor | null;
   initialSub?: Sub;
   canArchive?: boolean;
+  /** В подменю досок — доска без колонок, погашенная с подсказкой. */
+  withEmptyBoard?: boolean;
   presentation?: MenuPresentation;
   onClose: () => void;
 }) => {
@@ -83,13 +89,17 @@ const TaskMenu = ({
           )
         : null}
       {sub === 'board'
-        ? BOARDS.map((board) =>
+        ? (withEmptyBoard ? [...BOARDS, EMPTY_BOARD] : BOARDS).map((board) =>
             board.key === 'DEV' ? (
               <MenuItem key={board.key} disabled>
                 {board.key} · текущая
               </MenuItem>
             ) : (
-              <MenuItem key={board.key}>
+              <MenuItem
+                key={board.key}
+                disabled={board.empty}
+                hint={board.empty ? EMPTY_BOARD_HINT : undefined}
+              >
                 {board.key} · {board.name}
               </MenuItem>
             ),
@@ -241,6 +251,54 @@ export const DisabledItem: Story = {
       <Stage>
         <Card onDots={(event) => setAnchor(event.currentTarget)} />
         <TaskMenu anchor={anchor} canArchive={false} onClose={() => setAnchor(null)} />
+      </Stage>
+    );
+  },
+};
+
+/**
+ * Подсказка второй строкой у пункта — ось кита, у прототипа её нет (решение
+ * владельца 15.09). Доска без колонок в подменю «Перенести на доску» погашена, и
+ * причина стоит под подписью, а не во всплывающем `title`, которого на телефоне
+ * не видно. У меню от «⋯» стрелки встают на погашенный пункт, и скринридер
+ * читает подсказку описанием. Подсказка не тускнеет вместе с подписью: мелкий
+ * текст держит 4.5:1 (ADR-034).
+ */
+export const ItemHint: Story = {
+  render: () => {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <Stage>
+        <Button variant="secondary" onClick={(event) => setAnchor(event.currentTarget)}>
+          Перенести на доску
+        </Button>
+        <TaskMenu
+          anchor={anchor}
+          initialSub="board"
+          withEmptyBoard
+          onClose={() => setAnchor(null)}
+        />
+      </Stage>
+    );
+  },
+};
+
+/** Подсказка пункта в листе снизу: кегль соразмерен пункту 15px, пункт растёт от 56. */
+export const ItemHintSheet: Story = {
+  render: () => {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <Stage>
+        <Button variant="secondary" onClick={(event) => setAnchor(event.currentTarget)}>
+          Перенести на доску
+        </Button>
+        <TaskMenu
+          anchor={anchor}
+          initialSub="board"
+          withEmptyBoard
+          presentation="sheet"
+          onClose={() => setAnchor(null)}
+        />
       </Stage>
     );
   },

@@ -1117,6 +1117,68 @@ describe('Menu (react)', () => {
     });
   });
 
+  // Подсказка второй строкой — ось кита (решение владельца 15.09): погашенная доска
+  // без колонок в подменю «Перенести на доску» объясняет причину и в панели, и в
+  // листе, где `title` не показать.
+  describe('подсказка пункта', () => {
+    const HINT = 'В доске нет колонок — задачу принять некуда';
+    const BOARD_ITEMS = (
+      <>
+        <MenuItem disabled>DEV · текущая</MenuItem>
+        <MenuItem disabled hint={HINT}>
+          ARC · Архив
+        </MenuItem>
+        <MenuItem>OPS · Операции</MenuItem>
+      </>
+    );
+
+    it.each([
+      {
+        presentation: 'panel' as const,
+        item: popupClassNames.item,
+        text: popupClassNames.itemText,
+        label: popupClassNames.itemLabel,
+        hint: popupClassNames.itemHint,
+      },
+      {
+        presentation: 'sheet' as const,
+        item: actionSheetClassNames.item,
+        text: actionSheetClassNames.itemText,
+        label: actionSheetClassNames.itemLabel,
+        hint: actionSheetClassNames.itemHint,
+      },
+    ])(
+      'draws the hint of a disabled item as a second line and reads it in the $presentation',
+      async ({ presentation, item: itemClass, text, label, hint: hintClass }) => {
+        const user = userEvent.setup();
+        renderMenu(makeAnchor(), { children: BOARD_ITEMS, presentation });
+
+        const item = screen.getByRole('menuitem', { name: 'ARC · Архив' });
+        const hint = screen.getByText(HINT);
+
+        expect(item).toHaveClass(itemClass);
+        expect(item).toHaveAttribute('aria-disabled', 'true');
+        expect(hint).toHaveClass(hintClass);
+        expect(hint.parentElement).toHaveClass(text);
+        expect(hint.parentElement?.parentElement).toBe(item);
+        expect(hint.closest(`.${label}`)).toBeNull();
+        expect(item).toHaveAttribute('aria-describedby', hint.id);
+
+        // Фокус открытия — на единственном доступном пункте; стрелка вверх встаёт
+        // на погашенный, и скринридер читает причину.
+        expect(screen.getByRole('menuitem', { name: 'OPS · Операции' })).toHaveFocus();
+        await user.keyboard('{ArrowUp}');
+        expect(item).toHaveFocus();
+        expect(item).toHaveAccessibleDescription(HINT);
+
+        // Пункт без подсказки — прежняя разметка.
+        const plain = screen.getByRole('menuitem', { name: 'OPS · Операции' });
+        expect([...plain.children].map((child) => child.className)).toEqual([label]);
+        expect(plain).not.toHaveAttribute('aria-describedby');
+      },
+    );
+  });
+
   describe('useContextMenuPoint', () => {
     const pointerDown = (target: Element, pointerType: string): void => {
       const event = new Event('pointerdown', { bubbles: true });

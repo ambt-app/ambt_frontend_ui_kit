@@ -34,18 +34,24 @@ const overlayOf = (c: AppearanceColors, page: Rgb): Rgb => over(c.sfM, over(SCRI
 /**
  * Подложки, на которых кит рисует текст: страница, поверхность карточки,
  * вторичная подложка (поле, нейтральная плашка, чип) — и на странице, и внутри
- * поверхности, — панель выпадающего списка и панель модалки над скримом.
+ * поверхности, — панель выпадающего списка, подсветка пункта в ней и панель
+ * модалки над скримом.
  */
 const planesOf = (c: AppearanceColors): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => {
     const surface = over(c.surface, page);
+    const dropdown = over(c.sfDD, page);
     const overlay = overlayOf(c, page);
     return [
       { name: `bg#${index}`, color: page },
       { name: `surface#${index}`, color: surface },
       { name: `s2#${index}`, color: over(c.s2, page) },
       { name: `s2 на surface#${index}`, color: over(c.s2, surface) },
-      { name: `sfDD#${index}`, color: over(c.sfDD, page) },
+      { name: `sfDD#${index}`, color: dropdown },
+      // Активная опция `Select` и фокус пункта контекстного `Menu`: --s2 внутри
+      // --sfDD. Там стоит мелкий --sub — подсказка пункта меню и опции, счётчик,
+      // ключ. У Инея и Линзы --sfDD своя, и `s2 на surface` эту пару не покрывает.
+      { name: `s2 на sfDD#${index}`, color: over(c.s2, dropdown) },
       { name: `модалка#${index}`, color: overlay },
       { name: `s2 в модалке#${index}`, color: over(c.s2, overlay) },
     ];

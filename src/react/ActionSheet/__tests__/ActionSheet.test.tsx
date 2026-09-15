@@ -133,6 +133,105 @@ describe('ActionSheetItem', () => {
     );
   });
 
+  // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи.
+  it('renders the hint as a second line in one column with the label', () => {
+    render(
+      <ActionSheetItem
+        icon={<span data-testid="icon" />}
+        trailing={<span data-testid="trailing" />}
+        hint="В доске нет колонок — задачу принять некуда"
+      >
+        ARC · Архив
+      </ActionSheetItem>,
+    );
+
+    const item = screen.getByRole('menuitem');
+    const text = item.querySelector(`.${actionSheetClassNames.itemText}`) as HTMLElement;
+
+    expect([...item.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemIcon,
+      actionSheetClassNames.itemText,
+      actionSheetClassNames.itemTrailing,
+    ]);
+    expect([...text.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemLabel,
+      actionSheetClassNames.itemHint,
+    ]);
+    expect(text.children[1]).toHaveTextContent('В доске нет колонок — задачу принять некуда');
+    // Пункт с подсказкой растёт от высоты 56 (правило модификатора в styles.scss).
+    expect(item).toHaveClass(actionSheetClassNames.itemWithHint);
+  });
+
+  // Имя пункта — подпись, подсказка — описание; описание потребителя остаётся.
+  it('describes the item by its hint next to the description of the consumer', () => {
+    const { rerender } = render(
+      <ActionSheetItem hint="В доске нет колонок — задачу принять некуда">
+        ARC · Архив
+      </ActionSheetItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'ARC · Архив' });
+    const id = (item.querySelector(`.${actionSheetClassNames.itemHint}`) as HTMLElement).id;
+
+    expect(id).not.toBe('');
+    expect(item).toHaveAttribute('aria-describedby', id);
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+
+    rerender(
+      <ActionSheetItem aria-describedby="board-note" hint="В доске нет колонок">
+        ARC · Архив
+      </ActionSheetItem>,
+    );
+
+    expect(screen.getByRole('menuitem')).toHaveAttribute('aria-describedby', `board-note ${id}`);
+  });
+
+  it('keeps the markup without a hint', () => {
+    const { rerender } = render(<ActionSheetItem>ARC · Архив</ActionSheetItem>);
+
+    const expectPlainMarkup = () => {
+      const item = screen.getByRole('menuitem');
+      expect([...item.children].map((child) => child.className)).toEqual([
+        actionSheetClassNames.itemLabel,
+      ]);
+      expect(item).not.toHaveClass(actionSheetClassNames.itemWithHint);
+      expect(item).not.toHaveAttribute('aria-describedby');
+    };
+
+    expectPlainMarkup();
+    rerender(<ActionSheetItem hint={false}>ARC · Архив</ActionSheetItem>);
+    expectPlainMarkup();
+    rerender(<ActionSheetItem aria-describedby="board-note">ARC · Архив</ActionSheetItem>);
+    expect(screen.getByRole('menuitem')).toHaveAttribute('aria-describedby', 'board-note');
+  });
+
+  // Лист меню с клавиатурой: погашенный пункт в фокусе, причина читается у него,
+  // и подсказка лежит не внутри подписи.
+  it('describes a focusable disabled item by its hint outside the label', async () => {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetItem
+        disabled
+        focusableWhenDisabled
+        hint="В доске нет колонок — задачу принять некуда"
+      >
+        ARC · Архив
+      </ActionSheetItem>,
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'ARC · Архив' });
+    const hint = screen.getByText('В доске нет колонок — задачу принять некуда');
+
+    expect(item).toHaveClass(actionSheetClassNames.itemDisabled);
+    expect(hint.closest(`.${actionSheetClassNames.itemLabel}`)).toBeNull();
+    expect(hint.parentElement).toHaveClass(actionSheetClassNames.itemText);
+
+    await user.click(item);
+
+    expect(item).toHaveFocus();
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+  });
+
   it('drops the icon and trailing slots when nothing is passed', () => {
     const { container } = render(<ActionSheetItem>В архив</ActionSheetItem>);
 

@@ -31,6 +31,7 @@ export const resolveActionSheetItemView = ({
   focusableWhenDisabled = false,
   hasIcon = false,
   hasTrailing = false,
+  hasHint = false,
   className,
 }: ActionSheetItemViewInput): ActionSheetItemView => ({
   // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
@@ -39,14 +40,18 @@ export const resolveActionSheetItemView = ({
   className: [
     actionSheetClassNames.item,
     disabled ? actionSheetClassNames.itemDisabled : toneClass[tone],
+    hasHint && actionSheetClassNames.itemWithHint,
     className,
   ]
     .filter(Boolean)
     .join(' '),
   iconClassName: actionSheetClassNames.itemIcon,
+  textClassName: actionSheetClassNames.itemText,
   labelClassName: actionSheetClassNames.itemLabel,
+  hintClassName: actionSheetClassNames.itemHint,
   trailingClassName: actionSheetClassNames.itemTrailing,
   showIcon: hasIcon,
+  showHint: hasHint,
   showTrailing: hasTrailing,
   role: 'menuitem',
   disabled: disabled && !focusableWhenDisabled,

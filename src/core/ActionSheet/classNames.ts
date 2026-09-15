@@ -14,7 +14,12 @@ export const actionSheetClassNames = {
   itemNormal: 'ambt-action-sheet__item--normal',
   itemDanger: 'ambt-action-sheet__item--danger',
   itemDisabled: 'ambt-action-sheet__item--disabled',
+  /** Пункт с подсказкой растёт от высоты 56, а не держит её жёстко. */
+  itemWithHint: 'ambt-action-sheet__item--with-hint',
   itemIcon: 'ambt-action-sheet__item-icon',
+  /** Колонка подписи и подсказки — только когда подсказка передана. */
+  itemText: 'ambt-action-sheet__item-text',
   itemLabel: 'ambt-action-sheet__item-label',
+  itemHint: 'ambt-action-sheet__item-hint',
   itemTrailing: 'ambt-action-sheet__item-trailing',
 } as const;

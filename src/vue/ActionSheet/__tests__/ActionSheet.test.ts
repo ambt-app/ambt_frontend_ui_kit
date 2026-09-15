@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { actionSheetClassNames } from '../../../core/ActionSheet';
 import ActionSheet from '../ActionSheet.vue';
 import ActionSheetItem from '../ActionSheetItem.vue';
@@ -140,6 +140,145 @@ describe('ActionSheetItem (vue)', () => {
     expect(
       wrapper.find(`.${actionSheetClassNames.itemTrailing} [data-testid="trailing"]`).exists(),
     ).toBe(true);
+  });
+
+  // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи.
+  it('renders the hint as a second line in one column with the label', () => {
+    const wrapper = mount(ActionSheetItem, {
+      props: { hint: 'В доске нет колонок — задачу принять некуда' },
+      slots: {
+        default: () => 'ARC · Архив',
+        icon: () => h('span', { 'data-testid': 'icon' }),
+        trailing: () => h('span', { 'data-testid': 'trailing' }),
+      },
+    });
+
+    const text = wrapper.get(`.${actionSheetClassNames.itemText}`).element;
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemIcon,
+      actionSheetClassNames.itemText,
+      actionSheetClassNames.itemTrailing,
+    ]);
+    expect([...text.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemLabel,
+      actionSheetClassNames.itemHint,
+    ]);
+    expect(text.children[1]?.textContent?.trim()).toBe(
+      'В доске нет колонок — задачу принять некуда',
+    );
+    // Пункт с подсказкой растёт от высоты 56 (правило модификатора в styles.scss).
+    expect(wrapper.classes()).toContain(actionSheetClassNames.itemWithHint);
+  });
+
+  // Имя пункта — подпись, подсказка — описание; описание потребителя остаётся.
+  it('describes the item by its hint next to the description of the consumer', async () => {
+    const wrapper = mount(ActionSheetItem, {
+      props: { hint: 'В доске нет колонок — задачу принять некуда' },
+      slots: { default: () => 'ARC · Архив' },
+      attachTo: document.body,
+    });
+
+    const id = wrapper.get(`.${actionSheetClassNames.itemHint}`).attributes('id') as string;
+
+    expect(id).toBeTruthy();
+    expect(wrapper.attributes('aria-describedby')).toBe(id);
+    expect(wrapper.element).toHaveAccessibleName('ARC · Архив');
+    expect(wrapper.element).toHaveAccessibleDescription(
+      'В доске нет колонок — задачу принять некуда',
+    );
+
+    await wrapper.setProps({ hint: undefined });
+    expect(wrapper.attributes('aria-describedby')).toBeUndefined();
+    wrapper.unmount();
+
+    const described = mount(ActionSheetItem, {
+      props: { hint: 'В доске нет колонок' },
+      attrs: { 'aria-describedby': 'board-note' },
+      slots: { default: () => 'ARC · Архив' },
+    });
+    const hintId = described.get(`.${actionSheetClassNames.itemHint}`).attributes('id');
+    expect(described.attributes('aria-describedby')).toBe(`board-note ${hintId}`);
+  });
+
+  it('takes the hint from the slot over the prop', () => {
+    const wrapper = mount(ActionSheetItem, {
+      props: { hint: 'Из пропа' },
+      slots: { default: () => 'ARC · Архив', hint: () => 'В доске нет колонок' },
+    });
+
+    expect(wrapper.get(`.${actionSheetClassNames.itemHint}`).text()).toBe('В доске нет колонок');
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы подсказку, появившуюся позже.
+  it('picks up a hint slot that appears after mount', async () => {
+    const withHint = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          ActionSheetItem,
+          { disabled: true, focusableWhenDisabled: true },
+          withHint.value
+            ? { default: () => 'ARC · Архив', hint: () => 'В доске нет колонок' }
+            : { default: () => 'ARC · Архив' },
+        ),
+    });
+    const wrapper = mount(Host);
+    expect(wrapper.find(`.${actionSheetClassNames.itemHint}`).exists()).toBe(false);
+
+    withHint.value = true;
+    await nextTick();
+
+    const hint = wrapper.get(`.${actionSheetClassNames.itemHint}`);
+    expect(hint.text()).toBe('В доске нет колонок');
+    expect(wrapper.get('button').attributes('aria-describedby')).toBe(hint.attributes('id'));
+    expect(wrapper.get('button').classes()).toContain(actionSheetClassNames.itemWithHint);
+  });
+
+  // Без подсказки разметка прежняя: ни колонки, ни пустого узла, ни описания.
+  it('keeps the markup without a hint', async () => {
+    const wrapper = mount(ActionSheetItem, { slots: { default: () => 'ARC · Архив' } });
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemLabel,
+    ]);
+    expect(wrapper.attributes('aria-describedby')).toBeUndefined();
+
+    await wrapper.setProps({ hint: '' });
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemLabel,
+    ]);
+    expect(wrapper.classes()).not.toContain(actionSheetClassNames.itemWithHint);
+    expect(wrapper.attributes('aria-describedby')).toBeUndefined();
+  });
+
+  // Лист меню с клавиатурой: погашенный пункт в фокусе, причина читается у него,
+  // и подсказка лежит не внутри подписи.
+  it('describes a focusable disabled item by its hint outside the label', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(ActionSheetItem, {
+      props: {
+        disabled: true,
+        focusableWhenDisabled: true,
+        hint: 'В доске нет колонок — задачу принять некуда',
+      },
+      slots: { default: () => 'ARC · Архив' },
+      attachTo: document.body,
+    });
+    const item = wrapper.element as HTMLButtonElement;
+    const hint = wrapper.get(`.${actionSheetClassNames.itemHint}`).element;
+
+    expect(wrapper.classes()).toContain(actionSheetClassNames.itemDisabled);
+    expect(hint.closest(`.${actionSheetClassNames.itemLabel}`)).toBeNull();
+    expect(hint.parentElement?.className).toBe(actionSheetClassNames.itemText);
+
+    await user.click(item);
+
+    expect(document.activeElement).toBe(item);
+    expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+    wrapper.unmount();
   });
 
   it('drops the icon and trailing slots when nothing is passed', () => {
