@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backdropStops, contrastRatio, over, type Rgb, tint } from '../../../../test/contrast';
-import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER } from '../model/data';
+import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../model/data';
 import type {
   AppearanceColors,
   AppearanceMode,
@@ -32,16 +32,40 @@ type Plane = { name: string; color: Rgb };
 const overlayOf = (c: AppearanceColors, page: Rgb): Rgb => over(c.sfM, over(SCRIM, page));
 
 /**
+ * Заливка интерактивной карточки под курсором и клавиатурным фокусом — `--chBg`
+ * у `Card interactive` и плитки `ClickableCard`; ею же потребитель держит
+ * выбранную карточку, пока открыто её меню. Она подменяет `--surface`, а не
+ * ложится поверх неё, поэтому лежит прямо на странице.
+ *
+ * У плоских стилистик это `var(--surface)`, у стекла — своя вуаль, и в тёмном
+ * режиме она светлее покоя: светлый текст на ней теряет контраст. Другой формы
+ * в данных нет; градиент или иная переменная упадут в `over` с «не цвет», а не
+ * выпадут из проверки молча.
+ */
+const hoverSurfaceOf = (
+  style: AppearanceStyle,
+  mode: AppearanceMode,
+  c: AppearanceColors,
+): string => {
+  const { chBg } = APPEARANCE_STYLES[style].hover[mode];
+  return chBg === 'var(--surface)' ? c.surface : chBg;
+};
+
+/**
  * Подложки, на которых кит рисует текст: страница, поверхность карточки,
  * вторичная подложка (поле, нейтральная плашка, чип) — и на странице, и внутри
- * поверхности, — панель выпадающего списка, подсветка пункта в ней и панель
- * модалки над скримом.
+ * поверхности, — панель выпадающего списка, подсветка пункта в ней, панель
+ * модалки над скримом и карточка под курсором.
+ *
+ * Вуали лежат на странице, поэтому у градиента каждая подложка проверяется по
+ * каждой его точке — худшая и решает.
  */
-const planesOf = (c: AppearanceColors): Plane[] =>
+const planesOf = (c: AppearanceColors, hover: string): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => {
     const surface = over(c.surface, page);
     const dropdown = over(c.sfDD, page);
     const overlay = overlayOf(c, page);
+    const hovered = over(hover, page);
     return [
       { name: `bg#${index}`, color: page },
       { name: `surface#${index}`, color: surface },
@@ -54,6 +78,11 @@ const planesOf = (c: AppearanceColors): Plane[] =>
       { name: `s2 на sfDD#${index}`, color: over(c.s2, dropdown) },
       { name: `модалка#${index}`, color: overlay },
       { name: `s2 в модалке#${index}`, color: over(c.s2, overlay) },
+      // Карточка под курсором. На ней мелкий --sub на плашке --s2 — метка
+      // задачи на карточке доски. В покое та же пара лежит на --surface, а у
+      // тёмного стекла --chBg светлее покоя, и `s2 на surface` её не покрывает.
+      { name: `chBg#${index}`, color: hovered },
+      { name: `s2 на chBg#${index}`, color: over(c.s2, hovered) },
     ];
   });
 
@@ -79,8 +108,8 @@ const tintsOf = (c: AppearanceColors, tone: 'accent' | 'warn' | 'err' | 'ok'): P
  * - `ok`/`warn`/`err` — текст статуса, в том числе `Badge` на своём тоне;
  * - `accInk` — подпись на заливке `--accent` (кнопка primary).
  */
-const pairsOf = (c: AppearanceColors): [keyof AppearanceColors, Plane[]][] => {
-  const planes = planesOf(c);
+const pairsOf = (c: AppearanceColors, hover: string): [keyof AppearanceColors, Plane[]][] => {
+  const planes = planesOf(c, hover);
   const onBanners = [
     ...planes,
     ...tintsOf(c, 'accent'),
@@ -126,7 +155,7 @@ describe('контраст текстовых токенов', () => {
       const colors = resolveSchemeColors(style, scheme, mode);
       const failures: string[] = [];
 
-      for (const [token, planes] of pairsOf(colors)) {
+      for (const [token, planes] of pairsOf(colors, hoverSurfaceOf(style, mode, colors))) {
         const text = over(colors[token], [0, 0, 0]);
         for (const plane of planes) {
           const ratio = contrastRatio(text, plane.color);
