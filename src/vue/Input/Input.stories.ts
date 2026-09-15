@@ -66,6 +66,28 @@ export const ErrorState: Story = {
   },
 };
 
+/**
+ * Подсказка под полем — правило ввода или следствие (прототип :1270). Поле
+ * описано ею через `aria-describedby`.
+ */
+export const WithHint: Story = {
+  args: {
+    label: 'Название',
+    placeholder: 'Например, Платформа',
+    hint: 'Название видно всем участникам пространства',
+  },
+};
+
+/** При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756). */
+export const ErrorWithHint: Story = {
+  args: {
+    label: 'Название',
+    modelValue: 'Инфраструктура',
+    error: 'Доска с таким названием уже есть.',
+    hint: 'Префикс ключа не меняется: задачи останутся DEV-1, DEV-2…',
+  },
+};
+
 export const Disabled: Story = {
   args: {
     modelValue: 'Disabled value',

@@ -61,6 +61,12 @@ describe('resolveInputView', () => {
     expect(view.toggleClassName).toBe(inputClassNames.toggle);
   });
 
+  it('shows the hint only when the adapter reports one', () => {
+    expect(resolveInputView({}).showHint).toBe(false);
+    expect(resolveInputView({ hasHint: true }).showHint).toBe(true);
+    expect(resolveInputView({}).hintClassName).toBe(inputClassNames.hint);
+  });
+
   it('exposes element class names for the adapter', () => {
     const view = resolveInputView({});
 

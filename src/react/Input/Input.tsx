@@ -1,11 +1,12 @@
 import { EyeIcon } from '@ambt-app/icons/react';
 import { type FC, useId, useState } from 'react';
-import { resolveInputView } from '../../core';
+import { hasContent, resolveInputView } from '../../core';
 import type { InputProps } from './model/types';
 
 export const Input: FC<InputProps> = ({
   label,
   error,
+  hint,
   type = 'text',
   variant = 'default',
   disabled = false,
@@ -19,6 +20,7 @@ export const Input: FC<InputProps> = ({
   const generatedId = useId();
   const id = idProp ?? generatedId;
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
 
   const [uncontrolledVisible, setUncontrolledVisible] = useState(false);
   const isVisibilityControlled = passwordVisibleProp !== undefined;
@@ -37,12 +39,18 @@ export const Input: FC<InputProps> = ({
     variant,
     disabled,
     hasError,
+    // `hasContent`, а не `Boolean`: `hint={cond && '…'}` даёт `false`, и пустая
+    // строка под полем не должна его описывать.
+    hasHint: hasContent(hint),
     passwordVisible,
     className,
   });
 
+  // Порядок id — порядок чтения на экране: описание потребителя, ошибка, подсказка.
   const describedBy =
-    [ariaDescribedBy, hasError ? errorId : undefined].filter(Boolean).join(' ') || undefined;
+    [ariaDescribedBy, hasError ? errorId : undefined, view.showHint ? hintId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <div className={view.rootClassName}>
@@ -81,6 +89,12 @@ export const Input: FC<InputProps> = ({
       {hasError ? (
         <p id={errorId} className={view.errorClassName} role="alert">
           {error}
+        </p>
+      ) : null}
+
+      {view.showHint ? (
+        <p id={hintId} className={view.hintClassName}>
+          {hint}
         </p>
       ) : null}
     </div>

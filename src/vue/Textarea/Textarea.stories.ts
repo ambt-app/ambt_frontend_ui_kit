@@ -28,6 +28,19 @@ export const WithError: Story = {
   args: { modelValue: '', error: 'Опишите задачу хотя бы одним предложением' },
 };
 
+/** Подсказка под полем; при ошибке остаётся и стоит под ней. */
+export const WithHint: Story = {
+  args: { hint: 'Ссылки и критерии готовности тоже сюда' },
+};
+
+export const WithErrorAndHint: Story = {
+  args: {
+    modelValue: '',
+    error: 'Опишите задачу хотя бы одним предложением',
+    hint: 'Ссылки и критерии готовности тоже сюда',
+  },
+};
+
 /** Во время сохранения поле выключено, но «Отмена» рядом остаётся живой. */
 export const Disabled: Story = {
   args: { disabled: true, modelValue: 'Импорт падает на файлах с BOM.' },

@@ -69,6 +69,18 @@
   color: var(--err);
 }
 
+/* Подсказка под полем (`hint`) — та же роль и те же числа, что у `Input`
+ * (прототип :1270, :1752, :1756; обоснование — у `.ambt-input__hint`): 12px
+ * --sub, 8px от поля и от ошибки над ней. У многострочного поля прототипа
+ * подсказки нет — роль общая для полей формы. */
+.ambt-textarea__hint {
+  margin: 2px 0 0;
+  font-family: var(--fb);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sub);
+}
+
 /* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
 .ambt-textarea--error .ambt-textarea__field {
   border-color: var(--err);

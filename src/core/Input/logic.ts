@@ -11,6 +11,7 @@ export const resolveInputView = ({
   variant = 'default',
   disabled = false,
   hasError = false,
+  hasHint = false,
   passwordVisible = false,
   className,
 }: InputViewInput): InputView => {
@@ -38,7 +39,9 @@ export const resolveInputView = ({
       .filter(Boolean)
       .join(' '),
     errorClassName: inputClassNames.errorMessage,
+    hintClassName: inputClassNames.hint,
     showToggle: isPassword,
+    showHint: hasHint,
     inputType: isPassword && !passwordVisible ? 'password' : 'text',
     isDisabled,
   };

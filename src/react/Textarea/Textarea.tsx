@@ -1,10 +1,11 @@
 import { type FC, useId } from 'react';
-import { resolveTextareaView } from '../../core';
+import { hasContent, resolveTextareaView } from '../../core';
 import type { TextareaProps } from './model/types';
 
 export const Textarea: FC<TextareaProps> = ({
   label,
   error,
+  hint,
   disabled = false,
   className,
   id: idProp,
@@ -15,12 +16,18 @@ export const Textarea: FC<TextareaProps> = ({
   const generatedId = useId();
   const id = idProp ?? generatedId;
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
 
   const hasError = Boolean(error);
-  const view = resolveTextareaView({ disabled, hasError, className });
+  // `hasContent`, а не `Boolean`: `hint={cond && '…'}` даёт `false`, и пустая
+  // строка под полем не должна его описывать.
+  const view = resolveTextareaView({ disabled, hasError, hasHint: hasContent(hint), className });
 
+  // Порядок id — порядок чтения на экране: описание потребителя, ошибка, подсказка.
   const describedBy =
-    [ariaDescribedBy, hasError ? errorId : undefined].filter(Boolean).join(' ') || undefined;
+    [ariaDescribedBy, hasError ? errorId : undefined, view.showHint ? hintId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <div className={view.rootClassName}>
@@ -45,6 +52,12 @@ export const Textarea: FC<TextareaProps> = ({
       {hasError ? (
         <p id={errorId} className={view.errorClassName} role="alert">
           {error}
+        </p>
+      ) : null}
+
+      {view.showHint ? (
+        <p id={hintId} className={view.hintClassName}>
+          {hint}
         </p>
       ) : null}
     </div>

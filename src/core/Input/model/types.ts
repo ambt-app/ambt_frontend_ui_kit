@@ -8,6 +8,8 @@ export interface InputViewInput {
   variant?: InputVariant;
   disabled?: boolean;
   hasError?: boolean;
+  /** Под полем есть подсказка (`hint`). */
+  hasHint?: boolean;
   passwordVisible?: boolean;
   className?: string;
 }
@@ -20,7 +22,10 @@ export interface InputView {
   controlClassName: string;
   toggleClassName: string;
   errorClassName: string;
+  hintClassName: string;
   showToggle: boolean;
+  /** Рисовать подсказку под полем — ниже ошибки, если та есть. */
+  showHint: boolean;
   /** Нативный type для `<input>` с учётом видимости пароля. */
   inputType: 'text' | 'password';
   isDisabled: boolean;

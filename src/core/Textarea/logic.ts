@@ -4,6 +4,7 @@ import type { TextareaView, TextareaViewInput } from './model/types';
 export const resolveTextareaView = ({
   disabled = false,
   hasError = false,
+  hasHint = false,
   className,
 }: TextareaViewInput): TextareaView => ({
   rootClassName: [
@@ -18,5 +19,7 @@ export const resolveTextareaView = ({
   fieldClassName: textareaClassNames.field,
   controlClassName: textareaClassNames.control,
   errorClassName: textareaClassNames.errorMessage,
+  hintClassName: textareaClassNames.hint,
+  showHint: hasHint,
   isDisabled: disabled,
 });

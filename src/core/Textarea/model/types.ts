@@ -2,6 +2,8 @@
 export interface TextareaViewInput {
   disabled?: boolean;
   hasError?: boolean;
+  /** Под полем есть подсказка (`hint`). */
+  hasHint?: boolean;
   className?: string;
 }
 
@@ -12,5 +14,8 @@ export interface TextareaView {
   fieldClassName: string;
   controlClassName: string;
   errorClassName: string;
+  hintClassName: string;
+  /** Рисовать подсказку под полем — ниже ошибки, если та есть. */
+  showHint: boolean;
   isDisabled: boolean;
 }

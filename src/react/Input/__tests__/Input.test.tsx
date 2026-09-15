@@ -20,6 +20,51 @@ describe('Input', () => {
     expect(control.closest(`.${inputClassNames.root}`)).toHaveClass(inputClassNames.error);
   });
 
+  it('describes the control by its hint', () => {
+    render(<Input label="Ключ задач" hint="Ключ станет префиксом задач: PLAT-1, PLAT-2…" />);
+
+    const control = screen.getByLabelText('Ключ задач');
+    const hint = screen.getByText('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+    expect(hint).toHaveClass(inputClassNames.hint);
+    expect(control).toHaveAttribute('aria-describedby', hint.id);
+    expect(control).toHaveAccessibleDescription('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+  });
+
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756);
+  // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
+  it('keeps the hint under the error and reads both after the consumer description', () => {
+    render(
+      <>
+        <span id="board-note">Только для администраторов</span>
+        <Input
+          label="Название"
+          aria-describedby="board-note"
+          error="Доска с таким названием уже есть."
+          hint="Префикс ключа не меняется"
+        />
+      </>,
+    );
+
+    const control = screen.getByLabelText('Название');
+    const error = screen.getByRole('alert');
+    const hint = screen.getByText('Префикс ключа не меняется');
+    expect(control).toHaveAttribute('aria-describedby', `board-note ${error.id} ${hint.id}`);
+    expect(error.nextElementSibling).toBe(hint);
+  });
+
+  // `hint={cond && '…'}` даёт `false`: ни пустого узла, ни описания.
+  it('renders nothing for an empty hint', () => {
+    const { container, rerender } = render(<Input label="Название" hint="" />);
+
+    expect(container.querySelector(`.${inputClassNames.hint}`)).toBeNull();
+    expect(screen.getByLabelText('Название')).not.toHaveAttribute('aria-describedby');
+
+    rerender(<Input label="Название" hint={false} />);
+
+    expect(container.querySelector(`.${inputClassNames.hint}`)).toBeNull();
+    expect(screen.getByLabelText('Название')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('disables the control', () => {
     render(<Input label="Name" disabled />);
 

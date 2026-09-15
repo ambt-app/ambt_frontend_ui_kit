@@ -18,4 +18,5 @@ export const inputClassNames = {
   toggle: 'ambt-input__toggle',
   toggleVisible: 'ambt-input__toggle--visible',
   errorMessage: 'ambt-input__error',
+  hint: 'ambt-input__hint',
 } as const;

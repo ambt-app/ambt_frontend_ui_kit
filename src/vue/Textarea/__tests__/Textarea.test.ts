@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { textareaClassNames } from '../../../core';
 import Textarea from '../Textarea.vue';
 
@@ -24,6 +25,69 @@ describe('Textarea (vue)', () => {
 
     expect(wrapper.find('textarea').attributes('aria-invalid')).toBe('true');
     expect(wrapper.find('[role="alert"]').text()).toBe('Слишком коротко');
+  });
+
+  it('describes the control by its hint', () => {
+    const wrapper = mount(Textarea, {
+      props: { label: 'Описание', hint: 'Markdown не поддерживается' },
+    });
+
+    const hint = wrapper.get(`.${textareaClassNames.hint}`);
+    expect(hint.text()).toBe('Markdown не поддерживается');
+    expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  it('takes the hint from the slot over the prop', () => {
+    const wrapper = mount(Textarea, {
+      props: { hint: 'Из пропа' },
+      slots: { hint: () => 'Markdown не поддерживается' },
+    });
+
+    const hint = wrapper.get(`.${textareaClassNames.hint}`);
+    expect(hint.text()).toBe('Markdown не поддерживается');
+    expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы подсказку, появившуюся позже.
+  it('picks up a hint slot that appears after mount', async () => {
+    const withHint = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(Textarea, {}, withHint.value ? { hint: () => 'Markdown не поддерживается' } : {}),
+    });
+    const wrapper = mount(Host);
+    expect(wrapper.find(`.${textareaClassNames.hint}`).exists()).toBe(false);
+
+    withHint.value = true;
+    await nextTick();
+
+    const hint = wrapper.get(`.${textareaClassNames.hint}`);
+    expect(hint.text()).toBe('Markdown не поддерживается');
+    expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756);
+  // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
+  it('keeps the hint under the error and reads both after the consumer description', async () => {
+    const wrapper = mount(Textarea, {
+      props: { error: 'Слишком коротко', hint: 'Markdown не поддерживается' },
+      attrs: { 'aria-describedby': 'task-note' },
+    });
+
+    const error = wrapper.get('[role="alert"]');
+    const hint = wrapper.get(`.${textareaClassNames.hint}`);
+    expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(
+      `task-note ${error.attributes('id')} ${hint.attributes('id')}`,
+    );
+    expect(error.element.nextElementSibling).toBe(hint.element);
+
+    await wrapper.setProps({ hint: '' });
+
+    expect(wrapper.find(`.${textareaClassNames.hint}`).exists()).toBe(false);
+    expect(wrapper.get('textarea').attributes('aria-describedby')).toBe(
+      `task-note ${error.attributes('id')}`,
+    );
   });
 
   it('keeps the consumer aria-describedby next to the error id', () => {

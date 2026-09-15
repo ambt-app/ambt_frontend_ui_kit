@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { inputClassNames } from '../../../core';
 import Input from '../Input.vue';
 
@@ -23,6 +24,73 @@ describe('Input (vue)', () => {
     expect(control.attributes('aria-invalid')).toBe('true');
     expect(wrapper.get('[role="alert"]').text()).toBe('Required');
     expect(wrapper.classes()).toContain(inputClassNames.error);
+  });
+
+  it('describes the control by its hint', () => {
+    const wrapper = mount(Input, {
+      props: { label: 'Ключ задач', hint: 'Ключ станет префиксом задач: PLAT-1, PLAT-2…' },
+    });
+
+    const hint = wrapper.get(`.${inputClassNames.hint}`);
+    expect(hint.text()).toBe('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  it('takes the hint from the slot over the prop', () => {
+    const wrapper = mount(Input, {
+      props: { hint: 'Из пропа' },
+      slots: { hint: () => 'Ключ станет префиксом задач: PLAT-1, PLAT-2…' },
+    });
+
+    const hint = wrapper.get(`.${inputClassNames.hint}`);
+    expect(hint.text()).toBe('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  // Объект слотов нереактивен: вид, закешированный по слотам первого рендера, не
+  // заметил бы подсказку, появившуюся позже.
+  it('picks up a hint slot that appears after mount', async () => {
+    const withHint = ref(false);
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Input,
+          {},
+          withHint.value ? { hint: () => 'Ключ станет префиксом задач: PLAT-1, PLAT-2…' } : {},
+        ),
+    });
+    const wrapper = mount(Host);
+    expect(wrapper.find(`.${inputClassNames.hint}`).exists()).toBe(false);
+
+    withHint.value = true;
+    await nextTick();
+
+    const hint = wrapper.get(`.${inputClassNames.hint}`);
+    expect(hint.text()).toBe('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(hint.attributes('id'));
+  });
+
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1755–1756);
+  // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
+  it('keeps the hint under the error and reads both after the consumer description', async () => {
+    const wrapper = mount(Input, {
+      props: { error: 'Ключ DEV уже занят', hint: 'Ключ станет префиксом задач: PLAT-1, PLAT-2…' },
+      attrs: { 'aria-describedby': 'board-note' },
+    });
+
+    const error = wrapper.get('[role="alert"]');
+    const hint = wrapper.get(`.${inputClassNames.hint}`);
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(
+      `board-note ${error.attributes('id')} ${hint.attributes('id')}`,
+    );
+    expect(error.element.nextElementSibling).toBe(hint.element);
+
+    await wrapper.setProps({ hint: '' });
+
+    expect(wrapper.find(`.${inputClassNames.hint}`).exists()).toBe(false);
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(
+      `board-note ${error.attributes('id')}`,
+    );
   });
 
   it('disables the control', () => {
