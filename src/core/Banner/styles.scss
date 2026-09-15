@@ -3,8 +3,9 @@
 
 /* Баннер — постоянное состояние экрана (доска в архиве, предел колонок),
  * в отличие от тоста, который живёт секунды и относится к действию.
- * Статус даёт заливку миксом и рамку слева; текст остаётся чернилами —
- * читаемость не зависит от того, хватает ли контраста у статусного цвета. */
+ * База ниже — облик `info`: заливка миксом и рамка слева, текст чернилами. Тоны
+ * `warning`, `danger` и `neutral` переложены на плашки прототипа и перебивают
+ * базу своими числами. */
 .ambt-banner {
   display: flex;
   gap: 14px;
@@ -69,22 +70,73 @@
   color: var(--accent);
 }
 
+/* Предупреждение — плашка предела колонок в окне колонок доски (прототип
+ * :1854): `display:flex;align-items:flex-start;gap:10px;background:var(--s2);
+ * border:var(--bw) solid var(--warn);border-radius:var(--ri);padding:10px 12px`,
+ * глиф «!» `font-family:var(--fm);font-size:11px;color:var(--warn)`, текст
+ * `font-size:12.5px;color:var(--sub)`. Прежние заливка 12% и цветной левый край
+ * вхождения в прототипе не имели (ADR-032, решение 1).
+ *
+ * Межстрочный у глифа и текста не задан — это `normal`; повторён явно, иначе они
+ * унаследовали бы межстрочный страницы потребителя. Отступа глифа сверху у
+ * плашки нет. Числа повторены у тона целиком, как у `neutral`: база общая с
+ * `info`, и её правка не должна сдвигать плашку. Глиф передаёт потребитель
+ * (`icon`), тон задаёт ему краску, гарнитуру и кегль. */
 .ambt-banner--warning {
-  border-left-color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--warn);
+  border-radius: var(--ri);
+  background: var(--s2);
 }
 
 .ambt-banner--warning .ambt-banner__icon {
+  margin-top: 0;
   color: var(--warn);
+  font-family: var(--fm);
+  font-size: 11px;
+  line-height: normal;
 }
 
+.ambt-banner--warning .ambt-banner__description {
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: normal;
+}
+
+/* Ошибка — плашка отказа в форме модалки: «Не удалось сохранить — сервис
+ * недоступен…» (прототип :1746), конфликт версий (:1780), отказ понижения себя
+ * (:1798). Рецепт у всех трёх один: `display:flex;align-items:flex-start;
+ * gap:8px;background:var(--s2);border:var(--bw) solid var(--err);
+ * border-radius:var(--ri);padding:10px 12px`, глиф «!» `font-size:12px;
+ * color:var(--err)`, текст `font-size:12.5px;color:var(--sub)`. Других плашек
+ * ошибки в прототипе нет — роль тона `danger` и есть эта плашка; прежние
+ * заливка 12% и цветной левый край вхождения не имели (ADR-032, решение 1).
+ *
+ * «Повторить» в прототипе — кнопка подвала модалки вместо «Сохранить» (:1747),
+ * а не действие плашки: `action` для этой роли не нужен (решение владельца
+ * 15.09, В-7). Межстрочный и отступ глифа — как у `warning` выше. */
 .ambt-banner--danger {
-  border-left-color: var(--err);
-  background: color-mix(in srgb, var(--err) 12%, transparent);
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--err);
+  border-radius: var(--ri);
+  background: var(--s2);
 }
 
 .ambt-banner--danger .ambt-banner__icon {
+  margin-top: 0;
   color: var(--err);
+  font-size: 12px;
+  line-height: normal;
+}
+
+.ambt-banner--danger .ambt-banner__description {
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: normal;
 }
 
 /* Нейтральный тон — справочная плашка без статуса: срок хранения архива

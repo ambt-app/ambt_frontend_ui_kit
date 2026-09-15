@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { Input } from '../Input';
 import { Banner } from './Banner';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
@@ -23,26 +24,53 @@ type Story = StoryObj<typeof Banner>;
 
 export const Info: Story = {};
 
+/**
+ * Предупреждение — плашка предела колонок в окне колонок доски. Глиф «!»
+ * передаёт потребитель, моно 11px цветом `--warn` задаёт тон.
+ */
 export const Warning: Story = {
   args: {
     tone: 'warning',
-    title: 'Доска в архиве',
-    description: 'Удалится 26 августа. Задачи можно только смотреть.',
-    action: (
-      <Button variant="secondary" size="small">
-        Восстановить
-      </Button>
-    ),
+    title: undefined,
+    description:
+      'Достигнут предел в 20 колонок на доску. Удалите или объедините ненужные, чтобы добавить новую.',
+    icon: '!',
   },
 };
 
-/** `danger` читается скринридером сразу: это уже случившийся отказ. */
+/**
+ * Ошибка — плашка отказа в форме модалки. `danger` читается скринридером сразу:
+ * это уже случившийся отказ. Глиф «!» передаёт потребитель.
+ */
 export const Danger: Story = {
   args: {
     tone: 'danger',
-    title: 'Вы остались единственным администратором',
-    description: 'Второй администратор снял с себя роль раньше вас.',
+    title: undefined,
+    description:
+      'Не удалось сохранить — сервис недоступен. Введённое имя не потеряно, попробуйте ещё раз.',
+    icon: '!',
   },
+};
+
+/**
+ * Отказ сервиса в форме переименования: значение не потеряно, плашка под полем,
+ * а «Повторить» — кнопка подвала на месте «Сохранить», а не действие плашки.
+ */
+export const DangerInForm: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 388 }}>
+      <Input aria-label="Название доски" defaultValue="Платформа импорта" />
+      <Banner
+        tone="danger"
+        icon="!"
+        description="Не удалось сохранить — сервис недоступен. Введённое имя не потеряно, попробуйте ещё раз."
+      />
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
+        <Button variant="secondary">Отмена</Button>
+        <Button>Повторить</Button>
+      </div>
+    </div>
+  ),
 };
 
 /**
