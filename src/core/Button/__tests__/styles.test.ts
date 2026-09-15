@@ -55,3 +55,51 @@ describe('Button link styles', () => {
     expect(at).toBeGreaterThan(scssRuleIndex(rules, `.${buttonClassNames.large}`));
   });
 });
+
+/**
+ * «Отмена» прототипа — 39 прозрачных кнопок с рамкой --line и текстом --sub
+ * (:1256, :1273, :1286 …). Ни у одной нет ни веса, ни `style-hover`.
+ */
+describe('Button secondary styles', () => {
+  const secondarySelector = `.${buttonClassNames.secondary}`;
+
+  // Базовые 600 — вес основной кнопки: «Отмена» рядом с «Создать» набрана весом
+  // браузера, и 600 делал бы её такой же тяжёлой, как действие.
+  it('набирает вторичную кнопку весом 400, а не базовыми 600', () => {
+    expect(scssDeclarations(rules, secondarySelector)).toMatchObject({ 'font-weight': '400' });
+  });
+
+  it('не отвечает на наведение ни подложкой, ни краской', () => {
+    expect(
+      rules.filter(
+        (rule) => rule.selector.startsWith(secondarySelector) && rule.selector.includes(':hover'),
+      ),
+    ).toStrictEqual([]);
+  });
+});
+
+/**
+ * Прозрачности прототипа: девять недоступных кнопок — `.5` (:1742, :1744 …),
+ * шесть в ожидании «◌ Глагол…» — `.7` (:1683, :1744, :1760, :1797, :1839, :1866).
+ */
+describe('Button disabled and busy opacity', () => {
+  const root = `.${buttonClassNames.root}`;
+
+  it.each([':disabled', '[aria-disabled="true"]'])(
+    'гасит недоступную кнопку (%s) до .5',
+    (state) => {
+      expect(scssDeclarations(rules, `${root}${state}`)).toMatchObject({ opacity: '0.5' });
+    },
+  );
+
+  // Занятая кнопка — ещё и `disabled`: у неё совпадают оба правила, и выиграть
+  // обязано позднее, иначе она погаснет как недоступная.
+  it('гасит занятую кнопку до .7 и перебивает правило недоступной порядком', () => {
+    const busy = `${root}[aria-busy="true"]`;
+
+    expect(scssDeclarations(rules, busy)).toMatchObject({ opacity: '0.7' });
+    expect(rules.map((rule) => rule.selector).lastIndexOf(busy)).toBeGreaterThan(
+      scssRuleIndex(rules, `${root}:disabled`),
+    );
+  });
+});
