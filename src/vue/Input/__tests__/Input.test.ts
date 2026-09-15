@@ -93,6 +93,33 @@ describe('Input (vue)', () => {
     );
   });
 
+  // Без пропа `code` Vue пропустил бы его атрибутом на `<input>`, а ядро так и не
+  // узнало бы о поле кода; умолчания набора кода потребитель перебивает своими.
+  it('renders the code field', () => {
+    const wrapper = mount(Input, { props: { label: 'Ключ задач', code: true } });
+
+    const control = wrapper.get('input');
+    expect(wrapper.classes()).toContain(inputClassNames.code);
+    expect(control.attributes('spellcheck')).toBe('false');
+    expect(control.attributes('autocapitalize')).toBe('characters');
+    expect(control.attributes('code')).toBeUndefined();
+
+    const custom = mount(Input, {
+      props: { label: 'Ключ задач', code: true },
+      attrs: { spellcheck: true, autocapitalize: 'off' },
+    });
+
+    expect(custom.get('input').attributes('spellcheck')).toBe('true');
+    expect(custom.get('input').attributes('autocapitalize')).toBe('off');
+  });
+
+  it('leaves a plain field without the code defaults', () => {
+    const wrapper = mount(Input, { props: { label: 'Название' } });
+
+    expect(wrapper.get('input').attributes('spellcheck')).toBeUndefined();
+    expect(wrapper.get('input').attributes('autocapitalize')).toBeUndefined();
+  });
+
   it('disables the control', () => {
     const wrapper = mount(Input, {
       props: { label: 'Name', disabled: true },

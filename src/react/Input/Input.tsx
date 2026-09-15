@@ -3,12 +3,16 @@ import { type FC, useId, useState } from 'react';
 import { hasContent, resolveInputView } from '../../core';
 import type { InputProps } from './model/types';
 
+/** Код не слово: без подчёркивания орфографии и с заглавными на экранной клавиатуре. */
+const CODE_CONTROL_DEFAULTS = { autoCapitalize: 'characters', spellCheck: false } as const;
+
 export const Input: FC<InputProps> = ({
   label,
   error,
   hint,
   type = 'text',
   variant = 'default',
+  code = false,
   disabled = false,
   className,
   id: idProp,
@@ -37,6 +41,7 @@ export const Input: FC<InputProps> = ({
   const view = resolveInputView({
     type,
     variant,
+    code,
     disabled,
     hasError,
     // `hasContent`, а не `Boolean`: `hint={cond && '…'}` даёт `false`, и пустая
@@ -62,6 +67,8 @@ export const Input: FC<InputProps> = ({
 
       <div className={view.fieldClassName}>
         <input
+          // Умолчания набора кода — до `rest`: атрибут потребителя их перебивает.
+          {...(view.isCode ? CODE_CONTROL_DEFAULTS : null)}
           {...rest}
           id={id}
           type={view.inputType}

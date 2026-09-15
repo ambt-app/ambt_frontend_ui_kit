@@ -49,3 +49,24 @@ describe('Input focus and error styles', () => {
     });
   });
 });
+
+/** Ключ доски (:1270): рамка 120px, значение моноширинным капсом. */
+describe('Input code styles', () => {
+  // Ширина у рамки поля, а не у корня: подсказка под ключом — во всю строку (:1271).
+  it('сужает до 120px только рамку поля', () => {
+    expect(
+      scssDeclarations(rules, `.${inputClassNames.code} .${inputClassNames.field}`),
+    ).toStrictEqual({ width: '120px' });
+    expect(
+      rules.filter(
+        (rule) => rule.selector === `.${inputClassNames.code}` && 'width' in rule.declarations,
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('набирает значение моноширинным капсом', () => {
+    expect(
+      scssDeclarations(rules, `.${inputClassNames.code} .${inputClassNames.control}`),
+    ).toStrictEqual({ 'font-family': 'var(--fm)', 'text-transform': 'uppercase' });
+  });
+});

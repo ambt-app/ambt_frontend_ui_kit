@@ -9,6 +9,7 @@ const variantClass = {
 export const resolveInputView = ({
   type = 'text',
   variant = 'default',
+  code = false,
   disabled = false,
   hasError = false,
   hasHint = false,
@@ -22,6 +23,7 @@ export const resolveInputView = ({
     rootClassName: [
       inputClassNames.root,
       variantClass[variant],
+      code ? inputClassNames.code : null,
       hasError ? inputClassNames.error : null,
       isDisabled ? inputClassNames.disabled : null,
       isPassword ? inputClassNames.password : null,
@@ -44,5 +46,6 @@ export const resolveInputView = ({
     showHint: hasHint,
     inputType: isPassword && !passwordVisible ? 'password' : 'text',
     isDisabled,
+    isCode: code,
   };
 };

@@ -14,12 +14,16 @@ import {
 import { resolveInputView } from '../../core';
 import type { InputProps } from './model/types';
 
+/** Код не слово: без подчёркивания орфографии и с заглавными на экранной клавиатуре. */
+const CODE_CONTROL_DEFAULTS = { autocapitalize: 'characters', spellcheck: false } as const;
+
 // Attrs должны попасть на <input>, а не на корневой div.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<InputProps>(), {
   type: 'text',
   variant: 'default',
+  code: false,
   disabled: false,
   hint: undefined,
   // Иначе Vue Boolean-проп без значения станет `false`, и uncontrolled сломается.
@@ -88,6 +92,7 @@ const view = computed(() => {
   return resolveInputView({
     type: props.type,
     variant: props.variant,
+    code: props.code,
     disabled: props.disabled,
     hasError: hasError.value,
     hasHint: hasHint.value,
@@ -108,6 +113,8 @@ const controlAttrs = computed(() => {
     .join(' ');
 
   return {
+    // Умолчания набора кода — до `rest`: атрибут потребителя их перебивает.
+    ...(view.value.isCode ? CODE_CONTROL_DEFAULTS : {}),
     ...rest,
     id: id.value,
     name: props.name,

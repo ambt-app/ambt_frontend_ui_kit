@@ -65,6 +65,31 @@ describe('Input', () => {
     expect(screen.getByLabelText('Название')).not.toHaveAttribute('aria-describedby');
   });
 
+  // Признак доходит до ядра и не протекает в DOM атрибутом; контролу — умолчания
+  // набора кода, которые потребитель перебивает своими.
+  it('renders the code field', () => {
+    const { rerender } = render(<Input label="Ключ задач" code />);
+
+    const control = screen.getByLabelText('Ключ задач');
+    expect(control.closest(`.${inputClassNames.root}`)).toHaveClass(inputClassNames.code);
+    expect(control).toHaveAttribute('spellcheck', 'false');
+    expect(control).toHaveAttribute('autocapitalize', 'characters');
+    expect(control).not.toHaveAttribute('code');
+
+    rerender(<Input label="Ключ задач" code spellCheck autoCapitalize="off" />);
+
+    expect(control).toHaveAttribute('spellcheck', 'true');
+    expect(control).toHaveAttribute('autocapitalize', 'off');
+  });
+
+  it('leaves a plain field without the code defaults', () => {
+    render(<Input label="Название" />);
+
+    const control = screen.getByLabelText('Название');
+    expect(control).not.toHaveAttribute('spellcheck');
+    expect(control).not.toHaveAttribute('autocapitalize');
+  });
+
   it('disables the control', () => {
     render(<Input label="Name" disabled />);
 

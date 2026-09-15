@@ -24,6 +24,7 @@ const meta: Meta<typeof Input> = {
       control: 'inline-radio',
       options: ['default', 'underline'],
     },
+    code: { control: 'boolean' },
   },
   decorators: [
     (Story) => (
@@ -76,6 +77,19 @@ export const ErrorWithHint: Story = {
     defaultValue: 'Инфраструктура',
     error: 'Доска с таким названием уже есть.',
     hint: 'Префикс ключа не меняется: задачи останутся DEV-1, DEV-2…',
+  },
+};
+
+/**
+ * Поле кода — ключ доски: рамка 120px, значение моноширинным капсом. Подпись и
+ * подсказка остаются во всю строку. Регистр значения переводит потребитель.
+ */
+export const Code: Story = {
+  args: {
+    label: 'Ключ задач',
+    placeholder: 'PLAT',
+    code: true,
+    hint: 'Ключ станет префиксом задач: PLAT-1, PLAT-2…',
   },
 };
 
