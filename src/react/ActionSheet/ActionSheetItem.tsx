@@ -1,5 +1,5 @@
-import type { FC, MouseEvent } from 'react';
-import { resolveActionSheetItemView } from '../../core';
+import { type FC, type MouseEvent, useId } from 'react';
+import { hasContent, resolveActionSheetItemView } from '../../core';
 import type { ActionSheetItemProps } from './model/types';
 
 /**
@@ -16,12 +16,15 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   focusableWhenDisabled = false,
   icon,
   trailing,
+  hint,
   type = 'button',
   className,
   children,
   onClick,
+  'aria-describedby': ariaDescribedBy,
   ...rest
 }) => {
+  const hintId = useId();
   const view = resolveActionSheetItemView({
     tone,
     disabled,
@@ -31,8 +34,14 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
     // под пустой узел. Так же считает PopupItem.
     hasIcon: Boolean(icon),
     hasTrailing: Boolean(trailing),
+    // `hasContent`, как у PopupItem: `hint={cond && '…'}` при `false` строки не даёт.
+    hasHint: hasContent(hint),
     className,
   });
+  // Описание потребителя не вытесняется подсказкой, а дополняется ей — как в `Input`.
+  const describedBy =
+    [ariaDescribedBy, view.showHint ? hintId : undefined].filter(Boolean).join(' ') || undefined;
+  const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
     <button
@@ -42,12 +51,23 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
       role={view.role}
       disabled={view.disabled}
       aria-disabled={view.ariaDisabled ?? rest['aria-disabled']}
+      aria-describedby={describedBy}
       // Обработчик потребителя у пункта, выключенного без потери фокуса, не
       // зовётся: нативный `disabled` не пропустил бы щелчок вовсе.
       onClick={view.ariaDisabled ? preventActivation : onClick}
     >
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}
-      <span className={view.labelClassName}>{children}</span>
+      {view.showHint ? (
+        <span className={view.textClassName}>
+          {label}
+          {/* Описание, а не часть имени — довод у `PopupItem`. */}
+          <span id={hintId} className={view.hintClassName} aria-hidden="true">
+            {hint}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
       {view.showTrailing ? <span className={view.trailingClassName}>{trailing}</span> : null}
     </button>
   );

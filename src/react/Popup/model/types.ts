@@ -29,6 +29,13 @@ export interface PopupItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   keyLabel?: string;
   /** Стрелка подменю справа. */
   trailing?: ReactNode;
+  /**
+   * Подсказка второй строкой под подписью, одной строкой с многоточием: почему
+   * пункт погашен («В доске нет колонок — задачу принять некуда»). Читается
+   * описанием пункта (`aria-describedby`), в том числе у погашенного, и не
+   * гаснет вместе с ним — мелкий текст держит 4.5:1 (ADR-034).
+   */
+  hint?: ReactNode;
   /** Подпись пункта. */
   children?: ReactNode;
 }

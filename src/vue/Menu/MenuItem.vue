@@ -10,7 +10,9 @@ import type { MenuItemProps } from './model/types';
 // Пункт меню. Оформление не своё: в панели это PopupItem, в листе снизу —
 // ActionSheetItem; пункт только выбирает, кого нарисовать, по виду меню.
 // Точка, счётчик и ключ живут только в панели — у пункта листа таких слотов нет,
-// и меню трекера в листе их тоже не рисовало. Атрибуты (`onClick`, `class`)
+// и меню трекера в листе их тоже не рисовало. Подсказка второй строкой (`hint`,
+// слот `#hint`) — у обоих видов: погашенный пункт объясняет причину и на
+// телефоне, где всплывающий `title` не показать. Атрибуты (`onClick`, `class`)
 // проваливаются на корень — на тот из двух пунктов, что нарисован.
 //
 // Погашенный пункт (`disabled`) остаётся в фокусе — `focusable-when-disabled` у
@@ -27,6 +29,7 @@ const props = withDefaults(defineProps<MenuItemProps>(), {
   dot: false,
   counter: undefined,
   keyLabel: undefined,
+  hint: undefined,
   submenu: false,
 });
 const slots = useSlots();
@@ -47,6 +50,7 @@ const view = computed(() =>
     :tone="tone"
     :disabled="disabled"
     focusable-when-disabled
+    :hint="hint"
     :aria-haspopup="view.ariaHaspopup"
     :aria-expanded="view.ariaExpanded"
   >
@@ -54,6 +58,9 @@ const view = computed(() =>
       <slot name="icon" />
     </template>
     <slot />
+    <template v-if="$slots.hint" #hint>
+      <slot name="hint" />
+    </template>
     <template v-if="$slots.trailing || view.showChevron" #trailing>
       <slot name="trailing">
         <ArrowIcon aria-hidden="true" :class="view.chevronClassName" />
@@ -69,6 +76,7 @@ const view = computed(() =>
     :dot="dot"
     :counter="counter"
     :key-label="keyLabel"
+    :hint="hint"
     :aria-haspopup="view.ariaHaspopup"
     :aria-expanded="view.ariaExpanded"
   >
@@ -76,6 +84,9 @@ const view = computed(() =>
       <slot name="icon" />
     </template>
     <slot />
+    <template v-if="$slots.hint" #hint>
+      <slot name="hint" />
+    </template>
     <template v-if="$slots.trailing || view.showChevron" #trailing>
       <slot name="trailing">
         <ArrowIcon aria-hidden="true" :class="view.chevronClassName" />

@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, normalizeClass, useAttrs, useSlots } from 'vue';
+import {
+  computed,
+  normalizeClass,
+  onBeforeUpdate,
+  shallowRef,
+  useAttrs,
+  useId,
+  useSlots,
+} from 'vue';
 import { resolveActionSheetItemView } from '../../core';
 import type { ActionSheetItemProps } from './model/types';
 
@@ -14,6 +22,13 @@ const props = withDefaults(defineProps<ActionSheetItemProps>(), {
 });
 const attrs = useAttrs();
 const slots = useSlots();
+const hintId = useId();
+
+/** Передан ли слот `#hint` — состоянием, а не из `computed`: довод у `PopupItem`. */
+const hintSlot = shallowRef(Boolean(slots.hint));
+onBeforeUpdate(() => {
+  hintSlot.value = Boolean(slots.hint);
+});
 
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
@@ -23,6 +38,8 @@ const view = computed(() => {
     focusableWhenDisabled: props.focusableWhenDisabled,
     hasIcon: Boolean(slots.icon),
     hasTrailing: Boolean(slots.trailing),
+    // Слот перекрывает проп, поэтому одного `hint` для решения мало.
+    hasHint: hintSlot.value || (props.hint !== undefined && props.hint !== ''),
     className: consumerClass || undefined,
   });
 });
@@ -37,14 +54,22 @@ const preventActivation = (event: MouseEvent): void => {
 
 const rootAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
+  // Описание потребителя дополняется подсказкой, а не вытесняется — как у `PopupItem`.
+  const describedBy =
+    [
+      typeof rest['aria-describedby'] === 'string' ? rest['aria-describedby'] : undefined,
+      view.value.showHint ? hintId : undefined,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
+  const base = { ...rest, class: view.value.className, 'aria-describedby': describedBy };
   if (view.value.ariaDisabled === undefined) {
-    return { ...rest, class: view.value.className };
+    return base;
   }
   // Обработчик потребителя у пункта, выключенного без потери фокуса, не зовётся:
   // нативный `disabled` не пропустил бы щелчок вовсе.
   return {
-    ...rest,
-    class: view.value.className,
+    ...base,
     'aria-disabled': view.value.ariaDisabled,
     onClick: preventActivation,
   };
@@ -56,7 +81,16 @@ const rootAttrs = computed(() => {
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
     </span>
-    <span :class="view.labelClassName">
+    <span v-if="view.showHint" :class="view.textClassName">
+      <span :class="view.labelClassName">
+        <slot />
+      </span>
+      <!-- Описание, а не часть имени — довод у `PopupItem`. -->
+      <span :id="hintId" :class="view.hintClassName" aria-hidden="true">
+        <slot name="hint">{{ hint }}</slot>
+      </span>
+    </span>
+    <span v-else :class="view.labelClassName">
       <slot />
     </span>
     <span v-if="view.showTrailing" :class="view.trailingClassName">

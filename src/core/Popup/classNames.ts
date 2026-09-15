@@ -13,7 +13,10 @@ export const popupClassNames = {
   itemDisabled: 'ambt-popup__item--disabled',
   itemIcon: 'ambt-popup__item-icon',
   itemDot: 'ambt-popup__item-dot',
+  /** Колонка подписи и подсказки — только когда подсказка передана. */
+  itemText: 'ambt-popup__item-text',
   itemLabel: 'ambt-popup__item-label',
+  itemHint: 'ambt-popup__item-hint',
   itemCounter: 'ambt-popup__item-counter',
   itemKey: 'ambt-popup__item-key',
   itemTrailing: 'ambt-popup__item-trailing',

@@ -1,5 +1,5 @@
-import type { FC, MouseEvent } from 'react';
-import { resolvePopupItemView } from '../../core';
+import { type FC, type MouseEvent, useId } from 'react';
+import { hasContent, resolvePopupItemView } from '../../core';
 import type { PopupItemProps } from './model/types';
 
 /**
@@ -23,11 +23,14 @@ export const PopupItem: FC<PopupItemProps> = ({
   counter,
   keyLabel,
   trailing,
+  hint,
   className,
   children,
   onClick,
+  'aria-describedby': ariaDescribedBy,
   ...rest
 }) => {
+  const hintId = useId();
   const view = resolvePopupItemView({
     tone,
     disabled,
@@ -38,8 +41,15 @@ export const PopupItem: FC<PopupItemProps> = ({
     hasCounter: counter != null,
     hasKey: Boolean(keyLabel),
     hasTrailing: Boolean(trailing),
+    // `hasContent`, а не `Boolean`: `hint={!columns && '…'}` при колонках даёт
+    // `false`, и пустая вторая строка не должна описывать пункт.
+    hasHint: hasContent(hint),
     className,
   });
+  // Описание потребителя не вытесняется подсказкой, а дополняется ей — как в `Input`.
+  const describedBy =
+    [ariaDescribedBy, view.showHint ? hintId : undefined].filter(Boolean).join(' ') || undefined;
+  const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
     <button
@@ -49,13 +59,28 @@ export const PopupItem: FC<PopupItemProps> = ({
       role={view.role}
       disabled={view.disabled}
       aria-disabled={view.ariaDisabled ?? rest['aria-disabled']}
+      aria-describedby={describedBy}
       // Обработчик потребителя у пункта, выключенного без потери фокуса, не
       // зовётся: нативный `disabled` не пропустил бы щелчок вовсе.
       onClick={view.ariaDisabled ? preventActivation : onClick}
     >
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}
       {view.showDot ? <span className={view.dotClassName} /> : null}
-      <span className={view.labelClassName}>{children}</span>
+      {view.showHint ? (
+        <span className={view.textClassName}>
+          {label}
+          {/* Подсказка — описание пункта, а не часть имени: имя кнопки собирается
+              из её текста, и без `aria-hidden` скринридер прочёл бы подсказку
+              дважды — в имени и в описании. `aria-describedby` текст скрытого
+              узла берёт: узел указан прямо. Погашенный пункт в фокусе меню
+              остаётся, и причина читается и у него. */}
+          <span id={hintId} className={view.hintClassName} aria-hidden="true">
+            {hint}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
       {view.showCounter ? <span className={view.counterClassName}>{counter}</span> : null}
       {view.showKey ? <span className={view.keyClassName}>{keyLabel}</span> : null}
       {view.showTrailing ? <span className={view.trailingClassName}>{trailing}</span> : null}

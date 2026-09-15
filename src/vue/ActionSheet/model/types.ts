@@ -28,4 +28,10 @@ export interface ActionSheetItemProps {
    * `PopupItem`; `MenuItem` ставит его сам.
    */
   focusableWhenDisabled?: boolean;
+  /**
+   * Подсказка второй строкой под подписью — как у `PopupItem`: описание пункта
+   * (`aria-describedby`), одной строкой с многоточием. Слот `#hint` перекрывает
+   * проп.
+   */
+  hint?: string;
 }

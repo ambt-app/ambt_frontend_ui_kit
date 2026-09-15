@@ -11,7 +11,9 @@ import type { MenuItemProps } from './model/types';
  * `ActionSheetItem`; пункт только выбирает, кого нарисовать, по виду меню.
  *
  * Точка, счётчик и ключ живут только в панели — у пункта листа таких слотов нет,
- * и меню трекера в листе их тоже не рисовало.
+ * и меню трекера в листе их тоже не рисовало. Подсказка второй строкой (`hint`)
+ * — у обоих видов: погашенный пункт объясняет причину и на телефоне, где
+ * всплывающий `title` не показать.
  *
  * Погашенный пункт (`disabled`) остаётся в фокусе — `focusableWhenDisabled` у
  * обоих видов: `aria-disabled` вместо нативного `disabled`, стрелки встают и на
@@ -28,6 +30,7 @@ export const MenuItem: FC<MenuItemProps> = ({
   counter,
   keyLabel,
   trailing,
+  hint,
   children,
   ...rest
 }) => {
@@ -50,6 +53,7 @@ export const MenuItem: FC<MenuItemProps> = ({
         tone={tone}
         icon={icon}
         trailing={slot}
+        hint={hint}
       >
         {children}
       </ActionSheetItem>
@@ -67,6 +71,7 @@ export const MenuItem: FC<MenuItemProps> = ({
       counter={counter}
       keyLabel={keyLabel}
       trailing={slot}
+      hint={hint}
     >
       {children}
     </PopupItem>

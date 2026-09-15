@@ -28,5 +28,10 @@ export interface ActionSheetItemProps
   icon?: ReactNode;
   /** Правый слот: галочка выбранной колонки, стрелка подменю. */
   trailing?: ReactNode;
+  /**
+   * Подсказка второй строкой под подписью — как у `PopupItem`: описание пункта
+   * (`aria-describedby`), одной строкой с многоточием.
+   */
+  hint?: ReactNode;
   children?: ReactNode;
 }

@@ -39,6 +39,11 @@ export interface PopupItemViewInput {
   hasKey?: boolean;
   /** Стрелка подменю справа. */
   hasTrailing?: boolean;
+  /**
+   * Подсказка второй строкой под подписью: почему пункт погашен, что он сделает.
+   * У прототипа её у пункта меню нет — ось кита (решение владельца 15.09).
+   */
+  hasHint?: boolean;
   className?: string;
 }
 
@@ -47,12 +52,16 @@ export interface PopupItemView {
   className: string;
   iconClassName: string;
   dotClassName: string;
+  /** Колонка, в которую встают подпись и подсказка. Без подсказки её нет. */
+  textClassName: string;
   labelClassName: string;
+  hintClassName: string;
   counterClassName: string;
   keyClassName: string;
   trailingClassName: string;
   showIcon: boolean;
   showDot: boolean;
+  showHint: boolean;
   showCounter: boolean;
   showKey: boolean;
   showTrailing: boolean;

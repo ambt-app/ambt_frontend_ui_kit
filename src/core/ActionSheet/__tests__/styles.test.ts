@@ -19,4 +19,44 @@ describe('ActionSheetItem styles', () => {
       scssDeclarations(rules, `.${actionSheetClassNames.item}:focus-visible:not(:disabled)`),
     ).toStrictEqual({ background: 'var(--s2)' });
   });
+
+  // Подсказка листа соразмерна пункту 15px: 12.5 — шаг пояснения меню из панели в
+  // лист (:812 11px → :1405 12px) от подсказки панели 11.5 (:792). Остальное — как
+  // у подсказки панели. Высота пункта 56 остаётся.
+  it('draws the hint under the label at the sheet scale', () => {
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.itemHint}`)).toStrictEqual({
+      display: 'block',
+      'margin-top': '1px',
+      overflow: 'hidden',
+      color: 'var(--sub)',
+      'font-size': '12.5px',
+      'font-weight': '400',
+      'line-height': '1.4',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
+    });
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.itemText}`)).toStrictEqual({
+      flex: '1 0 0',
+      'min-width': '0',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `.${actionSheetClassNames.itemText} > .${actionSheetClassNames.itemLabel}`,
+      ),
+    ).toStrictEqual({ display: 'block' });
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.item}`)).toMatchObject({
+      height: '56px',
+      'font-size': '15px',
+    });
+  });
+
+  // Подсказка держит 4.5:1 на листе только без прозрачности (ADR-034, расчёт у
+  // правила): погашенный пункт листа гасится цветом, а не `opacity`.
+  it('keeps the hint of a disabled item opaque', () => {
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.itemDisabled}`)).toStrictEqual({
+      color: 'var(--sub)',
+    });
+    expect(rules.filter((rule) => 'opacity' in rule.declarations)).toStrictEqual([]);
+  });
 });

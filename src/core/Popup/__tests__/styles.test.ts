@@ -57,11 +57,57 @@ describe('PopupItem styles', () => {
     expect(scssDeclarations(rules, `.${popupClassNames.itemDisabled}`)).toStrictEqual({
       color: 'var(--sub)',
     });
-    expect(scssDeclarations(rules, `.${popupClassNames.itemDisabled} > *`)).toStrictEqual({
-      opacity: '0.55',
-    });
+    expect(
+      scssDeclarations(
+        rules,
+        `.${popupClassNames.itemDisabled} > :not(.${popupClassNames.itemText})`,
+      ),
+    ).toStrictEqual({ opacity: '0.55' });
     expect(scssDeclarations(rules, `.${popupClassNames.itemMuted}`)).toStrictEqual({
       color: 'var(--sub)',
     });
+  });
+
+  // Подсказка объясняет, почему пункт погашен, и держит 4.5:1 только без
+  // прозрачности (ADR-034, расчёт у правила). Гаснет подпись в колонке, а не
+  // колонка: прозрачность родителя ребёнок не отменит. Прозрачность стоит ровно
+  // на двух селекторах — общий `> *` вернул бы её подсказке.
+  it('dims the label of a disabled item but not its hint', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `.${popupClassNames.itemDisabled} > .${popupClassNames.itemText} > .${popupClassNames.itemLabel}`,
+      ),
+    ).toStrictEqual({ opacity: '0.55' });
+    expect(
+      rules.filter((rule) => 'opacity' in rule.declarations).map((rule) => rule.selector),
+    ).toStrictEqual([
+      `.${popupClassNames.itemDisabled} > :not(.${popupClassNames.itemText})`,
+      `.${popupClassNames.itemDisabled} > .${popupClassNames.itemText} > .${popupClassNames.itemLabel}`,
+    ]);
+  });
+
+  // Подсказка второй строкой — числа пояснения опции прототипа :792 (11.5px,
+  // --sub, отступ 1) и те же отступления, что у `.ambt-select__option-hint`.
+  // Подпись и подсказка — одна колонка на месте подписи.
+  it('draws the hint under the label as the option hint of the prototype at :792', () => {
+    expect(scssDeclarations(rules, `.${popupClassNames.itemHint}`)).toStrictEqual({
+      display: 'block',
+      'margin-top': '1px',
+      overflow: 'hidden',
+      color: 'var(--sub)',
+      'font-size': '11.5px',
+      'font-weight': '400',
+      'line-height': '1.4',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
+    });
+    expect(scssDeclarations(rules, `.${popupClassNames.itemText}`)).toStrictEqual({
+      flex: '1 0 0',
+      'min-width': '0',
+    });
+    expect(
+      scssDeclarations(rules, `.${popupClassNames.itemText} > .${popupClassNames.itemLabel}`),
+    ).toStrictEqual({ display: 'block' });
   });
 });
