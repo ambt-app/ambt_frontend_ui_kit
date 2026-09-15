@@ -2,6 +2,7 @@ import {
   type FC,
   type MouseEvent,
   type SyntheticEvent,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -75,6 +76,12 @@ export const Modal: FC<ModalProps> = ({
   const cancelDetent = useRef<(() => void) | null>(null);
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
+  /**
+   * Кит показал окно и ещё не отдал его: от `showModal()` до `onExited`. Снимается
+   * раньше собственного `close()`, поэтому `close` от кита отличим от чужого — см.
+   * `onDialogClose`.
+   */
+  const shown = useRef(false);
   // Группа передана, только если в ней есть что рисовать: `actions={dirty &&
   // <Button />}` при ложном условии даёт `false`, и проверка на `null`
   // нарисовала бы пустой подвал с полями. Одно правило для всех слотов — как у
@@ -101,6 +108,8 @@ export const Modal: FC<ModalProps> = ({
    * ронял бы жест, начатый до него. Эффект по `open` читает остальное оттуда же:
    * он про смену `open`, а не про смену фокуса или признака замены.
    */
+  const openRef = useRef(open);
+  openRef.current = open;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const exitedRef = useRef(onExited);
@@ -125,6 +134,27 @@ export const Modal: FC<ModalProps> = ({
   };
 
   /**
+   * Показать диалог и поставить фокус. Фокус — только на настоящем открытии:
+   * вернулся `open` посреди выезда — диалог и не закрывался, и фокус человека
+   * трогать нельзя. Всё читает из ссылок, поэтому стабильна и не перезапускает
+   * эффект по `open`.
+   */
+  const showDialog = useCallback((): void => {
+    const dialog = dialogRef.current;
+    const opening = dialog !== null && !dialog.open;
+    syncModalDialog(dialog, true);
+    if (opening) {
+      shown.current = true;
+      const target = initialFocusRef.current;
+      focusModalOnOpen({
+        panel: panelRef.current,
+        body: bodyRef.current,
+        initialFocus: typeof target === 'string' ? target : target?.current,
+      });
+    }
+  }, []);
+
+  /**
    * Закрытие листа проигрывает выезд вниз и только потом отдаёт диалог
    * платформе. У диалога по центру выхода нет: в прототипе анимируется лист,
    * не модалка. У окна, закрытого заменой, выхода нет тоже.
@@ -140,32 +170,28 @@ export const Modal: FC<ModalProps> = ({
       cancelDetent.current?.();
       cancelDetent.current = null;
       resetSheetTransform(panelRef.current);
-      // Фокус ставится только на настоящем открытии. Вернулся `open` посреди
-      // выезда — диалог и не закрывался, и фокус человека трогать нельзя.
-      const opening = dialog !== null && !dialog.open;
-      syncModalDialog(dialog, true);
-      if (opening) {
-        const target = initialFocusRef.current;
-        focusModalOnOpen({
-          panel: panelRef.current,
-          body: bodyRef.current,
-          initialFocus: typeof target === 'string' ? target : target?.current,
-        });
-      }
+      showDialog();
       return;
     }
 
     /** Диалог отдан платформе: вернуть фокус и сообщить, что окно ушло. */
     const finish = (): void => {
-      if (!dialog?.open) {
+      if (!shown.current) {
         return;
       }
+      shown.current = false;
       syncModalDialog(dialog, false);
       returnModalFocus(returnFocusRef.current?.current);
       exitedRef.current?.();
     };
 
-    if (replacedRef.current || !isSheetLayout(grabberRef.current) || prefersReducedMotion()) {
+    // Диалог уже закрыла платформа (`onDialogClose`): уезжать нечему.
+    if (
+      replacedRef.current ||
+      !dialog?.open ||
+      !isSheetLayout(grabberRef.current) ||
+      prefersReducedMotion()
+    ) {
       finish();
       return;
     }
@@ -181,7 +207,7 @@ export const Modal: FC<ModalProps> = ({
     return () => {
       clearTimeout(timer);
     };
-  }, [open]);
+  }, [open, showDialog]);
 
   useEffect(
     () =>
@@ -248,6 +274,29 @@ export const Modal: FC<ModalProps> = ({
   };
 
   /**
+   * Диалог закрыли помимо кита, пока окно у потребителя открыто. `preventDefault`
+   * в `onCancel` спасает не всегда: без активации пользователя между запросами
+   * Chromium (CloseWatcher) шлёт `cancel` некапельным и закрывает диалог сам —
+   * хватает двух-трёх Esc подряд. `open` снаружи остался бы true: окно не открыть
+   * тем же действием, а `onExited` не пришёл бы вовсе.
+   *
+   * Занятое окно показывается снова — Esc его не закрывает (В-5). Свободное просит
+   * закрыть, и `onExited` придёт, когда `open` упадёт. Своё закрытие кит узнаёт по
+   * `shown`, окно на выезде — по `open`: просьба закрыть уже отправлена.
+   */
+  const onDialogClose = (): void => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open || !shown.current || !openRef.current) {
+      return;
+    }
+    if (busyRef.current) {
+      showDialog();
+      return;
+    }
+    closeRef.current();
+  };
+
+  /**
    * Клик мимо панели закрывает: у `<dialog>` подложка — это его собственный
    * `::backdrop`, поэтому клик по ней приходит на сам диалог, а не на обёртку.
    *
@@ -277,6 +326,7 @@ export const Modal: FC<ModalProps> = ({
       aria-describedby={describedBy}
       className={view.className}
       onCancel={onCancel}
+      onClose={onDialogClose}
       onClick={onClick}
       onMouseDown={onMouseDown}
     >

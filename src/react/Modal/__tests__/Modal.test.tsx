@@ -479,6 +479,28 @@ describe('Modal (react) — занятое окно', () => {
     expect(cancel.defaultPrevented).toBe(true);
   });
 
+  // Chromium (CloseWatcher) без активации пользователя шлёт `cancel` некапельным
+  // и закрывает диалог вопреки `preventDefault`. Занятое окно показывается снова,
+  // а `open` потребителя и диалог не расходятся.
+  it('shows the dialog again when the platform closes it while busy', () => {
+    const onExited = vi.fn();
+    const { container, dialog, onClose, rerenderWith } = setup({ busy: true, onExited });
+    asDesktop(container);
+
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: false }));
+    (document.activeElement as HTMLElement).blur();
+    dialog.close();
+
+    expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(container.querySelector(`.${modalClassNames.panel}`));
+
+    rerenderWith({ open: false, busy: false });
+
+    expect(dialog.open).toBe(false);
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts close requests again once the request is over', () => {
     const { dialog, onClose, rerenderWith } = setup({ busy: true });
 
@@ -514,13 +536,15 @@ describe('Modal (react) — выход', () => {
 
   it('reports onExited right away when there is no exit to play', () => {
     const onExited = vi.fn();
-    const { container, dialog, rerenderWith } = setup({ onExited });
+    const { container, dialog, onClose, rerenderWith } = setup({ onExited });
     asDesktop(container);
 
     rerenderWith({ open: false });
 
     expect(dialog.open).toBe(false);
     expect(onExited).toHaveBeenCalledTimes(1);
+    // `close` от собственного закрытия — не просьба закрыть.
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   // Выхода не было — вернули раньше, чем лист доехал: и сообщать не о чем.
@@ -539,18 +563,24 @@ describe('Modal (react) — выход', () => {
     expect(onExited).not.toHaveBeenCalled();
   });
 
-  // Диалог уже закрыт помимо кита (платформа закрывает его сама, если Esc
-  // гасили без активации между нажатиями): выхода компонент не проигрывал, и
-  // сообщать о нём нечего.
-  it('does not report onExited when the dialog was already closed', () => {
+  // Диалог закрыт помимо кита (платформа закрывает его сама, если Esc гасили без
+  // активации между нажатиями): кит просит закрыть, а `onExited` приходит, когда
+  // `open` упал, — сразу, листу уезжать уже нечему. Иначе потребитель не сбросил
+  // бы состояние окна.
+  it('asks to close after the platform closed the dialog and reports onExited once open drops', () => {
+    vi.useFakeTimers();
     const onExited = vi.fn();
-    const { container, dialog, rerenderWith } = setup({ onExited });
-    asDesktop(container);
+    const { dialog, onClose, rerenderWith } = setup({ onExited });
 
     dialog.close();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onExited).not.toHaveBeenCalled();
+
     rerenderWith({ open: false });
 
-    expect(onExited).not.toHaveBeenCalled();
+    expect(dialog).not.toHaveClass(modalClassNames.closing);
+    expect(onExited).toHaveBeenCalledTimes(1);
   });
 
   // Окно, закрытое заменой, не уезжает вниз: иначе два листа ехали бы разом.

@@ -254,6 +254,8 @@ describe('Modal (vue)', () => {
     wrapper.unmount();
 
     expect(element.open).toBe(false);
+    // Слушатель `close` на узле ещё жив: закрытие размонтированием — своё, не просьба.
+    expect(wrapper.emitted('close')).toBeUndefined();
   });
 });
 
@@ -379,6 +381,49 @@ describe('Modal (vue) — фокус', () => {
     expect(document.activeElement).toBe(target);
   });
 
+  // Поле под `v-if="open"` получает ссылку в той же пачке post-колбэков, что и
+  // открытие, а родитель к этому моменту передал в `initialFocus` ещё `null`. В
+  // React ссылка читается в эффекте и уже привязана — адаптеры должны совпадать.
+  describe('field mounted together with the open modal', () => {
+    const Form = defineComponent({
+      props: { open: { type: Boolean, required: true } },
+      setup(props) {
+        const nameRef = ref<HTMLInputElement | null>(null);
+        return () =>
+          h(
+            Modal,
+            { open: props.open, title: 'Окно', closeLabel: 'Закрыть', initialFocus: nameRef.value },
+            {
+              default: () =>
+                props.open
+                  ? [
+                      h('button', { type: 'button' }, 'Шаблон'),
+                      h('input', { ref: nameRef, 'aria-label': 'Название' }),
+                    ]
+                  : [],
+            },
+          );
+      },
+    });
+
+    it('focuses it when the closed modal opens', async () => {
+      const wrapper = mount(Form, { props: { open: false }, attachTo: document.body });
+
+      await wrapper.setProps({ open: true });
+      await nextTick();
+
+      expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+
+    it('focuses it when the modal mounts open', async () => {
+      const wrapper = mount(Form, { props: { open: true }, attachTo: document.body });
+
+      await nextTick();
+
+      expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+  });
+
   it('returns focus to the requested element after closing', async () => {
     const trigger = document.createElement('button');
     document.body.append(trigger);
@@ -413,6 +458,32 @@ describe('Modal (vue) — занятое окно', () => {
     expect(wrapper.emitted('close')).toBeUndefined();
     expect(wrapper.get(`.${modalClassNames.close}`).attributes('disabled')).toBeDefined();
     expect(wrapper.classes()).toContain(modalClassNames.busy);
+  });
+
+  // Chromium (CloseWatcher) без активации пользователя шлёт `cancel` некапельным
+  // и закрывает диалог вопреки `preventDefault`. Занятое окно показывается снова,
+  // а `open` потребителя и диалог не расходятся.
+  it('shows the dialog again when the platform closes it while busy', async () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть', busy: true },
+      attachTo: document.body,
+    });
+    const dialog = wrapper.element as HTMLDialogElement;
+    asDesktop(dialog);
+
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: false }));
+    (document.activeElement as HTMLElement).blur();
+    dialog.close();
+
+    expect(dialog.open).toBe(true);
+    expect(wrapper.emitted('close')).toBeUndefined();
+    expect(document.activeElement).toBe(wrapper.get(`.${modalClassNames.panel}`).element);
+
+    await wrapper.setProps({ open: false, busy: false });
+
+    expect(dialog.open).toBe(false);
+    expect(wrapper.emitted('exited')).toHaveLength(1);
+    wrapper.unmount();
   });
 
   it('accepts close requests again once the request is over', async () => {
@@ -457,6 +528,8 @@ describe('Modal (vue) — выход', () => {
 
     expect((wrapper.element as HTMLDialogElement).open).toBe(false);
     expect(wrapper.emitted('exited')).toHaveLength(1);
+    // `close` от собственного закрытия — не просьба закрыть.
+    expect(wrapper.emitted('close')).toBeUndefined();
   });
 
   // Выхода не было — вернули раньше, чем лист доехал: и сообщать не о чем.
@@ -472,17 +545,23 @@ describe('Modal (vue) — выход', () => {
     expect(wrapper.emitted('exited')).toBeUndefined();
   });
 
-  // Диалог уже закрыт помимо кита (платформа закрывает его сама, если Esc
-  // гасили без активации между нажатиями): выхода компонент не проигрывал, и
-  // сообщать о нём нечего.
-  it('does not emit exited when the dialog was already closed', async () => {
+  // Диалог закрыт помимо кита (платформа закрывает его сама, если Esc гасили без
+  // активации между нажатиями): кит просит закрыть, а `exited` приходит, когда
+  // `open` упал, — сразу, листу уезжать уже нечему. Иначе потребитель не сбросил
+  // бы состояние окна.
+  it('asks to close after the platform closed the dialog and emits exited once open drops', async () => {
+    vi.useFakeTimers();
     const wrapper = mountModal(true);
-    asDesktop(wrapper.element);
 
     (wrapper.element as HTMLDialogElement).close();
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(wrapper.emitted('exited')).toBeUndefined();
+
     await wrapper.setProps({ open: false });
 
-    expect(wrapper.emitted('exited')).toBeUndefined();
+    expect(wrapper.classes()).not.toContain(modalClassNames.closing);
+    expect(wrapper.emitted('exited')).toHaveLength(1);
   });
 
   // Окно, закрытое заменой, не уезжает вниз: иначе два листа ехали бы разом.

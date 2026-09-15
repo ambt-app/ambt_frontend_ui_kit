@@ -176,13 +176,19 @@ describe('Modal description styles', () => {
 });
 
 describe('Modal busy styles', () => {
-  // B6 :1758–1759, F4 :1795–1796, H2 :1864 — текст `.8`, поля гаснут своим `disabled`.
-  it.each(['heading', 'meta', 'description'] as const)(
-    'приглушает %s до .8, а не тело целиком',
+  // B6 :1758, F4 :1795, H2 :1864 — заголовок `.8`, поля гаснут своим `disabled`.
+  it('приглушает заголовок до .8', () => {
+    expect(
+      scssDeclarations(rules, `.${modalClassNames.busy} .${modalClassNames.title}`),
+    ).toStrictEqual({ opacity: '0.8' });
+  });
+
+  // Мелкий `--sub` и `--warn` держат на `--sfM` ровно порог, `.8` роняет их ниже
+  // 4.5:1 (ADR-034). Сторож контраста прозрачность не видит — держит этот тест.
+  it.each(['heading', 'subtitle', 'meta', 'description'] as const)(
+    'не приглушает мелкий текст: %s',
     (part) => {
-      expect(
-        scssDeclarations(rules, `.${modalClassNames.busy} .${modalClassNames[part]}`),
-      ).toStrictEqual({ opacity: '0.8' });
+      expect(scssRuleIndex(rules, `.${modalClassNames.busy} .${modalClassNames[part]}`)).toBe(-1);
     },
   );
 

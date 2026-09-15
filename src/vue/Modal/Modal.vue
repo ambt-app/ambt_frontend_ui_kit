@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  nextTick,
   normalizeClass,
   onBeforeUnmount,
   onBeforeUpdate,
@@ -47,7 +48,10 @@ const props = withDefaults(defineProps<ModalProps>(), {
 });
 
 const emit = defineEmits<{
-  /** Просьба закрыть: крестик, Esc, затемнение, протяжка листа вниз. */
+  /**
+   * Просьба закрыть: крестик, Esc, затемнение, протяжка листа вниз — и диалог,
+   * который платформа закрыла сама (повторный Esc без активации пользователя).
+   */
   close: [];
   /**
    * Окно закрыто: лист доехал вниз (или выезда не было) и диалог отдан платформе.
@@ -79,6 +83,12 @@ let detachOverflow: (() => void) | null = null;
 
 /** Нажатие пришло на затемнение, а не в панель — см. `onBackdropMouseDown`. */
 let pressedOnBackdrop = false;
+/**
+ * Кит показал окно и ещё не отдал его: от `showModal()` до `exited`. Снимается
+ * раньше собственного `close()`, поэтому `close` от кита отличим от чужого — см.
+ * `onDialogClose`.
+ */
+let shown = false;
 
 /**
  * Какие слоты переданы. Отдельным состоянием, а не чтением `slots` внутри
@@ -202,21 +212,51 @@ function openDialog(): void {
   const opening = dialog !== null && !dialog.open;
   syncModalDialog(dialog, true);
   if (opening) {
-    focusModalOnOpen({
-      panel: panelRef.value,
-      body: bodyRef.value,
-      initialFocus: props.initialFocus,
-    });
+    shown = true;
+    focusOnOpen();
   }
+}
+
+/**
+ * Фокус при открытии. Элемент из пропа может опоздать: поле под `v-if="open"`
+ * получает ссылку в той же пачке post-колбэков, где отрабатывает `watch(open)`, а
+ * родитель отрендерился раньше и передал в `initialFocus` ещё `null`. После
+ * `nextTick` родитель перерисован — проп читается снова, и фокус переносится,
+ * если его с тех пор никто не трогал. В React такого нет: `RefObject` читается в
+ * эффекте, когда ссылка уже привязана.
+ */
+function focusOnOpen(): void {
+  const target = props.initialFocus;
+  const focus = (initialFocus: typeof target): void => {
+    focusModalOnOpen({ panel: panelRef.value, body: bodyRef.value, initialFocus });
+  };
+  focus(target);
+  if (typeof target === 'string' || target?.isConnected) {
+    return;
+  }
+  const activeElement = () => panelRef.value?.ownerDocument.activeElement;
+  const placed = activeElement();
+  void nextTick(() => {
+    const late = props.initialFocus;
+    if (
+      late &&
+      late !== target &&
+      typeof late !== 'string' &&
+      dialogRef.value?.open &&
+      activeElement() === placed
+    ) {
+      focus(late);
+    }
+  });
 }
 
 /** Диалог отдан платформе: вернуть фокус и сообщить, что окно ушло. */
 const finishClose = (): void => {
-  const dialog = dialogRef.value;
-  if (!dialog?.open) {
+  if (!shown) {
     return;
   }
-  syncModalDialog(dialog, false);
+  shown = false;
+  syncModalDialog(dialogRef.value, false);
   returnModalFocus(props.returnFocus);
   emit('exited');
 };
@@ -227,7 +267,13 @@ const finishClose = (): void => {
  * окна, закрытого заменой, выхода нет тоже.
  */
 const closeWithExit = (): void => {
-  if (props.replaced || !isSheetLayout(grabberRef.value) || prefersReducedMotion()) {
+  // Диалог уже закрыла платформа (`onDialogClose`): уезжать нечему.
+  if (
+    props.replaced ||
+    !dialogRef.value?.open ||
+    !isSheetLayout(grabberRef.value) ||
+    prefersReducedMotion()
+  ) {
     finishClose();
     return;
   }
@@ -278,6 +324,8 @@ onBeforeUnmount(() => {
   detachOverflow?.();
   dialogRef.value?.removeEventListener('mousedown', onBackdropMouseDown);
   dialogRef.value?.removeEventListener('click', onBackdropClick);
+  // Закрытие размонтированием — своё: слушатель `close` на узле ещё жив.
+  shown = false;
   syncModalDialog(dialogRef.value, false);
 });
 
@@ -290,6 +338,29 @@ onBeforeUnmount(() => {
 const onCancel = (event: Event): void => {
   event.preventDefault();
   requestClose();
+};
+
+/**
+ * Диалог закрыли помимо кита, пока окно у потребителя открыто. `preventDefault` в
+ * `onCancel` спасает не всегда: без активации пользователя между запросами
+ * Chromium (CloseWatcher) шлёт `cancel` некапельным и закрывает диалог сам —
+ * хватает двух-трёх Esc подряд. `open` снаружи остался бы true: окно не открыть
+ * тем же действием, а `exited` не пришёл бы вовсе.
+ *
+ * Занятое окно показывается снова — Esc его не закрывает (В-5). Свободное просит
+ * закрыть, и `exited` придёт, когда `open` упадёт. Своё закрытие кит узнаёт по
+ * `shown`, окно на выезде — по `open`: просьба закрыть уже отправлена.
+ */
+const onDialogClose = (): void => {
+  const dialog = dialogRef.value;
+  if (!dialog || dialog.open || !shown || !props.open) {
+    return;
+  }
+  if (props.busy) {
+    openDialog();
+    return;
+  }
+  emit('close');
 };
 
 /**
@@ -324,7 +395,13 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
 </script>
 
 <template>
-  <dialog ref="dialogRef" v-bind="rootAttrs" :aria-labelledby="titleId" @cancel="onCancel">
+  <dialog
+    ref="dialogRef"
+    v-bind="rootAttrs"
+    :aria-labelledby="titleId"
+    @cancel="onCancel"
+    @close="onDialogClose"
+  >
     <!-- Поверхность — на вложенной панели: у самого диалога не должно быть ни
          `backdrop-filter`, ни `transform` от `--mAnim`, иначе он становится
          содержащим блоком для портала списка `Select` (см. styles.scss). -->
