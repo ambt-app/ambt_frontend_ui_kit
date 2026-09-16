@@ -416,12 +416,19 @@ describe('Modal (react) — шапка и описание', () => {
     expect(close.textContent).toBe('Вернуться ×');
   });
 
-  // Без `closeLabel` имя даёт подпись: два раза один текст просить незачем.
-  it('falls back to the caption for the accessible name', () => {
-    setup({ closeLabel: undefined, closeText: 'Закрыть' });
-    const close = screen.getByRole('button', { name: 'Закрыть' });
+  // Имя ставится всегда, в обоих видах кнопки: выводить его из подписи значило бы
+  // оставить без имени тех, кто подписи не просил, — а знак от скринридера скрыт.
+  it('keeps an accessible name in both shapes of the button', () => {
+    const { rerenderWith } = setup({ closeLabel: 'Закрыть окно' });
+    const named = () =>
+      expect(screen.getByRole('button', { name: 'Закрыть окно' })).toHaveAttribute(
+        'aria-label',
+        'Закрыть окно',
+      );
 
-    expect(close).not.toHaveAttribute('aria-label');
+    named();
+    rerenderWith({ closeText: 'Закрыть' });
+    named();
   });
 });
 

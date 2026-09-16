@@ -438,8 +438,9 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
             <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
           </div>
           <span v-if="view.showMeta" :class="view.metaClassName"><slot name="meta" /></span>
-          <!-- Имя кнопки — `closeLabel`; без него его даёт подпись, потому что знак
-               от скринридера скрыт и к подписи не приклеивается. -->
+          <!-- Имя кнопки всегда даёт `closeLabel`: знак от скринридера скрыт, и
+               подпись имя не заменяет — потому она и обязана в него входить
+               (WCAG 2.5.3). -->
           <button
             type="button"
             :class="view.closeClassName"

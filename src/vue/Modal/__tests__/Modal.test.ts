@@ -371,16 +371,19 @@ describe('Modal (vue) — шапка и описание', () => {
     expect(close.text()).toBe('Вернуться ×');
   });
 
-  // Без `closeLabel` имя даёт сама подпись: два раза один текст просить незачем.
-  it('falls back to the caption for the accessible name', () => {
+  // Имя ставится всегда, в обоих видах кнопки: выводить его из подписи значило бы
+  // оставить без имени тех, кто подписи не просил, — а знак от скринридера скрыт.
+  it('keeps an accessible name in both shapes of the button', async () => {
     const wrapper = mount(Modal, {
-      props: { open: true, title: 'Окно', closeText: 'Закрыть' },
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть окно' },
       attachTo: document.body,
     });
-    const close = wrapper.get(`.${modalClassNames.close}`);
 
-    expect(close.attributes('aria-label')).toBeUndefined();
-    expect(close.text()).toBe('Закрыть ×');
+    expect(wrapper.get(`.${modalClassNames.close}`).attributes('aria-label')).toBe('Закрыть окно');
+
+    await wrapper.setProps({ closeText: 'Закрыть' });
+
+    expect(wrapper.get(`.${modalClassNames.close}`).attributes('aria-label')).toBe('Закрыть окно');
   });
 
   // Слот перекрывает проп — как у прочих текстовых слотов кита.
