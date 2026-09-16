@@ -30,3 +30,42 @@ describe('Banner neutral styles', () => {
     });
   });
 });
+
+/**
+ * Плашки в форме модалки: предупреждение — предел колонок (:1854), ошибка —
+ * отказ сохранения (:1746), конфликт версий (:1780), понижение себя (:1798).
+ */
+describe.each([
+  ['warning', 'var(--warn)', '10px', { 'font-family': 'var(--fm)', 'font-size': '11px' }],
+  ['danger', 'var(--err)', '8px', { 'font-size': '12px' }],
+] as const)('Banner %s styles', (tone, color, gap, glyph) => {
+  const root = `.${bannerClassNames[tone]}`;
+
+  it('кладёт плашку на --s2 с рамкой тона со всех сторон', () => {
+    expect(scssDeclarations(rules, root)).toStrictEqual({
+      gap,
+      'align-items': 'flex-start',
+      padding: '10px 12px',
+      border: `var(--bw) solid ${color}`,
+      'border-radius': 'var(--ri)',
+      background: 'var(--s2)',
+    });
+  });
+
+  it('набирает глиф «!» краской тона без отступа сверху', () => {
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.icon}`)).toStrictEqual({
+      'margin-top': '0',
+      color,
+      ...glyph,
+      'line-height': 'normal',
+    });
+  });
+
+  it('набирает текст 12.5px --sub', () => {
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.description}`)).toStrictEqual({
+      color: 'var(--sub)',
+      'font-size': '12.5px',
+      'line-height': 'normal',
+    });
+  });
+});

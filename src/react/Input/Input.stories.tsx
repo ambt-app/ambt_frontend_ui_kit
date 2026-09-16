@@ -24,6 +24,7 @@ const meta: Meta<typeof Input> = {
       control: 'inline-radio',
       options: ['default', 'underline'],
     },
+    code: { control: 'boolean' },
   },
   decorators: [
     (Story) => (
@@ -54,6 +55,41 @@ export const ErrorState: Story = {
   args: {
     defaultValue: 'Invalid value',
     error: 'This field is required',
+  },
+};
+
+/**
+ * Подсказка под полем — правило ввода или следствие (прототип :1271). Поле
+ * описано ею через `aria-describedby`.
+ */
+export const WithHint: Story = {
+  args: {
+    label: 'Название',
+    placeholder: 'Например, Платформа',
+    hint: 'Название видно всем участникам пространства',
+  },
+};
+
+/** При ошибке подсказка остаётся и стоит под ней (прототип :1756–1757). */
+export const ErrorWithHint: Story = {
+  args: {
+    label: 'Название',
+    defaultValue: 'Инфраструктура',
+    error: 'Доска с таким названием уже есть.',
+    hint: 'Префикс ключа не меняется: задачи останутся DEV-1, DEV-2…',
+  },
+};
+
+/**
+ * Поле кода — ключ доски: рамка 120px, значение моноширинным капсом. Подпись и
+ * подсказка остаются во всю строку. Регистр значения переводит потребитель.
+ */
+export const Code: Story = {
+  args: {
+    label: 'Ключ задач',
+    placeholder: 'PLAT',
+    code: true,
+    hint: 'Ключ станет префиксом задач: PLAT-1, PLAT-2…',
   },
 };
 

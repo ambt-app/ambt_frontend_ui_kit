@@ -2,7 +2,7 @@
  * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`.
  *
  * Новый язык (ADR-026): та же формула поля, что у Input, — подложка --s2,
- * рамка --line, inset-тень --shI, фокус — смена цвета рамки на --accent. */
+ * рамка --line, inset-тень --shI, фокус — смена цвета рамки на --accT. */
 
 .ambt-textarea {
   display: flex;
@@ -11,7 +11,8 @@
   width: 100%;
 }
 
-/* Лейбл формы — Mono/Лейбл: 11/140, трекинг 8%, верхний регистр. */
+/* Лейбл формы — Mono/Лейбл: 11/140, трекинг .1em, верхний регистр. Кегль 11 —
+ * роль «подпись поля», счёт — у `.ambt-input__label`. */
 .ambt-textarea__label {
   font-family: var(--fl);
   font-size: 11px;
@@ -30,8 +31,10 @@
   box-shadow: var(--shI);
   transition: border-color 0.15s ease;
 
+  /* Рамка фокуса --accT — лист Textarea «Фокус — рамка Brand/Text» (:1666) и
+   * описание новой задачи (:1238); обоснование и контраст — у `.ambt-input__field`. */
   &:focus-within {
-    border-color: var(--accent);
+    border-color: var(--accT);
   }
 }
 
@@ -61,15 +64,31 @@
   }
 }
 
+/* Ошибка под полем — 12.5px --err, как у `Input` (В-13; счёт — у
+ * `.ambt-input__error`). 12px ошибки лимита на листе Textarea — роль счётчика
+ * длины, которого у кита нет. */
 .ambt-textarea__error {
   margin: 0;
   font-family: var(--fb);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.4;
   color: var(--err);
 }
 
-/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. */
+/* Подсказка под полем (`hint`) — та же роль и те же числа, что у `Input`
+ * (прототип :1271, :1753, :1757; обоснование — у `.ambt-input__hint`): 12px
+ * --sub, 8px от поля и от ошибки над ней. У многострочного поля прототипа
+ * подсказки нет — роль общая для полей формы. */
+.ambt-textarea__hint {
+  margin: 2px 0 0;
+  font-family: var(--fb);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sub);
+}
+
+/* Ошибка красит только рамку и сообщение: лейбл в макете остаётся --sub. Рамка
+ * краснеет — В-13, счёт у `.ambt-input--error`. */
 .ambt-textarea--error .ambt-textarea__field {
   border-color: var(--err);
 

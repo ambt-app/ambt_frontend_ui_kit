@@ -10,6 +10,7 @@ export const textareaClassNames = {
   field: 'ambt-textarea__field',
   control: 'ambt-textarea__control',
   errorMessage: 'ambt-textarea__error',
+  hint: 'ambt-textarea__hint',
   error: 'ambt-textarea--error',
   disabled: 'ambt-textarea--disabled',
 } as const;

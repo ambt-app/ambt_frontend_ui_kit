@@ -22,6 +22,7 @@ const view = computed(() => {
   const input = {
     variant: props.variant,
     tone: props.tone,
+    dashed: props.dashed,
     size: props.size,
     iconPosition: props.iconPosition,
     iconOnly: props.iconOnly,

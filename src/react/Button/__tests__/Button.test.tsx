@@ -137,6 +137,19 @@ describe('Button', () => {
     expect(button).not.toHaveAttribute('tone');
   });
 
+  // Признак обязан дойти до ядра и не протечь в DOM атрибутом.
+  it('draws a dashed frame on a secondary button', () => {
+    renderAt(
+      <Button variant="secondary" dashed>
+        + Колонка
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: '+ Колонка' });
+    expect(button).toHaveClass(buttonClassNames.secondary, buttonClassNames.dashed);
+    expect(button).not.toHaveAttribute('dashed');
+  });
+
   it('throws when iconOnly is combined with children', () => {
     // Без роутера: RouterProvider перехватил бы ошибку своим errorElement.
     // React дублирует её в console.error — глушим, чтобы не мусорить в выводе.

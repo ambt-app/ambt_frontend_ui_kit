@@ -13,6 +13,7 @@ export const Button: FC<ButtonProps> = ({
   active,
   variant = 'primary',
   tone,
+  dashed = false,
   size = 'normal',
   icon,
   iconPosition = 'left',
@@ -24,6 +25,7 @@ export const Button: FC<ButtonProps> = ({
   const input = {
     variant,
     tone,
+    dashed,
     size,
     iconPosition,
     iconOnly,

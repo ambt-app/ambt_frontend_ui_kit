@@ -7,6 +7,7 @@
 export const inputClassNames = {
   root: 'ambt-input',
   underline: 'ambt-input--underline',
+  code: 'ambt-input--code',
   error: 'ambt-input--error',
   disabled: 'ambt-input--disabled',
   // Маркерный: в новом языке фокус не меняет толщину рамки, паддинги-компенсации
@@ -18,4 +19,5 @@ export const inputClassNames = {
   toggle: 'ambt-input__toggle',
   toggleVisible: 'ambt-input__toggle--visible',
   errorMessage: 'ambt-input__error',
+  hint: 'ambt-input__hint',
 } as const;

@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import { EyeIcon } from '@ambt-app/icons/vue';
-import { computed, getCurrentInstance, normalizeClass, ref, useAttrs, useId } from 'vue';
+import {
+  computed,
+  getCurrentInstance,
+  normalizeClass,
+  onBeforeUpdate,
+  ref,
+  shallowRef,
+  useAttrs,
+  useId,
+  useSlots,
+} from 'vue';
 import { resolveInputView } from '../../core';
 import type { InputProps } from './model/types';
+
+/** Код не слово: без подчёркивания орфографии и с заглавными на экранной клавиатуре. */
+const CODE_CONTROL_DEFAULTS = { autocapitalize: 'characters', spellcheck: false } as const;
 
 // Attrs должны попасть на <input>, а не на корневой div.
 defineOptions({ inheritAttrs: false });
@@ -10,7 +23,9 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<InputProps>(), {
   type: 'text',
   variant: 'default',
+  code: false,
   disabled: false,
+  hint: undefined,
   // Иначе Vue Boolean-проп без значения станет `false`, и uncontrolled сломается.
   passwordVisible: undefined,
 });
@@ -22,12 +37,14 @@ const emit = defineEmits<{
 const modelValue = defineModel<string | number | undefined>();
 
 const attrs = useAttrs();
+const slots = useSlots();
 const generatedId = useId();
 const uncontrolledVisible = ref(false);
 const instance = getCurrentInstance();
 
 const id = computed(() => props.id ?? generatedId);
 const errorId = computed(() => `${id.value}-error`);
+const hintId = computed(() => `${id.value}-hint`);
 
 /**
  * Controlled, если родитель реально передал `passwordVisible` / `password-visible`
@@ -57,13 +74,28 @@ const setPasswordVisible = (visible: boolean) => {
 
 const hasError = computed(() => Boolean(props.error));
 
+/**
+ * Передан ли слот `#hint`. Отдельным состоянием, а не чтением `slots` внутри
+ * `computed`: объект слотов нереактивен, и вид закешировал бы слот первого
+ * рендера — подсказка, появившаяся позже (`<template v-if="…" #hint>`), не
+ * нарисовалась бы. Тот же приём у `PopupItem`, `Modal` и `Drawer`.
+ */
+const hintSlot = shallowRef(Boolean(slots.hint));
+onBeforeUpdate(() => {
+  hintSlot.value = Boolean(slots.hint);
+});
+// Слот перекрывает проп, поэтому одного `hint` для решения мало.
+const hasHint = computed(() => hintSlot.value || (props.hint !== undefined && props.hint !== ''));
+
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveInputView({
     type: props.type,
     variant: props.variant,
+    code: props.code,
     disabled: props.disabled,
     hasError: hasError.value,
+    hasHint: hasHint.value,
     passwordVisible: passwordVisible.value,
     className: consumerClass || undefined,
   });
@@ -71,14 +103,18 @@ const view = computed(() => {
 
 const controlAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
+  // Порядок id — порядок чтения на экране: описание потребителя, ошибка, подсказка.
   const describedBy = [
     typeof rest['aria-describedby'] === 'string' ? rest['aria-describedby'] : undefined,
     hasError.value ? errorId.value : undefined,
+    view.value.showHint ? hintId.value : undefined,
   ]
     .filter(Boolean)
     .join(' ');
 
   return {
+    // Умолчания набора кода — до `rest`: атрибут потребителя их перебивает.
+    ...(view.value.isCode ? CODE_CONTROL_DEFAULTS : {}),
     ...rest,
     id: id.value,
     name: props.name,
@@ -122,6 +158,10 @@ const onToggle = () => {
 
     <p v-if="hasError" :id="errorId" :class="view.errorClassName" role="alert">
       {{ error }}
+    </p>
+
+    <p v-if="view.showHint" :id="hintId" :class="view.hintClassName">
+      <slot name="hint">{{ hint }}</slot>
     </p>
   </div>
 </template>

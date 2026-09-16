@@ -31,6 +31,14 @@ describe('resolveInputView', () => {
     expect(view.rootClassName).toBe(`${inputClassNames.root} form-field`);
   });
 
+  it('marks the code field', () => {
+    const view = resolveInputView({ code: true });
+
+    expect(view.rootClassName).toBe(`${inputClassNames.root} ${inputClassNames.code}`);
+    expect(view.isCode).toBe(true);
+    expect(resolveInputView({}).isCode).toBe(false);
+  });
+
   it('applies error and disabled modifiers', () => {
     const view = resolveInputView({ hasError: true, disabled: true });
 
@@ -59,6 +67,12 @@ describe('resolveInputView', () => {
     const view = resolveInputView({ type: 'password', passwordVisible: false });
 
     expect(view.toggleClassName).toBe(inputClassNames.toggle);
+  });
+
+  it('shows the hint only when the adapter reports one', () => {
+    expect(resolveInputView({}).showHint).toBe(false);
+    expect(resolveInputView({ hasHint: true }).showHint).toBe(true);
+    expect(resolveInputView({}).hintClassName).toBe(inputClassNames.hint);
   });
 
   it('exposes element class names for the adapter', () => {

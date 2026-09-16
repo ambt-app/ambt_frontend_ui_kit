@@ -59,3 +59,26 @@ describe('Select option label styles', () => {
     });
   });
 });
+
+describe('Select focus and error styles', () => {
+  // Та же рамка, что у `Input`; у селекта прототипа — C8 :1840.
+  it('обводит поле в фокусе и с открытым списком рамкой --accT', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.field}:focus-within`)).toStrictEqual({
+      'border-color': 'var(--accT)',
+    });
+    expect(
+      scssDeclarations(rules, `.${selectClassNames.open} .${selectClassNames.field}`),
+    ).toStrictEqual({ 'border-color': 'var(--accT)' });
+  });
+
+  // Ошибка поля — 12.5px, как у `Input` (В-13), без полей `<p>` браузера.
+  it('набирает ошибку 12.5px --err без полей браузера', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.errorMessage}`)).toStrictEqual({
+      margin: '0',
+      'font-family': 'var(--fb)',
+      'font-size': '12.5px',
+      'line-height': '1.4',
+      color: 'var(--err)',
+    });
+  });
+});

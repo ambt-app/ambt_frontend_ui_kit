@@ -23,6 +23,12 @@ describe('resolveTextareaView', () => {
     expect(view.isDisabled).toBe(true);
   });
 
+  it('shows the hint only when the adapter reports one', () => {
+    expect(resolveTextareaView({}).showHint).toBe(false);
+    expect(resolveTextareaView({ hasHint: true }).showHint).toBe(true);
+    expect(resolveTextareaView({}).hintClassName).toBe(textareaClassNames.hint);
+  });
+
   it('appends the consumer className last', () => {
     expect(
       resolveTextareaView({ className: 'task-description' }).rootClassName.endsWith(

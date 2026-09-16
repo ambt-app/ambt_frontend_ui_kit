@@ -18,6 +18,40 @@ describe('Textarea', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Слишком коротко');
   });
 
+  it('describes the control by its hint', () => {
+    render(<Textarea label="Описание" hint="Markdown не поддерживается" />);
+
+    const control = screen.getByLabelText('Описание');
+    const hint = screen.getByText('Markdown не поддерживается');
+    expect(hint).toHaveClass(textareaClassNames.hint);
+    expect(control).toHaveAccessibleDescription('Markdown не поддерживается');
+  });
+
+  it('keeps the hint under the error and reads both after the consumer description', () => {
+    render(
+      <Textarea
+        label="Описание"
+        aria-describedby="task-note"
+        error="Слишком коротко"
+        hint="Markdown не поддерживается"
+      />,
+    );
+
+    const control = screen.getByLabelText('Описание');
+    const error = screen.getByRole('alert');
+    const hint = screen.getByText('Markdown не поддерживается');
+    expect(control).toHaveAttribute('aria-describedby', `task-note ${error.id} ${hint.id}`);
+    expect(error.nextElementSibling).toBe(hint);
+  });
+
+  // `hint={cond && '…'}` даёт `false`: ни пустого узла, ни описания.
+  it('renders nothing for an empty hint', () => {
+    const { container } = render(<Textarea label="Описание" hint={false} />);
+
+    expect(container.querySelector(`.${textareaClassNames.hint}`)).toBeNull();
+    expect(screen.getByLabelText('Описание')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('disables the control', () => {
     render(<Textarea label="Описание" disabled />);
 

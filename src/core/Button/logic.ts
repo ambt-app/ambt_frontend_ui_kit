@@ -39,6 +39,7 @@ export const assertButtonProps = ({ iconOnly, hasChildren }: ButtonViewInput): v
 export const resolveButtonView = ({
   variant = 'primary',
   tone = 'accent',
+  dashed = false,
   size = 'normal',
   iconPosition = 'left',
   iconOnly = false,
@@ -62,6 +63,9 @@ export const resolveButtonView = ({
       // Тон — краска только текстовой кнопки; у заливных и рамочных его класс
       // не выдаётся вовсе, чтобы не заводить второго писателя цвета.
       variant === 'link' ? toneClass[tone] : null,
+      // Пунктир — признак рамочной кнопки: у ссылки рамки нет вовсе, а у
+      // заливных пунктира в прототипе нет ни одного вхождения.
+      dashed && variant === 'secondary' ? buttonClassNames.dashed : null,
       sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
       loading ? buttonClassNames.loading : null,

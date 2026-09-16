@@ -20,6 +20,76 @@ describe('Input', () => {
     expect(control.closest(`.${inputClassNames.root}`)).toHaveClass(inputClassNames.error);
   });
 
+  it('describes the control by its hint', () => {
+    render(<Input label="Ключ задач" hint="Ключ станет префиксом задач: PLAT-1, PLAT-2…" />);
+
+    const control = screen.getByLabelText('Ключ задач');
+    const hint = screen.getByText('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+    expect(hint).toHaveClass(inputClassNames.hint);
+    expect(control).toHaveAttribute('aria-describedby', hint.id);
+    expect(control).toHaveAccessibleDescription('Ключ станет префиксом задач: PLAT-1, PLAT-2…');
+  });
+
+  // При ошибке подсказка остаётся и стоит под ней (прототип :1756–1757);
+  // скринридер читает описание потребителя, ошибку и подсказку в том же порядке.
+  it('keeps the hint under the error and reads both after the consumer description', () => {
+    render(
+      <>
+        <span id="board-note">Только для администраторов</span>
+        <Input
+          label="Название"
+          aria-describedby="board-note"
+          error="Доска с таким названием уже есть."
+          hint="Префикс ключа не меняется"
+        />
+      </>,
+    );
+
+    const control = screen.getByLabelText('Название');
+    const error = screen.getByRole('alert');
+    const hint = screen.getByText('Префикс ключа не меняется');
+    expect(control).toHaveAttribute('aria-describedby', `board-note ${error.id} ${hint.id}`);
+    expect(error.nextElementSibling).toBe(hint);
+  });
+
+  // `hint={cond && '…'}` даёт `false`: ни пустого узла, ни описания.
+  it('renders nothing for an empty hint', () => {
+    const { container, rerender } = render(<Input label="Название" hint="" />);
+
+    expect(container.querySelector(`.${inputClassNames.hint}`)).toBeNull();
+    expect(screen.getByLabelText('Название')).not.toHaveAttribute('aria-describedby');
+
+    rerender(<Input label="Название" hint={false} />);
+
+    expect(container.querySelector(`.${inputClassNames.hint}`)).toBeNull();
+    expect(screen.getByLabelText('Название')).not.toHaveAttribute('aria-describedby');
+  });
+
+  // Признак доходит до ядра и не протекает в DOM атрибутом; контролу — умолчания
+  // набора кода, которые потребитель перебивает своими.
+  it('renders the code field', () => {
+    const { rerender } = render(<Input label="Ключ задач" code />);
+
+    const control = screen.getByLabelText('Ключ задач');
+    expect(control.closest(`.${inputClassNames.root}`)).toHaveClass(inputClassNames.code);
+    expect(control).toHaveAttribute('spellcheck', 'false');
+    expect(control).toHaveAttribute('autocapitalize', 'characters');
+    expect(control).not.toHaveAttribute('code');
+
+    rerender(<Input label="Ключ задач" code spellCheck autoCapitalize="off" />);
+
+    expect(control).toHaveAttribute('spellcheck', 'true');
+    expect(control).toHaveAttribute('autocapitalize', 'off');
+  });
+
+  it('leaves a plain field without the code defaults', () => {
+    render(<Input label="Название" />);
+
+    const control = screen.getByLabelText('Название');
+    expect(control).not.toHaveAttribute('spellcheck');
+    expect(control).not.toHaveAttribute('autocapitalize');
+  });
+
   it('disables the control', () => {
     render(<Input label="Name" disabled />);
 

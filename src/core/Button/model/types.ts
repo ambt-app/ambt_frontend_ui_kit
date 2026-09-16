@@ -23,6 +23,8 @@ export interface ButtonViewInput {
   variant?: ButtonVariant;
   /** Только для `variant: 'link'`. По умолчанию `accent`. */
   tone?: ButtonTone;
+  /** Пунктирная рамка. Только для `variant: 'secondary'`. */
+  dashed?: boolean;
   size?: ButtonSize;
   iconPosition?: ButtonIconPosition;
   iconOnly?: boolean;

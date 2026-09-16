@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backdropStops, contrastRatio, over, type Rgb, tint } from '../../../../test/contrast';
+import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../model/data';
 import type {
   AppearanceColors,
@@ -102,10 +103,11 @@ const tintsOf = (c: AppearanceColors, tone: 'accent' | 'warn' | 'err' | 'ok'): P
 
 /**
  * Пары «текстовый токен → подложки» из стилей кита:
- * - `ink`/`sub` — везде, в том числе заголовок и описание `Banner`
- *   info / warning / danger на тоне 12%;
+ * - `ink`/`sub` — везде, в том числе заголовок и описание `Banner` info на
+ *   тоне 12% и `Banner` warning / danger на --s2, подпись и подсказка поля;
  * - `accT` — ссылки, ключи, `Badge` brand на тоне акцента;
- * - `ok`/`warn`/`err` — текст статуса, в том числе `Badge` на своём тоне;
+ * - `ok`/`warn`/`err` — текст статуса, в том числе `Badge` на своём тоне и
+ *   ошибка под полем;
  * - `accInk` — подпись на заливке `--accent` (кнопка primary).
  */
 const pairsOf = (c: AppearanceColors, hover: string): [keyof AppearanceColors, Plane[]][] => {
@@ -161,6 +163,82 @@ describe('контраст текстовых токенов', () => {
           const ratio = contrastRatio(text, plane.color);
           if (ratio < threshold(style)) {
             failures.push(`${token} ${colors[token]} на ${plane.name}: ${ratio.toFixed(2)}`);
+          }
+        }
+      }
+
+      expect(failures).toStrictEqual([]);
+    },
+  );
+});
+
+/**
+ * Рамка поля в фокусе и при ошибке — нетекстовый признак состояния: WCAG 1.4.11
+ * требует 3:1 к соседним цветам. Соседи рамки — заливка поля --s2 внутри и
+ * подложка снаружи: страница, поверхность карточки, панель модалки. У стекла
+ * порог с тем же запасом, что у текста, — 3.1.
+ *
+ * Токен рамки читается из стилей компонентов, а не выписан здесь: откат рамки
+ * фокуса на заливочный --accent (у Бетона 1.2:1 на светлой странице) обязан
+ * ронять этот тест, а не проходить мимо него.
+ */
+const FRAMES: [string, string, string][] = [
+  ['src/core/Input/styles.scss', '.ambt-input__field:focus-within', 'border-color'],
+  [
+    'src/core/Input/styles.scss',
+    '.ambt-input--underline .ambt-input__field:focus-within',
+    'border-bottom-color',
+  ],
+  ['src/core/Input/styles.scss', '.ambt-input--error .ambt-input__field', 'border-color'],
+  ['src/core/Textarea/styles.scss', '.ambt-textarea__field:focus-within', 'border-color'],
+  ['src/core/Textarea/styles.scss', '.ambt-textarea--error .ambt-textarea__field', 'border-color'],
+  ['src/core/Select/styles.scss', '.ambt-select__field:focus-within', 'border-color'],
+  ['src/core/Select/styles.scss', '.ambt-select--open .ambt-select__field', 'border-color'],
+  ['src/core/Select/styles.scss', '.ambt-select--error .ambt-select__field', 'border-color'],
+];
+
+const frameToken = ([path, selector, property]: [
+  string,
+  string,
+  string,
+]): keyof AppearanceColors => {
+  const value = scssDeclarations(readScssRules(path), selector)[property];
+  const token = value?.match(/^var\(--([a-zA-Z]+)\)$/)?.[1];
+  if (!token) {
+    throw new Error(`${selector}: ${property} не токен цвета — ${value}`);
+  }
+  return token as keyof AppearanceColors;
+};
+
+const fieldPlanesOf = (c: AppearanceColors): Plane[] =>
+  backdropStops(c.bg).flatMap((page, index) => {
+    const surface = over(c.surface, page);
+    const overlay = overlayOf(c, page);
+    return [
+      { name: `bg#${index}`, color: page },
+      { name: `surface#${index}`, color: surface },
+      { name: `модалка#${index}`, color: overlay },
+      { name: `s2#${index}`, color: over(c.s2, page) },
+      { name: `s2 на surface#${index}`, color: over(c.s2, surface) },
+      { name: `s2 в модалке#${index}`, color: over(c.s2, overlay) },
+    ];
+  });
+
+describe('контраст рамки поля', () => {
+  it.each(COMBOS)(
+    '%s · схема %s · %s — рамка фокуса и ошибки держит 3:1 к заливке и подложке',
+    (style, scheme, mode) => {
+      const colors = resolveSchemeColors(style, scheme, mode);
+      const minimum = GLASS_STYLES.has(style) ? 3.1 : 3;
+      const failures: string[] = [];
+
+      for (const frame of FRAMES) {
+        const token = frameToken(frame);
+        const border = over(colors[token], [0, 0, 0]);
+        for (const plane of fieldPlanesOf(colors)) {
+          const ratio = contrastRatio(border, plane.color);
+          if (ratio < minimum) {
+            failures.push(`${frame[1]} ${token} на ${plane.name}: ${ratio.toFixed(2)}`);
           }
         }
       }
