@@ -237,6 +237,10 @@ export {
   shouldMenuCloseOnClick,
 } from './Menu';
 export type {
+  ModalFocusOnOpenInput,
+  ModalInitialFocus,
+  ModalMetaTone,
+  ModalOverflowState,
   ModalSize,
   ModalView,
   ModalViewInput,
@@ -247,14 +251,18 @@ export type {
 } from './Modal';
 export {
   createSheetDrag,
+  focusModalOnOpen,
   glideSheetDetent,
   isSheetLayout,
   modalClassNames,
+  observeModalOverflow,
   playSheetExit,
   prefersReducedMotion,
+  readModalOverflow,
   readSheetCeiling,
   resetSheetTransform,
   resolveModalView,
+  returnModalFocus,
   SHEET_DETENT_MS,
   SHEET_EXIT_MS,
   syncModalDialog,

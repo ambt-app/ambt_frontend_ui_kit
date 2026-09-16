@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
 import Button from '../Button';
+import Input from '../Input';
 import Modal from './Modal.vue';
 
 /** Текст ровно затем, чтобы содержимое не помещалось и лист было чем прокручивать. */
@@ -64,19 +65,24 @@ export const WithActions: Story = {
 };
 
 /**
- * Гард несохранённых изменений (прототип :1183–1193): ссылка-действие слева в
- * подвале — слот `actions-start`, «Вернуться» и «Сохранить» справа. Крестик
- * остаётся, как у любой модалки кита (ADR-028): он, Esc и затемнение значат
- * «Вернуться», поэтому и подпись у него однозначная.
+ * Гард несохранённых изменений (прототип :1213–1226): ссылка-действие слева в
+ * подвале — слот `actions-start`, «Вернуться» и «Сохранить» справа. Текст — слотом
+ * `description`: 13.5/1.5 в 10px от заголовка (:1217). Крестик остаётся, как у
+ * любой модалки кита (ADR-028): он, Esc и затемнение значат «Вернуться» — и
+ * `close-label` говорит это скринридеру, в шапке оставаясь невидимым.
  */
 export const UnsavedChanges: Story = {
-  args: { ...Default.args, title: 'Сохранить изменения?', closeLabel: 'Вернуться к задаче' },
+  args: {
+    ...Default.args,
+    title: 'Сохранить изменения?',
+    closeLabel: 'Вернуться к задаче',
+  },
   render: (args) => ({
     components: { Modal, Button },
     setup: () => ({ args }),
     template: `
       <Modal v-bind="args">
-        <p>В задаче DEV-14 изменено: название, описание. Если закрыть без сохранения, правки пропадут.</p>
+        <template #description>В задаче DEV-14 изменено: название, описание. Если закрыть без сохранения, правки пропадут.</template>
         <template #actions-start>
           <Button variant="link" tone="danger">Закрыть без сохранения</Button>
         </template>
@@ -84,6 +90,83 @@ export const UnsavedChanges: Story = {
           <Button variant="secondary">Вернуться</Button>
           <Button variant="primary">Сохранить</Button>
         </template>
+      </Modal>
+    `,
+  }),
+};
+
+/** Ступень 480 — «Новая задача» (прототип :1230); справа от заголовка — ключ будущей задачи. */
+export const Medium: Story = {
+  args: { ...Default.args, size: 'medium', title: 'Новая задача', initialFocus: 'first-field' },
+  render: (args) => ({
+    components: { Modal, Button, Input },
+    setup: () => ({ args }),
+    template: `
+      <Modal v-bind="args">
+        <template #meta>DEV-24</template>
+        <Input label="Название" placeholder="Что нужно сделать" />
+        <template #actions>
+          <Button variant="secondary">Отмена</Button>
+          <Button variant="primary">Создать</Button>
+        </template>
+      </Modal>
+    `,
+  }),
+};
+
+/** Счётчик на лимите — мета тоном `warning` (прототип :1853). */
+export const MetaWarning: Story = {
+  args: { ...Default.args, size: 'wide', title: 'Колонки доски', metaTone: 'warning' },
+  render: (args) => ({
+    components: { Modal },
+    setup: () => ({ args }),
+    template: `
+      <Modal v-bind="args">
+        <template #meta>20 из 20</template>
+        <p>Достигнут предел в 20 колонок на доску.</p>
+      </Modal>
+    `,
+  }),
+};
+
+/**
+ * Подтверждение на отправке (прототип B6 :1758–1760): заголовок `.8` (описание
+ * не гаснет — ADR-034), «Закрыть» погашен, Esc и затемнение не закрывают. Кнопки подвала гасит
+ * потребитель — кит их не знает.
+ */
+export const Busy: Story = {
+  args: { ...Default.args, title: 'Архивировать доску?', busy: true },
+  render: (args) => ({
+    components: { Modal, Button },
+    setup: () => ({ args }),
+    template: `
+      <Modal v-bind="args">
+        <template #description>Доска «Разработка» и все её 9 задач переедут в архив.</template>
+        <template #actions>
+          <Button variant="secondary" disabled>Отмена</Button>
+          <Button variant="primary" loading>В архив</Button>
+        </template>
+      </Modal>
+    `,
+  }),
+};
+
+/**
+ * Подпись у крестика — «Закрыть ×» кадра A2 (:1677). Умолчания у неё в ките нет:
+ * без `close-text` в шапке остаётся один знак (см. остальные стори), а текст даёт
+ * потребитель — пропом или одноимённым слотом. Имя кнопки подпись не заменяет —
+ * его по-прежнему даёт `closeLabel`, и подпись обязана в него входить
+ * (WCAG 2.5.3).
+ */
+export const WithCloseText: Story = {
+  args: { ...Default.args, title: 'Персональные доступы', closeLabel: 'Закрыть' },
+  render: (args) => ({
+    components: { Modal },
+    setup: () => ({ args }),
+    template: `
+      <Modal v-bind="args">
+        <template #close-text>Закрыть</template>
+        <p>В шапке — подпись перед знаком, как в кадре A2.</p>
       </Modal>
     `,
   }),
@@ -142,6 +225,63 @@ export const Narrow: Story = {
     template: `
       <Modal v-bind="args">
         <p>Ссылка перестанет работать сразу.</p>
+      </Modal>
+    `,
+  }),
+};
+
+/**
+ * Замена окна — «Колонки доски» → форма колонки и обратно (прототип :2385). У
+ * обоих окон `replaced`: на узком канвасе вниз не уезжает один лист, пока
+ * въезжает другой. Форма возвращает фокус на кнопку строки (`return-focus`), а
+ * имя колонки обнуляется только после выезда (`@exited`) — на выезде в
+ * заголовке не мелькает «Переименовать «»».
+ */
+export const Replacement: Story = {
+  args: { ...Default.args, open: false },
+  render: (args) => ({
+    components: { Modal, Button, Input },
+    setup: () => {
+      const screen = ref<'none' | 'list' | 'rename'>('none');
+      const column = ref<string | null>(null);
+      const renameRef = ref<HTMLButtonElement | null>(null);
+      const openRename = (): void => {
+        column.value = 'Ревью';
+        screen.value = 'rename';
+      };
+      return { args, screen, column, renameRef, openRename };
+    },
+    template: `
+      <Button variant="primary" @click="screen = 'list'">Колонки доски</Button>
+      <Modal
+        v-bind="args"
+        size="wide"
+        title="Колонки доски"
+        :open="screen === 'list'"
+        :replaced="screen === 'rename'"
+        @close="screen = 'none'"
+      >
+        <template #meta>4 из 20</template>
+        <button ref="renameRef" type="button" @click="openRename">Переименовать «Ревью»</button>
+        <template #actions>
+          <Button variant="primary" @click="screen = 'none'">Готово</Button>
+        </template>
+      </Modal>
+      <Modal
+        v-bind="args"
+        :title="'Переименовать «' + (column ?? '') + '»'"
+        :open="screen === 'rename'"
+        :replaced="screen === 'list'"
+        initial-focus="first-field"
+        :return-focus="renameRef"
+        @close="screen = 'list'"
+        @exited="column = null"
+      >
+        <Input aria-label="Название" :model-value="column ?? ''" />
+        <template #actions>
+          <Button variant="secondary" @click="screen = 'list'">Отмена</Button>
+          <Button variant="primary" @click="screen = 'list'">Сохранить</Button>
+        </template>
       </Modal>
     `,
   }),

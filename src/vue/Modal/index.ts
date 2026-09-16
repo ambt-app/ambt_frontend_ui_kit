@@ -1,2 +1,2 @@
 export { default as Modal } from './Modal.vue';
-export type { ModalProps, ModalSize } from './model/types';
+export type { ModalInitialFocus, ModalMetaTone, ModalProps, ModalSize } from './model/types';

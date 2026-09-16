@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import { modalClassNames } from '../../../core/Modal';
+import { createRef, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { modalClassNames, SHEET_EXIT_MS } from '../../../core/Modal';
 import { Modal } from '../Modal';
+import type { ModalProps } from '../model/types';
 
 const renderModal = (open: boolean, onClose = vi.fn()) => {
   const view = render(
@@ -298,5 +300,357 @@ describe('Modal (react)', () => {
     unmount();
 
     expect(dialog.open).toBe(false);
+  });
+});
+
+type Overrides = Partial<ModalProps> & { children?: ReactNode };
+
+/** Модалка с переопределениями и перерисовкой теми же умолчаниями. */
+const setup = (overrides: Overrides = {}) => {
+  const onClose = vi.fn();
+  const props = (next: Overrides): ModalProps => ({
+    open: true,
+    title: 'Окно',
+    closeLabel: 'Закрыть',
+    onClose,
+    children: <p>Содержимое</p>,
+    ...overrides,
+    ...next,
+  });
+  const view = render(<Modal {...props({})} />);
+  const dialog = view.container.querySelector('dialog') as HTMLDialogElement;
+  return {
+    ...view,
+    dialog,
+    onClose,
+    rerenderWith: (next: Overrides) => {
+      view.rerender(<Modal {...props(next)} />);
+    },
+  };
+};
+
+/**
+ * jsdom стилей не применяет, и ручка для него видима — компонент считает себя
+ * листом. Диалог по центру изображаем так же, как его узнаёт скрипт: ручка
+ * спрятана.
+ */
+const asDesktop = (container: HTMLElement): void => {
+  (container.querySelector(`.${modalClassNames.grabber}`) as HTMLElement).style.display = 'none';
+};
+
+describe('Modal (react) — шапка и описание', () => {
+  it('renders the meta right of the title only when passed, with its tone', () => {
+    const { container, unmount } = setup();
+    expect(container.querySelector(`.${modalClassNames.meta}`)).toBeNull();
+    unmount();
+
+    const withMeta = setup({ meta: '20 из 20', metaTone: 'warning' });
+    const meta = withMeta.container.querySelector(`.${modalClassNames.meta}`) as HTMLElement;
+    const header = withMeta.container.querySelector(`.${modalClassNames.header}`) as HTMLElement;
+
+    expect(meta).toHaveTextContent('20 из 20');
+    expect(meta).toHaveClass(modalClassNames.metaWarning);
+    // [заголовок][мета][Закрыть] — мета между колонкой имени и кнопкой.
+    expect(Array.from(header.children).map((node) => node.className)).toStrictEqual([
+      modalClassNames.heading,
+      `${modalClassNames.meta} ${modalClassNames.metaWarning}`,
+      modalClassNames.close,
+    ]);
+  });
+
+  it('renders the description first in the body and describes the dialog by it', () => {
+    const { container, dialog } = setup({
+      subtitle: 'a@test.test',
+      description: 'Доска и все её задачи переедут в архив.',
+      'aria-describedby': 'consumer-desc',
+    });
+    const body = container.querySelector(`.${modalClassNames.body}`) as HTMLElement;
+    const description = body.firstElementChild as HTMLElement;
+    const subtitle = container.querySelector(`.${modalClassNames.subtitle}`) as HTMLElement;
+
+    expect(description).toHaveClass(modalClassNames.description);
+    expect(description).toHaveTextContent('Доска и все её задачи переедут в архив.');
+    expect(body).toHaveClass(modalClassNames.bodyDescribed);
+    // Чужое первым, затем порядок чтения: подзаголовок в шапке, описание в теле.
+    expect(dialog.getAttribute('aria-describedby')).toBe(
+      `consumer-desc ${subtitle.id} ${description.id}`,
+    );
+  });
+
+  it('keeps the body plain without a description', () => {
+    const { container } = setup({ description: false });
+
+    expect(container.querySelector(`.${modalClassNames.description}`)).toBeNull();
+    expect(container.querySelector(`.${modalClassNames.body}`)).not.toHaveClass(
+      modalClassNames.bodyDescribed,
+    );
+  });
+
+  // Умолчания у подписи нет: без `closeText` в шапке один знак, а имя кнопки
+  // даёт невидимый `closeLabel` — как было до разбора модалок.
+  it('keeps the close button a bare glyph named by closeLabel', () => {
+    const { container } = setup();
+    const close = screen.getByRole('button', { name: 'Закрыть' });
+
+    expect(close.textContent).toBe('✕');
+    expect(close).not.toHaveClass(modalClassNames.closeText);
+    expect(container.querySelector(`.${modalClassNames.closeText}`)).toBeNull();
+  });
+
+  // «Закрыть ×» кадра A2 (:1677): подпись видима, знак после неё скрыт от
+  // скринридера — в имени кнопки его нет.
+  it('shows the close caption with a hidden glyph', () => {
+    setup({ closeText: 'Закрыть' });
+    const close = screen.getByRole('button', { name: 'Закрыть' });
+
+    expect(close).toHaveClass(modalClassNames.closeText);
+    expect(close.textContent).toBe('Закрыть ×');
+    expect(close.querySelector('[aria-hidden="true"]')).toHaveTextContent('×');
+  });
+
+  // Имя кнопки — `closeLabel`, подпись его не вытесняет и с ним не склеивается.
+  it('names the close button by closeLabel next to its caption', () => {
+    setup({ closeLabel: 'Вернуться к задаче', closeText: 'Вернуться' });
+    const close = screen.getByRole('button', { name: 'Вернуться к задаче' });
+
+    expect(close.textContent).toBe('Вернуться ×');
+  });
+
+  // Имя ставится всегда, в обоих видах кнопки: выводить его из подписи значило бы
+  // оставить без имени тех, кто подписи не просил, — а знак от скринридера скрыт.
+  it('keeps an accessible name in both shapes of the button', () => {
+    const { rerenderWith } = setup({ closeLabel: 'Закрыть окно' });
+    const named = () =>
+      expect(screen.getByRole('button', { name: 'Закрыть окно' })).toHaveAttribute(
+        'aria-label',
+        'Закрыть окно',
+      );
+
+    named();
+    rerenderWith({ closeText: 'Закрыть' });
+    named();
+  });
+});
+
+describe('Modal (react) — фокус', () => {
+  // Платформа отдала бы фокус крестику, и первый Enter закрывал бы форму.
+  it('puts focus on the panel when it opens, not on the close button', () => {
+    const { container } = setup({ children: <input aria-label="Название" /> });
+
+    expect(document.activeElement).toBe(container.querySelector(`.${modalClassNames.panel}`));
+  });
+
+  it('puts focus on the first field for first-field', () => {
+    setup({
+      initialFocus: 'first-field',
+      children: (
+        <>
+          <button type="button">Шаблон</button>
+          <input aria-label="Название" />
+        </>
+      ),
+    });
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Название' }));
+  });
+
+  // Окна смонтированы закрытыми: фокус ставится на открытии, а не при монтировании.
+  it('focuses a ref target when the closed modal opens', () => {
+    const target = createRef<HTMLButtonElement>();
+    const { rerenderWith } = setup({
+      open: false,
+      initialFocus: target,
+      children: (
+        <button ref={target} type="button">
+          Готово
+        </button>
+      ),
+    });
+    expect(document.activeElement).not.toBe(target.current);
+
+    rerenderWith({ open: true });
+
+    expect(document.activeElement).toBe(target.current);
+  });
+
+  it('returns focus to the requested element after closing', async () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    const returnFocus = { current: trigger };
+    const { container, rerenderWith } = setup({ returnFocus });
+    asDesktop(container);
+
+    rerenderWith({ open: false });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+});
+
+describe('Modal (react) — занятое окно', () => {
+  it('refuses Esc, the backdrop and the close button while busy', async () => {
+    const { dialog, onClose } = setup({ busy: true });
+
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    await userEvent.click(dialog);
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Закрыть' })).toBeDisabled();
+    expect(dialog).toHaveClass(modalClassNames.busy);
+  });
+
+  // Esc у занятого окна гасится, а не отдаётся платформе: иначе диалог закрылся бы
+  // без ведома потребителя.
+  it('still prevents the platform from closing on Esc while busy', () => {
+    const { dialog } = setup({ busy: true });
+    const cancel = new Event('cancel', { bubbles: true, cancelable: true });
+
+    dialog.dispatchEvent(cancel);
+
+    expect(cancel.defaultPrevented).toBe(true);
+  });
+
+  // Chromium (CloseWatcher) без активации пользователя шлёт `cancel` некапельным
+  // и закрывает диалог вопреки `preventDefault`. Занятое окно показывается снова,
+  // а `open` потребителя и диалог не расходятся.
+  it('shows the dialog again when the platform closes it while busy', () => {
+    const onExited = vi.fn();
+    const { container, dialog, onClose, rerenderWith } = setup({ busy: true, onExited });
+    asDesktop(container);
+
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: false }));
+    (document.activeElement as HTMLElement).blur();
+    dialog.close();
+
+    expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(container.querySelector(`.${modalClassNames.panel}`));
+
+    rerenderWith({ open: false, busy: false });
+
+    expect(dialog.open).toBe(false);
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts close requests again once the request is over', () => {
+    const { dialog, onClose, rerenderWith } = setup({ busy: true });
+
+    rerenderWith({ busy: false });
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Modal (react) — выход', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reports onExited once the sheet has slid away', () => {
+    vi.useFakeTimers();
+    const onExited = vi.fn();
+    const { dialog, rerenderWith } = setup({ onExited });
+
+    rerenderWith({ open: false });
+    // Лист ещё едет вниз: содержимое на экране, событие рано.
+    expect(dialog.open).toBe(true);
+    expect(onExited).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(SHEET_EXIT_MS);
+    });
+
+    expect(dialog.open).toBe(false);
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports onExited right away when there is no exit to play', () => {
+    const onExited = vi.fn();
+    const { container, dialog, onClose, rerenderWith } = setup({ onExited });
+    asDesktop(container);
+
+    rerenderWith({ open: false });
+
+    expect(dialog.open).toBe(false);
+    expect(onExited).toHaveBeenCalledTimes(1);
+    // `close` от собственного закрытия — не просьба закрыть.
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // Выхода не было — вернули раньше, чем лист доехал: и сообщать не о чем.
+  it('skips onExited when open comes back before the sheet is gone', () => {
+    vi.useFakeTimers();
+    const onExited = vi.fn();
+    const { dialog, rerenderWith } = setup({ onExited });
+
+    rerenderWith({ open: false });
+    rerenderWith({ open: true });
+    act(() => {
+      vi.advanceTimersByTime(SHEET_EXIT_MS);
+    });
+
+    expect(dialog.open).toBe(true);
+    expect(onExited).not.toHaveBeenCalled();
+  });
+
+  // Диалог закрыт помимо кита (платформа закрывает его сама, если Esc гасили без
+  // активации между нажатиями): кит просит закрыть, а `onExited` приходит, когда
+  // `open` упал, — сразу, листу уезжать уже нечему. Иначе потребитель не сбросил
+  // бы состояние окна.
+  it('asks to close after the platform closed the dialog and reports onExited once open drops', () => {
+    vi.useFakeTimers();
+    const onExited = vi.fn();
+    const { dialog, onClose, rerenderWith } = setup({ onExited });
+
+    dialog.close();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onExited).not.toHaveBeenCalled();
+
+    rerenderWith({ open: false });
+
+    expect(dialog).not.toHaveClass(modalClassNames.closing);
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+
+  // Окно, закрытое заменой, не уезжает вниз: иначе два листа ехали бы разом.
+  it('closes a replaced sheet at once, without the exit', () => {
+    vi.useFakeTimers();
+    const onExited = vi.fn();
+    const { dialog, rerenderWith } = setup({ onExited });
+
+    rerenderWith({ open: false, replaced: true });
+
+    expect(dialog.open).toBe(false);
+    expect(dialog).not.toHaveClass(modalClassNames.closing);
+    expect(onExited).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Modal (react) — переполнение тела', () => {
+  it('marks the dialog while the body scrolls and when the scroll reaches the end', () => {
+    const { container, dialog } = setup();
+    const body = container.querySelector(`.${modalClassNames.body}`) as HTMLElement;
+    const metrics = { top: 0 };
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => 400 });
+    Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 100 });
+    Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => metrics.top });
+
+    act(() => {
+      body.dispatchEvent(new Event('scroll'));
+    });
+    expect(dialog).toHaveClass(modalClassNames.overflow);
+    expect(dialog).not.toHaveClass(modalClassNames.overflowEnd);
+
+    metrics.top = 300;
+    act(() => {
+      body.dispatchEvent(new Event('scroll'));
+    });
+    expect(dialog).toHaveClass(modalClassNames.overflowEnd);
   });
 });

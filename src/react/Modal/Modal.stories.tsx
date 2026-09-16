@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { Input } from '../Input';
 import { Modal } from './Modal';
 
 /** Текст ровно затем, чтобы содержимое не помещалось и лист было чем прокручивать. */
@@ -68,21 +69,20 @@ export const WithActions: Story = {
 };
 
 /**
- * Гард несохранённых изменений (прототип :1183–1193): ссылка-действие слева в
- * подвале — `actionsStart`, «Вернуться» и «Сохранить» справа. Крестик остаётся,
- * как у любой модалки кита (ADR-028): он, Esc и затемнение значат «Вернуться»,
- * поэтому и подпись у него однозначная.
+ * Гард несохранённых изменений (прототип :1213–1226): ссылка-действие слева в
+ * подвале — `actionsStart`, «Вернуться» и «Сохранить» справа. Текст — описанием:
+ * 13.5/1.5 в 10px от заголовка (:1217). Крестик остаётся, как у любой модалки
+ * кита (ADR-028): он, Esc и затемнение значат «Вернуться» — и `closeLabel`
+ * говорит это скринридеру, в шапке оставаясь невидимым.
  */
 export const UnsavedChanges: Story = {
   args: {
     ...Default.args,
     title: 'Сохранить изменения?',
     closeLabel: 'Вернуться к задаче',
-    children: (
-      <p>
-        В задаче DEV-14 изменено: название, описание. Если закрыть без сохранения, правки пропадут.
-      </p>
-    ),
+    description:
+      'В задаче DEV-14 изменено: название, описание. Если закрыть без сохранения, правки пропадут.',
+    children: null,
     actionsStart: (
       <Button variant="link" tone="danger">
         Закрыть без сохранения
@@ -94,6 +94,77 @@ export const UnsavedChanges: Story = {
         <Button variant="primary">Сохранить</Button>
       </>
     ),
+  },
+};
+
+/** Ступень 480 — «Новая задача» (прототип :1230); справа от заголовка — ключ будущей задачи. */
+export const Medium: Story = {
+  args: {
+    ...Default.args,
+    size: 'medium',
+    title: 'Новая задача',
+    meta: 'DEV-24',
+    initialFocus: 'first-field',
+    children: <Input label="Название" placeholder="Что нужно сделать" />,
+    actions: (
+      <>
+        <Button variant="secondary">Отмена</Button>
+        <Button variant="primary">Создать</Button>
+      </>
+    ),
+  },
+};
+
+/** Счётчик на лимите — мета тоном `warning` (прототип :1853). */
+export const MetaWarning: Story = {
+  args: {
+    ...Default.args,
+    size: 'wide',
+    title: 'Колонки доски',
+    meta: '20 из 20',
+    metaTone: 'warning',
+    children: <p>Достигнут предел в 20 колонок на доску.</p>,
+  },
+};
+
+/**
+ * Подтверждение на отправке (прототип B6 :1758–1760): заголовок `.8` (описание
+ * не гаснет — ADR-034), «Закрыть» погашен, Esc и затемнение не закрывают. Кнопки подвала гасит
+ * потребитель — кит их не знает.
+ */
+export const Busy: Story = {
+  args: {
+    ...Default.args,
+    title: 'Архивировать доску?',
+    busy: true,
+    description: 'Доска «Разработка» и все её 9 задач переедут в архив.',
+    children: null,
+    actions: (
+      <>
+        <Button variant="secondary" disabled>
+          Отмена
+        </Button>
+        <Button variant="primary" loading>
+          В архив
+        </Button>
+      </>
+    ),
+  },
+};
+
+/**
+ * Подпись у крестика — «Закрыть ×» кадра A2 (:1677). Умолчания у неё в ките нет:
+ * без `closeText` в шапке остаётся один знак (см. остальные стори), а текст даёт
+ * потребитель. Имя кнопки подпись не заменяет — его по-прежнему даёт
+ * `closeLabel`, и подпись обязана в него входить (WCAG 2.5.3).
+ */
+export const WithCloseText: Story = {
+  args: {
+    ...Default.args,
+    title: 'Персональные доступы',
+    closeLabel: 'Закрыть',
+    closeText: 'Закрыть',
+    children: <p>В шапке — подпись перед знаком, как в кадре A2.</p>,
   },
 };
 
@@ -170,5 +241,77 @@ export const Narrow: Story = {
     size: 'narrow',
     title: 'Отозвать ссылку?',
     children: <p>Ссылка перестанет работать сразу.</p>,
+  },
+};
+
+/**
+ * Замена окна — «Колонки доски» → форма колонки и обратно (прототип :2385). У
+ * обоих окон `replaced`: на узком канвасе вниз не уезжает один лист, пока
+ * въезжает другой. Форма возвращает фокус на кнопку строки (`returnFocus`), а
+ * имя колонки обнуляется только после выезда (`onExited`) — на выезде в
+ * заголовке не мелькает «Переименовать «»».
+ */
+export const Replacement: Story = {
+  args: { ...Default.args, open: false, children: null },
+  render: function ReplacementStory(args) {
+    const [screen, setScreen] = useState<'none' | 'list' | 'rename'>('none');
+    const [column, setColumn] = useState<string | null>(null);
+    const renameRef = useRef<HTMLButtonElement>(null);
+
+    return (
+      <>
+        <Button variant="primary" onClick={() => setScreen('list')}>
+          Колонки доски
+        </Button>
+        <Modal
+          {...args}
+          size="wide"
+          title="Колонки доски"
+          meta="4 из 20"
+          open={screen === 'list'}
+          replaced={screen === 'rename'}
+          onClose={() => setScreen('none')}
+          actions={
+            <Button variant="primary" onClick={() => setScreen('none')}>
+              Готово
+            </Button>
+          }
+        >
+          {/* Родная кнопка: `Button` кита ссылку на узел не принимает. */}
+          <button
+            ref={renameRef}
+            type="button"
+            onClick={() => {
+              setColumn('Ревью');
+              setScreen('rename');
+            }}
+          >
+            Переименовать «Ревью»
+          </button>
+        </Modal>
+        <Modal
+          {...args}
+          title={`Переименовать «${column ?? ''}»`}
+          open={screen === 'rename'}
+          replaced={screen === 'list'}
+          initialFocus="first-field"
+          returnFocus={renameRef}
+          onClose={() => setScreen('list')}
+          onExited={() => setColumn(null)}
+          actions={
+            <>
+              <Button variant="secondary" onClick={() => setScreen('list')}>
+                Отмена
+              </Button>
+              <Button variant="primary" onClick={() => setScreen('list')}>
+                Сохранить
+              </Button>
+            </>
+          }
+        >
+          <Input aria-label="Название" defaultValue={column ?? ''} />
+        </Modal>
+      </>
+    );
   },
 };
