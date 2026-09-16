@@ -386,14 +386,42 @@ describe('Modal (react) — шапка и описание', () => {
     );
   });
 
-  // «Закрыть ×» (A2 :1678): подпись видима, знак скрыт от скринридера.
-  it('shows the close label as text with a hidden glyph', () => {
-    setup();
+  // Умолчания у подписи нет: без `closeText` в шапке один знак, а имя кнопки
+  // даёт невидимый `closeLabel` — как было до разбора модалок.
+  it('keeps the close button a bare glyph named by closeLabel', () => {
+    const { container } = setup();
     const close = screen.getByRole('button', { name: 'Закрыть' });
-    const glyph = close.querySelector('[aria-hidden="true"]');
 
-    expect(close).toHaveTextContent('Закрыть ×');
-    expect(glyph).toHaveTextContent('×');
+    expect(close.textContent).toBe('✕');
+    expect(close).not.toHaveClass(modalClassNames.closeText);
+    expect(container.querySelector(`.${modalClassNames.closeText}`)).toBeNull();
+  });
+
+  // «Закрыть ×» кадра A2 (:1678): подпись видима, знак после неё скрыт от
+  // скринридера — в имени кнопки его нет.
+  it('shows the close caption with a hidden glyph', () => {
+    setup({ closeText: 'Закрыть' });
+    const close = screen.getByRole('button', { name: 'Закрыть' });
+
+    expect(close).toHaveClass(modalClassNames.closeText);
+    expect(close.textContent).toBe('Закрыть ×');
+    expect(close.querySelector('[aria-hidden="true"]')).toHaveTextContent('×');
+  });
+
+  // Имя кнопки — `closeLabel`, подпись его не вытесняет и с ним не склеивается.
+  it('names the close button by closeLabel next to its caption', () => {
+    setup({ closeLabel: 'Вернуться к задаче', closeText: 'Вернуться' });
+    const close = screen.getByRole('button', { name: 'Вернуться к задаче' });
+
+    expect(close.textContent).toBe('Вернуться ×');
+  });
+
+  // Без `closeLabel` имя даёт подпись: два раза один текст просить незачем.
+  it('falls back to the caption for the accessible name', () => {
+    setup({ closeLabel: undefined, closeText: 'Закрыть' });
+    const close = screen.getByRole('button', { name: 'Закрыть' });
+
+    expect(close).not.toHaveAttribute('aria-label');
   });
 });
 

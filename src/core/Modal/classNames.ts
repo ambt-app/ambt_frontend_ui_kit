@@ -26,6 +26,7 @@ export const modalClassNames = {
   meta: 'ambt-modal__meta',
   metaWarning: 'ambt-modal__meta--warning',
   close: 'ambt-modal__close',
+  closeText: 'ambt-modal__close--text',
   body: 'ambt-modal__body',
   bodyDescribed: 'ambt-modal__body--described',
   description: 'ambt-modal__description',

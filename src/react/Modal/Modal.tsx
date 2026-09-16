@@ -36,12 +36,13 @@ export const Modal: FC<ModalProps> = ({
   metaTone = 'muted',
   description,
   closeLabel,
+  closeText,
   size = 'default',
   expandLabel = 'Развернуть',
   collapseLabel = 'Свернуть',
   actions,
   actionsStart,
-  closeIcon = '×',
+  closeIcon,
   initialFocus,
   returnFocus,
   busy = false,
@@ -57,6 +58,14 @@ export const Modal: FC<ModalProps> = ({
   const subtitleId = useId();
   const descriptionId = useId();
   const hasDescription = hasContent(description);
+  const hasCloseText = hasContent(closeText);
+  /**
+   * Знак кнопки закрытия: «×» кадра A2 при подписи, прежний «✕» кита без неё.
+   * Сравнение с `undefined`, а не `??`: `closeIcon={null}` — это просьба убрать
+   * знак совсем, и умолчание её перебивало бы.
+   */
+  const defaultCloseIcon = hasCloseText ? '×' : '✕';
+  const icon = closeIcon === undefined ? defaultCloseIcon : closeIcon;
   // Описание потребителя не вытесняется подзаголовком и описанием кита, а
   // дополняется ими — как в `Input`, где к чужому идентификатору так же
   // приклеивается свой. Порядок — порядок чтения: шапка, затем тело.
@@ -93,6 +102,7 @@ export const Modal: FC<ModalProps> = ({
     hasMeta: hasContent(meta),
     metaTone,
     hasDescription,
+    hasCloseText,
     busy,
     overflow: overflow.overflow,
     overflowEnd: overflow.end,
@@ -359,7 +369,9 @@ export const Modal: FC<ModalProps> = ({
               ) : null}
             </div>
             {view.showMeta ? <span className={view.metaClassName}>{meta}</span> : null}
-            {/* Подпись видима и она же имя кнопки; знак после неё — оформление. */}
+            {/* Имя кнопки — `closeLabel`; без него его даёт подпись, потому что
+                знак от скринридера скрыт и к подписи не приклеивается. Пробел
+                между подписью и знаком — из «Закрыть ×» кадра A2 (:1678). */}
             <button
               type="button"
               className={view.closeClassName}
@@ -367,7 +379,8 @@ export const Modal: FC<ModalProps> = ({
               disabled={busy}
               onClick={onClose}
             >
-              {closeLabel} <span aria-hidden="true">{closeIcon}</span>
+              {view.showCloseText ? <>{closeText} </> : null}
+              <span aria-hidden="true">{icon}</span>
             </button>
           </div>
 

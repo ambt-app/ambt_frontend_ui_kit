@@ -65,6 +65,18 @@ describe('resolveModalView', () => {
     );
   });
 
+  // Подписи у крестика нет умолчания: без неё кнопка остаётся прежним знаком, и
+  // набор подписи A2 не должен доставаться ей модификатором.
+  it('marks the close button only when a caption is passed', () => {
+    const plain = resolveModalView({});
+    const captioned = resolveModalView({ hasCloseText: true });
+
+    expect(plain.showCloseText).toBe(false);
+    expect(plain.closeClassName).toBe(modalClassNames.close);
+    expect(captioned.showCloseText).toBe(true);
+    expect(captioned.closeClassName).toBe(`${modalClassNames.close} ${modalClassNames.closeText}`);
+  });
+
   it('adds the busy modifier while a request is pending', () => {
     expect(resolveModalView({ busy: true }).className).toContain(modalClassNames.busy);
     expect(resolveModalView({}).className).not.toContain(modalClassNames.busy);

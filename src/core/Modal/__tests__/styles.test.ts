@@ -120,16 +120,30 @@ describe('Modal header styles', () => {
     });
   });
 
-  // «Закрыть ×» листа A2 (:1678), решение владельца 15.09 (В-2).
-  it('набирает «Закрыть» подписью A2: `--fl` 10.5, трекинг 0.1em, капс, `--sub`', () => {
-    expect(scssDeclarations(rules, `.${modalClassNames.close}`)).toMatchObject({
-      color: 'var(--sub)',
+  // «Закрыть ×» листа A2 (:1678), решение владельца 15.09 (В-2). Набор живёт в
+  // модификаторе: без подписи крестик остаётся прежним знаком кита, иначе
+  // минорное обновление меняло бы шапку у всех потребителей.
+  it('набирает подпись «Закрыть» по A2: `--fl` 10.5, трекинг 0.1em, капс', () => {
+    expect(scssDeclarations(rules, `.${modalClassNames.closeText}`)).toMatchObject({
       'font-family': 'var(--fl)',
       'font-size': '10.5px',
       'font-weight': 'var(--flw)',
       'letter-spacing': '0.1em',
       'text-transform': 'uppercase',
     });
+    // Модификатор ниже базового правила: при равной специфичности решает порядок.
+    expect(scssRuleIndex(rules, `.${modalClassNames.closeText}`)).toBeGreaterThan(
+      scssRuleIndex(rules, `.${modalClassNames.close}`),
+    );
+  });
+
+  it('оставляет кнопку без подписи прежним знаком: своего набора у неё нет', () => {
+    const close = scssDeclarations(rules, `.${modalClassNames.close}`);
+
+    expect(close).toMatchObject({ color: 'var(--sub)', cursor: 'pointer' });
+    expect(close['font-family']).toBeUndefined();
+    expect(close['font-size']).toBeUndefined();
+    expect(close['text-transform']).toBeUndefined();
   });
 
   // Погашенный на время запроса — как «Отмена» на отправке (:1744, :1760, :1797, :1866).

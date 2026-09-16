@@ -330,13 +330,68 @@ describe('Modal (vue) — шапка и описание', () => {
     );
   });
 
-  // «Закрыть ×» (A2 :1678): подпись видима, знак скрыт от скринридера.
-  it('shows the close label as text with a hidden glyph', () => {
+  // Умолчания у подписи нет: без `closeText` в шапке один знак, а имя кнопки
+  // даёт невидимый `closeLabel` — как было до разбора модалок.
+  it('keeps the close button a bare glyph named by closeLabel', () => {
     const close = mountModal(true).get(`.${modalClassNames.close}`);
 
-    expect(close.text()).toBe('Закрыть ×');
+    expect(close.text()).toBe('✕');
+    expect(close.classes()).not.toContain(modalClassNames.closeText);
     expect(close.attributes('aria-label')).toBe('Закрыть');
+  });
+
+  // «Закрыть ×» кадра A2 (:1678): подпись видима, знак после неё скрыт от
+  // скринридера — в имени кнопки его нет.
+  it('shows the close caption with a hidden glyph', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть', closeText: 'Закрыть' },
+      attachTo: document.body,
+    });
+    const close = wrapper.get(`.${modalClassNames.close}`);
+
+    expect(close.classes()).toContain(modalClassNames.closeText);
+    expect(close.text()).toBe('Закрыть ×');
     expect(close.get('[aria-hidden="true"]').text()).toBe('×');
+  });
+
+  // Имя кнопки — `closeLabel`, подпись его не вытесняет и с ним не склеивается.
+  it('names the close button by closeLabel next to its caption', () => {
+    const wrapper = mount(Modal, {
+      props: {
+        open: true,
+        title: 'Сохранить изменения?',
+        closeLabel: 'Вернуться к задаче',
+        closeText: 'Вернуться',
+      },
+      attachTo: document.body,
+    });
+    const close = wrapper.get(`.${modalClassNames.close}`);
+
+    expect(close.attributes('aria-label')).toBe('Вернуться к задаче');
+    expect(close.text()).toBe('Вернуться ×');
+  });
+
+  // Без `closeLabel` имя даёт сама подпись: два раза один текст просить незачем.
+  it('falls back to the caption for the accessible name', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeText: 'Закрыть' },
+      attachTo: document.body,
+    });
+    const close = wrapper.get(`.${modalClassNames.close}`);
+
+    expect(close.attributes('aria-label')).toBeUndefined();
+    expect(close.text()).toBe('Закрыть ×');
+  });
+
+  // Слот перекрывает проп — как у прочих текстовых слотов кита.
+  it('lets the close-text slot override the prop', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Окно', closeLabel: 'Закрыть', closeText: 'Проп' },
+      slots: { 'close-text': 'Слот' },
+      attachTo: document.body,
+    });
+
+    expect(wrapper.get(`.${modalClassNames.close}`).text()).toBe('Слот ×');
   });
 });
 

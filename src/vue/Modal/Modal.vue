@@ -103,6 +103,7 @@ const readSlots = () => ({
   actionsStart: Boolean(slots['actions-start']),
   meta: Boolean(slots.meta),
   description: Boolean(slots.description),
+  closeText: Boolean(slots['close-text']),
 });
 const passedSlots = shallowRef(readSlots());
 onBeforeUpdate(() => {
@@ -118,6 +119,8 @@ const view = computed(() => {
     hasMeta: passedSlots.value.meta,
     metaTone: props.metaTone,
     hasDescription: passedSlots.value.description,
+    // Слот перекрывает проп, но для вида важно одно: подпись есть хоть откуда-то.
+    hasCloseText: passedSlots.value.closeText || Boolean(props.closeText),
     busy: props.busy,
     overflow: overflow.value.overflow,
     overflowEnd: overflow.value.end,
@@ -126,6 +129,13 @@ const view = computed(() => {
     className: consumerClass || undefined,
   });
 });
+
+/**
+ * Знак кнопки закрытия: «×» кадра A2 при подписи, прежний «✕» кита без неё — у
+ * голого крестика носителя в прототипе нет вовсе, и менять его вид минорным
+ * обновлением незачем. Слот `close-icon` умолчание перекрывает.
+ */
+const defaultCloseIcon = computed(() => (view.value.showCloseText ? '×' : '✕'));
 
 /**
  * Описание потребителя не вытесняется подзаголовком и описанием кита, а
@@ -428,7 +438,8 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
             <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
           </div>
           <span v-if="view.showMeta" :class="view.metaClassName"><slot name="meta" /></span>
-          <!-- Подпись видима и она же имя кнопки; знак после неё — оформление. -->
+          <!-- Имя кнопки — `closeLabel`; без него его даёт подпись, потому что знак
+               от скринридера скрыт и к подписи не приклеивается. -->
           <button
             type="button"
             :class="view.closeClassName"
@@ -436,7 +447,13 @@ const onBackdropMouseDown = (event: MouseEvent): void => {
             :disabled="busy"
             @click="emit('close')"
           >
-            {{ closeLabel }} <span aria-hidden="true"><slot name="close-icon">×</slot></span>
+            <!-- Пробел между подписью и знаком — из «Закрыть ×» кадра A2 (:1678), и
+                 он интерполяцией: обычный пробельный узел последним ребёнком
+                 компилятор Vue выбрасывает, и подпись слиплась бы со знаком. -->
+            <template v-if="view.showCloseText">
+              <slot name="close-text">{{ closeText }}</slot>{{ ' ' }}
+            </template>
+            <span aria-hidden="true"><slot name="close-icon">{{ defaultCloseIcon }}</slot></span>
           </button>
         </div>
 

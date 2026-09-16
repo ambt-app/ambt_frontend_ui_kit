@@ -67,11 +67,16 @@ export const WithActions: Story = {
 /**
  * Гард несохранённых изменений (прототип :1213–1226): ссылка-действие слева в
  * подвале — слот `actions-start`, «Вернуться» и «Сохранить» справа. Текст — слотом
- * `description`: 13.5/1.5 в 10px от заголовка (:1217). «Закрыть ×» остаётся, как у
- * любой модалки кита (ADR-028): он, Esc и затемнение значат «Вернуться».
+ * `description`: 13.5/1.5 в 10px от заголовка (:1217). Крестик остаётся, как у
+ * любой модалки кита (ADR-028): он, Esc и затемнение значат «Вернуться» — и
+ * `close-label` говорит это скринридеру, в шапке оставаясь невидимым.
  */
 export const UnsavedChanges: Story = {
-  args: { ...Default.args, title: 'Сохранить изменения?' },
+  args: {
+    ...Default.args,
+    title: 'Сохранить изменения?',
+    closeLabel: 'Вернуться к задаче',
+  },
   render: (args) => ({
     components: { Modal, Button },
     setup: () => ({ args }),
@@ -141,6 +146,26 @@ export const Busy: Story = {
           <Button variant="secondary" disabled>Отмена</Button>
           <Button variant="primary" loading>В архив</Button>
         </template>
+      </Modal>
+    `,
+  }),
+};
+
+/**
+ * Подпись у крестика — «Закрыть ×» кадра A2 (:1678). Умолчания у неё в ките нет:
+ * без `close-text` в шапке остаётся один знак (см. остальные стори), а текст даёт
+ * потребитель — пропом или одноимённым слотом. Отдельного `close-label` здесь не
+ * нужно: имя кнопки берётся из самой подписи, знак к нему не приклеивается.
+ */
+export const WithCloseText: Story = {
+  args: { ...Default.args, title: 'Персональные доступы', closeLabel: undefined },
+  render: (args) => ({
+    components: { Modal },
+    setup: () => ({ args }),
+    template: `
+      <Modal v-bind="args">
+        <template #close-text>Закрыть</template>
+        <p>В шапке — подпись перед знаком, как в кадре A2.</p>
       </Modal>
     `,
   }),
