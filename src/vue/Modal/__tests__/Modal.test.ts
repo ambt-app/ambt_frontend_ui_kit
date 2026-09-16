@@ -340,7 +340,7 @@ describe('Modal (vue) — шапка и описание', () => {
     expect(close.attributes('aria-label')).toBe('Закрыть');
   });
 
-  // «Закрыть ×» кадра A2 (:1678): подпись видима, знак после неё скрыт от
+  // «Закрыть ×» кадра A2 (:1677): подпись видима, знак после неё скрыт от
   // скринридера — в имени кнопки его нет.
   it('shows the close caption with a hidden glyph', () => {
     const wrapper = mount(Modal, {
@@ -475,6 +475,51 @@ describe('Modal (vue) — фокус', () => {
 
     it('focuses it when the modal mounts open', async () => {
       const wrapper = mount(Form, { props: { open: true }, attachTo: document.body });
+
+      await nextTick();
+
+      expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+
+    // То же опоздание, но цель задана строкой: тела в первый проход ещё нет, и
+    // без второй попытки форма открывалась бы без набора — в React поле в этом
+    // случае фокусируется.
+    const StringForm = defineComponent({
+      props: { open: { type: Boolean, required: true } },
+      setup(props) {
+        return () =>
+          h(
+            Modal,
+            {
+              open: props.open,
+              title: 'Окно',
+              closeLabel: 'Закрыть',
+              initialFocus: 'first-field' as const,
+            },
+            {
+              default: () =>
+                props.open
+                  ? [
+                      h('button', { type: 'button' }, 'Шаблон'),
+                      h('input', { 'aria-label': 'Название' }),
+                    ]
+                  : [],
+            },
+          );
+      },
+    });
+
+    it('focuses the first field for first-field when the closed modal opens', async () => {
+      const wrapper = mount(StringForm, { props: { open: false }, attachTo: document.body });
+
+      await wrapper.setProps({ open: true });
+      await nextTick();
+
+      expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+
+    it('focuses the first field for first-field when the modal mounts open', async () => {
+      const wrapper = mount(StringForm, { props: { open: true }, attachTo: document.body });
 
       await nextTick();
 

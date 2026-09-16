@@ -397,7 +397,7 @@ describe('Modal (react) — шапка и описание', () => {
     expect(container.querySelector(`.${modalClassNames.closeText}`)).toBeNull();
   });
 
-  // «Закрыть ×» кадра A2 (:1678): подпись видима, знак после неё скрыт от
+  // «Закрыть ×» кадра A2 (:1677): подпись видима, знак после неё скрыт от
   // скринридера — в имени кнопки его нет.
   it('shows the close caption with a hidden glyph', () => {
     setup({ closeText: 'Закрыть' });
