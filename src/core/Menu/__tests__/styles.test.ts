@@ -108,6 +108,12 @@ describe('Menu styles', () => {
     expect(scssDeclarations(separatorRules, `.${separatorClassNames.line}`)).toMatchObject({
       height: 'var(--bw)',
     });
+    // В листе черты нет вовсе: пункты отбиты линией сверху сами, и разделитель
+    // поверх неё читался бы двойным. Листы прототипа (:1400–1404, :1382–1386)
+    // разделителей не рисуют.
+    expect(
+      scssDeclarations(rules, `.${menuClassNames.sheetLayer} .${separatorClassNames.root}`),
+    ).toStrictEqual({ display: 'none' });
   });
 
   // :1393 — слой листа и затемнение.
