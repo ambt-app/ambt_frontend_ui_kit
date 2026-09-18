@@ -72,6 +72,12 @@ export {
   buttonClassNames,
   resolveButtonView,
 } from './Button';
+export {
+  type ButtonGroupView,
+  type ButtonGroupViewInput,
+  buttonGroupClassNames,
+  resolveButtonGroupView,
+} from './ButtonGroup';
 
 export {
   addCalendarDays,
