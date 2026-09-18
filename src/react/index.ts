@@ -57,6 +57,8 @@ export type {
   ButtonVariant,
 } from './Button';
 export { Button } from './Button';
+export type { ButtonGroupProps } from './ButtonGroup';
+export { ButtonGroup } from './ButtonGroup';
 export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
 export { Calendar } from './Calendar';
 export type { CardActionsProps, CardProps, CardTitleTag } from './Card';
