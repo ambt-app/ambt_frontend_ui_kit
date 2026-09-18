@@ -29,12 +29,14 @@ export {
   isAppearancePreference,
   notifyAppearanceChanged,
   notifyGrantsChanged,
+  notifyUnauthorized,
   PREFERS_DARK_QUERY,
   readAppearance,
   resolveAppearanceMode,
   resolveSchemeColors,
   syncAppearance,
   toast,
+  UNAUTHORIZED_EVENT,
   writeAppearance,
 } from '../core';
 export type {

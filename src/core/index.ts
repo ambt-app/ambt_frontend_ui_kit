@@ -364,6 +364,7 @@ export {
   type SeparatorViewInput,
   separatorClassNames,
 } from './Separator';
+export { notifyUnauthorized, UNAUTHORIZED_EVENT } from './Session';
 export {
   resolveSkeletonView,
   type SkeletonBlockClassNames,
