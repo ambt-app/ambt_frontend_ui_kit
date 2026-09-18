@@ -16,9 +16,27 @@ describe('ButtonGroup styles', () => {
     });
   });
 
-  // Без обрезки подложка наведения вылезала бы за скруглённый угол плашки.
-  it('обрезает отклик кнопок общим радиусом', () => {
-    expect(scssDeclarations(rules, rootSelector)).toMatchObject({ overflow: 'clip' });
+  // Обрезки у группы быть не должно: кольцо клавиатурного фокуса у кнопок кита
+  // лежит за их боксом (`outline` 2px с отступом 2px), полей у группы нет, и
+  // `overflow: clip` спрятал бы его целиком — вместе со смыслом компонента.
+  it('не обрезает содержимое, чтобы не съесть кольцо фокуса', () => {
+    expect(scssDeclarations(rules, rootSelector).overflow).toBeUndefined();
+  });
+
+  // Углы подгоняются к плашке вручную: внутренние квадратные, внешние — по
+  // радиусу группы.
+  it('квадратит внутренние углы кнопок и скругляет внешние', () => {
+    expect(scssDeclarations(rules, `${rootSelector} > *`)).toStrictEqual({
+      'border-radius': '0',
+    });
+    expect(scssDeclarations(rules, `${rootSelector} > *:first-child`)).toStrictEqual({
+      'border-top-left-radius': 'var(--rb)',
+      'border-bottom-left-radius': 'var(--rb)',
+    });
+    expect(scssDeclarations(rules, `${rootSelector} > *:last-child`)).toStrictEqual({
+      'border-top-right-radius': 'var(--rb)',
+      'border-bottom-right-radius': 'var(--rb)',
+    });
   });
 
   // Та же вторая поверхность, что у нажатой одиночной кнопки.
