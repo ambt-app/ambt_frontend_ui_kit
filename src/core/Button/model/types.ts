@@ -9,19 +9,28 @@ export type ButtonSize = 'small' | 'normal' | 'large';
 export type ButtonIconPosition = 'left' | 'right';
 
 /**
- * Краска текстовой кнопки. Действует только у `variant: 'link'`: у остальных
- * вариантов краску задаёт сам вариант, и второй оси там не место.
+ * Краска кнопки без заливки — текстовой (`link`) и рамочной (`secondary`). У
+ * заливных вариантов краску задаёт сам вариант, и второй оси там не место.
  *
  * Смысловые имена, а не имена токенов — тот же словарь, что у тона пункта
- * `Popup` (`muted`, `danger`): `accent` — `--accT`, `muted` — `--sub`,
- * `danger` — `--err`.
+ * `Popup` (`muted`, `danger`): `default` — `--ink`, `accent` — `--accT`,
+ * `muted` — `--sub`, `danger` — `--err`.
+ *
+ * Рамочной кнопке ось нужна потому, что прототип красит её двояко и по смыслу:
+ * действие на странице набрано основным текстом («Ещё», «Переименовать доску»,
+ * «Сбросить фильтр», «Повторить»), а кнопка хрома и отказ от действия —
+ * приглушённым («Поиск», «События», «Отмена»). Одной краской на всю роль
+ * половина вхождений расходилась с макетом.
  */
-export type ButtonTone = 'accent' | 'muted' | 'danger';
+export type ButtonTone = 'default' | 'accent' | 'muted' | 'danger';
 
 /** Всё, что нужно ядру для расчёта вида кнопки, без типов конкретного фреймворка. */
 export interface ButtonViewInput {
   variant?: ButtonVariant;
-  /** Только для `variant: 'link'`. По умолчанию `accent`. */
+  /**
+   * Только для `variant: 'link'` и `variant: 'secondary'`. Умолчание разное и
+   * равно прежнему виду каждого: у ссылки `accent`, у рамочной `muted`.
+   */
   tone?: ButtonTone;
   /** Пунктирная рамка. Только для `variant: 'secondary'`. */
   dashed?: boolean;

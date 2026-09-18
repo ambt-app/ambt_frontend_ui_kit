@@ -10,6 +10,7 @@ const variantClass = {
 } as const;
 
 const toneClass: Record<ButtonTone, string> = {
+  default: buttonClassNames.toneDefault,
   accent: buttonClassNames.toneAccent,
   muted: buttonClassNames.toneMuted,
   danger: buttonClassNames.toneDanger,
@@ -38,7 +39,7 @@ export const assertButtonProps = ({ iconOnly, hasChildren }: ButtonViewInput): v
 
 export const resolveButtonView = ({
   variant = 'primary',
-  tone = 'accent',
+  tone,
   dashed = false,
   size = 'normal',
   iconPosition = 'left',
@@ -50,6 +51,11 @@ export const resolveButtonView = ({
   active,
   className,
 }: ButtonViewInput): ButtonView => {
+  // Умолчание тона — прежний вид варианта: у ссылки акцентный, у рамочной
+  // приглушённый. Одного общего быть не может — до появления оси у рамочной
+  // краска была `--sub`, и любой другой дефолт перекрасил бы разом все кнопки
+  // всех продуктов.
+  const toneValue = tone ?? (variant === 'link' ? 'accent' : 'muted');
   const isIconOnly = iconOnly || (hasIcon && !hasChildren);
   const isDisabled = disabled || loading;
   // Иконка остаётся в потоке и на время загрузки — иначе кнопка теряет её
@@ -60,9 +66,9 @@ export const resolveButtonView = ({
     className: [
       buttonClassNames.root,
       variantClass[variant],
-      // Тон — краска только текстовой кнопки; у заливных и рамочных его класс
-      // не выдаётся вовсе, чтобы не заводить второго писателя цвета.
-      variant === 'link' ? toneClass[tone] : null,
+      // Тон — краска кнопок без заливки; у заливных его класс не выдаётся
+      // вовсе, чтобы не заводить второго писателя цвета поверх варианта.
+      variant === 'link' || variant === 'secondary' ? toneClass[toneValue] : null,
       // Пунктир — признак рамочной кнопки: у ссылки рамки нет вовсе, а у
       // заливных пунктира в прототипе нет ни одного вхождения.
       dashed && variant === 'secondary' ? buttonClassNames.dashed : null,

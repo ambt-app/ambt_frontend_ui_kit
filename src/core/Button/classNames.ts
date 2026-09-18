@@ -11,6 +11,7 @@ export const buttonClassNames = {
   ghost: 'ambt-button--ghost',
   error: 'ambt-button--error',
   link: 'ambt-button--link',
+  toneDefault: 'ambt-button--tone-default',
   toneAccent: 'ambt-button--tone-accent',
   toneMuted: 'ambt-button--tone-muted',
   toneDanger: 'ambt-button--tone-danger',

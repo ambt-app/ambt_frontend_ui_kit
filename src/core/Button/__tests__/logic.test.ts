@@ -18,19 +18,43 @@ describe('resolveButtonView — link', () => {
     expect(resolveButtonView({ variant: 'link', tone }).className).toContain(expected);
   });
 
-  // Краску заливных и рамочных задаёт вариант: класс тона там был бы вторым
-  // писателем цвета.
-  it('ignores the tone outside the link variant', () => {
-    expect(resolveButtonView({ variant: 'secondary', tone: 'danger' }).className).toBe(
-      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.normal}`,
+  // Краску заливных задаёт вариант: класс тона там был бы вторым писателем
+  // цвета.
+  it('ignores the tone on a filled variant', () => {
+    expect(resolveButtonView({ variant: 'primary', tone: 'danger' }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.primary} ${buttonClassNames.normal}`,
     );
+  });
+});
+
+describe('resolveButtonView — secondary tone', () => {
+  // Умолчание равно прежнему виду рамочной кнопки: до появления оси её текст
+  // был `--sub`, и другой дефолт перекрасил бы разом все кнопки всех продуктов.
+  it('renders the secondary variant in the muted tone by default', () => {
+    expect(resolveButtonView({ variant: 'secondary' }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.toneMuted} ${buttonClassNames.normal}`,
+    );
+  });
+
+  it.each<[ButtonTone, string]>([
+    ['default', buttonClassNames.toneDefault],
+    ['accent', buttonClassNames.toneAccent],
+    ['muted', buttonClassNames.toneMuted],
+    ['danger', buttonClassNames.toneDanger],
+  ])('applies the %s tone to a secondary button', (tone, expected) => {
+    expect(resolveButtonView({ variant: 'secondary', tone }).className).toContain(expected);
+  });
+
+  // У ссылки умолчание своё и прежнее — акцентное.
+  it('keeps the accent default for a link', () => {
+    expect(resolveButtonView({ variant: 'link' }).className).toContain(buttonClassNames.toneAccent);
   });
 });
 
 describe('resolveButtonView — dashed', () => {
   it('draws a dashed frame on a secondary button', () => {
     expect(resolveButtonView({ variant: 'secondary', dashed: true }).className).toBe(
-      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.dashed} ${buttonClassNames.normal}`,
+      `${buttonClassNames.root} ${buttonClassNames.secondary} ${buttonClassNames.toneMuted} ${buttonClassNames.dashed} ${buttonClassNames.normal}`,
     );
   });
 
