@@ -37,6 +37,7 @@ describe('Button link styles', () => {
   });
 
   it.each<[keyof typeof buttonClassNames, string]>([
+    ['toneDefault', 'var(--ink)'],
     ['toneAccent', 'var(--accT)'],
     ['toneMuted', 'var(--sub)'],
     ['toneDanger', 'var(--err)'],
