@@ -77,6 +77,16 @@ describe('Button secondary styles', () => {
       ),
     ).toStrictEqual([]);
   });
+
+  // Выбранное состояние в прототипе красится второй поверхностью: фильтр доски
+  // `flt ? 'var(--s2)'`, «⋯» карточки `menuBg: on ? 'var(--s2)'`. `--accent`
+  // там заливает только главное действие, и примесь акцента делала кнопку
+  // похожей на приглушённую копию «Новой задачи» рядом.
+  it('кладёт под нажатую кнопку вторую поверхность, а не акцент', () => {
+    expect(
+      scssDeclarations(rules, `${secondarySelector}[data-active="true"]:not(:disabled)`),
+    ).toStrictEqual({ background: 'var(--s2)', color: 'var(--ink)' });
+  });
 });
 
 /**
