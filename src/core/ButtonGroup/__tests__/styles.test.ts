@@ -24,9 +24,11 @@ describe('ButtonGroup styles', () => {
   });
 
   // Углы подгоняются к плашке вручную: внутренние квадратные, внешние — по
-  // радиусу группы.
+  // радиусу группы. Рамка у кнопок внутри снимается: она есть всегда, пусть и
+  // прозрачная, и добавляла плашке две толщины сверх одиночной кнопки рядом.
   it('квадратит внутренние углы кнопок и скругляет внешние', () => {
     expect(scssDeclarations(rules, `${rootSelector} > *`)).toStrictEqual({
+      'border-width': '0',
       'border-radius': '0',
     });
     expect(scssDeclarations(rules, `${rootSelector} > *:first-child`)).toStrictEqual({
