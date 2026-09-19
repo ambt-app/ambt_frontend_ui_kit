@@ -41,6 +41,26 @@ describe('ButtonGroup styles', () => {
     });
   });
 
+  // На стыке поля соседей складывались в двойное: у прототипа «✕» стоит в 8 от
+  // каретки, а выходило 24. Остаётся одно поле — у правого соседа.
+  it('оставляет на стыке одно поле вместо двух', () => {
+    expect(scssDeclarations(rules, `${rootSelector} > *:not(:last-child)`)).toStrictEqual({
+      'padding-right': '0',
+    });
+    expect(scssDeclarations(rules, `${rootSelector} > *:not(:first-child)`)).toStrictEqual({
+      'padding-left': '8px',
+    });
+  });
+
+  // Квадрат иконочной кнопки внутри плашки уступает место полям: жёсткая ширина
+  // их не слышит.
+  it('распускает квадрат иконочной кнопки внутри плашки', () => {
+    expect(scssDeclarations(rules, `${rootSelector} > .ambt-button--icon-only`)).toMatchObject({
+      width: 'auto',
+      'padding-right': '14px',
+    });
+  });
+
   // Та же вторая поверхность, что у нажатой одиночной кнопки.
   it('кладёт под применённую плашку вторую поверхность', () => {
     expect(scssDeclarations(rules, `${rootSelector}[data-active="true"]`)).toStrictEqual({
