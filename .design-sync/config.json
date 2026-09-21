@@ -7,6 +7,7 @@
   "storybookStatic": ".design-sync/sb-reference",
   "buildCmd": "pnpm build",
   "entry": "./dist/react/index.js",
+  "extraFonts": ["dist/fonts/fonts.css"],
   "tsconfig": ".design-sync/tsconfig.dssync.json",
   "libOverrides": {
     "dts.mjs": "findTypesRoot не читает карту exports; типы пакета объявлены только в exports['.'].types, в корне dist/ нет .d.ts"

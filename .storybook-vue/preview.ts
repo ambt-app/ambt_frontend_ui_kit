@@ -3,6 +3,8 @@ import { setup } from 'storybook-vue3-rsbuild';
 import { createMemoryHistory, createRouter } from 'vue-router';
 // Тот же набор, что уезжает в dist/styles.css: компоненты стили сами не импортируют.
 import '../src/styles';
+// Шрифты — отдельным входом, как у хоста: в styles.css их нет (src/fonts/README.md).
+import '../src/fonts/fonts.css';
 import '../.storybook/canvas.css';
 import {
   appearanceGlobalTypes,

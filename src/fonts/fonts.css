@@ -1,0 +1,139 @@
+/*
+ * Шрифты кита — собственная поставка, без Google Fonts: комплект обязан
+ * работать без интернета (self-hosted, ADR-040), и ни один клиент не должен
+ * ходить к третьей стороне за типографикой.
+ *
+ * Файл НЕ входит в styles.css и подключается отдельно. `@ambt-app/ui-kit/fonts.css`
+ * импортирует хост, а ремоуты — только в standalone-входе, который под хостом не
+ * исполняется. styles.css везут и ремоуты (profile — в экспонируемом модуле), и
+ * сборщик каждого выпустил бы woff2 под своим адресом (/static/font/…,
+ * /remotes/<x>/static/font/…). Копия ремоута объявляет те же начертания позже
+ * хостовской и по правилам CSS побеждает — браузер перекачал бы шрифты с нового
+ * адреса, а пока качает, показал бы весь текст страницы системным шрифтом. Одно
+ * объявление на документ — один адрес и ни одного лишнего запроса.
+ *
+ * Состав — ровно то, что рисуют макеты (Figma Ambt–v1) и просят стили:
+ * Geologica 600 — display Верстака и Инея; IBM Plex Sans 400/500/600 — их текст;
+ * IBM Plex Mono 400/500/600 — моно и лейблы всех стилистик, кроме Линзы (600 —
+ * метка «удалится сегодня» в архиве трекера); Rubik 400/500/600/900 — Бетон
+ * целиком (display 900); Onest 400/500/600 — Линза. Курсивов нет ни в макетах,
+ * ни в коде. Браузер качает только те начертания, которыми реально набран текст,
+ * так что 14 объявлений ничего не стоят.
+ *
+ * Файлы — статические начертания из дистрибутива Google Fonts, переупакованные
+ * в WOFF2 без сабсеттинга и иных правок: у IBM Plex зарезервировано имя «Plex»
+ * (OFL 1.1), изменённую версию под этим именем распространять нельзя. Лицензии —
+ * в licenses/, происхождение и порядок замены — в README.md рядом.
+ */
+
+@font-face {
+  font-family: "Geologica";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./geologica-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./ibm-plex-sans-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./ibm-plex-sans-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./ibm-plex-sans-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./ibm-plex-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./ibm-plex-mono-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./ibm-plex-mono-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./rubik-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./rubik-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./rubik-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("./rubik-900.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./onest-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./onest-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./onest-600.woff2") format("woff2");
+}

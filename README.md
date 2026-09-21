@@ -35,7 +35,8 @@ pnpm add @ambt-app/ui-kit
 
 ```tsx
 import { Button } from '@ambt-app/ui-kit/react';
-import '@ambt-app/ui-kit/styles.css'; // Inter + токены + стили компонентов
+import '@ambt-app/ui-kit/styles.css'; // токены + стили компонентов
+import '@ambt-app/ui-kit/fonts.css'; // шрифты — в хосте и в standalone-входе ремоута
 ```
 
 ```vue
@@ -47,6 +48,13 @@ import { Button } from '@ambt-app/ui-kit/vue';
   <Button variant="primary">Сохранить</Button>
 </template>
 ```
+
+**Переход на `fonts.css` (breaking).** Раньше `styles.css` сам тянул шрифты `@import`-ом с
+Google Fonts. С релиза, в котором появился экспорт `./fonts.css`, в `styles.css` шрифтов нет:
+`@font-face` и WOFF2 едут отдельно. Потребителю, который подключал только `styles.css`, нужно
+добавить `import '@ambt-app/ui-kit/fonts.css'` — один раз на документ: в хосте и в
+standalone-входе ремоута, но не в его экспонируемом модуле. Без этого сборка не упадёт, а
+текст молча уйдёт в системный шрифт.
 
 Корневого импорта `@ambt-app/ui-kit` нет с 1.0.0: пакет мультифреймворковый,
 вход выбирается только подпутём — `/react` либо `/vue`.
@@ -82,16 +90,23 @@ src/
   vue/                  вход `@ambt-app/ui-kit/vue`: SFC поверх ядра
     Button/
   styles/               вход `@ambt-app/ui-kit/styles.css`
-    fonts.scss          Inter (Google Fonts) + body font-family
-    tokens.scss         :root — палитра, семантика, типографика, elevation
+    fonts.scss          body font-family (сами шрифты — в fonts/)
+    tokens.css          :root и стилистики — палитра, форма, типографика, тени
     scrollbars.scss     глобальный скроллбар (Figma Scrollbar/Vertical)
-    index.ts            шрифты + токены + скроллбар + стили всех компонентов
+    index.ts            токены + каркас + скроллбар + стили всех компонентов
+  fonts/                экспорт `@ambt-app/ui-kit/fonts.css` → dist/fonts/
+    fonts.css           14 @font-face пяти семейств
+    *.woff2, licenses/  файлы шрифтов и тексты OFL 1.1
 ```
 
-`styles.css` — единственное место, где подключается Inter (веса 400–700).
-Потребителям не нужен свой Google Fonts `@import`; достаточно
-`font-family: var(--font-sans)`. Storybook (React и Vue) импортирует
-`src/styles`, поэтому шрифт и токены там применяются автоматически.
+Шрифты кит поставляет сам, без Google Fonts: комплект обязан работать без
+интернета. `@font-face` лежат в отдельном `fonts.css`, а не в `styles.css`.
+`styles.css` везут и хост, и ремоуты, и объявления в нём дали бы каждому ремоуту
+свой адрес тех же файлов. Поэтому `fonts.css` импортирует **хост**, рядом со
+`styles.css`, а ремоуты — только в standalone-входе, который под хостом не
+исполняется. Storybook (React и Vue) импортирует
+`src/styles` и `src/fonts/fonts.css`. Состав, происхождение, лицензии и порядок
+замены описаны в [`src/fonts/README.md`](src/fonts/README.md).
 
 Сборка даёт артефакты: `dist/react/index.js`, `dist/vue/index.js`, их `.d.ts`
 и общий `dist/styles.css`. Декларации эмитит `vue-tsc` (rslib `lib.dts` не
@@ -150,8 +165,8 @@ pnpm dev                                  # rslib build --watch → dist/
 AMBT_LOCAL_PKGS=ui-kit pnpm dev           # или =1 / =all / =ui-kit,icons
 ```
 
-Алиас host'а указывает на `dist/react/index.js` и `dist/styles.css`, то есть на
-те же файлы, что видит потребитель из registry.
+Алиас host'а указывает на `dist/react/index.js`, `dist/styles.css` и
+`dist/fonts/fonts.css`, то есть на те же файлы, что видит потребитель из registry.
 
 Две оговорки, обе следуют из того, что alias работает только на этапе
 бандлинга:

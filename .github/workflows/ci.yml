@@ -52,6 +52,23 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Артефакт, а не исходники: styles.css везёт каждый MFE, и шрифтов в нём быть
+      # не должно — ни @import, ни @font-face, ни внешних url(). Они едут отдельным
+      # dist/fonts/fonts.css, который подключает только хост (ADR-041). Каждое
+      # объявление в fonts.css — со своим файлом рядом.
+      - name: Fonts only in dist/fonts
+        run: |
+          if grep -Eq "@import|@font-face|url\(['\"]?(https?:)?//" dist/styles.css; then
+            echo "::error file=dist/styles.css::styles.css не должен тянуть шрифты и внешние ресурсы"
+            exit 1
+          fi
+          faces=$(grep -c '@font-face' dist/fonts/fonts.css)
+          files=$(ls dist/fonts/*.woff2 | wc -l)
+          if [ "$faces" -ne "$files" ]; then
+            echo "::error file=dist/fonts/fonts.css::@font-face: $faces, WOFF2: $files"
+            exit 1
+          fi
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4

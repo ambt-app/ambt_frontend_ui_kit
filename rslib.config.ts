@@ -30,6 +30,11 @@ export default defineConfig({
   ],
   output: {
     target: 'web',
+    // Шрифты — не вход сборки, а готовые файлы: fonts.css и WOFF2 едут в
+    // dist/fonts/ как есть, и url() в fonts.css остаются относительными. Их
+    // разрешит сборщик того, кто импортирует `@ambt-app/ui-kit/fonts.css`, —
+    // хоста (почему не styles.css — в шапке src/fonts/fonts.css).
+    copy: [{ from: './src/fonts', to: 'fonts', globOptions: { ignore: ['**/__tests__/**'] } }],
   },
   plugins: [pluginReact(), pluginVue(), pluginSass()],
 });
