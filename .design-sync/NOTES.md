@@ -105,7 +105,7 @@ node .ds-sync/package-build.mjs --config .design-sync/config.json \
   те же превью значит проверять свой хром, а не артефакты. Файловые проверки
   (`[SYNC_STALE]`, шапка бандла, CSS/шрифты, разбор `.d.ts`) всё равно
   отработали. Нужен полный проход — `--render-sample 0`.
-- `[FONT_REMOTE] "Inter"` — известное, см. риски ниже.
+- `[FONT_REMOTE] "Inter"` — было до 21.09.2026 (Google Fonts); теперь шрифты свои, см. риски ниже.
 
 Сверку `conventions.md` со свежей сборкой на пересинке делать **обязательно**
 (файл не переписывать — только проверять имена). На этом прогоне сошлось всё:
@@ -114,16 +114,15 @@ node .ds-sync/package-build.mjs --config .design-sync/config.json \
 
 ## Риски пересинка
 
-- **Inter тянется с Google Fonts** — `src/styles/fonts.scss` держит
-  `@import url("https://fonts.googleapis.com/css2?family=Inter…")`, локальных
-  `@font-face`/`woff2` в пакете нет (`[FONT_REMOTE]` в валидаторе, каталог
-  `fonts/` в бандле пустой). Так пакет устроен сам, поэтому превью честны, но:
-  если у рантайма claude.ai/design не будет доступа к `fonts.googleapis.com`,
-  вся типографика уедет в системный fallback. Сверочный цикл этого **не
-  увидит** — сторибук-эталон грузит шрифт тем же `@import`, так что обе
-  панели деградируют одинаково. Проверять глазами в самом проекте.
-  По той же причине compare нужно гонять из шелла с сетью наружу — иначе
-  `[ASSETS_BLOCKED]`.
+- **Шрифты — свои, но не в `styles.css`** (с 21.09.2026, ADR-041 монорепо).
+  `@font-face` и 14 WOFF2 лежат в `dist/fonts/fonts.css`, а `dist/styles.css`
+  шрифтов не содержит. Конвертер берёт `@font-face` только из бандл-CSS, поэтому
+  в `config.json` стоит `extraFonts: ["dist/fonts/fonts.css"]`: без неё каталог
+  `fonts/` бандла пуст, и превью уходят в системный шрифт. Эталонный Storybook
+  импортирует `src/fonts/fonts.css` в `preview.ts`. Сети наружу шрифтам больше
+  не нужно. Пайплайн пересинка отстал от редизайна: заметки выше и
+  `conventions.md` ещё описывают Inter, `ds-surface.tsx` — старые токены. Сверять
+  на ближайшем пересинке.
 - **Тёмная тема — дефолт сторибука, а не компонентов.** `.storybook/preview.ts`
   ставит `initialGlobals.backgrounds.value = 'dark'` (`#0e0e1a`). Это чисто
   сторибучная обёртка, в `dist/styles.css` её нет. Если превью и эталон
