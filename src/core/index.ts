@@ -188,6 +188,7 @@ export {
   keyChipClassNames,
   resolveKeyChipView,
 } from './KeyChip';
+export { LICENSE_EVENT, notifyLicense } from './License';
 export {
   acquireContextMenuInputTracker,
   type ContextMenuEventLike,
