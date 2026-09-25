@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    # Свой раннер в Linux-VM (infra/ci-runner в platform-репо): минуты GitHub
+    # кончились 24.09, а на self-hosted они не тарифицируются вовсе.
+    # Переменная, а не литерал: незаданная AMBT_RUNNER даёт пустую строку,
+    # и || возвращает джоб на ubuntu-latest — это и есть путь назад.
+    runs-on: ${{ vars.AMBT_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
 
