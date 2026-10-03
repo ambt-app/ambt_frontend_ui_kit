@@ -4,7 +4,6 @@ import {
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
-  resolveActionSheetView,
   resolvePopoverPanelStyle,
   resolvePopoverTabTarget,
   resolvePopoverView,
@@ -99,13 +98,6 @@ const view = computed(() => {
   });
 });
 
-/**
- * Тело листа (ADR-058) — оформление `ActionSheet`: ручка и заголовок, а под
- * ним содержимое поповера в колонке листа. Заголовок — та же подпись, что у
- * диалога (`aria-label`), поэтому скринридеру он не дублируется.
- */
-const sheetView = resolveActionSheetView({ hasTitle: true });
-
 const panelAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
   return rest;
@@ -184,18 +176,11 @@ const sync = async (): Promise<void> => {
   measure();
 };
 
-// Смена вида при открытом поповере пересобирает панель вместе с содержимым:
-// узел, на котором стоял фокус, ушёл из документа. Фокус ставится заново.
-// `flush: 'sync'` — чтобы сброс успел раньше пересинхронизации ниже (`sync`),
-// которая этот фокус и ставит.
-watch(
-  () => view.value.isSheet,
-  () => {
-    focused = false;
-  },
-  { flush: 'sync' },
-);
-
+// Смена вида у открытого поповера фокус заново не ставит: панель и обёртка
+// содержимого остаются теми же узлами (меняются только классы), и фокус,
+// который пользователь перевёл внутрь, стоит на месте. Поставить его ещё раз
+// значило бы выдернуть его из строки поиска на `initialFocus` или на панель.
+// Ставит его только следующее открытие (`focused` сбрасывает закрытие в `sync`).
 watch([shown, () => props.anchor, () => props.width, () => view.value.isSheet], sync, {
   immediate: true,
 });
@@ -414,18 +399,25 @@ const onLayerClick = (event: MouseEvent): void => {
         :aria-label="label"
         tabindex="-1"
       >
-        <!-- Тело листа: ручка, заголовок (та же подпись, что у диалога, —
-             поэтому скрыт от скринридера) и колонка содержимого. -->
-        <div v-if="view.isSheet" :class="sheetView.className">
-          <div :class="sheetView.grabberClassName" aria-hidden="true">
-            <div :class="sheetView.handleClassName" />
-          </div>
-          <p :class="sheetView.titleClassName" aria-hidden="true">{{ label }}</p>
-          <div :class="view.sheetContentClassName">
-            <slot />
-          </div>
+        <!-- Ручка и заголовок листа — оформление `ActionSheet` (ADR-058);
+             поверхность листа — сама панель. Заголовок — та же подпись, что у
+             диалога (`aria-label`), поэтому скринридеру он не дублируется. Оба
+             стоят перед содержимым условными соседями, а слот — в одной и той
+             же обёртке в обоих видах (в панели она без коробки, в листе —
+             колонка под шапкой). Так смена вида у открытого поповера патчит
+             содержимое, а не пересоздаёт его: набранный поиск, фокус и
+             пролистанный месяц переживают поворот телефона. Слот в двух ветках
+             `v-if`/`v-else` дал бы два разных узла — и новое содержимое при
+             каждой смене. -->
+        <div v-if="view.isSheet" :class="view.sheetGrabberClassName" aria-hidden="true">
+          <div :class="view.sheetHandleClassName" />
         </div>
-        <slot v-else />
+        <p v-if="view.isSheet" :class="view.sheetTitleClassName" aria-hidden="true">
+          {{ label }}
+        </p>
+        <div :class="view.bodyClassName">
+          <slot />
+        </div>
       </div>
     </div>
   </Teleport>

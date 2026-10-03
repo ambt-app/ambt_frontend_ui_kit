@@ -918,21 +918,29 @@ describe('Popover sheet (vue)', () => {
     expect(backdrop.nextElementSibling).toBe(dialogOf());
     expect(backdrop.getAttribute('aria-hidden')).toBe('true');
 
+    // Поверхность и оформление `ActionSheet` — на самой панели.
     const dialog = dialogOf() as HTMLElement;
     expect(dialog.classList.contains(sheetClassNames.surface)).toBe(true);
     expect(dialog.classList.contains(sheetClassNames.surfacePinned)).toBe(true);
+    expect(dialog.classList.contains(actionSheetClassNames.root)).toBe(true);
     expect(dialog.classList.contains(popoverClassNames.sheet)).toBe(true);
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-label')).toBe('Выбор доски');
     expect(dialog.getAttribute('tabindex')).toBe('-1');
 
+    // Ручка, заголовок и колонка содержимого — прямые дети панели, по порядку:
+    // обёртка содержимого стоит последней, как единственный ребёнок панели.
+    const [grabber, title, content] = Array.from(dialog.children) as HTMLElement[];
+    expect(dialog.children).toHaveLength(3);
+    expect(grabber?.classList.contains(actionSheetClassNames.grabber)).toBe(true);
+    expect(grabber?.getAttribute('aria-hidden')).toBe('true');
+    expect(grabber?.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
     // Заголовок — та же подпись, что у диалога: видна глазу, скринридеру не дублируется.
-    const title = dialog.querySelector(`.${actionSheetClassNames.title}`) as HTMLElement;
-    expect(title.textContent?.trim()).toBe('Выбор доски');
-    expect(title.getAttribute('aria-hidden')).toBe('true');
-    expect(dialog.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
-    const content = dialog.querySelector(`.${sheetClassNames.content}`) as HTMLElement;
-    expect(content.textContent?.trim()).toBe('Бэклог');
+    expect(title?.classList.contains(actionSheetClassNames.title)).toBe(true);
+    expect(title?.textContent?.trim()).toBe('Выбор доски');
+    expect(title?.getAttribute('aria-hidden')).toBe('true');
+    expect(content?.className).toBe(sheetClassNames.content);
+    expect(content?.textContent?.trim()).toBe('Бэклог');
   });
 
   // Лист прижат к низу экрана: ни координат, ни ширины, ни `visibility: hidden`.
@@ -1090,9 +1098,10 @@ describe('Popover sheet (vue)', () => {
     expect(dialogOf()?.classList.contains(popoverClassNames.sheet)).toBe(true);
   });
 
-  // Смена вида пересобирает содержимое: узел с фокусом ушёл из документа, и
-  // фокус ставится заново — в новый `initialFocus`, а не теряется в `body`.
-  it('puts the focus back in when the open popover changes its view', async () => {
+  // Смена вида у открытого поповера содержимое не пересоздаёт: обёртка слота
+  // стоит на том же месте дерева в обоих видах. Узел с фокусом остаётся в
+  // документе, и фокус — на нём, а не на `initialFocus` и не в `body`.
+  it('keeps the content and the focus when the open popover changes its view', async () => {
     const media = installSheetMedia(false);
     mount(WithSearch, {
       props: { anchor: makeAnchor(), presentation: 'auto' },
@@ -1100,18 +1109,65 @@ describe('Popover sheet (vue)', () => {
     });
     await flushPromises();
     expect(panelOf()).not.toBeNull();
-    const first = searchOf();
-    expect(document.activeElement).toBe(first);
+    const search = searchOf() as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+    // В панели обёртка содержимого — узел без коробки (`display: contents`).
+    expect(search.parentElement?.className).toBe(popoverClassNames.body);
 
     await media.set(true);
     expect(backdropOf()).not.toBeNull();
-    expect(searchOf()).not.toBe(first);
-    expect(document.activeElement).toBe(searchOf());
+    expect(searchOf()).toBe(search);
+    expect(search.parentElement?.className).toBe(sheetClassNames.content);
+    expect(document.activeElement).toBe(search);
 
     await media.set(false);
     expect(backdropOf()).toBeNull();
     expect(panelOf()?.style.top).toBe('146px');
-    expect(document.activeElement).toBe(searchOf());
+    expect(searchOf()).toBe(search);
+    expect(document.activeElement).toBe(search);
+  });
+
+  // Ради этого содержимое и не пересоздаётся: поворот телефона у открытого
+  // поповера не стирает то, что успели набрать в поиске встроенного списка.
+  it('keeps the typed query of an embedded select when the open popover changes its view', async () => {
+    const media = installSheetMedia(false);
+    const user = userEvent.setup();
+    mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски' },
+      slots: {
+        default: () =>
+          h(Select, {
+            embedded: true,
+            'aria-label': 'Доска',
+            options: [
+              { value: 'dev', label: 'Разработка' },
+              { value: 'ops', label: 'Операции' },
+            ],
+          }),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const search = document.querySelector<HTMLInputElement>(
+      '[role="combobox"]',
+    ) as HTMLInputElement;
+    search.focus();
+    await user.keyboard('Опе');
+    expect(search.value).toBe('Опе');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+
+    await media.set(true);
+    expect(backdropOf()).not.toBeNull();
+    expect(document.querySelector('[role="combobox"]')).toBe(search);
+    expect(search.value).toBe('Опе');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(document.activeElement).toBe(search);
+
+    await media.set(false);
+    expect(backdropOf()).toBeNull();
+    expect(document.querySelector('[role="combobox"]')).toBe(search);
+    expect(search.value).toBe('Опе');
+    expect(document.activeElement).toBe(search);
   });
 
   // iOS ужимает клавиатурой только visual viewport: лист, прижатый к низу

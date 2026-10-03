@@ -414,8 +414,8 @@ describe('Popover sheet presentation (react)', () => {
     expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
   });
 
-  // Переход через 768 открытый поповер не закрывает: содержимое пересобирается
-  // в другой обёртке, и фокус ставится заново — в ту же строку поиска.
+  // Переход через 768 открытый поповер не закрывает, а содержимое не трогает:
+  // обёртка у него та же в обоих видах, и фокус остаётся в строке поиска.
   it('keeps the focus in the search as the window crosses 768 while open', () => {
     const media = installSheetMedia(false);
     render(<WithSearch presentation="auto" />);
@@ -430,5 +430,117 @@ describe('Popover sheet presentation (react)', () => {
 
     expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
     expect(screen.getByLabelText('Поиск участника')).toHaveFocus();
+  });
+});
+
+/**
+ * Смена вида у открытого поповера содержимое не пересоздаёт. Ручка и заголовок
+ * листа встают перед ним условными соседями, а обёртка содержимого стоит на
+ * том же месте дерева в обоих видах — меняется только её класс (в панели —
+ * узел без коробки, в листе — колонка листа). Иначе поворот телефона сбрасывал
+ * бы набранный поиск, фокус и пролистанный месяц: состояние живёт в самом
+ * содержимом, у встроенного `Select` — неуправляемая строка поиска.
+ */
+describe('Popover content across the views (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+  });
+
+  const boards = [
+    { value: 'dev', label: 'Разработка' },
+    { value: 'ops', label: 'Операции' },
+  ];
+
+  /** Поповер выбора доски со встроенным неуправляемым списком. */
+  const BoardPicker = ({ presentation }: { presentation: PopoverProps['presentation'] }) => {
+    const anchorRef = useRef<HTMLElement | null>(null);
+    anchorRef.current ??= makeAnchor();
+    return (
+      <Popover
+        open
+        anchor={anchorRef.current}
+        width={280}
+        label="Выбор доски"
+        presentation={presentation}
+        onClose={vi.fn()}
+      >
+        <Select embedded aria-label="Доска" options={boards} />
+      </Popover>
+    );
+  };
+
+  /** Набрать строку во встроенном списке; вернуть узел строки. */
+  const typeQuery = async (): Promise<HTMLInputElement> => {
+    const user = userEvent.setup();
+    const search = screen.getByRole('combobox', { name: 'Доска' }) as HTMLInputElement;
+    await user.click(search);
+    await user.keyboard('Опер');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    return search;
+  };
+
+  /** Тот же узел строки — с набранным, с фокусом и с той же выдачей. */
+  const expectSameSearch = (search: HTMLInputElement): void => {
+    expect(screen.getByRole('combobox', { name: 'Доска' })).toBe(search);
+    expect(search).toHaveValue('Опер');
+    expect(search).toHaveFocus();
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'Операции' })).toBeInTheDocument();
+  };
+
+  // Раскладка панели: у листа ручка и заголовок перед обёрткой, у панели —
+  // одна обёртка. Корень `ActionSheet` — сама панель листа.
+  it('keeps one content wrapper in place and swaps only its class', () => {
+    const { rerender } = render(<BoardPicker presentation="panel" />);
+    const dialog = screen.getByRole('dialog');
+    const body = dialog.lastElementChild as HTMLElement;
+    expect(Array.from(dialog.children)).toEqual([body]);
+    expect(body).toHaveClass(popoverClassNames.body);
+    expect(dialog).not.toHaveClass(actionSheetClassNames.root);
+
+    rerender(<BoardPicker presentation="sheet" />);
+
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(dialog).toHaveClass(actionSheetClassNames.root);
+    expect(Array.from(dialog.children).map((node) => node.className)).toEqual([
+      actionSheetClassNames.grabber,
+      actionSheetClassNames.title,
+      sheetClassNames.content,
+    ]);
+    expect(dialog.lastElementChild).toBe(body);
+    expect(body).not.toHaveClass(popoverClassNames.body);
+    expect(screen.getByRole('listbox').parentElement?.parentElement).toBe(body);
+  });
+
+  it('keeps the typed query and the focus when the presentation flips', async () => {
+    const { rerender } = render(<BoardPicker presentation="panel" />);
+    const search = await typeQuery();
+
+    rerender(<BoardPicker presentation="sheet" />);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.sheet);
+    expectSameSearch(search);
+
+    rerender(<BoardPicker presentation="panel" />);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
+    expectSameSearch(search);
+  });
+
+  it('keeps the typed query and the focus as the window crosses 768', async () => {
+    const media = installSheetMedia(false);
+    render(<BoardPicker presentation="auto" />);
+    const search = await typeQuery();
+
+    media.set(true);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.sheet);
+    expectSameSearch(search);
+
+    media.set(false);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
+    expectSameSearch(search);
   });
 });

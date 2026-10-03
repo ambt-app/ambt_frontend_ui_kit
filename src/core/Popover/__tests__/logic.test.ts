@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { actionSheetClassNames } from '../../ActionSheet/classNames';
 import { sheetClassNames } from '../../shared/sheet';
 import { popoverClassNames } from '../classNames';
 import {
@@ -15,7 +16,10 @@ describe('resolvePopoverView', () => {
       layerClassName: popoverClassNames.layer,
       panelClassName: popoverClassNames.panel,
       sheetBackdropClassName: sheetClassNames.backdrop,
-      sheetContentClassName: sheetClassNames.content,
+      sheetGrabberClassName: actionSheetClassNames.grabber,
+      sheetHandleClassName: actionSheetClassNames.handle,
+      sheetTitleClassName: actionSheetClassNames.title,
+      bodyClassName: popoverClassNames.body,
       isSheet: false,
     });
   });
@@ -34,9 +38,13 @@ describe('resolvePopoverView', () => {
     expect(view.panelClassName.split(' ')).toEqual([
       sheetClassNames.surface,
       sheetClassNames.surfacePinned,
+      actionSheetClassNames.root,
       popoverClassNames.sheet,
       'task-pop',
     ]);
+    // Содержимое — в той же обёртке, что в панели, только колонкой листа: при
+    // смене вида оно не пересоздаётся.
+    expect(view.bodyClassName).toBe(sheetClassNames.content);
   });
 
   // Класс потребителя — на панель: поверхность — она, перехватчик прозрачен.

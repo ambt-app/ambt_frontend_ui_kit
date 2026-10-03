@@ -1467,6 +1467,186 @@ describe('Select sheet', () => {
     expect(document.activeElement).toBe(field.element);
   });
 
+  // Ручка, заголовок и поля листа не фокусируемы: нажатие на них роняло бы
+  // фокус в `body`, и стрелки с Enter переставали бы доходить до списка.
+  // Каретку в строку поиска нажатие по-прежнему ставит.
+  it('keeps the focus on the search when the sheet title is pressed', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Select, {
+      props: {
+        id: 'city',
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+      },
+      attachTo: document.body,
+    });
+    const field = wrapper.get('[role="combobox"]').element as HTMLElement;
+
+    await user.click(field);
+    await flushPromises();
+    const search = sheetSearch() as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+
+    const title = sheetLayer()?.querySelector(`.${actionSheetClassNames.title}`) as HTMLElement;
+    await user.click(title);
+    await user.click(
+      sheetLayer()?.querySelector(`.${actionSheetClassNames.grabber}`) as HTMLElement,
+    );
+    expect(sheetLayer()).not.toBeNull();
+    expect(document.activeElement).toBe(search);
+
+    // Клавиатура по-прежнему у строки: стрелка ведёт список.
+    await user.keyboard('{ArrowDown}');
+    expect(search.getAttribute('aria-activedescendant')).toBe('city-option-2');
+
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    search.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(false);
+
+    // Закрытию есть откуда вернуть фокус: он не упал в `body` по дороге.
+    await user.click(sheetBackdrop() as HTMLElement);
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
+  // Управляемый `open` родитель снимает и сам, мимо `setOpen`: лист уходит
+  // вместе со строкой поиска, на которой стоял фокус, и фокус возвращается на
+  // поле, а не остаётся в `body`.
+  it('returns the focus to the field when the parent closes a controlled sheet', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+        open: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(sheetSearch());
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement).toBe(wrapper.get('[role="combobox"]').element);
+  });
+
+  // Лист, открытый до выключения поля (multi, сохранение на каждый выбор):
+  // затемнение перекрывает экран, Esc на таче нет — закрыть его больше нечем.
+  it('closes a sheet of a disabled field on the backdrop', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Метки',
+        variant: 'multi' as const,
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await wrapper.setProps({ disabled: true });
+    expect(sheetLayer()).not.toBeNull();
+
+    (sheetBackdrop() as HTMLElement).click();
+    await nextTick();
+
+    expect(sheetLayer()).toBeNull();
+    expect(wrapper.emitted('update:open')?.at(-1)?.[0]).toBe(false);
+
+    // Открыть выключенное поле по-прежнему нельзя.
+    await wrapper.get('[role="combobox"]').trigger('click');
+    await flushPromises();
+    expect(sheetLayer()).toBeNull();
+  });
+
+  // Смена строки может оставить активным тот же первый пункт, а плана, смена
+  // которого перезапустила бы прокрутку, у листа нет: пролистанный вниз список
+  // всё равно возвращается к активному пункту.
+  it('scrolls its list back to the active option when the query keeps the index', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      value: String(index + 1),
+      label: `Option ${index + 1}`,
+    }));
+    mount(Select, {
+      props: {
+        label: 'Город',
+        variant: 'search' as const,
+        options: many,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const list = listbox() as HTMLElement;
+    mockListGeometry(list, 100, 40);
+    list.scrollTop = 200;
+    expect(optionAt(0).classList.contains(selectClassNames.optionActive)).toBe(true);
+
+    const search = sheetSearch() as HTMLInputElement;
+    search.value = 'Option';
+    search.dispatchEvent(new Event('input'));
+    await flushPromises();
+
+    expect(optionEls()).toHaveLength(10);
+    expect(optionAt(0).classList.contains(selectClassNames.optionActive)).toBe(true);
+    expect(list.scrollTop).toBe(0);
+  });
+
+  // `hover: none` гасит рамку активного пункта листа (палец), но не тогда,
+  // когда список ведут стрелками: модификатор списка живёт до закрытия.
+  it('marks the list as keyboard-driven after an arrow and drops the mark on close', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const },
+      attachTo: document.body,
+    });
+    const field = wrapper.get('[role="combobox"]').element as HTMLElement;
+    const keyboardMarked = () =>
+      listbox()?.classList.contains(selectClassNames.listKeyboard) ?? false;
+
+    await user.click(field);
+    await flushPromises();
+    expect(listbox()?.classList.contains(selectClassNames.list)).toBe(true);
+    expect(keyboardMarked()).toBe(false);
+
+    await user.keyboard('{ArrowDown}');
+    expect(keyboardMarked()).toBe(true);
+
+    await user.keyboard('{Escape}');
+    await flushPromises();
+    expect(sheetLayer()).toBeNull();
+
+    await user.click(field);
+    await flushPromises();
+    expect(sheetLayer()).not.toBeNull();
+    expect(keyboardMarked()).toBe(false);
+  });
+
+  // Признак клавиатуры снимает и закрытие, которое родитель сделал сам.
+  it('drops the keyboard mark when the parent closes a controlled sheet', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const, open: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'ArrowDown' });
+    expect(listbox()?.classList.contains(selectClassNames.listKeyboard)).toBe(true);
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    expect(listbox()?.classList.contains(selectClassNames.listKeyboard)).toBe(false);
+  });
+
   // Флага «ждём план» у листа нет: координат он не получает, а список виден сразу.
   it('scrolls its list to the keyboard option without waiting for a plan', async () => {
     const many = Array.from({ length: 10 }, (_, index) => ({

@@ -3,6 +3,8 @@ import {
   type CSSProperties,
   type FC,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type SyntheticEvent,
   useEffect,
   useId,
   useLayoutEffect,
@@ -105,6 +107,20 @@ export const Select: FC<SelectProps> = ({
   const [uncontrolledSearch, setUncontrolledSearch] = useState(defaultSearchValue);
   const query = isSearchControlled ? searchValueProp : uncontrolledSearch;
   const [activeIndex, setActiveIndex] = useState(-1);
+  /**
+   * Просьба довести активный пункт до видимой зоны — счётчиком в состоянии, а
+   * не одним флагом в ссылке: смена строки поиска может оставить индекс
+   * прежним (первый пункт выдачи), и у листа нет плана, смена которого
+   * перезапустила бы эффект прокрутки. Счётчик коммитится тем же рендером, что
+   * и новый индекс, — эффект не успеет сработать по прежнему.
+   */
+  const [scrollRequest, setScrollRequest] = useState(0);
+  /**
+   * Список ведут с клавиатуры (стрелки) — до закрытия. По этому признаку лист
+   * на тач-устройстве показывает рамку активного пункта: `hover: none` говорит
+   * о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
+   */
+  const [keyboardNavigation, setKeyboardNavigation] = useState(false);
 
   // Встроенному вид не нужен: лист ему даёт контейнер, и ширину окна он не слушает.
   const resolvedPresentation = useSheetPresentation(embedded ? 'panel' : presentation);
@@ -119,6 +135,7 @@ export const Select: FC<SelectProps> = ({
     embedded,
     size,
     presentation: resolvedPresentation,
+    keyboardNavigation,
   });
   /**
    * Свежий вид для документных слушателей: они вешаются на время открытия, а
@@ -184,7 +201,10 @@ export const Select: FC<SelectProps> = ({
   const escapeReachesSomeone = !embedded || onOpenChange !== undefined;
 
   const setOpen = (next: boolean) => {
-    if (view.isDisabled) {
+    // Выключенное поле не открывается, но закрыться ему не мешаем: лист,
+    // открытый до выключения (multi, сохранение на каждый выбор), иначе нечем
+    // было бы закрыть — затемнение перекрывает экран, а Esc на таче нет.
+    if (next && view.isDisabled) {
       return;
     }
     // Лист уходит из документа вместе с фокусом, если тот был в нём (строка
@@ -300,6 +320,27 @@ export const Select: FC<SelectProps> = ({
     setPortalTarget(open && !embedded ? resolveSelectDropdownTarget(fieldRef.current) : null);
   }, [open, embedded]);
 
+  /**
+   * Фокус на поле, когда лист ушёл, кем бы он ни был закрыт: управляемый `open`
+   * родитель снимает и сам (сброс формы, таймер), мимо `setOpen`. Лист уходит из
+   * документа в фазе мутаций, раньше этой очистки, и фокус, стоявший в нём
+   * (строка поиска), к её запуску уже в `body` — поэтому проверка и на `body`.
+   * Фокус, который ушёл куда-то сам (окно, открытое выбором), не трогаем.
+   */
+  useLayoutEffect(() => {
+    if (!open || !view.isSheet) {
+      return;
+    }
+    return () => {
+      const active = document.activeElement;
+      const lost =
+        active === null || active === document.body || dropdownRef.current?.contains(active);
+      if (lost && fieldRef.current?.isConnected) {
+        fieldRef.current.focus({ preventScroll: true });
+      }
+    };
+  }, [open, view.isSheet]);
+
   // Координаты панели: замер сразу после вставки в документ и на ресайзе.
   // useLayoutEffect, а не useEffect, — иначе кадр между вставкой и замером
   // успел бы показать панель в левом верхнем углу.
@@ -351,6 +392,10 @@ export const Select: FC<SelectProps> = ({
   useEffect(() => {
     if (!open) {
       syncedOpenRef.current = false;
+      // Признак клавиатуры живёт до закрытия — любого, и родителем через
+      // управляемый `open` тоже: иначе следующее открытие пальцем показало бы
+      // рамку пункта, которого никто не вёл.
+      setKeyboardNavigation(false);
       return;
     }
     // Прокрутку просим только на открытии и смене строки поиска: там пункт
@@ -375,6 +420,7 @@ export const Select: FC<SelectProps> = ({
     );
     if (restart && filteredOptions.length > 0) {
       scrollActiveRef.current = true;
+      setScrollRequest((count) => count + 1);
     }
     syncedOpenRef.current = true;
     syncedQueryRef.current = query;
@@ -395,7 +441,7 @@ export const Select: FC<SelectProps> = ({
    * Встроенному плана ждать незачем: предел высоты у его списка задан в стилях,
    * а прокручивается он внутри корня.
    */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: activeIndex в теле не читается, но именно он отмечает коммит нужного рендера — без него эффект срабатывает по прежнему активному пункту
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeIndex и scrollRequest в теле не читаются, но именно они отмечают коммит нужного рендера — без них эффект срабатывает по прежнему активному пункту или не срабатывает вовсе, когда индекс после смены строки остался тем же
   useEffect(() => {
     // Листу плана не ждать: координат у него нет, а список виден сразу.
     if (!open || (!plan && !embedded && !view.isSheet) || !scrollActiveRef.current) {
@@ -406,7 +452,7 @@ export const Select: FC<SelectProps> = ({
     if (scrollActiveOptionIntoView(embedded ? rootRef.current : dropdownRef.current)) {
       scrollActiveRef.current = false;
     }
-  }, [open, plan, activeIndex, embedded, view.isSheet]);
+  }, [open, plan, activeIndex, scrollRequest, embedded, view.isSheet]);
 
   const moveActive = (delta: number) => {
     if (filteredOptions.length === 0) {
@@ -437,6 +483,7 @@ export const Select: FC<SelectProps> = ({
         } else {
           moveActive(1);
           scrollActiveRef.current = true;
+          setKeyboardNavigation(true);
         }
         break;
       case 'ArrowUp':
@@ -446,6 +493,7 @@ export const Select: FC<SelectProps> = ({
         } else {
           moveActive(-1);
           scrollActiveRef.current = true;
+          setKeyboardNavigation(true);
         }
         break;
       case 'Enter':
@@ -705,6 +753,32 @@ export const Select: FC<SelectProps> = ({
   }
 
   /**
+   * Нажатие в листе дальше слоя не идёт. Слой уехал порталом, но синтетические
+   * события React всплывают по дереву компонентов: без остановки щелчок по
+   * затемнению (или по заголовку листа) доходил бы до `onClick` строки или
+   * карточки, в которой стоит поле, а `pointerdown` — до перетаскивания. У
+   * панели такого не было: щелчок мимо неё попадал в страницу под курсором.
+   * Тот же приём у перехватчика `Popover` (`swallowLayerPress`).
+   */
+  const swallowSheetPress = (event: SyntheticEvent<HTMLDivElement>): void => {
+    event.stopPropagation();
+  };
+
+  /**
+   * Нажатие в листе не уводит фокус — кроме строки поиска, где оно ставит
+   * каретку. Ручка, заголовок и поля листа не фокусируемы, и по умолчанию
+   * нажатие на них роняло бы фокус в `body`: стрелки и Enter переставали бы
+   * доходить до списка, а закрытие не нашло бы, откуда вернуть фокус на поле.
+   * Прокрутку касанием и колесом отмена `mousedown` не трогает.
+   */
+  const onSheetMouseDown = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (event.target !== searchRef.current) {
+      event.preventDefault();
+    }
+    event.stopPropagation();
+  };
+
+  /**
    * Лист снизу на узком экране (ADR-058): слой во весь экран, затемнение и
    * поверхность `ActionSheet` — ручка, заголовок (подпись поля), строка поиска
    * поисковых вариантов и список. Немодальный, как панель: фокус у поля или у
@@ -713,17 +787,25 @@ export const Select: FC<SelectProps> = ({
    *
    * Затемнение — узел без роли: у списка нет кнопки «закрыть», и у панели её
    * нет тоже — Esc закрывает с клавиатуры, а для скринридера список и так
-   * закрывается выбором. Его `mousedown` отменён: фокус не должен уйти с поля
-   * или строки поиска на затемнение, иначе закрытие уронило бы его в `body`.
+   * закрывается выбором. Нажатие на него, как и на любое место листа, фокус с
+   * поля или строки поиска не уводит (`onSheetMouseDown`).
    */
   const renderSheet = () => {
     const sheetView = resolveActionSheetView({ hasTitle: Boolean(sheetTitle) });
     return (
-      <div ref={dropdownRef} className={view.sheetLayerClassName}>
+      // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: обработчики только гасят всплытие и смену фокуса, своего действия у слоя нет; клавиатура у списка — на поле и строке поиска
+      <div
+        ref={dropdownRef}
+        className={view.sheetLayerClassName}
+        onPointerDown={swallowSheetPress}
+        onPointerUp={swallowSheetPress}
+        onMouseDown={onSheetMouseDown}
+        onMouseUp={swallowSheetPress}
+        onClick={swallowSheetPress}
+      >
         <div
           className={view.sheetBackdropClassName}
           aria-hidden="true"
-          onMouseDown={(event) => event.preventDefault()}
           onClick={() => setOpen(false)}
         />
         <div className={view.sheetSurfaceClassName}>

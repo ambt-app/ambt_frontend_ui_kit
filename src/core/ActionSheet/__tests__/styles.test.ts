@@ -167,12 +167,18 @@ describe('Sheet layer styles', () => {
     expect(
       scssDeclarations(rules, `.${sheetClassNames.surfacePinned} > .${actionSheetClassNames.root}`),
     ).toStrictEqual({ 'min-height': '0' });
+    // Заголовок не сжимается: как контейнер прокрутки (`overflow: hidden`) он
+    // отдал бы колонке всю высоту, и капс обрезался бы под длинным списком.
+    expect(
+      scssDeclarations(rules, `.${sheetClassNames.surfacePinned} .${actionSheetClassNames.title}`),
+    ).toStrictEqual({ flex: 'none', 'padding-bottom': '6px' });
     expect(scssDeclarations(rules, `.${sheetClassNames.content}`)).toStrictEqual({
       display: 'flex',
       'flex-direction': 'column',
       'box-sizing': 'border-box',
       'min-height': '0',
-      padding: '0 20px',
+      // 4 сверху и снизу — место под кольцо фокуса (2px линии + 2px отступа).
+      padding: '4px 20px',
       // Вбок не прокручивается: список `Select` выходит в поля ровно до края.
       'overflow-x': 'hidden',
       'overflow-y': 'auto',
@@ -181,12 +187,25 @@ describe('Sheet layer styles', () => {
   });
 
   // Поля содержимого — 20, как у заголовка листа: календарь и строка поиска
-  // встают в ту же колонку, что подпись над ними.
+  // встают в ту же колонку, что подпись над ними. Зазор от подписи до
+  // содержимого остаётся 10, как под заголовком листа меню: 6 у заголовка в
+  // колонке выбора плюс 4 поля содержимого сверху.
   it('lines the content up with the sheet title', () => {
-    const [, titleSide] = (
+    const [titleTop, titleSide, titleBottom] = (
       scssDeclarations(rules, `.${actionSheetClassNames.title}`).padding ?? ''
     ).split(' ');
+    const [contentTop, contentSide] = (
+      scssDeclarations(rules, `.${sheetClassNames.content}`).padding ?? ''
+    ).split(' ');
+    const pinnedTitleBottom = scssDeclarations(
+      rules,
+      `.${sheetClassNames.surfacePinned} .${actionSheetClassNames.title}`,
+    )['padding-bottom'];
 
-    expect(scssDeclarations(rules, `.${sheetClassNames.content}`).padding).toBe(`0 ${titleSide}`);
+    expect(titleTop).toBeDefined();
+    expect(contentSide).toBe(titleSide);
+    expect(Number.parseFloat(pinnedTitleBottom ?? '') + Number.parseFloat(contentTop ?? '')).toBe(
+      Number.parseFloat(titleBottom ?? ''),
+    );
   });
 });

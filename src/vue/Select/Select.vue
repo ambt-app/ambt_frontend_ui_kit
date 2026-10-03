@@ -78,6 +78,12 @@ const plan = ref<SelectDropdownPlan | null>(null);
 const portalTarget = ref<HTMLElement | null>(null);
 const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
+/**
+ * Список ведут с клавиатуры (стрелки) — до закрытия. По этому признаку лист
+ * на тач-устройстве показывает рамку активного пункта: `hover: none` говорит
+ * о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
+ */
+const keyboardNavigation = ref(false);
 const uncontrolledOpen = ref(props.defaultOpen);
 const uncontrolledValue = ref<string | string[] | undefined>(
   props.defaultValue ??
@@ -162,6 +168,7 @@ const view = computed(() => {
     embedded: props.embedded,
     size: props.size,
     presentation: resolvedPresentation.value,
+    keyboardNavigation: keyboardNavigation.value,
   });
 });
 
@@ -238,7 +245,10 @@ const setSearchQuery = (next: string) => {
 };
 
 const setOpen = (next: boolean) => {
-  if (view.value.isDisabled) {
+  // Выключенное поле не открывается, но закрыться ему не мешаем: лист,
+  // открытый до выключения (multi, сохранение на каждый выбор), иначе нечем
+  // было бы закрыть — затемнение перекрывает экран, а Esc на таче нет.
+  if (next && view.value.isDisabled) {
     return;
   }
   // Лист уходит из документа вместе с фокусом, если тот был в нём (строка
@@ -340,6 +350,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       } else {
         moveActive(1);
         shouldScrollActive = true;
+        keyboardNavigation.value = true;
       }
       break;
     case 'ArrowUp':
@@ -349,6 +360,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       } else {
         moveActive(-1);
         shouldScrollActive = true;
+        keyboardNavigation.value = true;
       }
       break;
     case 'Enter':
@@ -455,6 +467,26 @@ const measure = () => {
 
 const onWindowResize = () => measure();
 
+/**
+ * Нажатие в листе не уводит фокус — кроме строки поиска, где оно ставит
+ * каретку. Ручка, заголовок и поля листа не фокусируемы, и по умолчанию
+ * нажатие на них роняло бы фокус в `body`: стрелки и Enter переставали бы
+ * доходить до списка, а закрытие не нашло бы, откуда вернуть фокус на поле.
+ * Затемнение — то же место листа: отдельной отмены ему больше не нужно.
+ * Прокрутку касанием и колесом отмена `mousedown` не трогает.
+ *
+ * Всплытие не гасим, в отличие от React: телепорт всплывает по DOM, а не по
+ * дереву компонентов, и до `onClick` строки или карточки, в которой стоит
+ * поле, нажатие в листе и так не доходит. Документ его видит, как видит и
+ * нажатие в панели: `onOutsidePointerDown` сам отличает нажатие в листе от
+ * нажатия мимо.
+ */
+const onSheetMouseDown = (event: MouseEvent) => {
+  if (event.target !== searchRef.value) {
+    event.preventDefault();
+  }
+};
+
 const dropdownStyle = computed<CSSProperties>(() =>
   // Пока панель не измерена, координат ещё нет: показывать её в углу нельзя.
   plan.value
@@ -558,6 +590,40 @@ watch(
   { flush: 'post' },
 );
 
+/**
+ * Фокус на поле, когда лист ушёл, кем бы он ни был закрыт: управляемый `open`
+ * родитель снимает и сам (сброс формы, таймер), мимо `setOpen`, и возврат
+ * фокуса там не срабатывает. Очистка бежит при следующем срабатывании, то есть
+ * на закрытии или на смене вида, а `flush: 'post'` ставит её после патча: слой
+ * к этому моменту снят, и фокус, стоявший в нём (строка поиска), браузер уже
+ * сбросил в `body`. Движок, который оставил бы его на отцепленном узле, ловит
+ * `isConnected`. `sync` здесь не годится: на управляемом закрытии он сработал
+ * бы посреди рендера родителя, пока слой ещё в документе.
+ *
+ * Фокус, который ушёл куда-то сам (окно, открытое выбором), не трогаем, — как
+ * и тот, что `setOpen` уже вернул на поле. Поле может оказаться и не
+ * фокусируемым — обёрткой строки поиска панели, когда лист сменился панелью на
+ * ходу: тогда `focus()` ничего не делает, и фокус в строку поля ставит watcher
+ * смены вида ниже.
+ */
+watch(
+  [open, () => view.value.isSheet],
+  ([isOpen, isSheet], _previous, onCleanup) => {
+    if (!isOpen || !isSheet) {
+      return;
+    }
+    onCleanup(() => {
+      const active = document.activeElement;
+      const lost = active === null || active === document.body || !active.isConnected;
+      const field = fieldRef.value;
+      if (lost && field?.isConnected) {
+        field.focus({ preventScroll: true });
+      }
+    });
+  },
+  { flush: 'post', immediate: true },
+);
+
 // Повтор после монтирования нужен ровно для `defaultOpen`: immediate-проход
 // отрабатывает ещё в setup, где поля в документе нет, и цель вырождается в
 // `body`. Здесь ссылка на поле уже есть — Teleport переносит панель в найденный
@@ -571,6 +637,9 @@ watch(
   ([isOpen]) => {
     if (!isOpen) {
       syncedOpen = false;
+      // Признак клавиатуры живёт до закрытия — любого, и управляемого `open`
+      // тоже: следующее открытие пальцем снова без рамки на первом пункте.
+      keyboardNavigation.value = false;
       return;
     }
     const restart = !syncedOpen || syncedQuery !== query.value;
@@ -611,9 +680,22 @@ watch(
  * у него не бывает, поэтому сигнал «список уже в документе» — сам узел под
  * `dropdownRef`: без него повторное открытие на том же активном пункте не
  * дёргало бы watcher вовсе.
+ *
+ * По той же причине у листа и встроенного списка источник — ещё и сама выдача:
+ * смена строки поиска может оставить индекс прежним (первый пункт выдачи), а
+ * плана, смена которого перезапустила бы watcher, у них нет — и пролистанный
+ * вниз список так и оставался бы внизу, с активным пунктом вне видимой зоны.
+ * У панели выдача в источники не идёт: её перемеряют на `nextTick`
+ * (`syncDropdown`), и прокрутка до замера шла бы по пределу высоты прежнего
+ * плана — и сняла бы просьбу раньше, чем новый план её исполнит.
  */
 watch(
-  [plan, activeIndex, dropdownRef],
+  [
+    plan,
+    activeIndex,
+    dropdownRef,
+    () => (view.value.isSheet || props.embedded ? filteredOptions.value : null),
+  ],
   () => {
     if (
       !open.value ||
@@ -834,18 +916,19 @@ const optionClass = (option: SelectOption, index: number) =>
              фокус у поля или у строки поиска листа, клавиатура та же; закрывают
              выбор (кроме multi), нажатие на затемнение и Esc. Прокрутка страницы
              лист не закрывает. -->
-        <div v-if="open && view.isSheet" ref="dropdownRef" :class="view.sheetLayerClassName">
+        <!-- biome-ignore lint/a11y/noStaticElementInteractions: обработчик только гасит смену фокуса, своего действия у слоя нет -->
+        <div
+          v-if="open && view.isSheet"
+          ref="dropdownRef"
+          :class="view.sheetLayerClassName"
+          @mousedown="onSheetMouseDown"
+        >
           <!-- Затемнение — узел без роли: у списка нет кнопки «закрыть», и у
                панели её нет тоже — Esc закрывает с клавиатуры, а для скринридера
-               список и так закрывается выбором. Его `mousedown` отменён: фокус
-               не должен уйти с поля или строки поиска на затемнение, иначе
-               закрытие уронило бы его в `body`. -->
-          <div
-            :class="view.sheetBackdropClassName"
-            aria-hidden="true"
-            @mousedown.prevent
-            @click="setOpen(false)"
-          />
+               список и так закрывается выбором. Нажатие на него, как и на любое
+               место листа, фокус с поля или строки поиска не уводит
+               (`onSheetMouseDown`). -->
+          <div :class="view.sheetBackdropClassName" aria-hidden="true" @click="setOpen(false)" />
           <div :class="view.sheetSurfaceClassName">
             <div :class="sheetView.className">
               <div :class="sheetView.grabberClassName" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   actionSheetClassNames,
@@ -31,6 +32,10 @@ const childOf = (layer: HTMLElement | null, className: string): HTMLElement | nu
     | undefined) ?? null;
 
 const backdropOf = (): HTMLElement => childOf(layerOf(), sheetClassNames.backdrop) as HTMLElement;
+
+/** Часть листа по классу: ручка, заголовок, корень `ActionSheet`. */
+const sheetPartOf = (className: string): HTMLElement =>
+  layerOf()?.querySelector<HTMLElement>(`.${className}`) as HTMLElement;
 
 /** Поле — по `id`: в листе поисковых вариантов combobox два, поле и строка поиска. */
 const fieldOf = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
@@ -329,6 +334,307 @@ describe('Select sheet', () => {
     expect(tapped).not.toHaveClass(selectClassNames.optionActive);
     expect(first).toHaveClass(selectClassNames.optionActive);
   });
+
+  // Без наведения (`hover: none`) рамки активного пункта в листе нет — пока
+  // список не повели стрелками. `hover: none` говорит о пальце, а не о том, что
+  // клавиатуры нет (планшет с клавиатурой): без модификатора Enter выбирал бы
+  // пункт, которого не видно. Признак живёт до закрытия: следующее открытие
+  // пальцем снова без рамки.
+  it.each([
+    [
+      '{ArrowDown}',
+      'Escape',
+      async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}'),
+    ],
+    [
+      '{ArrowUp}',
+      'Escape',
+      async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}'),
+    ],
+    [
+      '{ArrowDown}',
+      'a pick',
+      async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}'),
+    ],
+    [
+      '{ArrowDown}',
+      'the backdrop',
+      async (user: ReturnType<typeof userEvent.setup>) => user.click(backdropOf()),
+    ],
+  ])('marks the list led by %s and clears the mark on %s', async (key, _, close) => {
+    const user = userEvent.setup();
+    render(<Select label="City" options={options} presentation="sheet" />);
+    const field = screen.getByRole('combobox');
+    await user.click(field);
+    expect(screen.getByRole('listbox')).not.toHaveClass(selectClassNames.listKeyboard);
+
+    await user.keyboard(key);
+
+    expect(screen.getByRole('listbox')).toHaveClass(
+      selectClassNames.list,
+      selectClassNames.listKeyboard,
+    );
+
+    await close(user);
+    expect(layerOf()).toBeNull();
+    await user.click(field);
+
+    expect(screen.getByRole('listbox')).not.toHaveClass(selectClassNames.listKeyboard);
+  });
+});
+
+/**
+ * Нажатия в листе. Слой уехал порталом, но синтетические события React
+ * всплывают по дереву компонентов, а не по DOM: без остановки нажатие на
+ * затемнение или заголовок доходило бы до `onClick` строки или карточки, в
+ * которой стоит поле, а `pointerdown` — до перетаскивания. Гасит их только
+ * слой листа: само поле и панель ведут себя как раньше.
+ */
+describe('Select sheet presses', () => {
+  const presses = ['pointerDown', 'pointerUp', 'mouseDown', 'mouseUp', 'click'] as const;
+
+  /** Строка-зонд вокруг поля: ловит всё, что всплывает к ней по дереву React. */
+  const renderInRow = (presentation: 'sheet' | 'panel') => {
+    const onRow = vi.fn();
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: зонд-предок, ловит всплытие по дереву React
+      // biome-ignore lint/a11y/useKeyWithClickEvents: зонд-предок, клавиатура ему не нужна
+      <div
+        onPointerDown={onRow}
+        onPointerUp={onRow}
+        onMouseDown={onRow}
+        onMouseUp={onRow}
+        onClick={onRow}
+      >
+        <Select label="City" options={options} presentation={presentation} />
+      </div>,
+    );
+    return onRow;
+  };
+
+  it.each(
+    presses.flatMap((press) => [
+      [press, 'backdrop', sheetClassNames.backdrop] as const,
+      [press, 'title', actionSheetClassNames.title] as const,
+    ]),
+  )('keeps %s on the sheet %s from the row around the field', async (press, _, className) => {
+    const user = userEvent.setup();
+    const onRow = renderInRow('sheet');
+    await user.click(screen.getByRole('combobox'));
+    onRow.mockClear();
+
+    fireEvent[press](sheetPartOf(className));
+
+    expect(onRow).not.toHaveBeenCalled();
+  });
+
+  // Настоящий тап по заголовку: вся цепочка — нажатие, отпускание, `click` —
+  // остаётся в листе, и лист открыт.
+  it('keeps a whole tap on the sheet title inside the sheet', async () => {
+    const user = userEvent.setup();
+    const onRow = renderInRow('sheet');
+    await user.click(screen.getByRole('combobox'));
+    onRow.mockClear();
+
+    await user.click(sheetPartOf(actionSheetClassNames.title));
+
+    expect(onRow).not.toHaveBeenCalled();
+    expect(layerOf()).not.toBeNull();
+  });
+
+  // Гасится только слой листа. Нажатие на само поле доходит до строки в обоих
+  // видах, а панель осталась прежней: её нажатие всплывает по дереву, как у
+  // любого портала (`click` пункта гасит сам пункт — и там, и там).
+  it.each([
+    ['sheet', false],
+    ['panel', true],
+  ] as const)(
+    'lets presses on the field reach the row; a %s option press reaches it: %s',
+    async (presentation, reaches) => {
+      const user = userEvent.setup();
+      const onRow = renderInRow(presentation);
+
+      await user.click(screen.getByRole('combobox'));
+      expect(onRow).toHaveBeenCalled();
+      onRow.mockClear();
+
+      fireEvent.pointerDown(screen.getByRole('option', { name: 'Option 2' }));
+
+      expect(onRow).toHaveBeenCalledTimes(reaches ? 1 : 0);
+    },
+  );
+});
+
+/**
+ * Нажатие в листе не уводит фокус — кроме строки поиска, где оно ставит
+ * каретку. Ручка, заголовок и поля листа не фокусируемы: по умолчанию нажатие
+ * на них роняло бы фокус в `body`, стрелки и Enter переставали бы доходить до
+ * списка, а закрытие не нашло бы, откуда вернуть фокус на поле.
+ */
+describe('Select sheet keeps the focus', () => {
+  it.each([
+    ['grabber', actionSheetClassNames.grabber],
+    ['title', actionSheetClassNames.title],
+    ['surface around the list', actionSheetClassNames.root],
+  ])('keeps the focus on the field on a press on the %s', async (_, className) => {
+    const user = userEvent.setup();
+    render(<Select label="City" options={options} presentation="sheet" />);
+    const field = screen.getByRole('combobox');
+    await user.click(field);
+    expect(field).toHaveFocus();
+
+    await user.click(sheetPartOf(className));
+
+    expect(layerOf()).not.toBeNull();
+    expect(field).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(field).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Option 2' }).id,
+    );
+
+    await user.keyboard('{Escape}');
+    expect(layerOf()).toBeNull();
+    expect(field).toHaveFocus();
+  });
+
+  it('keeps the focus in the sheet search on a press on the title', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select id="city" label="City" variant="search" options={options} presentation="sheet" />,
+    );
+    await user.click(fieldOf('city'));
+    const search = document.getElementById('city-search') as HTMLInputElement;
+    expect(search).toHaveFocus();
+
+    await user.click(sheetPartOf(actionSheetClassNames.title));
+
+    expect(search).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(search).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Option 2' }).id,
+    );
+
+    await user.click(backdropOf());
+    expect(layerOf()).toBeNull();
+    expect(fieldOf('city')).toHaveFocus();
+  });
+
+  // Строка поиска — единственное место листа, где нажатие своё: ставит каретку.
+  it('leaves a press on the sheet search alone', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select id="city" label="City" variant="search" options={options} presentation="sheet" />,
+    );
+    await user.click(fieldOf('city'));
+
+    expect(fireEvent.mouseDown(document.getElementById('city-search') as HTMLElement)).toBe(true);
+  });
+});
+
+/**
+ * Выключенное поле не открывается, но закрыться ему не мешают: multi с
+ * сохранением на каждый выбор выключает поле на время запроса, и лист,
+ * открытый до этого, иначе нечем было бы закрыть — затемнение перекрывает
+ * экран, а Esc на таче нет.
+ */
+describe('Select sheet of a field disabled while open', () => {
+  /** Поле выключается первым же выбором — как на время сохранения. */
+  const SavingTags = ({ onOpenChange }: { onOpenChange: (open: boolean) => void }) => {
+    const [saving, setSaving] = useState(false);
+    return (
+      <Select
+        label="Tags"
+        variant="multi"
+        options={options}
+        presentation="sheet"
+        disabled={saving}
+        onChange={() => setSaving(true)}
+        onOpenChange={onOpenChange}
+      />
+    );
+  };
+
+  it.each([
+    ['the backdrop', async (user: ReturnType<typeof userEvent.setup>) => user.click(backdropOf())],
+    ['Escape', async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+  ])('closes on %s after a pick disabled the field', async (_, close) => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<SavingTags onOpenChange={onOpenChange} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('option', { name: 'Option 2' }));
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
+    expect(layerOf()).not.toBeNull();
+
+    await close(user);
+
+    expect(layerOf()).toBeNull();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  // Открыться выключенному по-прежнему нельзя.
+  it('still keeps the disabled field from opening again', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<SavingTags onOpenChange={onOpenChange} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('option', { name: 'Option 2' }));
+    await user.click(backdropOf());
+    onOpenChange.mockClear();
+
+    await user.click(screen.getByRole('combobox'));
+
+    expect(layerOf()).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Лист, снятый мимо `setOpen`: управляемый `open` родитель гасит и сам (сброс
+ * формы, таймер). Строка поиска уходит из документа вместе с листом, и фокус
+ * без возврата упал бы в `body` — следующий Tab пошёл бы от конца документа.
+ */
+describe('Select sheet closed by the parent', () => {
+  const renderControlled = (open: boolean) => (
+    <>
+      <button type="button">Elsewhere</button>
+      <Select
+        id="city"
+        label="City"
+        variant="search"
+        options={options}
+        presentation="sheet"
+        open={open}
+        onOpenChange={vi.fn()}
+      />
+    </>
+  );
+
+  it('returns the focus from the sheet search to the field', () => {
+    const { rerender } = render(renderControlled(true));
+    expect(document.getElementById('city-search')).toHaveFocus();
+
+    rerender(renderControlled(false));
+
+    expect(layerOf()).toBeNull();
+    expect(fieldOf('city')).toHaveFocus();
+  });
+
+  // Фокус, который ушёл куда-то сам (окно, открытое выбором), не трогают.
+  it('leaves the focus that went elsewhere by itself', () => {
+    const { rerender } = render(renderControlled(true));
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+
+    rerender(renderControlled(false));
+
+    expect(layerOf()).toBeNull();
+    expect(elsewhere).toHaveFocus();
+  });
 });
 
 /**
@@ -536,6 +842,31 @@ describe('Select sheet with search', () => {
     await user.keyboard('Opt{Escape}');
 
     expect(onSearchChange).toHaveBeenLastCalledWith('');
+  });
+
+  // Новая строка поиска начинает выдачу сначала и доводит активный пункт до
+  // видимой зоны, даже когда индекс остался прежним (первый пункт выдачи). У
+  // панели прокрутку перезапускает новый замер, у листа плана нет — без
+  // отдельной просьбы список так и остался бы пролистанным пальцем.
+  it('scrolls the sheet list back to the keyboard option when the query restarts on it', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      value: String(index + 1),
+      label: `Option ${index + 1}`,
+    }));
+    render(<Select id="city" label="City" variant="search" options={many} presentation="sheet" />);
+    await user.click(fieldOf('city'));
+    const list = screen.getByRole('listbox');
+    mockListGeometry(list, 100, 40);
+    const first = screen.getByRole('option', { name: 'Option 1' });
+    expect(first).toHaveClass(selectClassNames.optionActive);
+    // Пролистали пальцем: активный первый пункт ушёл из виду.
+    list.scrollTop = 200;
+
+    await user.keyboard('O');
+
+    expect(first).toHaveClass(selectClassNames.optionActive);
+    expect(list.scrollTop).toBe(0);
   });
 
   // Клавиатура iOS ужимает только visual viewport: лист, прижатый к низу слоя,

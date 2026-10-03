@@ -124,8 +124,16 @@ export interface PopoverView {
   panelClassName: string;
   /** Затемнение листа. Узел без роли: щелчок мимо закрывает слой, как у панели. */
   sheetBackdropClassName: string;
-  /** Колонка содержимого под ручкой и заголовком листа. */
-  sheetContentClassName: string;
+  /** Ручка и заголовок листа — оформление `ActionSheet`. */
+  sheetGrabberClassName: string;
+  sheetHandleClassName: string;
+  sheetTitleClassName: string;
+  /**
+   * Обёртка содержимого: в листе — колонка под ручкой и заголовком, в панели —
+   * узел без коробки. Одна и та же в обоих видах, чтобы содержимое при смене
+   * вида не пересоздавалось.
+   */
+  bodyClassName: string;
   /** Поповер нарисован листом снизу. */
   isSheet: boolean;
 }

@@ -430,6 +430,23 @@ describe('resolveSelectView in a sheet', () => {
     expect(resolveSelectView({ variant: 'search' }).isSheet).toBe(false);
   });
 
+  // Без наведения (`hover: none`) рамка активного пункта в листе — только у
+  // списка, который повели стрелками: `hover: none` говорит о пальце, а не о
+  // том, что клавиатуры нет. Признак ставит адаптер, ядро переводит его в
+  // модификатор списка.
+  it('marks the list led by the keyboard', () => {
+    expect(resolveSelectView({ presentation: 'sheet', open: true }).listClassName).toBe(
+      selectClassNames.list,
+    );
+    expect(
+      resolveSelectView({
+        presentation: 'sheet',
+        open: true,
+        keyboardNavigation: true,
+      }).listClassName.split(' '),
+    ).toEqual([selectClassNames.list, selectClassNames.listKeyboard]);
+  });
+
   // Поверхность встроенного — контейнер, и лист на узком экране даёт уже он.
   it('never turns an embedded list into a sheet', () => {
     const view = resolveSelectView({ embedded: true, presentation: 'sheet' });

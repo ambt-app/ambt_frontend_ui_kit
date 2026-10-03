@@ -139,6 +139,7 @@ export const resolveSelectView = ({
   embedded = false,
   size = 'default',
   presentation = 'panel',
+  keyboardNavigation = false,
 }: SelectViewInput): SelectView => {
   const variant = resolveSelectVariant(variantInput, embedded);
   // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
@@ -188,7 +189,9 @@ export const resolveSelectView = ({
     sheetBackdropClassName: sheetClassNames.backdrop,
     sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
     sheetContentClassName: sheetClassNames.content,
-    listClassName: selectClassNames.list,
+    listClassName: keyboardNavigation
+      ? `${selectClassNames.list} ${selectClassNames.listKeyboard}`
+      : selectClassNames.list,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
     optionSelectedClassName: selectClassNames.optionSelected,

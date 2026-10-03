@@ -186,7 +186,7 @@ describe('Select sheet styles', () => {
     expect(
       scssDeclarations(
         rules,
-        `@media (hover: none) ${sheetOption}.${selectClassNames.optionActive}`,
+        `@media (hover: none) ${content} .${selectClassNames.list}:not(.${selectClassNames.listKeyboard}) .${selectClassNames.option}.${selectClassNames.optionActive}`,
       ),
     ).toStrictEqual({ outline: 'none' });
   });
@@ -210,7 +210,7 @@ describe('Select sheet styles', () => {
       margin: '0 -20px',
       padding: '0',
     });
-    expect(scssDeclarations(actionSheetRules, content)).toMatchObject({ padding: '0 20px' });
+    expect(scssDeclarations(actionSheetRules, content)).toMatchObject({ padding: '4px 20px' });
   });
 
   // Корень встроенного (поповер-лист) отдаёт высоту списку: тот прокручивается

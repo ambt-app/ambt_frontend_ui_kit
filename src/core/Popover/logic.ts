@@ -1,3 +1,4 @@
+import { actionSheetClassNames } from '../ActionSheet/classNames';
 import {
   planSelectDropdownPosition,
   resolveSelectDropdownTarget,
@@ -29,16 +30,27 @@ export const resolvePopoverView = ({
     layerClassName: isSheet
       ? [popoverClassNames.layer, sheetClassNames.layer, popoverClassNames.layerSheet].join(' ')
       : popoverClassNames.layer,
+    // У листа поверхность и оформление `ActionSheet` — на самой панели: ручка,
+    // заголовок и содержимое встают её прямыми детьми, как в панели встаёт
+    // одно содержимое (см. `bodyClassName`).
     panelClassName: [
       ...(isSheet
-        ? [sheetClassNames.surface, sheetClassNames.surfacePinned, popoverClassNames.sheet]
+        ? [
+            sheetClassNames.surface,
+            sheetClassNames.surfacePinned,
+            actionSheetClassNames.root,
+            popoverClassNames.sheet,
+          ]
         : [popoverClassNames.panel]),
       className,
     ]
       .filter(Boolean)
       .join(' '),
     sheetBackdropClassName: sheetClassNames.backdrop,
-    sheetContentClassName: sheetClassNames.content,
+    sheetGrabberClassName: actionSheetClassNames.grabber,
+    sheetHandleClassName: actionSheetClassNames.handle,
+    sheetTitleClassName: actionSheetClassNames.title,
+    bodyClassName: isSheet ? sheetClassNames.content : popoverClassNames.body,
     isSheet,
   };
 };

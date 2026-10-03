@@ -14,4 +14,10 @@ export const popoverClassNames = {
    */
   layerSheet: 'ambt-popover--sheet',
   sheet: 'ambt-popover__sheet',
+  /**
+   * Обёртка содержимого в панели. Без коробки (`display: contents`): нужна
+   * только затем, чтобы содержимое стояло на одном и том же месте дерева в
+   * обоих видах и не пересоздавалось при смене вида у открытого поповера.
+   */
+  body: 'ambt-popover__body',
 } as const;

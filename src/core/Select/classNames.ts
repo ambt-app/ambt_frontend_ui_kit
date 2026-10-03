@@ -32,6 +32,11 @@ export const selectClassNames = {
    */
   sheet: 'ambt-select-sheet',
   list: 'ambt-select__list',
+  /**
+   * Список ведут с клавиатуры. На тач-устройстве (`hover: none`) рамка
+   * активного пункта в листе — только с этим модификатором (ADR-058).
+   */
+  listKeyboard: 'ambt-select__list--keyboard',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
   optionSelected: 'ambt-select__option--selected',

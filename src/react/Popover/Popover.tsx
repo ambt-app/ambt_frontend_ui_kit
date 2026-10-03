@@ -14,7 +14,6 @@ import {
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
-  resolveActionSheetView,
   resolvePopoverPanelStyle,
   resolvePopoverTabTarget,
   resolvePopoverView,
@@ -174,13 +173,6 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     };
   }, [shown, anchor]);
 
-  // Смена вида при открытом поповере пересобирает панель вместе с содержимым:
-  // узел, на котором стоял фокус, ушёл из документа. Фокус ставится заново.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: сброс привязан к смене вида, в теле он не читается
-  useEffect(() => {
-    focusedRef.current = false;
-  }, [view.isSheet]);
-
   // Фокус — после замера: до него панель скрыта (`visibility: hidden`), а
   // скрытый элемент фокус не принимает. Лист виден сразу — ему хватает того,
   // что он уже в документе (цель портала есть).
@@ -318,26 +310,6 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     onClose('escape');
   };
 
-  /**
-   * Тело листа (ADR-058): оформление `ActionSheet` — ручка и заголовок, — а под
-   * ним содержимое поповера в колонке листа. Заголовок — та же подпись, что у
-   * диалога (`aria-label`), поэтому скринридеру он не дублируется.
-   */
-  const renderSheetBody = () => {
-    const sheetView = resolveActionSheetView({ hasTitle: true });
-    return (
-      <div className={sheetView.className}>
-        <div className={sheetView.grabberClassName} aria-hidden="true">
-          <div className={sheetView.handleClassName} />
-        </div>
-        <p className={sheetView.titleClassName} aria-hidden="true">
-          {label}
-        </p>
-        <div className={view.sheetContentClassName}>{children}</div>
-      </div>
-    );
-  };
-
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: перехватчик закрывает поповер щелчком мимо, клавиатурный путь — Escape
     <div
@@ -367,7 +339,23 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
         aria-label={label}
         tabIndex={-1}
       >
-        {view.isSheet ? renderSheetBody() : children}
+        {/* Ручка и заголовок листа — оформление `ActionSheet` (ADR-058). Заголовок
+            — та же подпись, что у диалога (`aria-label`), поэтому скринридеру
+            он не дублируется. Оба стоят перед содержимым условными соседями:
+            обёртка содержимого остаётся на том же месте дерева в обоих видах,
+            и смена вида у открытого поповера его не пересоздаёт — набранный
+            поиск, фокус и пролистанный месяц переживают поворот телефона. */}
+        {view.isSheet ? (
+          <div className={view.sheetGrabberClassName} aria-hidden="true">
+            <div className={view.sheetHandleClassName} />
+          </div>
+        ) : null}
+        {view.isSheet ? (
+          <p className={view.sheetTitleClassName} aria-hidden="true">
+            {label}
+          </p>
+        ) : null}
+        <div className={view.bodyClassName}>{children}</div>
       </div>
     </div>,
     portalTarget,
