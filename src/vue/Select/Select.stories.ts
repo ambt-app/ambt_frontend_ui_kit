@@ -77,6 +77,11 @@ const meta = {
       control: 'inline-radio',
       options: ['default', 'multi', 'search', 'multi-search'],
     },
+    // Вид списка (ADR-058): `auto` — панель от 768 и лист снизу уже.
+    presentation: {
+      control: 'inline-radio',
+      options: ['auto', 'panel', 'sheet'],
+    },
   },
   decorators: [
     () => ({
@@ -338,6 +343,39 @@ export const EmbeddedLabels: Story = {
       </div>
     `,
   }),
+};
+
+/**
+ * Лист снизу на узком экране (ADR-058). `presentation="auto"` сам рисует его
+ * уже 768; здесь вид задан явно, чтобы лист был виден на любом окне. Заголовок
+ * листа — подпись поля, пункты — пункты листа меню: высота 56, кегль 15,
+ * подсказка второй строкой. Закрывают выбор, нажатие на затемнение и Esc;
+ * прокрутка страницы лист не закрывает.
+ */
+export const Sheet: Story = {
+  args: {
+    label: 'Стилистика',
+    options: styleOptions,
+    defaultValue: 'tool',
+    presentation: 'sheet',
+  },
+};
+
+/**
+ * Поиск в листе: поле остаётся кнопкой с чипами, строка поиска — первой строкой
+ * листа и получает фокус на открытии. Шапка листа (ручка, заголовок, строка)
+ * стоит на месте, прокручивается только длинный список под ней.
+ */
+export const SearchSheet: Story = {
+  name: 'Search Sheet',
+  args: {
+    label: 'Участники',
+    variant: 'multi-search',
+    options: longOptions,
+    defaultValue: ['1', '2'],
+    placeholder: 'Найти участника…',
+    presentation: 'sheet',
+  },
 };
 
 /** Компактное поле — селект статуса в шапке шторки (прототип :1087–1092). */

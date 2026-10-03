@@ -14,13 +14,16 @@ import {
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
+  resolveActionSheetView,
   resolvePopoverPanelStyle,
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
+  trackSheetKeyboardInset,
 } from '../../core';
+import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { PopoverProps } from './model/types';
 
 /**
@@ -75,12 +78,15 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   label,
   onClose,
   initialFocus,
+  presentation = 'auto',
   className,
   children,
   ...rest
 }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  /** Затемнение листа: нажатие на него — то же «мимо панели», что на слой. */
+  const backdropRef = useRef<HTMLDivElement>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [plan, setPlan] = useState<PopoverPlan | null>(null);
   /** Нажатие пришло на перехватчик, а не в панель — см. `onLayerMouseDown`. */
@@ -88,7 +94,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   /** Фокус этого открытия уже поставлен: перезамер на ресайзе его не отнимает. */
   const focusedRef = useRef(false);
   const shown = open && anchor !== null;
-  const view = resolvePopoverView({ className });
+  const view = resolvePopoverView({ className, presentation: useSheetPresentation(presentation) });
 
   /**
    * Свежий `onClose` в ссылке: слушатель Esc вешается на время открытия, а
@@ -116,6 +122,12 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     // контекстами, а размеры панели от этого не меняются. Поднимается слой
     // целиком, а не панель: перехватчик обязан лечь поверх всего, что под ним.
     raiseSelectDropdown(layerRef.current);
+    if (view.isSheet) {
+      // Лист якорь не мерит: он прижат к низу экрана. Зато держится над
+      // экранной клавиатурой — внутри бывает строка поиска.
+      setPlan(null);
+      return trackSheetKeyboardInset(layerRef.current);
+    }
     const measure = (): void => {
       const panel = panelRef.current;
       if (panel) {
@@ -127,7 +139,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     return () => {
       window.removeEventListener('resize', measure);
     };
-  }, [shown, portalTarget, anchor, width]);
+  }, [shown, portalTarget, anchor, width, view.isSheet]);
 
   /**
    * Esc, пришедший мимо панели, — запасной путь; основной — на самом слое
@@ -162,19 +174,28 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     };
   }, [shown, anchor]);
 
+  // Смена вида при открытом поповере пересобирает панель вместе с содержимым:
+  // узел, на котором стоял фокус, ушёл из документа. Фокус ставится заново.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: сброс привязан к смене вида, в теле он не читается
+  useEffect(() => {
+    focusedRef.current = false;
+  }, [view.isSheet]);
+
   // Фокус — после замера: до него панель скрыта (`visibility: hidden`), а
-  // скрытый элемент фокус не принимает.
+  // скрытый элемент фокус не принимает. Лист виден сразу — ему хватает того,
+  // что он уже в документе (цель портала есть).
   useEffect(() => {
     if (!shown) {
       focusedRef.current = false;
       return;
     }
-    if (!plan || focusedRef.current) {
+    const ready = view.isSheet ? portalTarget !== null : plan !== null;
+    if (!ready || focusedRef.current) {
       return;
     }
     focusedRef.current = true;
     (initialFocus?.current ?? panelRef.current)?.focus();
-  }, [shown, plan, initialFocus]);
+  }, [shown, plan, initialFocus, view.isSheet, portalTarget]);
 
   // Возврат фокуса на якорь. Очистка эффекта бежит уже после коммита, в
   // котором панель сняли, — фокус к этому моменту либо упал в `body` вместе с
@@ -195,6 +216,14 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   }
 
   /**
+   * Нажатие пришло мимо панели: на сам перехватчик или на затемнение листа,
+   * которое лежит поверх него во весь экран.
+   */
+  const isLayerPress = (event: SyntheticEvent<HTMLDivElement>): boolean =>
+    event.target === event.currentTarget ||
+    (backdropRef.current !== null && event.target === backdropRef.current);
+
+  /**
    * Нажатие по самому перехватчику дальше не идёт — ни к предкам по дереву
    * React, ни к документу.
    *
@@ -211,7 +240,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
    * ведут себя одинаково.
    */
   const swallowLayerPress = (event: SyntheticEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget) {
+    if (isLayerPress(event)) {
       event.stopPropagation();
     }
   };
@@ -234,7 +263,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
    * причине делает список `Select`).
    */
   const onLayerMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
-    pressedOnLayer.current = event.target === event.currentTarget;
+    pressedOnLayer.current = isLayerPress(event);
     if (pressedOnLayer.current) {
       event.preventDefault();
     }
@@ -245,7 +274,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     const startedOnLayer = pressedOnLayer.current;
     pressedOnLayer.current = false;
     swallowLayerPress(event);
-    if (startedOnLayer && event.target === event.currentTarget) {
+    if (startedOnLayer && isLayerPress(event)) {
       onClose('outside');
     }
   };
@@ -289,6 +318,26 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     onClose('escape');
   };
 
+  /**
+   * Тело листа (ADR-058): оформление `ActionSheet` — ручка и заголовок, — а под
+   * ним содержимое поповера в колонке листа. Заголовок — та же подпись, что у
+   * диалога (`aria-label`), поэтому скринридеру он не дублируется.
+   */
+  const renderSheetBody = () => {
+    const sheetView = resolveActionSheetView({ hasTitle: true });
+    return (
+      <div className={sheetView.className}>
+        <div className={sheetView.grabberClassName} aria-hidden="true">
+          <div className={sheetView.handleClassName} />
+        </div>
+        <p className={sheetView.titleClassName} aria-hidden="true">
+          {label}
+        </p>
+        <div className={view.sheetContentClassName}>{children}</div>
+      </div>
+    );
+  };
+
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: перехватчик закрывает поповер щелчком мимо, клавиатурный путь — Escape
     <div
@@ -301,11 +350,14 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
       onClick={onLayerClick}
       onKeyDown={onLayerKeyDown}
     >
+      {view.isSheet ? (
+        <div ref={backdropRef} className={view.sheetBackdropClassName} aria-hidden="true" />
+      ) : null}
       <div
         {...rest}
         ref={panelRef}
         className={view.panelClassName}
-        style={resolvePopoverPanelStyle(plan)}
+        style={view.isSheet ? undefined : resolvePopoverPanelStyle(plan)}
         role="dialog"
         // Модальность объявлена, а не подразумевается: под панелью перехватчик
         // щелчков, а круг табуляции не выпускает фокус наружу — screen reader
@@ -315,7 +367,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
         aria-label={label}
         tabIndex={-1}
       >
-        {children}
+        {view.isSheet ? renderSheetBody() : children}
       </div>
     </div>,
     portalTarget,

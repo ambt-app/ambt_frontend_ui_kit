@@ -1,7 +1,13 @@
 import type { HTMLAttributes } from 'react';
-import type { SelectOption, SelectOptionTone, SelectSize, SelectVariant } from '../../../core';
+import type {
+  SelectOption,
+  SelectOptionTone,
+  SelectSize,
+  SelectVariant,
+  SheetPresentation,
+} from '../../../core';
 
-export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant };
+export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant, SheetPresentation };
 
 /**
  * `aria-label` ложится на combobox (поле или строку поиска), а не на корень:
@@ -58,6 +64,17 @@ interface SelectBaseProps
    * Пока идёт загрузка, передайте пустой `options` — покажется `emptyText`.
    */
   filterOptions?: boolean;
+  /**
+   * Как раскрывать список (ADR-058): `auto` — панель у поля от 768 и лист снизу
+   * уже, `panel` / `sheet` — вид задан потребителем (своя граница мобилы у
+   * приложения, витрина, тест). Смена ширины при открытом списке его не
+   * закрывает, а меняет вид. В листе заголовок — подпись поля (`label`, иначе
+   * `aria-label`), строка поиска поисковых вариантов — первой строкой листа.
+   * Встроенному виду не нужен: лист ему даёт контейнер.
+   *
+   * По умолчанию: `auto`.
+   */
+  presentation?: SheetPresentation;
 }
 
 /** Обычное поле: подпись, поле и панель порталом. */

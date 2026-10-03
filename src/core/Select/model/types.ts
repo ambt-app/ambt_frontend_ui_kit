@@ -1,3 +1,5 @@
+import type { SheetResolvedPresentation } from '../../shared/sheet';
+
 export type SelectVariant = 'default' | 'multi' | 'search' | 'multi-search';
 
 /**
@@ -105,6 +107,12 @@ export interface SelectViewInput {
   /** Встроенный режим: только строка поиска и список, без поля и портала. */
   embedded?: boolean;
   size?: SelectSize;
+  /**
+   * Вид списка сейчас — уже разрешённый адаптером по оси `presentation`
+   * (`resolveSheetPresentation`): панель у поля или лист снизу (ADR-058).
+   * У встроенного списка вида нет: поверхность ему даёт контейнер.
+   */
+  presentation?: SheetResolvedPresentation;
 }
 
 /** Пропсы, по которым ядро проверяет, что у списка есть имя и понятный облик. */
@@ -175,8 +183,23 @@ export interface SelectView {
   isSearch: boolean;
   /** Чипы в поле: у любого множественного варианта, открыт он или закрыт. */
   showChips: boolean;
-  /** Search-input в поле: search всегда; multi-search — когда открыт, рядом с чипами. */
+  /**
+   * Search-input в поле: search всегда; multi-search — когда открыт, рядом с
+   * чипами. В листе строки в поле нет: поле под затемнением, и набор в нём не
+   * видно, — строка уезжает в лист (`showSheetSearch`).
+   */
   showSearchInput: boolean;
+  /** Строка поиска первой строкой листа — у поисковых вариантов в листе. */
+  showSheetSearch: boolean;
+  /** Список рисуется листом снизу, а не панелью у поля (ADR-058). */
+  isSheet: boolean;
+  /** Слой листа во весь экран: общий класс слоя и фолбэк `z-index` селекта. */
+  sheetLayerClassName: string;
+  sheetBackdropClassName: string;
+  /** Поверхность листа: шапка на месте, прокручивается список. */
+  sheetSurfaceClassName: string;
+  /** Колонка под заголовком: строка поиска и список. */
+  sheetContentClassName: string;
   /** Каретка справа: есть у всех вариантов с полем, лупы в этом языке нет. */
   showChevron: boolean;
   /**

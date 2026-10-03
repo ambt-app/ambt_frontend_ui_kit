@@ -1,3 +1,5 @@
+import type { SheetResolvedPresentation } from '../../shared/sheet';
+
 /**
  * Почему поповер просит закрыться: щелчок мимо панели или Esc.
  *
@@ -104,12 +106,26 @@ export type PopoverPanelStyle = {
 export interface PopoverViewInput {
   /** Класс потребителя. Ложится на панель: поверхность — она, а не перехватчик. */
   className?: string;
+  /**
+   * Вид поповера сейчас — уже разрешённый адаптером по оси `presentation`
+   * (`resolveSheetPresentation`): панель у якоря или лист снизу (ADR-058).
+   */
+  presentation?: SheetResolvedPresentation;
 }
 
 /** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
 export interface PopoverView {
-  /** Прозрачный перехватчик щелчков во весь экран. */
+  /**
+   * Перехватчик щелчков во весь экран. У панели он прозрачный, у листа под
+   * поверхностью лежит затемнение (`sheetBackdropClassName`).
+   */
   layerClassName: string;
-  /** Сама панель у якоря. */
+  /** Сама панель у якоря или поверхность листа. */
   panelClassName: string;
+  /** Затемнение листа. Узел без роли: щелчок мимо закрывает слой, как у панели. */
+  sheetBackdropClassName: string;
+  /** Колонка содержимого под ручкой и заголовком листа. */
+  sheetContentClassName: string;
+  /** Поповер нарисован листом снизу. */
+  isSheet: boolean;
 }

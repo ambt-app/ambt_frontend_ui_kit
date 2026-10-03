@@ -4,6 +4,7 @@ import {
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
 } from '../Select';
+import { sheetClassNames } from '../shared/sheet';
 import { popoverClassNames } from './classNames';
 import type {
   PopoverPanelStyle,
@@ -19,10 +20,28 @@ export const POPOVER_GAP = 6;
 /** Отступ панели от края окна — 12px (прототип :2628 и :2630). */
 export const POPOVER_VIEWPORT_MARGIN = 12;
 
-export const resolvePopoverView = ({ className }: PopoverViewInput): PopoverView => ({
-  layerClassName: popoverClassNames.layer,
-  panelClassName: [popoverClassNames.panel, className].filter(Boolean).join(' '),
-});
+export const resolvePopoverView = ({
+  className,
+  presentation = 'panel',
+}: PopoverViewInput): PopoverView => {
+  const isSheet = presentation === 'sheet';
+  return {
+    layerClassName: isSheet
+      ? [popoverClassNames.layer, sheetClassNames.layer, popoverClassNames.layerSheet].join(' ')
+      : popoverClassNames.layer,
+    panelClassName: [
+      ...(isSheet
+        ? [sheetClassNames.surface, sheetClassNames.surfacePinned, popoverClassNames.sheet]
+        : [popoverClassNames.panel]),
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    sheetBackdropClassName: sheetClassNames.backdrop,
+    sheetContentClassName: sheetClassNames.content,
+    isSheet,
+  };
+};
 
 /**
  * Ширина панели с поправкой на окно: у края она ужимается, а не вылезает за

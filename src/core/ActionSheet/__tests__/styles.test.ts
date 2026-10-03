@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { sheetClassNames } from '../../shared/sheet';
 import { actionSheetClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/ActionSheet/styles.scss');
@@ -75,5 +76,117 @@ describe('ActionSheetItem styles', () => {
       color: 'var(--sub)',
     });
     expect(rules.filter((rule) => 'opacity' in rule.declarations)).toStrictEqual([]);
+  });
+});
+
+/**
+ * Слой листа снизу — общий у выпадающих ролей кита (ADR-058): меню, `Select`,
+ * поповер. Правило одно на всех, и откат любого числа здесь меняет все три
+ * листа сразу.
+ */
+describe('Sheet layer styles', () => {
+  const layer = `.${sheetClassNames.layer}`;
+
+  // Прототип :1393: во весь экран, лист прижат к низу колонкой.
+  it('stretches the layer over the screen and pins the sheet to the bottom', () => {
+    expect(scssDeclarations(rules, layer)).toMatchObject({
+      position: 'fixed',
+      inset: '0',
+      display: 'flex',
+      'flex-direction': 'column',
+      'justify-content': 'flex-end',
+    });
+  });
+
+  // Сброс умолчаний UA для [popover]: без него слой ужался бы по содержимому в
+  // центр экрана. Нижнее поле — 0: подъём над клавиатурой ставит ядро инлайном
+  // (`trackSheetKeyboardInset`), и `border-box` держит слой в высоту окна.
+  it('resets the popover defaults of the user agent', () => {
+    expect(scssDeclarations(rules, layer)).toMatchObject({
+      'box-sizing': 'border-box',
+      width: 'auto',
+      height: 'auto',
+      margin: '0',
+      padding: '0',
+      border: '0',
+      background: 'transparent',
+      color: 'inherit',
+    });
+  });
+
+  // ADR-033, решение 2: контейнер прокрутки, который не прокручивается, — пара
+  // свойств, а не одно. Колесо над затемнением иначе ушло бы на страницу.
+  it('keeps the wheel over the backdrop off the page', () => {
+    expect(scssDeclarations(rules, layer)).toMatchObject({
+      overflow: 'hidden',
+      'overscroll-behavior': 'contain',
+    });
+  });
+
+  // `z-index`-фолбэк у каждой роли свой и стоит её модификатором.
+  it('leaves the z-index fallback to each role', () => {
+    expect(scssDeclarations(rules, layer)).not.toHaveProperty('z-index');
+  });
+
+  // Скрим `rgba(18,16,13,0.42)` — тот же, что у модалки и шторки кита.
+  it('draws the scrim of the prototype on its own node', () => {
+    expect(scssDeclarations(rules, `.${sheetClassNames.backdrop}`)).toStrictEqual({
+      position: 'absolute',
+      inset: '0',
+      padding: '0',
+      border: '0',
+      background: 'rgb(18 16 13 / 42%)',
+      'backdrop-filter': 'var(--scrimBf)',
+      animation: 'var(--oAnim)',
+      cursor: 'pointer',
+    });
+  });
+
+  // Выше потолка лист прокручивается, а не уходит верхом за край (прототип
+  // :1394). Потолок — 92%, как у раскрытого листа модалки (92vh): над листом
+  // всегда остаётся полоса затемнения, и лист multi на таче есть чем закрыть.
+  it('scrolls a sheet taller than its ceiling and keeps the backdrop visible', () => {
+    expect(scssDeclarations(rules, `.${sheetClassNames.surface}`)).toStrictEqual({
+      position: 'relative',
+      'box-sizing': 'border-box',
+      width: '100%',
+      'max-height': '92%',
+      'overflow-y': 'auto',
+      'overscroll-behavior': 'contain',
+    });
+  });
+
+  // Лист выбора: шапка на месте, прокручивается содержимое. Каждый узел колонки
+  // отдаёт высоту (`min-height: 0`), иначе лист выше окна обрезался бы.
+  it('pins the header of a choice sheet and lets the content scroll', () => {
+    expect(scssDeclarations(rules, `.${sheetClassNames.surfacePinned}`)).toStrictEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      overflow: 'hidden',
+    });
+    expect(
+      scssDeclarations(rules, `.${sheetClassNames.surfacePinned} > .${actionSheetClassNames.root}`),
+    ).toStrictEqual({ 'min-height': '0' });
+    expect(scssDeclarations(rules, `.${sheetClassNames.content}`)).toStrictEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      'box-sizing': 'border-box',
+      'min-height': '0',
+      padding: '0 20px',
+      // Вбок не прокручивается: список `Select` выходит в поля ровно до края.
+      'overflow-x': 'hidden',
+      'overflow-y': 'auto',
+      'overscroll-behavior': 'contain',
+    });
+  });
+
+  // Поля содержимого — 20, как у заголовка листа: календарь и строка поиска
+  // встают в ту же колонку, что подпись над ними.
+  it('lines the content up with the sheet title', () => {
+    const [, titleSide] = (
+      scssDeclarations(rules, `.${actionSheetClassNames.title}`).padding ?? ''
+    ).split(' ');
+
+    expect(scssDeclarations(rules, `.${sheetClassNames.content}`).padding).toBe(`0 ${titleSide}`);
   });
 });

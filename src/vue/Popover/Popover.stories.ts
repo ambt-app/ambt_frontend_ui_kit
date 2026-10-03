@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
 import Button from '../Button';
 import { Drawer } from '../Drawer';
+import Select from '../Select';
 import Popover from './Popover.vue';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
@@ -81,6 +82,87 @@ export const WithSearch: Story = {
         >
           <input ref="search" placeholder="Найти участника" style="width: 100%" />
           ${ROWS}
+        </Popover>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Лист снизу на узком экране (ADR-058). `presentation="auto"` сам рисует его
+ * уже 768; здесь вид задан явно, чтобы лист был виден на любом окне. Заголовок —
+ * подпись поповера (якорь остался под затемнением), модальность та же, что у
+ * панели: круг Tab, Esc и нажатие на затемнение закрывают. Ширина `width`
+ * листу не нужна.
+ */
+export const Sheet: Story = {
+  render: () => ({
+    components: { Button, Popover },
+    setup: useAnchor,
+    template: `
+      <div style="padding: 24px">
+        <Button variant="secondary" @click="openAt">Доска</Button>
+        <Popover
+          :open="anchor !== null"
+          :anchor="anchor"
+          :width="280"
+          label="Доска"
+          presentation="sheet"
+          @close="close"
+        >
+          ${ROWS}
+        </Popover>
+      </div>
+    `,
+  }),
+};
+
+/** Исполнители карточки задачи: инициалы слева, мета справа (прототип :1152, :1154). */
+const ASSIGNEES = [
+  { value: 'none', label: 'Не назначен' },
+  { value: 'ip', label: 'Иван Петров', initials: 'ИП' },
+  { value: 'ms', label: 'Мария Смирнова', initials: 'МС', meta: 'текущий' },
+  { value: 'ak', label: 'Алексей Козлов', initials: 'АК' },
+];
+
+/**
+ * Список выбора в листе — штатная пара кита: поповер-лист и встроенный `Select`.
+ * Пункты списка набираются пунктами листа меню (56, кегль 15, линии во всю
+ * ширину), строка поиска стоит на месте, прокручивается список под ней.
+ * Встроенный список своего листа не рисует: поверхность ему даёт поповер.
+ */
+export const SheetWithList: Story = {
+  render: () => ({
+    components: { Button, Popover, Select },
+    setup: () => {
+      const { anchor, openAt, close } = useAnchor();
+      const value = ref<string | string[]>('ms');
+      const onOpen = (open: boolean) => {
+        if (!open) {
+          close();
+        }
+      };
+      return { anchor, openAt, close, value, onOpen, assignees: ASSIGNEES };
+    },
+    template: `
+      <div style="padding: 24px">
+        <Button variant="secondary" @click="openAt">Исполнитель</Button>
+        <Popover
+          :open="anchor !== null"
+          :anchor="anchor"
+          :width="280"
+          label="Исполнитель"
+          presentation="sheet"
+          @close="close"
+        >
+          <Select
+            v-model="value"
+            embedded
+            aria-label="Исполнитель"
+            placeholder="Найти участника…"
+            :options="assignees"
+            @update:open="onOpen"
+          />
         </Popover>
       </div>
     `,

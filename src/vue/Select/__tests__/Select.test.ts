@@ -3,10 +3,13 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import {
+  actionSheetClassNames,
   avatarClassNames,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
   type SelectOption,
+  SHEET_MEDIA_QUERY,
   selectClassNames,
+  sheetClassNames,
 } from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../Select.vue';
@@ -1078,5 +1081,548 @@ describe('Select props check', () => {
     });
 
     expect(kitWarnings(warn)).toEqual([expect.stringContaining('variant')]);
+  });
+});
+
+/**
+ * `max-width: 767px` с подпиской: ширину окна можно перевести через 768 на ходу.
+ * Заглушка из `test/setup.ts` отвечает «широко» на любой запрос, поэтому `auto`
+ * без этой подмены всегда рисует панель.
+ */
+const installSheetMedia = (initial: boolean): { set: (matches: boolean) => Promise<void> } => {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === SHEET_MEDIA_QUERY && current;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    set: async (matches) => {
+      current = matches;
+      for (const listener of listeners) {
+        listener();
+      }
+      await flushPromises();
+    },
+  };
+};
+
+/**
+ * Видимая область над экранной клавиатурой: jsdom `visualViewport` не знает
+ * вовсе, а окно у него 768 в высоту. Снимается в `finally` теста.
+ */
+const installVisualViewport = (height: number) => {
+  const viewport = Object.assign(new EventTarget(), { height, offsetTop: 0 });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+  return viewport;
+};
+
+/**
+ * Лист снизу на узком экране (ADR-058). Вид задан явно (`presentation="sheet"`):
+ * заглушка `matchMedia` в `test/setup.ts` отвечает «широко», и `auto` в тестах
+ * рисует панель — кроме тех, что подменяют её сами.
+ */
+describe('Select sheet', () => {
+  const sheetLayer = () => document.body.querySelector<HTMLElement>(`.${selectClassNames.sheet}`);
+  const sheetBackdrop = () =>
+    document.body.querySelector<HTMLElement>(`.${sheetClassNames.backdrop}`);
+  const sheetSearch = () => sheetLayer()?.querySelector<HTMLInputElement>('input') ?? null;
+  const panel = () => document.body.querySelector(`.${selectClassNames.dropdown}`);
+
+  it('renders the list as a sheet over a backdrop, titled by the field label', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        id: 'city',
+        label: 'Город',
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const layer = sheetLayer() as HTMLElement;
+    expect(layer.className.split(' ')).toEqual([sheetClassNames.layer, selectClassNames.sheet]);
+    expect(wrapper.element.contains(layer)).toBe(false);
+    expect(panel()).toBeNull();
+
+    const backdrop = sheetBackdrop() as HTMLElement;
+    expect(backdrop.parentElement).toBe(layer);
+    expect(backdrop.getAttribute('aria-hidden')).toBe('true');
+
+    const surface = layer.querySelector(`.${sheetClassNames.surface}`) as HTMLElement;
+    expect(surface.classList.contains(sheetClassNames.surfacePinned)).toBe(true);
+    expect(surface.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
+    const title = surface.querySelector(`.${actionSheetClassNames.title}`) as HTMLElement;
+    expect(title.textContent?.trim()).toBe('Город');
+    expect(title.id).toBe('city-sheet-title');
+
+    const list = listbox() as HTMLElement;
+    expect(list.getAttribute('aria-labelledby')).toBe('city-sheet-title');
+    expect(list.parentElement?.classList.contains(sheetClassNames.content)).toBe(true);
+    expect(optionEls()).toHaveLength(3);
+    // Поле остаётся на месте и по-прежнему ведёт список: фокус и клавиатура — у него.
+    const field = wrapper.get('[role="combobox"]');
+    expect(field.attributes('aria-expanded')).toBe('true');
+    expect(field.attributes('aria-activedescendant')).toBe('city-option-1');
+  });
+
+  // У компактного поля подписи нет — заголовком листа становится его имя.
+  it('titles the sheet by aria-label when the field has no label', async () => {
+    mount(Select, {
+      props: {
+        size: 'compact' as const,
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attrs: { 'aria-label': 'Статус' },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const title = sheetLayer()?.querySelector(`.${actionSheetClassNames.title}`);
+    expect(title?.textContent?.trim()).toBe('Статус');
+    expect(listbox()?.getAttribute('aria-labelledby')).toBe(title?.id);
+  });
+
+  // Без подписи и имени заголовка нет — и ссылки списка на несуществующий узел тоже.
+  it('draws no title and no dangling reference without a name', async () => {
+    mount(Select, {
+      props: { options, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    expect(sheetLayer()?.querySelector(`.${actionSheetClassNames.title}`)).toBeNull();
+    expect(listbox()?.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  // Лист без поиска немодален, как панель: фокус и клавиатура остаются у поля.
+  it('keeps the keyboard on the field of a sheet without search', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Select, {
+      props: { id: 'city', label: 'Город', options, presentation: 'sheet' as const },
+      attachTo: document.body,
+    });
+    const field = wrapper.get('[role="combobox"]').element as HTMLElement;
+    field.focus();
+
+    await user.keyboard('{ArrowDown}');
+    await flushPromises();
+    expect(sheetLayer()).not.toBeNull();
+    expect(document.activeElement).toBe(field);
+
+    await user.keyboard('{ArrowDown}');
+    expect(field.getAttribute('aria-activedescendant')).toBe('city-option-2');
+
+    await user.keyboard('{Enter}');
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('2');
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('picks an option and closes a single sheet', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    await clickOption(1);
+
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('2');
+    expect(sheetLayer()).toBeNull();
+    expect(wrapper.get('[role="combobox"]').text()).toContain('Option 2');
+  });
+
+  it('keeps a multiple sheet open after a pick', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Метки',
+        variant: 'multi' as const,
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    await clickOption(0);
+    await clickOption(2);
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[['1']], [['1', '3']]]);
+    expect(sheetLayer()).not.toBeNull();
+    expect(optionAt(2).getAttribute('aria-selected')).toBe('true');
+  });
+
+  // Нажатие на затемнение отменено (фокус с поля не уходит), закрывает `click`.
+  it('closes on a click on the backdrop, not on the press under it', async () => {
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const backdrop = sheetBackdrop() as HTMLElement;
+
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    backdrop.dispatchEvent(press);
+    await nextTick();
+    expect(press.defaultPrevented).toBe(true);
+    expect(sheetLayer()).not.toBeNull();
+
+    backdrop.click();
+    await nextTick();
+    expect(sheetLayer()).toBeNull();
+    expect(wrapper.emitted('update:open')?.at(-1)?.[0]).toBe(false);
+  });
+
+  it('closes on Escape and marks the key handled', async () => {
+    mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const event = escapeKey();
+    document.body.dispatchEvent(event);
+    await nextTick();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(sheetLayer()).toBeNull();
+  });
+
+  // Подъём экранной клавиатуры на iOS прокручивает страницу: лист с поиском
+  // закрывался бы тем же касанием, которым в поиск поставили курсор. Панель,
+  // прибитая к координатам поля, по-прежнему закрывается.
+  it('stays open on page scroll, while the panel closes', async () => {
+    const sheet = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    document.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(sheetLayer()).not.toBeNull();
+    sheet.unmount();
+
+    mount(Select, {
+      props: { label: 'Город', options, presentation: 'panel' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(panel()).not.toBeNull();
+
+    document.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(panel()).toBeNull();
+  });
+
+  // Поле под затемнением, и набор в нём не видно: строка поиска уезжает в лист.
+  it('moves the search of a search variant into the sheet and focuses it', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Select, {
+      props: {
+        id: 'city',
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+        defaultValue: '2',
+      },
+      attachTo: document.body,
+    });
+
+    const field = wrapper.get('[role="combobox"]');
+    expect(field.element.tagName).toBe('DIV');
+    expect(field.attributes('id')).toBe('city');
+    expect(field.text()).toContain('Option 2');
+    expect(wrapper.find('input').exists()).toBe(false);
+
+    await field.trigger('click');
+    await flushPromises();
+
+    const search = sheetSearch() as HTMLInputElement;
+    expect(search.getAttribute('role')).toBe('combobox');
+    expect(search.id).toBe('city-search');
+    expect(search.getAttribute('aria-label')).toBe('Город');
+    expect(search.getAttribute('aria-controls')).toBe('city-listbox');
+    expect(search.getAttribute('placeholder')).toBe('Search...');
+    expect(search.getAttribute('aria-activedescendant')).toBe('city-option-2');
+    expect(document.activeElement).toBe(search);
+    // Активный пункт ведёт строка листа, у поля его нет.
+    expect(field.attributes('aria-activedescendant')).toBeUndefined();
+    expect(wrapper.find('input').exists()).toBe(false);
+
+    // Пробел в строке листа — символ ввода, а не выбор пункта.
+    await user.keyboard('Option 3');
+    expect(search.value).toBe('Option 3');
+    expect(optionEls()).toHaveLength(1);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+    await user.keyboard('{Enter}');
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('3');
+  });
+
+  it('shows the placeholder in the field of a closed search sheet', () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+        placeholder: 'Найти город',
+      },
+      attachTo: document.body,
+    });
+
+    const field = wrapper.get('[role="combobox"]');
+    expect(field.get(`.${selectClassNames.placeholder}`).text()).toBe('Найти город');
+    expect(wrapper.find('input').exists()).toBe(false);
+  });
+
+  // Поле-кнопка листа строки не держит: пробел на нём открывает список.
+  it('opens the sheet of a search variant on Space on the field', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+      },
+      attachTo: document.body,
+    });
+
+    await wrapper.get('[role="combobox"]').trigger('keydown', { key: ' ' });
+    await flushPromises();
+
+    expect(sheetLayer()).not.toBeNull();
+    expect(document.activeElement).toBe(sheetSearch());
+  });
+
+  // Чипы остались в поле, рядом со строкой листа их нет — плейсхолдер на месте.
+  it('keeps the chips in the field and the placeholder in the sheet search', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Метки',
+        variant: 'multi-search' as const,
+        options,
+        presentation: 'sheet' as const,
+        defaultValue: ['1'],
+      },
+      attachTo: document.body,
+    });
+
+    await wrapper.get('[role="combobox"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.get('[role="combobox"]').text()).toContain('Option 1');
+    expect(sheetSearch()?.getAttribute('placeholder')).toBe('Search...');
+    expect(document.activeElement).toBe(sheetSearch());
+  });
+
+  // Лист уходит из документа вместе с фокусом в нём: следующий Tab должен идти
+  // от поля, а не от конца документа.
+  it('returns the focus to the field when the sheet closes', async () => {
+    const wrapper = mount(Select, {
+      props: {
+        label: 'Город',
+        variant: 'search' as const,
+        options,
+        presentation: 'sheet' as const,
+      },
+      attachTo: document.body,
+    });
+    const field = wrapper.get('[role="combobox"]');
+
+    await field.trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(sheetSearch());
+    await clickOption(0);
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement).toBe(field.element);
+
+    await field.trigger('click');
+    await flushPromises();
+    expect(document.activeElement).toBe(sheetSearch());
+    (sheetSearch() as HTMLInputElement).dispatchEvent(escapeKey());
+    await nextTick();
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement).toBe(field.element);
+
+    await field.trigger('click');
+    await flushPromises();
+    (sheetBackdrop() as HTMLElement).click();
+    await nextTick();
+    expect(document.activeElement).toBe(field.element);
+  });
+
+  // Флага «ждём план» у листа нет: координат он не получает, а список виден сразу.
+  it('scrolls its list to the keyboard option without waiting for a plan', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      value: String(index + 1),
+      label: `Option ${index + 1}`,
+    }));
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options: many, presentation: 'sheet' as const, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const list = listbox() as HTMLElement;
+    mockListGeometry(list, 100, 40);
+    const field = wrapper.get('[role="combobox"]');
+    for (let step = 0; step < 5; step += 1) {
+      await field.trigger('keydown', { key: 'ArrowDown' });
+    }
+
+    // Шестой пункт (40 × 5 = 200) целиком в зоне высотой 100: 200 + 40 − 100.
+    expect(list.scrollTop).toBe(140);
+  });
+
+  // Открытый сразу лист доводит выбранный пункт до видимой зоны. Плана, по
+  // которому это делает панель, у листа нет, а индекс выставлен ещё в setup —
+  // сигналом служит сам слой, вставленный в документ.
+  it('scrolls a sheet opened from the start to the selected option', async () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({
+      value: String(index + 1),
+      label: `Option ${index + 1}`,
+    }));
+    // Геометрия на прототипе: список появляется вместе с монтированием, и
+    // подменить её на готовом узле (`mockListGeometry`) уже поздно.
+    const scrollTops = new WeakMap<Element, number>();
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
+      return scrollTops.get(this) ?? 0;
+    });
+    vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (
+      this: Element,
+      next: number,
+    ) {
+      scrollTops.set(this, next);
+    });
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const list = this.parentElement;
+      if (this.getAttribute('role') === 'option' && list) {
+        const index = Array.from(list.children).indexOf(this);
+        return rect(0, index * 40 - (scrollTops.get(list) ?? 0), 200, 40);
+      }
+      return rect(0, 0, 200, 100);
+    });
+
+    mount(Select, {
+      props: {
+        label: 'Город',
+        options: many,
+        presentation: 'sheet' as const,
+        defaultValue: '8',
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    // Восьмой пункт (40 × 7 = 280) целиком в зоне высотой 100: 280 + 40 − 100.
+    expect((listbox() as HTMLElement).scrollTop).toBe(220);
+  });
+
+  // iOS ужимает клавиатурой только visual viewport: лист, прижатый к низу
+  // слоя, ушёл бы под неё вместе со строкой поиска.
+  it('lifts the sheet over the on-screen keyboard while open', async () => {
+    const viewport = installVisualViewport(468);
+    const removeListener = vi.spyOn(viewport, 'removeEventListener');
+    try {
+      const wrapper = mount(Select, {
+        props: {
+          label: 'Город',
+          variant: 'search' as const,
+          options,
+          presentation: 'sheet' as const,
+          defaultOpen: true,
+        },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      const layer = sheetLayer() as HTMLElement;
+      // jsdom: окно 768 в высоту; 768 − 468.
+      expect(layer.style.paddingBottom).toBe('300px');
+
+      viewport.height = 768;
+      viewport.dispatchEvent(new Event('resize'));
+      expect(layer.style.paddingBottom).toBe('');
+
+      await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'Escape' });
+      await flushPromises();
+      expect(sheetLayer()).toBeNull();
+      expect(removeListener).toHaveBeenCalledWith('resize', expect.any(Function));
+      expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));
+    } finally {
+      Reflect.deleteProperty(window, 'visualViewport');
+    }
+  });
+
+  it('turns into a sheet on a narrow window by itself', async () => {
+    installSheetMedia(true);
+    mount(Select, {
+      props: { label: 'Город', options, defaultOpen: true },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    expect(sheetLayer()).not.toBeNull();
+    expect(panel()).toBeNull();
+  });
+
+  // Переход через 768 при открытом списке не закрывает его, а меняет вид, и
+  // строка поиска переезжает между полем и листом вместе с фокусом.
+  it('switches the view of an open list and moves the focus with the search', async () => {
+    const media = installSheetMedia(false);
+    const wrapper = mount(Select, {
+      props: { label: 'Город', variant: 'search' as const, options },
+      attachTo: document.body,
+    });
+    const fieldInput = wrapper.get('input').element;
+    await wrapper.get('input').trigger('click');
+    await flushPromises();
+    expect(panel()).not.toBeNull();
+    expect(document.activeElement).toBe(fieldInput);
+
+    await media.set(true);
+    expect(panel()).toBeNull();
+    expect(sheetLayer()).not.toBeNull();
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(document.activeElement).toBe(sheetSearch());
+
+    await media.set(false);
+    expect(sheetLayer()).toBeNull();
+    expect(panel()).not.toBeNull();
+    expect(document.activeElement).toBe(wrapper.get('input').element);
+  });
+
+  // Поверхность встроенному даёт контейнер, и лист на узком экране — тоже он.
+  it('never turns an embedded list into a sheet', async () => {
+    installSheetMedia(true);
+    const wrapper = mount(Select, {
+      props: { embedded: true, options, presentation: 'sheet' as const },
+      attrs: named,
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+    expect(wrapper.element.contains(listbox())).toBe(true);
+    expect(wrapper.get('input').attributes('id')).not.toMatch(/-search$/);
   });
 });

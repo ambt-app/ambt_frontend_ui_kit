@@ -1,0 +1,434 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type ReactNode, useRef } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  actionSheetClassNames,
+  popoverClassNames,
+  SHEET_MEDIA_QUERY,
+  selectClassNames,
+  sheetClassNames,
+} from '../../../core';
+import { Select } from '../../Select';
+import type { PopoverProps } from '../model/types';
+import { Popover } from '../Popover';
+
+/**
+ * Лист поповера на узком экране (ADR-058). Заглушка `matchMedia` из
+ * `test/setup.ts` отвечает «широко» на любой запрос, поэтому вид здесь задан
+ * явно — `presentation="sheet"`; ширину окна подменяют только тесты `auto`.
+ */
+
+/** Якорь с настоящим прямоугольником: jsdom раскладки не считает, все нули. */
+const makeAnchor = (): HTMLButtonElement => {
+  const anchor = document.createElement('button');
+  anchor.type = 'button';
+  anchor.textContent = 'Доска';
+  anchor.getBoundingClientRect = () =>
+    ({ top: 100, bottom: 140, left: 300, right: 420, width: 120, height: 40 }) as DOMRect;
+  document.body.append(anchor);
+  return anchor;
+};
+
+const layerOf = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`.${popoverClassNames.layer}`);
+
+const backdropOf = (): HTMLElement =>
+  layerOf()?.querySelector<HTMLElement>(`.${sheetClassNames.backdrop}`) as HTMLElement;
+
+const renderSheet = (
+  anchor: HTMLElement | null,
+  {
+    open = true,
+    presentation = 'sheet',
+    children = <button type="button">Бэклог</button>,
+  }: {
+    open?: boolean;
+    presentation?: PopoverProps['presentation'];
+    children?: ReactNode;
+  } = {},
+) => {
+  const onClose = vi.fn();
+  const ui = (nextOpen: boolean): ReactNode => (
+    <Popover
+      open={nextOpen}
+      anchor={anchor}
+      width={280}
+      label="Выбор доски"
+      presentation={presentation}
+      onClose={onClose}
+    >
+      {children}
+    </Popover>
+  );
+  const view = render(ui(open));
+  return { ...view, onClose, rerenderOpen: (next: boolean) => view.rerender(ui(next)) };
+};
+
+/** `max-width: 767px` с подпиской: ширину окна можно перевести через 768 на ходу. */
+const installSheetMedia = (initial: boolean): { set: (matches: boolean) => void } => {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === SHEET_MEDIA_QUERY && current;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    set: (matches) => {
+      current = matches;
+      act(() => {
+        for (const listener of listeners) {
+          listener();
+        }
+      });
+    },
+  };
+};
+
+/**
+ * Подмена `visualViewport`: jsdom его не реализует, а лист держится над
+ * экранной клавиатурой именно по нему (внутри бывает строка поиска).
+ */
+class FakeVisualViewport extends EventTarget {
+  offsetTop = 0;
+
+  constructor(public height: number) {
+    super();
+  }
+
+  resizeTo(height: number): void {
+    this.height = height;
+    act(() => {
+      this.dispatchEvent(new Event('resize'));
+    });
+  }
+}
+
+/** Поповер со строкой поиска и двумя пунктами; фокус при открытии — в поиск. */
+const WithSearch = ({ presentation }: { presentation: PopoverProps['presentation'] }) => {
+  const anchorRef = useRef<HTMLElement | null>(null);
+  anchorRef.current ??= makeAnchor();
+  const searchRef = useRef<HTMLInputElement>(null);
+  return (
+    <Popover
+      open
+      anchor={anchorRef.current}
+      width={280}
+      label="Исполнитель"
+      presentation={presentation}
+      initialFocus={searchRef}
+      onClose={vi.fn()}
+    >
+      <input ref={searchRef} aria-label="Поиск участника" />
+      <button type="button">Аня</button>
+      <button type="button">Борис</button>
+    </Popover>
+  );
+};
+
+describe('Popover sheet (react)', () => {
+  afterEach(() => {
+    // Сначала размонтировать: портал React снимает свой узел из `body` сам и
+    // упал бы, найди он `body` уже вычищенным. Потом — якоря, добавленные руками.
+    cleanup();
+    document.body.innerHTML = '';
+    Reflect.deleteProperty(window, 'visualViewport');
+  });
+
+  // Слой остаётся перехватчиком поповера, но несёт общий слой листа; поверхность —
+  // лист во всю ширину вместо панели у якоря.
+  it('turns the layer and the panel into a sheet over a backdrop', () => {
+    renderSheet(makeAnchor());
+
+    const layer = layerOf();
+    expect(layer).toHaveClass(
+      popoverClassNames.layer,
+      sheetClassNames.layer,
+      popoverClassNames.layerSheet,
+    );
+    expect(layer?.parentElement).toBe(document.body);
+    expect(layer?.firstElementChild).toBe(backdropOf());
+    expect(backdropOf()).toHaveAttribute('aria-hidden', 'true');
+
+    const panel = screen.getByRole('dialog', { name: 'Выбор доски' });
+    expect(panel).toHaveClass(
+      sheetClassNames.surface,
+      sheetClassNames.surfacePinned,
+      popoverClassNames.sheet,
+    );
+    expect(panel).not.toHaveClass(popoverClassNames.panel);
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+  });
+
+  // Якорь остался под затемнением: без заголовка не видно, что выбирают. Имя
+  // диалога — та же подпись, поэтому скринридеру заголовок не дублируется.
+  it('titles the sheet with the label and hides the title from screen readers', () => {
+    renderSheet(makeAnchor());
+
+    const title = screen
+      .getByRole('dialog')
+      .querySelector<HTMLElement>(`.${actionSheetClassNames.title}`);
+    expect(title).toHaveTextContent('Выбор доски');
+    expect(title).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Выбор доски');
+    expect(
+      screen.getByRole('dialog').querySelector(`.${actionSheetClassNames.grabber}`),
+    ).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('puts the content into the column of the sheet', () => {
+    renderSheet(makeAnchor());
+
+    expect(
+      screen.getByRole('button', { name: 'Бэклог' }).closest(`.${sheetClassNames.content}`),
+    ).not.toBeNull();
+  });
+
+  // Лист прижат к низу экрана: ни координат, ни ширины, ни замера якоря.
+  it('neither measures the anchor nor places the sheet', () => {
+    const anchor = makeAnchor();
+    const measure = vi.spyOn(anchor, 'getBoundingClientRect');
+    renderSheet(anchor);
+
+    fireEvent(window, new Event('resize'));
+
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('style');
+    expect(measure).not.toHaveBeenCalled();
+  });
+
+  // Нажатие на затемнение — то же «мимо панели», что на слой: отменено (фокус
+  // не падает в `body`), закрывает `click`.
+  it('asks to close on a click that starts and ends on the backdrop', () => {
+    const { onClose } = renderSheet(makeAnchor());
+
+    expect(fireEvent.mouseDown(backdropOf())).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(backdropOf());
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith('outside');
+  });
+
+  it('asks to close on a real tap on the backdrop', async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderSheet(makeAnchor());
+
+    await user.click(backdropOf());
+
+    expect(onClose).toHaveBeenCalledWith('outside');
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  // Шапка листа — часть панели: нажатие на ручку или заголовок не «мимо».
+  it('keeps a press on the sheet header inside', () => {
+    const { onClose } = renderSheet(makeAnchor());
+    const title = screen
+      .getByRole('dialog')
+      .querySelector(`.${actionSheetClassNames.title}`) as HTMLElement;
+
+    fireEvent.mouseDown(title);
+    fireEvent.click(title);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // Портал всплывает по дереву React, а не по DOM: нажатие на затемнение
+  // проглатывается так же, как на перехватчик, — иначе оно доходило бы до
+  // строки задачи или карточки, в которых стоит якорь.
+  it.each([
+    ['pointerDown', 'pointerdown'],
+    ['mouseDown', 'mousedown'],
+    ['click', 'click'],
+  ] as const)('keeps %s on the backdrop from its ancestors and the document', (fire, type) => {
+    const onAncestor = vi.fn();
+    const onDocument = vi.fn();
+    document.addEventListener(type, onDocument);
+    try {
+      render(
+        // biome-ignore lint/a11y/noStaticElementInteractions: зонд-предок, ловит всплытие по дереву React
+        // biome-ignore lint/a11y/useKeyWithClickEvents: зонд-предок, клавиатура ему не нужна
+        <div onPointerDown={onAncestor} onMouseDown={onAncestor} onClick={onAncestor}>
+          <Popover
+            open
+            anchor={makeAnchor()}
+            width={280}
+            label="Выбор доски"
+            presentation="sheet"
+            onClose={vi.fn()}
+          >
+            <button type="button">Бэклог</button>
+          </Popover>
+        </div>,
+      );
+
+      fireEvent[fire](backdropOf());
+
+      expect(onAncestor).not.toHaveBeenCalled();
+      expect(onDocument).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener(type, onDocument);
+    }
+  });
+
+  it('asks to close on Escape and marks the key handled', () => {
+    const { onClose } = renderSheet(makeAnchor());
+
+    const notPrevented = fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledWith('escape');
+    expect(notPrevented).toBe(false);
+  });
+
+  it('moves the focus onto the sheet by default', () => {
+    renderSheet(makeAnchor());
+
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  it('moves the focus to initialFocus when given', () => {
+    render(<WithSearch presentation="sheet" />);
+
+    expect(screen.getByLabelText('Поиск участника')).toHaveFocus();
+  });
+
+  // Модальность та же, что у панели: круг Tab замыкается и в листе.
+  it('keeps Tab and Shift+Tab inside the sheet', async () => {
+    const user = userEvent.setup();
+    render(<WithSearch presentation="sheet" />);
+    const search = screen.getByLabelText('Поиск участника');
+    const last = screen.getByRole('button', { name: 'Борис' });
+
+    last.focus();
+    await user.tab();
+    expect(search).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(last).toHaveFocus();
+  });
+
+  it('returns the focus to the anchor on close', () => {
+    const anchor = makeAnchor();
+    anchor.focus();
+    const { rerenderOpen } = renderSheet(anchor);
+    expect(screen.getByRole('dialog')).toHaveFocus();
+
+    rerenderOpen(false);
+
+    expect(layerOf()).toBeNull();
+    expect(anchor).toHaveFocus();
+  });
+
+  // Клавиатура iOS ужимает только visual viewport: лист со строкой поиска,
+  // прижатый к низу слоя, ушёл бы под неё целиком.
+  it('lifts the sheet above the on-screen keyboard', () => {
+    const viewport = new FakeVisualViewport(window.innerHeight - 300);
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    renderSheet(makeAnchor());
+    const layer = layerOf() as HTMLElement;
+
+    expect(layer.style.paddingBottom).toBe('300px');
+
+    viewport.resizeTo(window.innerHeight - 120);
+    expect(layer.style.paddingBottom).toBe('120px');
+
+    viewport.resizeTo(window.innerHeight);
+    expect(layer.style.paddingBottom).toBe('');
+  });
+
+  // Панели подъём не нужен: она стоит у якоря, а не у низа экрана.
+  it('leaves the panel layer alone when the keyboard is up', () => {
+    const viewport = new FakeVisualViewport(window.innerHeight - 300);
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    renderSheet(makeAnchor(), { presentation: 'panel' });
+
+    expect(layerOf()?.style.paddingBottom).toBe('');
+  });
+
+  // Встроенный список листом сам не становится: лист ему даёт поповер, а
+  // оформление пункта листа он берёт от колонки листа (`.ambt-sheet__content`).
+  it('holds an embedded select in its column, without a sheet of its own', () => {
+    renderSheet(makeAnchor(), {
+      children: (
+        <Select
+          embedded
+          aria-label="Доска"
+          presentation="sheet"
+          options={[
+            { value: 'dev', label: 'Разработка' },
+            { value: 'ops', label: 'Операции' },
+          ]}
+        />
+      ),
+    });
+
+    expect(document.querySelector(`.${selectClassNames.sheet}`)).toBeNull();
+    expect(
+      screen
+        .getByRole('listbox')
+        .closest(`.${sheetClassNames.content}`)
+        ?.closest('[role="dialog"]'),
+    ).toBe(screen.getByRole('dialog'));
+  });
+});
+
+describe('Popover sheet presentation (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+  });
+
+  // По умолчанию вид решает ширина окна: `max-width: 767px` (прототип :1911).
+  // `auto` — умолчание: потребитель, не знающий про лист, получает его сам.
+  it('turns into a sheet on a narrow window by itself', () => {
+    installSheetMedia(true);
+    render(
+      <Popover open anchor={makeAnchor()} width={280} label="Выбор доски" onClose={vi.fn()}>
+        <button type="button">Бэклог</button>
+      </Popover>,
+    );
+
+    expect(layerOf()).toHaveClass(sheetClassNames.layer);
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.sheet);
+  });
+
+  it('keeps the panel on a wide window by itself', () => {
+    installSheetMedia(false);
+    renderSheet(makeAnchor(), { presentation: 'auto' });
+
+    expect(layerOf()).not.toHaveClass(sheetClassNames.layer);
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
+  });
+
+  it('lets an explicit panel win over a narrow window', () => {
+    installSheetMedia(true);
+    renderSheet(makeAnchor(), { presentation: 'panel' });
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
+  });
+
+  // Переход через 768 открытый поповер не закрывает: содержимое пересобирается
+  // в другой обёртке, и фокус ставится заново — в ту же строку поиска.
+  it('keeps the focus in the search as the window crosses 768 while open', () => {
+    const media = installSheetMedia(false);
+    render(<WithSearch presentation="auto" />);
+    expect(screen.getByLabelText('Поиск участника')).toHaveFocus();
+
+    media.set(true);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.sheet);
+    expect(screen.getByLabelText('Поиск участника')).toHaveFocus();
+
+    media.set(false);
+
+    expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
+    expect(screen.getByLabelText('Поиск участника')).toHaveFocus();
+  });
+});

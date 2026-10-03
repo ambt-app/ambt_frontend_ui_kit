@@ -7,6 +7,7 @@ import type {
   PopoverViewport,
 } from '../Popover/model/types';
 import { resolveSelectDropdownTarget } from '../Select/utils/selectDropdownLayer';
+import { resolveSheetPresentation, SHEET_MEDIA_QUERY, sheetClassNames } from '../shared/sheet';
 import { MENU_BACK_ATTRIBUTE, menuClassNames } from './classNames';
 import type {
   ContextMenuEventLike,
@@ -63,25 +64,21 @@ export const MENU_POINT_GAP = 0;
 export const MENU_VIEWPORT_MARGIN = 8;
 
 /**
- * Граница листа снизу: `max-width: 767px` (прототип :1911). Та же запись, что у
- * `layout.scss` и модалки кита, — чтобы меню и каркас переключались на одной
- * ширине, в том числе на дробной при масштабе страницы.
+ * Граница листа снизу — общая для выпадающих ролей кита (`SHEET_MEDIA_QUERY`,
+ * ADR-058). Имя меню остаётся ради потребителей ядра, писавших его до того, как
+ * лист стал правилом всех ролей.
  */
-export const MENU_SHEET_MEDIA_QUERY = '(max-width: 767px)';
+export const MENU_SHEET_MEDIA_QUERY = SHEET_MEDIA_QUERY;
 
 /** Точка ли источник позиции. Проверка по форме, а не `instanceof`: элемент из iframe — тоже элемент. */
 export const isMenuPoint = (anchor: MenuAnchor): anchor is MenuPoint =>
   typeof (anchor as HTMLElement).getBoundingClientRect !== 'function';
 
-export const resolveMenuPresentation = (
+/** Вид меню по оси `presentation` — то же правило, что у `Select` и `Popover`. */
+export const resolveMenuPresentation: (
   presentation: MenuPresentation,
   matchesSheetQuery: boolean,
-): MenuResolvedPresentation => {
-  if (presentation === 'auto') {
-    return matchesSheetQuery ? 'sheet' : 'panel';
-  }
-  return presentation;
-};
+) => MenuResolvedPresentation = resolveSheetPresentation;
 
 /**
  * Внешняя ширина панели и зазор от якоря облика (у точки зазор 0 при любом
@@ -128,9 +125,11 @@ export const resolveMenuView = ({
     backClassName: menuClassNames.back,
     titleClassName: menuClassNames.title,
     noteClassName: menuClassNames.note,
-    sheetLayerClassName: menuClassNames.sheetLayer,
-    sheetBackdropClassName: menuClassNames.sheetBackdrop,
-    sheetClassName: menuClassNames.sheet,
+    // Слой, затемнение и поверхность — общие у ролей (ADR-058); класс меню
+    // остаётся на каждом узле: по нему адресуют лист меню и стили, и тесты.
+    sheetLayerClassName: `${sheetClassNames.layer} ${menuClassNames.sheetLayer}`,
+    sheetBackdropClassName: `${sheetClassNames.backdrop} ${menuClassNames.sheetBackdrop}`,
+    sheetClassName: `${sheetClassNames.surface} ${menuClassNames.sheet}`,
     sheetBackIconClassName: menuClassNames.sheetBackIcon,
     sheetNoteClassName: menuClassNames.sheetNote,
     // У листа шапку рисует `ActionSheet` (заголовок), а возврат — пункт листа.

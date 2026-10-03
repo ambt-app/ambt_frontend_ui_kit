@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import { popoverClassNames } from '../../Popover/classNames';
 import { separatorClassNames } from '../../Separator/classNames';
+import { sheetClassNames } from '../../shared/sheet';
 import { menuClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/Menu/styles.scss');
 const popoverRules = readScssRules('src/core/Popover/styles.scss');
 const separatorRules = readScssRules('src/core/Separator/styles.scss');
+const sheetRules = readScssRules('src/core/ActionSheet/styles.scss');
 
 /**
  * Числа меню из прототипа (ADR-032): jsdom стилей не применяет, и без этих
@@ -116,14 +118,17 @@ describe('Menu styles', () => {
     ).toStrictEqual({ display: 'none' });
   });
 
-  // :1393 — слой листа и затемнение.
+  // :1393 — слой листа и затемнение. Слой общий у ролей (ADR-058), у меню —
+  // только свой фолбэк `z-index`.
   it('draws the sheet layer of the prototype', () => {
-    expect(scssDeclarations(rules, `.${menuClassNames.sheetLayer}`)).toMatchObject({
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetLayer}`)).toStrictEqual({
       'z-index': '100',
+    });
+    expect(scssDeclarations(sheetRules, `.${sheetClassNames.layer}`)).toMatchObject({
       overflow: 'hidden',
       'overscroll-behavior': 'contain',
     });
-    expect(scssDeclarations(rules, `.${menuClassNames.sheetBackdrop}`)).toMatchObject({
+    expect(scssDeclarations(sheetRules, `.${sheetClassNames.backdrop}`)).toMatchObject({
       background: 'rgb(18 16 13 / 42%)',
       'backdrop-filter': 'var(--scrimBf)',
       animation: 'var(--oAnim)',

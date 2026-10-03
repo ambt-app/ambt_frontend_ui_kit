@@ -1,3 +1,4 @@
+import { sheetClassNames } from '../shared/sheet';
 import { selectClassNames } from './classNames';
 import type {
   SelectActiveIndexInput,
@@ -137,6 +138,7 @@ export const resolveSelectView = ({
   className,
   embedded = false,
   size = 'default',
+  presentation = 'panel',
 }: SelectViewInput): SelectView => {
   const variant = resolveSelectVariant(variantInput, embedded);
   // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
@@ -152,7 +154,10 @@ export const resolveSelectView = ({
   // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
   // У встроенного поля нет — выбранное там видно по пунктам списка.
   const showChips = isMulti && !embedded;
-  const showSearchInput = isSearch && (!isMulti || open);
+  // Встроенный листом не бывает: его поверхность — контейнер (поповер), и лист
+  // на узком экране даёт уже он.
+  const isSheet = !embedded && presentation === 'sheet';
+  const showSearchInput = isSearch && !isSheet && (!isMulti || open);
 
   return {
     rootClassName: [
@@ -179,6 +184,10 @@ export const resolveSelectView = ({
       .filter(Boolean)
       .join(' '),
     dropdownClassName: selectClassNames.dropdown,
+    sheetLayerClassName: `${sheetClassNames.layer} ${selectClassNames.sheet}`,
+    sheetBackdropClassName: sheetClassNames.backdrop,
+    sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
+    sheetContentClassName: sheetClassNames.content,
     listClassName: selectClassNames.list,
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
@@ -199,6 +208,8 @@ export const resolveSelectView = ({
     isSearch,
     showChips,
     showSearchInput,
+    showSheetSearch: isSearch && isSheet,
+    isSheet,
     // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы там нет.
     // У встроенного списка поля нет, а значит, и каретки.
     showChevron: !embedded,

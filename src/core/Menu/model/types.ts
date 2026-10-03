@@ -1,3 +1,5 @@
+import type { SheetPresentation, SheetResolvedPresentation } from '../../shared/sheet';
+
 /**
  * Точка в координатах вьюпорта (`clientX` / `clientY`): курсор, у которого
  * открыли контекстное меню.
@@ -42,10 +44,10 @@ export type MenuCloseReason = 'outside' | 'escape' | 'scroll' | 'select';
  * - `panel` / `sheet` — вид задан потребителем: витрина, тест или экран,
  *   который сам решает раскладку (узкая боковая колонка на широком окне).
  */
-export type MenuPresentation = 'auto' | 'panel' | 'sheet';
+export type MenuPresentation = SheetPresentation;
 
 /** Вид, в котором меню нарисовано сейчас. */
-export type MenuResolvedPresentation = 'panel' | 'sheet';
+export type MenuResolvedPresentation = SheetResolvedPresentation;
 
 /**
  * Облик панели — по роли меню в интерфейсе (ADR-032, решение 2).

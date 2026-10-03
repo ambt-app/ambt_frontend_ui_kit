@@ -18,7 +18,6 @@ import {
   isSameMenuPlan,
   isTopOpenMenu,
   MENU_BACK_ATTRIBUTE,
-  MENU_SHEET_MEDIA_QUERY,
   type MenuAnchorRectMemory,
   type MenuPlanPin,
   type MenuView,
@@ -31,7 +30,6 @@ import {
   resolveMenuInitialFocus,
   resolveMenuPanelStyle,
   resolveMenuPortalTarget,
-  resolveMenuPresentation,
   resolveMenuView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
@@ -40,6 +38,7 @@ import {
 import ActionSheet from '../ActionSheet/ActionSheet.vue';
 import ActionSheetItem from '../ActionSheet/ActionSheetItem.vue';
 import Separator from '../Separator/Separator.vue';
+import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { MENU_PRESENTATION_KEY } from './lib/presentation';
 import type { MenuCloseReason, MenuProps } from './model/types';
 
@@ -118,7 +117,6 @@ const panelRef = ref<HTMLElement | null>(null);
 const layerRef = ref<HTMLElement | null>(null);
 const portalTarget = ref<HTMLElement | null>(null);
 const plan = ref<PopoverPlan | null>(null);
-const sheetQuery = ref(false);
 /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
 let pin: MenuPlanPin | null = null;
 /** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
@@ -129,29 +127,7 @@ let focusedAnchor: HTMLElement | null = null;
 let focusInside = false;
 
 // Вид по ширине окна — только у `auto`: заданному виду медиазапрос не нужен.
-watch(
-  () => props.presentation,
-  (presentation, _previous, onCleanup) => {
-    if (
-      presentation !== 'auto' ||
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      sheetQuery.value = false;
-      return;
-    }
-    const list = window.matchMedia(MENU_SHEET_MEDIA_QUERY);
-    const onChange = (): void => {
-      sheetQuery.value = list.matches;
-    };
-    onChange();
-    list.addEventListener('change', onChange);
-    onCleanup(() => list.removeEventListener('change', onChange));
-  },
-  { immediate: true },
-);
-
-const resolved = computed(() => resolveMenuPresentation(props.presentation, sheetQuery.value));
+const resolved = useSheetPresentation(() => props.presentation);
 provide(MENU_PRESENTATION_KEY, resolved);
 
 const shown = computed(() => props.open && props.anchor !== null);

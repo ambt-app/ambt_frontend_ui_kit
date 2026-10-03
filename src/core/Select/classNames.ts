@@ -26,6 +26,11 @@ export const selectClassNames = {
   iconOpen: 'ambt-select__icon--open',
   searchInput: 'ambt-select__search',
   dropdown: 'ambt-select__dropdown',
+  /**
+   * Слой листа селекта на узком экране (ADR-058). Слой, затемнение и
+   * поверхность — общие `.ambt-sheet*`; у селекта свой только фолбэк `z-index`.
+   */
+  sheet: 'ambt-select-sheet',
   list: 'ambt-select__list',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
