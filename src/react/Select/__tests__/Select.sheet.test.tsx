@@ -983,3 +983,45 @@ describe('Select sheet presentation', () => {
     expect(screen.getByRole('combobox', { name: 'Исполнитель' }).tagName).toBe('INPUT');
   });
 });
+
+/**
+ * Лист селекта внутри модалки кита (ADR-058, решение 3): «Новая задача» трекера
+ * на телефоне — сама лист по ADR-028, и селект в ней открывает лист поверх.
+ * Слой уезжает в `<dialog>`, а не в `body` (иначе был бы инертен), Esc забирает
+ * лист — нажатие помечено `preventDefault`, и платформа не шлёт диалогу
+ * `cancel`, — а фокус возвращается на поле внутри модалки.
+ */
+describe('Select sheet inside a kit modal', () => {
+  it('stacks over the modal, takes Esc from it and returns the focus into it', async () => {
+    const user = userEvent.setup();
+    const { Modal } = await import('../../Modal');
+    const onClose = vi.fn();
+
+    render(
+      <Modal open title="Новая задача" closeLabel="Закрыть" onClose={onClose}>
+        <Select presentation="sheet" label="Колонка" options={options} />
+      </Modal>,
+    );
+
+    const dialog = document.querySelector('dialog') as HTMLDialogElement;
+    const field = dialog.querySelector<HTMLElement>('[role="combobox"]') as HTMLElement;
+    await user.click(field);
+
+    const layer = layerOf();
+    expect(layer).not.toBeNull();
+    expect(dialog.contains(layer)).toBe(true);
+
+    let escapeEvent: KeyboardEvent | null = null;
+    const spy = (event: KeyboardEvent): void => {
+      escapeEvent = event;
+    };
+    document.addEventListener('keydown', spy);
+    await user.keyboard('{Escape}');
+    document.removeEventListener('keydown', spy);
+
+    expect(layerOf()).toBeNull();
+    expect((escapeEvent as KeyboardEvent | null)?.defaultPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(field).toHaveFocus();
+  });
+});

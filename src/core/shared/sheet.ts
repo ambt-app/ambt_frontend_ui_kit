@@ -88,15 +88,33 @@ export const resolveSheetKeyboardInset = (
 };
 
 /**
- * Держит лист над экранной клавиатурой, пока слой открыт. Возвращает отписку.
+ * Сколько пикселей сверху окна вне видимой области.
+ *
+ * Пока клавиатура открыта, iOS панорамирует visual viewport к полю ввода: его
+ * верх уходит вниз от верха окна (`offsetTop > 0`), и всё, что слой рисует выше,
+ * не видно. Лист с длинным списком растёт до потолка 92% слоя, и без этого поля
+ * его заголовок и строка поиска уезжали бы за верхний край экрана. То же при
+ * масштабе щипком: видимая область — лишь часть окна.
+ *
+ * Меньше пикселя — шум округления при масштабе.
+ */
+export const resolveSheetTopInset = (viewport: { offsetTop: number } | null | undefined): number =>
+  viewport && viewport.offsetTop >= 1 ? Math.round(viewport.offsetTop) : 0;
+
+/**
+ * Вписывает слой листа в видимую область, пока он открыт. Возвращает отписку.
  *
  * Слушает `visualViewport` (`resize` — клавиатура выехала или уехала, `scroll` —
- * браузер сдвинул визуальную область к полю ввода) и отдаёт перекрытую полосу
- * нижнему полю слоя: слой — колонка, прижатая к низу, и лист встаёт ровно над
- * клавиатурой. Инлайн-стилем, а не CSS-переменной: словарь стилей кита держит
- * только токены осей и переменные каркаса (`scripts/styles-check.mjs`), а
- * значение здесь не токен, а замер. Без `visualViewport` (старые браузеры,
- * jsdom) ничего не делает: там клавиатура, как и раньше, ужимает само окно.
+ * браузер сдвинул видимую область к полю ввода) и отдаёт полям слоя то, что
+ * видимой области не принадлежит: снизу — полосу под клавиатурой, сверху —
+ * полосу над сдвинутой видимой областью. Содержимое слоя тогда ровно
+ * видимая область: лист прижат к её низу, над клавиатурой, а потолок листа (92%)
+ * считается от её высоты, а не от высоты окна, и верх листа не уходит за край.
+ *
+ * Инлайн-стилем, а не CSS-переменной: словарь стилей кита держит только токены
+ * осей и переменные каркаса (`scripts/styles-check.mjs`), а значение здесь не
+ * токен, а замер. Без `visualViewport` (старые браузеры, jsdom) ничего не
+ * делает: там клавиатура, как и раньше, ужимает само окно.
  */
 export const trackSheetKeyboardInset = (layer: HTMLElement | null): (() => void) => {
   const view = layer?.ownerDocument.defaultView;
@@ -105,8 +123,10 @@ export const trackSheetKeyboardInset = (layer: HTMLElement | null): (() => void)
     return () => undefined;
   }
   const sync = (): void => {
-    const inset = resolveSheetKeyboardInset(view.innerHeight, viewport);
-    layer.style.paddingBottom = inset > 0 ? `${inset}px` : '';
+    const top = resolveSheetTopInset(viewport);
+    const bottom = resolveSheetKeyboardInset(view.innerHeight, viewport);
+    layer.style.paddingTop = top > 0 ? `${top}px` : '';
+    layer.style.paddingBottom = bottom > 0 ? `${bottom}px` : '';
   };
   sync();
   viewport.addEventListener('resize', sync);
@@ -114,6 +134,7 @@ export const trackSheetKeyboardInset = (layer: HTMLElement | null): (() => void)
   return () => {
     viewport.removeEventListener('resize', sync);
     viewport.removeEventListener('scroll', sync);
+    layer.style.paddingTop = '';
     layer.style.paddingBottom = '';
   };
 };

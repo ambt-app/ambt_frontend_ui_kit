@@ -3,6 +3,7 @@ import { MENU_SHEET_MEDIA_QUERY } from '../../Menu/logic';
 import {
   resolveSheetKeyboardInset,
   resolveSheetPresentation,
+  resolveSheetTopInset,
   SHEET_MEDIA_QUERY,
   trackSheetKeyboardInset,
 } from '../sheet';
@@ -110,6 +111,25 @@ describe('resolveSheetKeyboardInset', () => {
   });
 });
 
+// Верх видимой области, сдвинутой вниз (iOS панорамирует к полю ввода): без
+// верхнего поля потолок 92% считался бы от всего окна, и заголовок длинного
+// листа уезжал бы за верхний край экрана (ADR-058, ревью ambt#145).
+describe('resolveSheetTopInset', () => {
+  it('is zero without a viewport or without a shift', () => {
+    expect(resolveSheetTopInset(null)).toBe(0);
+    expect(resolveSheetTopInset(undefined)).toBe(0);
+    expect(resolveSheetTopInset({ offsetTop: 0 })).toBe(0);
+  });
+
+  it('takes the shift of the visual viewport', () => {
+    expect(resolveSheetTopInset({ offsetTop: 120 })).toBe(120);
+  });
+
+  it('ignores sub-pixel noise of the zoom', () => {
+    expect(resolveSheetTopInset({ offsetTop: 0.6 })).toBe(0);
+  });
+});
+
 describe('trackSheetKeyboardInset', () => {
   it('does nothing without a layer', () => {
     expect(() => trackSheetKeyboardInset(null)()).not.toThrow();
@@ -146,10 +166,14 @@ describe('trackSheetKeyboardInset', () => {
 
     viewport.move(500, 100, 'scroll');
     expect(layer.style.paddingBottom).toBe('200px');
+    // Видимая область сдвинута вниз на 100: полоса над ней — верхнее поле слоя,
+    // и содержимое слоя ровно видимая область (100 + 500 + 200 = 800).
+    expect(layer.style.paddingTop).toBe('100px');
 
-    // Клавиатура уехала: поле снимается, а не остаётся нулём инлайном.
+    // Клавиатура уехала: поля снимаются, а не остаются нулём инлайном.
     viewport.move(INNER_HEIGHT);
     expect(layer.style.paddingBottom).toBe('');
+    expect(layer.style.paddingTop).toBe('');
   });
 
   it('clears the lift and stops listening once unsubscribed', () => {
@@ -157,8 +181,10 @@ describe('trackSheetKeyboardInset', () => {
     const layer = makeLayer(viewport);
     const stop = trackSheetKeyboardInset(layer);
 
+    viewport.move(500, 60, 'scroll');
     stop();
     expect(layer.style.paddingBottom).toBe('');
+    expect(layer.style.paddingTop).toBe('');
 
     viewport.move(400);
     viewport.move(400, 50, 'scroll');
