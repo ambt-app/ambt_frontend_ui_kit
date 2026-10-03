@@ -1806,3 +1806,76 @@ describe('Select sheet', () => {
     expect(wrapper.get('input').attributes('id')).not.toMatch(/-search$/);
   });
 });
+
+/**
+ * Tab из листа (ревью #79): затемнение во весь экран не должно оставаться над
+ * страницей, когда фокус ушёл на элемент под ним. Лист закрывается, а фокус идёт
+ * своим порядком — от поля, как у панели.
+ */
+describe('Select sheet and Tab', () => {
+  const sheetLayer = () => document.body.querySelector<HTMLElement>(`.${selectClassNames.sheet}`);
+
+  const mountWithNeighbours = (props: Record<string, unknown>) =>
+    mount(
+      {
+        render: () =>
+          h('div', [
+            h('button', { type: 'button', id: 'before' }, 'Before'),
+            h(Select, { label: 'City', options, presentation: 'sheet', ...props }),
+            h('button', { type: 'button', id: 'after' }, 'After'),
+          ]),
+      },
+      { attachTo: document.body },
+    );
+
+  it('closes on Tab from the field and lets the focus move on', async () => {
+    const user = userEvent.setup();
+    mountWithNeighbours({ id: 'c' });
+
+    await user.click(document.getElementById('c') as HTMLElement);
+    await flushPromises();
+    expect(sheetLayer()).not.toBeNull();
+
+    await user.tab();
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement?.id).toBe('after');
+  });
+
+  // Из строки поиска Tab сначала возвращает фокус на поле, а дальше браузер
+  // ведёт его своим порядком уже от поля (проверено в Chrome на React-витрине,
+  // ветка та же). `user-event` в jsdom считает следующий узел от цели события,
+  // поэтому здесь — только наша часть: лист снят, фокус на поле.
+  it('closes on Tab from the sheet search and hands the focus to the field first', async () => {
+    const user = userEvent.setup();
+    mountWithNeighbours({ id: 'c', variant: 'search' });
+
+    await user.click(document.getElementById('c') as HTMLElement);
+    await flushPromises();
+    const search = document.getElementById('c-search') as HTMLElement;
+    expect(document.activeElement).toBe(search);
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    search.dispatchEvent(tab);
+    expect(document.activeElement?.id).toBe('c');
+    await flushPromises();
+
+    expect(tab.defaultPrevented).toBe(false);
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement?.id).toBe('c');
+  });
+
+  it('closes on Shift+Tab and moves back from the field', async () => {
+    const user = userEvent.setup();
+    mountWithNeighbours({ id: 'c' });
+
+    await user.click(document.getElementById('c') as HTMLElement);
+    await flushPromises();
+    await user.tab({ shift: true });
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+    expect(document.activeElement?.id).toBe('before');
+  });
+});

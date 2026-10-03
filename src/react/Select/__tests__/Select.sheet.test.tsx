@@ -1025,3 +1025,68 @@ describe('Select sheet inside a kit modal', () => {
     expect(field).toHaveFocus();
   });
 });
+
+/**
+ * Tab из листа (ревью #79): затемнение во весь экран не должно оставаться над
+ * страницей, когда фокус ушёл на элемент под ним. Лист закрывается, а фокус идёт
+ * своим порядком — от поля, как у панели.
+ */
+describe('Select sheet and Tab', () => {
+  it('closes on Tab from the field and lets the focus move on', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Select presentation="sheet" label="City" options={options} />
+        <button type="button">After</button>
+      </>,
+    );
+
+    await user.click(screen.getByRole('combobox'));
+    expect(layerOf()).not.toBeNull();
+
+    await user.tab();
+
+    expect(layerOf()).toBeNull();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  // Из строки поиска Tab сначала возвращает фокус на поле, а дальше браузер
+  // ведёт его своим порядком уже от поля: проверено в Chrome (Storybook,
+  // Search Sheet + кнопка после поля — фокус на ней). `user-event` в jsdom
+  // считает следующий узел от цели события, а не от фокуса после
+  // обработчиков, поэтому здесь проверяется только наша часть: лист снят,
+  // фокус на поле до шага навигации.
+  it('closes on Tab from the sheet search and hands the focus to the field first', async () => {
+    const user = userEvent.setup();
+    render(<Select id="c" variant="search" presentation="sheet" label="City" options={options} />);
+
+    await user.click(document.getElementById('c') as HTMLElement);
+    const search = document.getElementById('c-search') as HTMLElement;
+    expect(search).toHaveFocus();
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    act(() => {
+      search.dispatchEvent(tab);
+    });
+
+    expect(tab.defaultPrevented).toBe(false);
+    expect(layerOf()).toBeNull();
+    expect(document.getElementById('c')).toHaveFocus();
+  });
+
+  it('closes on Shift+Tab and moves back from the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Select presentation="sheet" label="City" options={options} />
+      </>,
+    );
+
+    await user.click(screen.getByRole('combobox'));
+    await user.tab({ shift: true });
+
+    expect(layerOf()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+});
