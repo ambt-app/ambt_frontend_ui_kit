@@ -16,7 +16,6 @@ import {
   isSameMenuPlan,
   isTopOpenMenu,
   MENU_BACK_ATTRIBUTE,
-  MENU_SHEET_MEDIA_QUERY,
   type MenuAnchorRectMemory,
   type MenuPlanPin,
   measureMenu,
@@ -28,7 +27,6 @@ import {
   resolveMenuInitialFocus,
   resolveMenuPanelStyle,
   resolveMenuPortalTarget,
-  resolveMenuPresentation,
   resolveMenuView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
@@ -36,8 +34,8 @@ import {
 } from '../../core';
 import { ActionSheet, ActionSheetItem } from '../ActionSheet';
 import { Separator } from '../Separator';
+import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { MenuPresentationContext } from './lib/MenuPresentationContext';
-import { useMediaQueryMatch } from './lib/useMediaQueryMatch';
 import type { MenuProps } from './model/types';
 
 /** Атрибут «‹» — через константу ядра, по нему роль узнаёт возврат. */
@@ -126,8 +124,7 @@ export const Menu: FC<MenuProps> = ({
   const noteId = useId();
   const titleId = useId();
 
-  const sheetQuery = useMediaQueryMatch(MENU_SHEET_MEDIA_QUERY, presentation === 'auto');
-  const resolved = resolveMenuPresentation(presentation, sheetQuery);
+  const resolved = useSheetPresentation(presentation);
   const shown = open && anchor !== null;
   const anchorElement = anchor !== null && !isMenuPoint(anchor) ? anchor : null;
   /** Клавиатурное ли меню: открыто от якоря. */

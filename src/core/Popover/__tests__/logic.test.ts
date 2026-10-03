@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { actionSheetClassNames } from '../../ActionSheet/classNames';
+import { sheetClassNames } from '../../shared/sheet';
 import { popoverClassNames } from '../classNames';
 import {
   resolvePopoverPanelStyle,
@@ -13,7 +15,36 @@ describe('resolvePopoverView', () => {
     expect(resolvePopoverView({})).toEqual({
       layerClassName: popoverClassNames.layer,
       panelClassName: popoverClassNames.panel,
+      sheetBackdropClassName: sheetClassNames.backdrop,
+      sheetGrabberClassName: actionSheetClassNames.grabber,
+      sheetHandleClassName: actionSheetClassNames.handle,
+      sheetTitleClassName: actionSheetClassNames.title,
+      bodyClassName: popoverClassNames.body,
+      isSheet: false,
     });
+  });
+
+  // ADR-058: лист — тот же перехватчик с общим слоем листа, а поверхность —
+  // лист во всю ширину вместо панели у якоря. Класс потребителя — на ней же.
+  it('turns the layer and the panel into a sheet', () => {
+    const view = resolvePopoverView({ className: 'task-pop', presentation: 'sheet' });
+
+    expect(view.isSheet).toBe(true);
+    expect(view.layerClassName.split(' ')).toEqual([
+      popoverClassNames.layer,
+      sheetClassNames.layer,
+      popoverClassNames.layerSheet,
+    ]);
+    expect(view.panelClassName.split(' ')).toEqual([
+      sheetClassNames.surface,
+      sheetClassNames.surfacePinned,
+      actionSheetClassNames.root,
+      popoverClassNames.sheet,
+      'task-pop',
+    ]);
+    // Содержимое — в той же обёртке, что в панели, только колонкой листа: при
+    // смене вида оно не пересоздаётся.
+    expect(view.bodyClassName).toBe(sheetClassNames.content);
   });
 
   // Класс потребителя — на панель: поверхность — она, перехватчик прозрачен.

@@ -7,4 +7,17 @@
 export const popoverClassNames = {
   layer: 'ambt-popover',
   panel: 'ambt-popover__panel',
+  /**
+   * Лист поповера на узком экране (ADR-058): модификатор слоя и поверхность.
+   * Слой, затемнение и поверхность — общие `.ambt-sheet*`, здесь только то, чем
+   * поповер отличается.
+   */
+  layerSheet: 'ambt-popover--sheet',
+  sheet: 'ambt-popover__sheet',
+  /**
+   * Обёртка содержимого в панели. Без коробки (`display: contents`): нужна
+   * только затем, чтобы содержимое стояло на одном и том же месте дерева в
+   * обоих видах и не пересоздавалось при смене вида у открытого поповера.
+   */
+  body: 'ambt-popover__body',
 } as const;

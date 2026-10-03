@@ -1,6 +1,12 @@
-import type { SelectOption, SelectOptionTone, SelectSize, SelectVariant } from '../../../core';
+import type {
+  SelectOption,
+  SelectOptionTone,
+  SelectSize,
+  SelectVariant,
+  SheetPresentation,
+} from '../../../core';
 
-export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant };
+export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant, SheetPresentation };
 
 export interface SelectProps {
   /** Вариант: обычный, multi с чипами, search-combobox, multi-search (чипы ↔ search). */
@@ -63,4 +69,16 @@ export interface SelectProps {
    * он ложится на combobox (поле или строку поиска), а не на корень.
    */
   size?: SelectSize;
+  /**
+   * Как раскрывать список (ADR-058): `auto` — панель у поля от 768 и лист снизу
+   * уже, `panel` / `sheet` — вид задан потребителем (своя граница мобилы у
+   * приложения, витрина, тест). Смена ширины при открытом списке его не
+   * закрывает, а меняет вид. В листе заголовок — подпись поля (`label`, иначе
+   * атрибут `aria-label`), строка поиска поисковых вариантов — первой строкой
+   * листа. Встроенному виду не нужен: лист ему даёт контейнер. Имя и значения
+   * как в React-адаптере.
+   *
+   * По умолчанию: `auto`.
+   */
+  presentation?: SheetPresentation;
 }

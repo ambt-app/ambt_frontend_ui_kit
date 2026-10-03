@@ -388,7 +388,17 @@ export {
   type SwitchViewInput,
   switchClassNames,
 } from './Switch';
-export { hasContent } from './shared';
+export {
+  hasContent,
+  resolveSheetKeyboardInset,
+  resolveSheetPresentation,
+  resolveSheetTopInset,
+  SHEET_MEDIA_QUERY,
+  type SheetPresentation,
+  type SheetResolvedPresentation,
+  sheetClassNames,
+  trackSheetKeyboardInset,
+} from './shared';
 export {
   resolveTableEmptyView,
   resolveTableRowView,

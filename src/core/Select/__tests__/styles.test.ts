@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { actionSheetClassNames } from '../../ActionSheet/classNames';
+import { sheetClassNames } from '../../shared/sheet';
 import { selectClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/Select/styles.scss');
+const actionSheetRules = readScssRules('src/core/ActionSheet/styles.scss');
 
 /**
  * Тон и гарнитура подписи пункта из прототипа (ADR-032): число и краска в
@@ -80,5 +83,203 @@ describe('Select focus and error styles', () => {
       'line-height': '1.4',
       color: 'var(--err)',
     });
+  });
+});
+
+/**
+ * Лист селекта на узком экране (ADR-058). Пункты листа — пункты листа меню
+ * (`ActionSheet`), литералы в `styles.scss` селекта — их значения, а не новые
+ * (ADR-032, решение 1). Тест сверяет их с самим `ActionSheet`: разъедься они,
+ * лист селекта и лист меню на одном экране разошлись бы ростом и кеглем.
+ */
+describe('Select sheet styles', () => {
+  const content = `.${sheetClassNames.content}`;
+  const sheetOption = `${content} .${selectClassNames.option}`;
+  const actionItem = scssDeclarations(actionSheetRules, `.${actionSheetClassNames.item}`);
+  const actionItemWithHint = scssDeclarations(
+    actionSheetRules,
+    `.${actionSheetClassNames.itemWithHint}`,
+  );
+
+  // Тот же фолбэк, что у панели списка: в верхнем слое число не значит ничего.
+  it('gives the sheet layer the z-index fallback of the dropdown panel', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.sheet}`)).toStrictEqual({
+      'z-index': '120',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.dropdown}`)).toMatchObject({
+      'z-index': '120',
+    });
+  });
+
+  // 56 вместо 34, кегль 15, поля 20 и отбивка линией сверху — пункт листа меню.
+  // Поля 7 сверху и снизу — у пункта листа с подсказкой: подсказка второй
+  // строкой растит пункт от 56, а не вылезает за него.
+  it('draws an option as an item of the menu sheet', () => {
+    // Пункт листа меню держит высоту 56 жёстко, и поля у него только по бокам.
+    const [, actionSide] = (actionItem.padding ?? '').split(' ');
+
+    expect(scssDeclarations(rules, sheetOption)).toStrictEqual({
+      gap: '14px',
+      'min-height': '56px',
+      padding: '7px 20px',
+      'border-top': 'var(--bw) solid var(--line)',
+      'border-radius': '0',
+      'font-size': '15px',
+      'font-weight': '400',
+      'line-height': '1.4',
+    });
+    expect(scssDeclarations(rules, sheetOption)).toMatchObject({
+      gap: actionItem.gap,
+      'min-height': actionItem.height,
+      padding: `${actionItemWithHint['padding-top']} ${actionSide}`,
+      'border-top': actionItem['border-top'],
+      'border-radius': actionItem['border-radius'],
+      'font-size': actionItem['font-size'],
+      'font-weight': actionItem['font-weight'],
+      'line-height': actionItem['line-height'],
+    });
+    expect(actionItemWithHint['padding-bottom']).toBe(actionItemWithHint['padding-top']);
+  });
+
+  // Подпись набирается кегля пункта: кит ставит её сам и перебил бы 15.
+  // Выбранное — вес 600, как в панели.
+  it('sets the label at the item size and keeps the weight of the selected one', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.optionLabel}`)).toStrictEqual({
+      'font-size': '15px',
+      'font-weight': '400',
+      'line-height': '1.4',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `${content} .${selectClassNames.optionSelected} .${selectClassNames.optionLabel}`,
+      ),
+    ).toStrictEqual({ 'font-size': '15px', 'font-weight': '600', 'line-height': '1.4' });
+  });
+
+  it('sets the hint at the size of the menu sheet hint', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.optionHint}`)).toStrictEqual({
+      'font-size': scssDeclarations(actionSheetRules, `.${actionSheetClassNames.itemHint}`)[
+        'font-size'
+      ],
+    });
+  });
+
+  // Наведения на таче нет. Текущее значение — подложка --s2, как в панели и у
+  // встроенного; активный пункт клавиатуры — рамка --accT внутрь, как у
+  // встроенного: у него активный — первый пункт выдачи, и подложка на нём
+  // читалась бы как «выбрано не то». Без наведения (телефон) рамки нет.
+  it('marks the current option by the background and the keyboard one by a ring', () => {
+    expect(scssDeclarations(rules, `${sheetOption}:hover`)).toStrictEqual({
+      background: 'transparent',
+    });
+    expect(
+      scssDeclarations(rules, `${sheetOption}.${selectClassNames.optionSelected}`),
+    ).toStrictEqual({ background: 'var(--s2)' });
+    expect(
+      scssDeclarations(rules, `${sheetOption}.${selectClassNames.optionActive}`),
+    ).toStrictEqual({
+      background: 'transparent',
+      outline: 'var(--bw) solid var(--accT)',
+      'outline-offset': 'calc(-1 * var(--bw))',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `@media (hover: none) ${content} .${selectClassNames.list}:not(.${selectClassNames.listKeyboard}) .${selectClassNames.option}.${selectClassNames.optionActive}`,
+      ),
+    ).toStrictEqual({ outline: 'none' });
+  });
+
+  // Текущий под клавиатурой держит и подложку, и рамку: правило текущего идёт
+  // после правила активного той же специфичности.
+  it('keeps the current background under the keyboard ring', () => {
+    const selectors = rules.map((rule) => rule.selector);
+    expect(selectors.indexOf(`${sheetOption}.${selectClassNames.optionSelected}`)).toBeGreaterThan(
+      selectors.indexOf(`${sheetOption}.${selectClassNames.optionActive}`),
+    );
+  });
+
+  // Список выходит из полей содержимого (0 20px) в край листа: линии пунктов —
+  // во всю ширину. Предела высоты нет — его держит лист.
+  it('pulls the list out of the content padding to the sheet edges', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.list}`)).toStrictEqual({
+      flex: '0 1 auto',
+      gap: '0',
+      'max-height': 'none',
+      margin: '0 -20px',
+      padding: '0',
+    });
+    expect(scssDeclarations(actionSheetRules, content)).toMatchObject({ padding: '4px 20px' });
+  });
+
+  // Корень встроенного (поповер-лист) отдаёт высоту списку: тот прокручивается
+  // под строкой поиска, а не вместе с ней.
+  it('lets the root of an embedded list shrink inside the sheet', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.embedded}`)).toStrictEqual({
+      flex: '0 1 auto',
+      'min-height': '0',
+    });
+  });
+
+  // Формула поля селекта (высота 40, --s2, --line, --shI, фокус --accT) с
+  // кеглем пункта листа.
+  it('draws the sheet search as a field at the item size', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.searchInput}`)).toMatchObject({
+      flex: 'none',
+      width: '100%',
+      'min-height': '40px',
+      margin: '0 0 10px',
+      padding: '10px 12px',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--ri)',
+      background: 'var(--s2)',
+      'box-shadow': 'var(--shI)',
+      'font-size': '15px',
+    });
+    expect(
+      scssDeclarations(rules, `${content} .${selectClassNames.searchInput}:focus`),
+    ).toStrictEqual({ 'border-color': 'var(--accT)' });
+  });
+
+  // «Пусто» — строка листа: высота пункта, кегль 15, --sub.
+  it('draws the empty state as a row of the sheet', () => {
+    expect(scssDeclarations(rules, `${content} .${selectClassNames.empty}`)).toMatchObject({
+      'min-height': '56px',
+      padding: '7px 20px',
+      'border-top': 'var(--bw) solid var(--line)',
+      color: 'var(--sub)',
+      'font-size': '15px',
+    });
+  });
+
+  // Подсказка держит 4.5:1 на листе только без прозрачности (ADR-034, расчёт у
+  // `.ambt-action-sheet__item-hint`: под .55 — 2.18:1). Пункт панели гасится
+  // `opacity: .55`, и в листе это правило дотягивается до пункта с подсказкой —
+  // лист обязан гасить его цветом, как пункт листа меню.
+  it('dims a disabled option of the sheet by colour, not by opacity', () => {
+    const panelDisabled = scssDeclarations(rules, `.${selectClassNames.optionDisabled}`);
+    const sheetDisabled = scssDeclarations(rules, `${content} .${selectClassNames.optionDisabled}`);
+    const effective = { ...panelDisabled, ...sheetDisabled };
+
+    expect(effective.opacity ?? '1').toBe('1');
+    expect(effective.color).toBe(
+      scssDeclarations(actionSheetRules, `.${actionSheetClassNames.itemDisabled}`).color,
+    );
+  });
+
+  // Правила листа той же специфичности, что у встроенного, и выигрывают
+  // порядком: встроенный в поповер-лист набирается кеглем листа, а не 13.
+  it('comes after every rule of the embedded list', () => {
+    const selectors = rules.map((rule) => rule.selector);
+    const lastEmbedded = selectors
+      .map((selector, index) =>
+        selector.startsWith(`.${selectClassNames.embedded} `) ? index : -1,
+      )
+      .reduce((last, index) => Math.max(last, index), -1);
+    const firstSheet = selectors.findIndex((selector) => selector.startsWith(`${content} `));
+
+    expect(lastEmbedded).toBeGreaterThan(-1);
+    expect(firstSheet).toBeGreaterThan(lastEmbedded);
   });
 });

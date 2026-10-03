@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sheetClassNames } from '../../shared/sheet';
 import { selectClassNames } from '../classNames';
 import {
   filterSelectOptions,
@@ -363,6 +364,96 @@ describe('resolveSelectView embedded and compact', () => {
     expect(view.dropdownClassName).toBe(selectClassNames.dropdown);
     expect(view.isEmbedded).toBe(false);
     expect(view.chevronGlyph).toBeNull();
+  });
+});
+
+/**
+ * Лист снизу на узком экране (ADR-058): вид уже разрешён адаптером по оси
+ * `presentation`, ядро раскладывает по нему строку поиска и классы слоя.
+ */
+describe('resolveSelectView in a sheet', () => {
+  // Слой, затемнение и поверхность — общие у ролей; у селекта свой только
+  // модификатор слоя с фолбэком `z-index`.
+  it('names the shared sheet layer with the select modifier', () => {
+    const view = resolveSelectView({ presentation: 'sheet', open: true });
+
+    expect(view.isSheet).toBe(true);
+    expect(view.sheetLayerClassName.split(' ')).toEqual([
+      sheetClassNames.layer,
+      selectClassNames.sheet,
+    ]);
+    expect(view.sheetBackdropClassName).toBe(sheetClassNames.backdrop);
+    // Шапка на месте, прокручивается список под ней.
+    expect(view.sheetSurfaceClassName.split(' ')).toEqual([
+      sheetClassNames.surface,
+      sheetClassNames.surfacePinned,
+    ]);
+    expect(view.sheetContentClassName).toBe(sheetClassNames.content);
+  });
+
+  // Поле под затемнением, набор в нём не видно: строка уезжает в лист, а поле
+  // остаётся кнопкой — открыт список или закрыт.
+  it('moves the search of the search variants from the field into the sheet', () => {
+    for (const variant of ['search', 'multi-search'] as const) {
+      for (const open of [false, true]) {
+        const view = resolveSelectView({ variant, open, presentation: 'sheet' });
+
+        expect(view.showSheetSearch, `${variant}, open: ${open}`).toBe(true);
+        expect(view.showSearchInput, `${variant}, open: ${open}`).toBe(false);
+      }
+    }
+  });
+
+  it('gives no sheet search to the variants without a search', () => {
+    for (const variant of ['default', 'multi'] as const) {
+      const view = resolveSelectView({ variant, open: true, presentation: 'sheet' });
+
+      expect(view.showSheetSearch).toBe(false);
+      expect(view.showSearchInput).toBe(false);
+    }
+  });
+
+  // Чипы остаются в поле: выбранное видно и под затемнением.
+  it('keeps the chips of a multi-search in the field', () => {
+    const view = resolveSelectView({ variant: 'multi-search', open: true, presentation: 'sheet' });
+
+    expect(view.showChips).toBe(true);
+  });
+
+  // Панель — прежний вид: строка поиска в поле, листа нет.
+  it('leaves the panel as it was', () => {
+    const view = resolveSelectView({ variant: 'search', open: true, presentation: 'panel' });
+
+    expect(view.isSheet).toBe(false);
+    expect(view.showSheetSearch).toBe(false);
+    expect(view.showSearchInput).toBe(true);
+    expect(resolveSelectView({ variant: 'search' }).isSheet).toBe(false);
+  });
+
+  // Без наведения (`hover: none`) рамка активного пункта в листе — только у
+  // списка, который повели стрелками: `hover: none` говорит о пальце, а не о
+  // том, что клавиатуры нет. Признак ставит адаптер, ядро переводит его в
+  // модификатор списка.
+  it('marks the list led by the keyboard', () => {
+    expect(resolveSelectView({ presentation: 'sheet', open: true }).listClassName).toBe(
+      selectClassNames.list,
+    );
+    expect(
+      resolveSelectView({
+        presentation: 'sheet',
+        open: true,
+        keyboardNavigation: true,
+      }).listClassName.split(' '),
+    ).toEqual([selectClassNames.list, selectClassNames.listKeyboard]);
+  });
+
+  // Поверхность встроенного — контейнер, и лист на узком экране даёт уже он.
+  it('never turns an embedded list into a sheet', () => {
+    const view = resolveSelectView({ embedded: true, presentation: 'sheet' });
+
+    expect(view.isSheet).toBe(false);
+    expect(view.showSheetSearch).toBe(false);
+    expect(view.showSearchInput).toBe(true);
   });
 });
 

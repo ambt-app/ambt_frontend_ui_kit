@@ -2,7 +2,13 @@ import userEvent from '@testing-library/user-event';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref } from 'vue';
-import { popoverClassNames } from '../../../core';
+import {
+  actionSheetClassNames,
+  popoverClassNames,
+  SHEET_MEDIA_QUERY,
+  selectClassNames,
+  sheetClassNames,
+} from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../../Select/Select.vue';
 import Popover from '../Popover.vue';
@@ -797,5 +803,391 @@ describe('Popover (vue)', () => {
 
     expect(panelOf()?.style.top).toBe('246px');
     expect(document.activeElement).toBe(option);
+  });
+});
+
+/**
+ * `max-width: 767px` с подпиской: ширину окна можно перевести через 768 на ходу.
+ * Заглушка из `test/setup.ts` отвечает «широко» на любой запрос, поэтому `auto`
+ * без этой подмены всегда рисует панель.
+ */
+const installSheetMedia = (initial: boolean): { set: (matches: boolean) => Promise<void> } => {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        get matches() {
+          return query === SHEET_MEDIA_QUERY && current;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    set: async (matches) => {
+      current = matches;
+      for (const listener of listeners) {
+        listener();
+      }
+      await flushPromises();
+    },
+  };
+};
+
+/**
+ * Лист снизу на узком экране (ADR-058). Вид задан явно (`presentation="sheet"`):
+ * заглушка `matchMedia` в `test/setup.ts` отвечает «широко», и `auto` в тестах
+ * рисует панель — кроме тех, что подменяют её сами. Модальность, круг Tab, Esc
+ * и щелчок мимо — те же, что у панели.
+ */
+describe('Popover sheet (vue)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const dialogOf = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="dialog"]');
+  const backdropOf = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`.${sheetClassNames.backdrop}`);
+
+  const mountSheet = async (content: () => ReturnType<typeof h> | ReturnType<typeof h>[]) => {
+    const wrapper = mount(Popover, {
+      props: {
+        open: true,
+        anchor: makeAnchor(),
+        width: 280,
+        label: 'Выбор доски',
+        presentation: 'sheet' as const,
+      },
+      slots: { default: content },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  /** Поиск и два пункта: круг табуляции есть на чём проверить. */
+  const assigneeRows = () => [
+    h('input', { 'aria-label': 'Поиск участника' }),
+    h('button', { type: 'button' }, 'Аня'),
+    h('button', { type: 'button' }, 'Борис'),
+  ];
+
+  /** Поповер со строкой поиска в `initialFocus` — шаблонный ref потребителя. */
+  const WithSearch = defineComponent({
+    props: {
+      anchor: { type: Object as PropType<HTMLElement>, required: true },
+      presentation: { type: String as PropType<'auto' | 'panel' | 'sheet'>, default: 'sheet' },
+    },
+    setup(props) {
+      const search = ref<HTMLInputElement | null>(null);
+      return () =>
+        h(
+          Popover,
+          {
+            open: true,
+            anchor: props.anchor,
+            width: 280,
+            label: 'Выбор исполнителя',
+            presentation: props.presentation,
+            initialFocus: search.value,
+          },
+          { default: () => h('input', { ref: search, 'aria-label': 'Поиск' }) },
+        );
+    },
+  });
+  const searchOf = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('[aria-label="Поиск"]');
+
+  it('renders a titled sheet over a backdrop instead of the panel', async () => {
+    await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+
+    const layer = layerOf() as HTMLElement;
+    expect(layer.className.split(' ')).toEqual([
+      popoverClassNames.layer,
+      sheetClassNames.layer,
+      popoverClassNames.layerSheet,
+    ]);
+    expect(layer.parentElement).toBe(document.body);
+    expect(panelOf()).toBeNull();
+
+    // Затемнение — под поверхностью, в том же слое, и скринридеру не видно.
+    const backdrop = backdropOf() as HTMLElement;
+    expect(backdrop.parentElement).toBe(layer);
+    expect(backdrop.nextElementSibling).toBe(dialogOf());
+    expect(backdrop.getAttribute('aria-hidden')).toBe('true');
+
+    // Поверхность и оформление `ActionSheet` — на самой панели.
+    const dialog = dialogOf() as HTMLElement;
+    expect(dialog.classList.contains(sheetClassNames.surface)).toBe(true);
+    expect(dialog.classList.contains(sheetClassNames.surfacePinned)).toBe(true);
+    expect(dialog.classList.contains(actionSheetClassNames.root)).toBe(true);
+    expect(dialog.classList.contains(popoverClassNames.sheet)).toBe(true);
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-label')).toBe('Выбор доски');
+    expect(dialog.getAttribute('tabindex')).toBe('-1');
+
+    // Ручка, заголовок и колонка содержимого — прямые дети панели, по порядку:
+    // обёртка содержимого стоит последней, как единственный ребёнок панели.
+    const [grabber, title, content] = Array.from(dialog.children) as HTMLElement[];
+    expect(dialog.children).toHaveLength(3);
+    expect(grabber?.classList.contains(actionSheetClassNames.grabber)).toBe(true);
+    expect(grabber?.getAttribute('aria-hidden')).toBe('true');
+    expect(grabber?.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
+    // Заголовок — та же подпись, что у диалога: видна глазу, скринридеру не дублируется.
+    expect(title?.classList.contains(actionSheetClassNames.title)).toBe(true);
+    expect(title?.textContent?.trim()).toBe('Выбор доски');
+    expect(title?.getAttribute('aria-hidden')).toBe('true');
+    expect(content?.className).toBe(sheetClassNames.content);
+    expect(content?.textContent?.trim()).toBe('Бэклог');
+  });
+
+  // Лист прижат к низу экрана: ни координат, ни ширины, ни `visibility: hidden`.
+  it('leaves no coordinates on the sheet, on resize too', async () => {
+    await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+    expect(dialogOf()?.getAttribute('style')).toBeNull();
+
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+
+    expect(dialogOf()?.getAttribute('style')).toBeNull();
+  });
+
+  // Затемнение лежит поверх перехватчика во весь экран: нажатие на него — то же
+  // «мимо панели». Отменено (фокус не падает в `body`), до документа не идёт.
+  it('asks to close with outside on a click on the backdrop', async () => {
+    const onDocumentPress = vi.fn();
+    document.addEventListener('mousedown', onDocumentPress);
+    try {
+      const wrapper = await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+      const backdrop = backdropOf() as HTMLElement;
+
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      backdrop.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(true);
+      expect(onDocumentPress).not.toHaveBeenCalled();
+      expect(wrapper.emitted('close')).toBeUndefined();
+
+      backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(wrapper.emitted('close')).toEqual([['outside']]);
+    } finally {
+      document.removeEventListener('mousedown', onDocumentPress);
+    }
+  });
+
+  // Выделение в поиске, отпущенное над затемнением: нажатие было в листе.
+  it('ignores a click on the backdrop that started inside the sheet', async () => {
+    const wrapper = await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+    const option = dialogOf()?.querySelector('button') as HTMLElement;
+
+    option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    backdropOf()?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  // Шапка листа — часть панели: нажатие на ручку или заголовок не «мимо».
+  it('keeps a press on the sheet header inside', async () => {
+    const wrapper = await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+    const title = dialogOf()?.querySelector(`.${actionSheetClassNames.title}`) as HTMLElement;
+
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    title.dispatchEvent(press);
+    title.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(press.defaultPrevented).toBe(false);
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('asks to close on Escape and marks the key handled', async () => {
+    const wrapper = await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+    dialogOf()?.dispatchEvent(event);
+
+    expect(wrapper.emitted('close')).toEqual([['escape']]);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('keeps Tab and Shift+Tab inside the sheet', async () => {
+    const user = userEvent.setup();
+    await mountSheet(assigneeRows);
+    const dialog = dialogOf() as HTMLElement;
+    const search = dialog.querySelector('input') as HTMLInputElement;
+    const last = Array.from(dialog.querySelectorAll('button')).at(-1) as HTMLButtonElement;
+
+    last.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(search);
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(last);
+  });
+
+  // Лист виден сразу — фокус не ждёт плана, которого у листа не бывает.
+  it('moves the focus onto the sheet by default', async () => {
+    await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+
+    expect(document.activeElement).toBe(dialogOf());
+  });
+
+  it('moves the focus to initialFocus in the sheet', async () => {
+    mount(WithSearch, { props: { anchor: makeAnchor() }, attachTo: document.body });
+    await flushPromises();
+
+    expect(searchOf()).not.toBeNull();
+    expect(document.activeElement).toBe(searchOf());
+  });
+
+  it('returns the focus to the anchor on close', async () => {
+    const anchor = makeAnchor();
+    const wrapper = mount(Popover, {
+      props: {
+        open: true,
+        anchor,
+        width: 280,
+        label: 'Выбор доски',
+        presentation: 'sheet' as const,
+      },
+      slots: { default: () => h('button', { type: 'button' }, 'Бэклог') },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(dialogOf());
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(document.activeElement).toBe(anchor);
+  });
+
+  // Встроенный список листом сам не становится: лист ему даёт поповер, а
+  // оформление пункта листа он берёт от колонки листа (`.ambt-sheet__content`).
+  it('holds an embedded select in its column, without a sheet of its own', async () => {
+    await mountSheet(() =>
+      h(Select, {
+        embedded: true,
+        'aria-label': 'Доска',
+        presentation: 'sheet',
+        options: [
+          { value: 'dev', label: 'Разработка' },
+          { value: 'ops', label: 'Операции' },
+        ],
+      }),
+    );
+
+    expect(document.querySelector(`.${selectClassNames.sheet}`)).toBeNull();
+    const list = document.querySelector('[role="listbox"]') as HTMLElement;
+    expect(list.closest(`.${sheetClassNames.content}`)?.closest('[role="dialog"]')).toBe(
+      dialogOf(),
+    );
+  });
+
+  it('turns into a sheet on a narrow window by itself', async () => {
+    installSheetMedia(true);
+    mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски' },
+      slots: { default: () => h('button', { type: 'button' }, 'Бэклог') },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    expect(backdropOf()).not.toBeNull();
+    expect(panelOf()).toBeNull();
+    expect(dialogOf()?.classList.contains(popoverClassNames.sheet)).toBe(true);
+  });
+
+  // Смена вида у открытого поповера содержимое не пересоздаёт: обёртка слота
+  // стоит на том же месте дерева в обоих видах. Узел с фокусом остаётся в
+  // документе, и фокус — на нём, а не на `initialFocus` и не в `body`.
+  it('keeps the content and the focus when the open popover changes its view', async () => {
+    const media = installSheetMedia(false);
+    mount(WithSearch, {
+      props: { anchor: makeAnchor(), presentation: 'auto' },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(panelOf()).not.toBeNull();
+    const search = searchOf() as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+    // В панели обёртка содержимого — узел без коробки (`display: contents`).
+    expect(search.parentElement?.className).toBe(popoverClassNames.body);
+
+    await media.set(true);
+    expect(backdropOf()).not.toBeNull();
+    expect(searchOf()).toBe(search);
+    expect(search.parentElement?.className).toBe(sheetClassNames.content);
+    expect(document.activeElement).toBe(search);
+
+    await media.set(false);
+    expect(backdropOf()).toBeNull();
+    expect(panelOf()?.style.top).toBe('146px');
+    expect(searchOf()).toBe(search);
+    expect(document.activeElement).toBe(search);
+  });
+
+  // Ради этого содержимое и не пересоздаётся: поворот телефона у открытого
+  // поповера не стирает то, что успели набрать в поиске встроенного списка.
+  it('keeps the typed query of an embedded select when the open popover changes its view', async () => {
+    const media = installSheetMedia(false);
+    const user = userEvent.setup();
+    mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски' },
+      slots: {
+        default: () =>
+          h(Select, {
+            embedded: true,
+            'aria-label': 'Доска',
+            options: [
+              { value: 'dev', label: 'Разработка' },
+              { value: 'ops', label: 'Операции' },
+            ],
+          }),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const search = document.querySelector<HTMLInputElement>(
+      '[role="combobox"]',
+    ) as HTMLInputElement;
+    search.focus();
+    await user.keyboard('Опе');
+    expect(search.value).toBe('Опе');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+
+    await media.set(true);
+    expect(backdropOf()).not.toBeNull();
+    expect(document.querySelector('[role="combobox"]')).toBe(search);
+    expect(search.value).toBe('Опе');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(document.activeElement).toBe(search);
+
+    await media.set(false);
+    expect(backdropOf()).toBeNull();
+    expect(document.querySelector('[role="combobox"]')).toBe(search);
+    expect(search.value).toBe('Опе');
+    expect(document.activeElement).toBe(search);
+  });
+
+  // iOS ужимает клавиатурой только visual viewport: лист, прижатый к низу
+  // слоя, ушёл бы под неё вместе со строкой поиска внутри.
+  it('lifts the sheet over the on-screen keyboard while open', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 468, offsetTop: 0 });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    const removeListener = vi.spyOn(viewport, 'removeEventListener');
+    try {
+      const wrapper = await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));
+      // jsdom: окно 768 в высоту; 768 − 468.
+      expect(layerOf()?.style.paddingBottom).toBe('300px');
+
+      await wrapper.setProps({ open: false });
+      await flushPromises();
+      expect(layerOf()).toBeNull();
+      expect(removeListener).toHaveBeenCalledWith('resize', expect.any(Function));
+      expect(removeListener).toHaveBeenCalledWith('scroll', expect.any(Function));
+    } finally {
+      Reflect.deleteProperty(window, 'visualViewport');
+    }
   });
 });

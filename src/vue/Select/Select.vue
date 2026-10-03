@@ -24,6 +24,7 @@ import {
   measureSelectDropdown,
   normalizeSelectValue,
   raiseSelectDropdown,
+  resolveActionSheetView,
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
@@ -34,7 +35,9 @@ import {
   type SelectOption,
   scrollActiveOptionIntoView,
   toggleSelectValue,
+  trackSheetKeyboardInset,
 } from '../../core';
+import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { SelectProps } from './model/types';
 import SelectListbox from './SelectListbox.vue';
 import SelectMultiChips from './SelectMultiChips.vue';
@@ -55,6 +58,7 @@ const props = withDefaults(defineProps<SelectProps>(), {
   emptyText: 'No options',
   embedded: false,
   size: 'default',
+  presentation: 'auto',
 });
 
 const emit = defineEmits<{
@@ -74,6 +78,13 @@ const plan = ref<SelectDropdownPlan | null>(null);
 const portalTarget = ref<HTMLElement | null>(null);
 const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
+/**
+ * Список ведут с клавиатуры — открыли клавишей, ходят стрелками или набирают
+ * запрос — до закрытия. Открытие пальцем или мышью признак не ставит. По нему
+ * лист на тач-устройстве показывает рамку активного пункта: `hover: none`
+ * говорит о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
+ */
+const keyboardNavigation = ref(false);
 const uncontrolledOpen = ref(props.defaultOpen);
 const uncontrolledValue = ref<string | string[] | undefined>(
   props.defaultValue ??
@@ -86,6 +97,7 @@ const id = computed(() => props.id ?? generatedId);
 const listboxId = computed(() => `${id.value}-listbox`);
 const errorId = computed(() => `${id.value}-error`);
 const labelId = computed(() => `${id.value}-label`);
+const sheetTitleId = computed(() => `${id.value}-sheet-title`);
 
 // Встроенный список — всегда поиск: фильтр и клавиатура берутся от этого варианта.
 const variant = computed(() => resolveSelectVariant(props.variant, props.embedded));
@@ -135,6 +147,17 @@ const query = computed(() =>
 
 const hasError = computed(() => Boolean(props.error));
 
+// Встроенному вид не нужен: лист ему даёт контейнер, и ширину окна он не слушает.
+const resolvedPresentation = useSheetPresentation(() =>
+  props.embedded ? 'panel' : props.presentation,
+);
+
+/**
+ * Вид читается из `view` и документными слушателями: они вешаются на время
+ * открытия, а смена ширины при открытом списке меняет вид, не закрывая его.
+ * Ссылки «на свежее», как в React (`sheetRef`), не нужно — computed и так
+ * отдаёт текущее значение в момент события.
+ */
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveSelectView({
@@ -145,8 +168,13 @@ const view = computed(() => {
     className: consumerClass || undefined,
     embedded: props.embedded,
     size: props.size,
+    presentation: resolvedPresentation.value,
+    keyboardNavigation: keyboardNavigation.value,
   });
 });
+
+/** Строка поиска — в поле или в листе. Фокус на открытии уходит в неё. */
+const hasSearchInput = computed(() => view.value.showSearchInput || view.value.showSheetSearch);
 
 const defaultPlaceholder = computed(
   () => props.placeholder ?? (isSearch.value ? 'Search...' : 'Select an option'),
@@ -178,6 +206,12 @@ const activeOptionId = computed(() => {
 // `aria-label` ложится на combobox (поле или строку поиска), а не на корень:
 // имя нужно тому элементу, который получает фокус.
 const ariaLabel = computed(() => attrs['aria-label'] as string | undefined);
+
+/** Заголовок листа: подпись поля, иначе его имя. */
+const sheetTitle = computed(() => props.label ?? ariaLabel.value);
+
+/** Оформление листа — `ActionSheet`: ручка и заголовок, если есть что в нём писать. */
+const sheetView = computed(() => resolveActionSheetView({ hasTitle: Boolean(sheetTitle.value) }));
 
 // У Vue `aria-label` — атрибут, а не проп, и типом его не потребовать: без имени
 // компактное поле и встроенный список предупреждают в dev-сборке. process.env, а
@@ -212,8 +246,24 @@ const setSearchQuery = (next: string) => {
 };
 
 const setOpen = (next: boolean) => {
-  if (view.value.isDisabled) {
+  // Выключенное поле не открывается, но закрыться ему не мешаем: лист,
+  // открытый до выключения (multi, сохранение на каждый выбор), иначе нечем
+  // было бы закрыть — затемнение перекрывает экран, а Esc на таче нет.
+  if (next && view.value.isDisabled) {
     return;
+  }
+  // Лист уходит из документа вместе с фокусом, если тот был в нём (строка
+  // поиска, затемнение под пальцем), и фокус упал бы в `body`. Возвращаем его
+  // на поле ДО снятия листа, пока поле ещё можно найти: так следующий Tab идёт
+  // от поля, а не от конца документа. `preventScroll` — фокус не должен
+  // двигать страницу под закрывающимся листом.
+  if (
+    !next &&
+    view.value.isSheet &&
+    dropdownRef.value?.contains(document.activeElement) &&
+    fieldRef.value
+  ) {
+    fieldRef.value.focus({ preventScroll: true });
   }
   if (props.embedded) {
     // Список на месте не прячется и строку не сбрасывает: закрытие только
@@ -296,6 +346,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault();
+      keyboardNavigation.value = true;
       if (!open.value) {
         setOpen(true);
       } else {
@@ -305,6 +356,7 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       break;
     case 'ArrowUp':
       event.preventDefault();
+      keyboardNavigation.value = true;
       if (!open.value) {
         setOpen(true);
       } else {
@@ -314,18 +366,34 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       break;
     case 'Enter':
     case ' ':
-      // В search-input пробел — символ ввода, не выбор опции.
-      if (view.value.showSearchInput && event.key === ' ') {
+      // В строке поиска (в поле или в листе) пробел — символ ввода, не выбор
+      // опции. Поле-кнопка листа поисковых вариантов строки не держит, и
+      // пробел на нём открывает список.
+      if (event.key === ' ' && (event.currentTarget as HTMLElement | null)?.tagName === 'INPUT') {
         break;
       }
       event.preventDefault();
       if (!open.value) {
+        // Открыли с клавиатуры — следующий Enter выберет активный пункт, и
+        // рамка на нём нужна уже сейчас, а не после первой стрелки.
+        keyboardNavigation.value = true;
         setOpen(true);
       } else {
         const activeOption = filteredOptions.value[activeIndex.value];
         if (activeIndex.value >= 0 && activeOption) {
           selectOption(activeOption.value);
         }
+      }
+      break;
+    case 'Tab':
+      // Лист закрывается с уходом фокуса: затемнение во весь экран осталось бы
+      // над страницей, а фокус — на элементе под ним, невидимом и недоступном
+      // пальцу. У панели скрима нет, и уход фокуса ей безвреден. Без
+      // `preventDefault`: Tab идёт своим порядком. Из строки поиска листа фокус
+      // сначала вернётся на поле (`setOpen`), и следующий элемент считается от
+      // поля, как у панели.
+      if (open.value && view.value.isSheet) {
+        setOpen(false);
       }
       break;
     case 'Escape':
@@ -357,6 +425,9 @@ const onFieldClick = () => {
 
 const onSearchInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
+  // Набор в строке поиска — клавиатура, в том числе экранная: Enter выберет
+  // первый пункт выдачи, и рамка показывает, какой именно.
+  keyboardNavigation.value = true;
   setSearchQuery(target.value);
   if (!open.value) {
     setOpen(true);
@@ -377,9 +448,12 @@ const onOutsidePointerDown = (event: MouseEvent) => {
 
 // Скролл страницы уводит поле из-под панели: та посчитана по координатам
 // вьюпорта и вслед за полем не поедет. Прототип в этом месте закрывает —
-// закрываем и мы. Прокрутка внутри самой панели наверх не всплывает.
+// закрываем и мы. Прокрутка внутри самой панели наверх не всплывает. Лист
+// от поля не зависит и прокруткой не закрывается — как лист меню: подъём
+// экранной клавиатуры на iOS прокручивает страницу, и лист с поиском
+// закрылся бы тем же касанием, которым в поиск поставили курсор.
 const onDocumentScroll = (event: Event) => {
-  if (!open.value || dropdownRef.value?.contains(event.target as Node)) {
+  if (!open.value || view.value.isSheet || dropdownRef.value?.contains(event.target as Node)) {
     return;
   }
   setOpen(false);
@@ -395,14 +469,41 @@ const measure = () => {
   const list = dropdownRef.value;
   if (field && list) {
     // В верхний слой — до замера: попадание туда снимает обрезку чужими
-    // контекстами, а размеры панели от этого не меняются.
+    // контекстами, а размеры панели от этого не меняются. У листа поднимается
+    // слой целиком: затемнение обязано лечь поверх страницы.
     raiseSelectDropdown(list);
+    if (view.value.isSheet) {
+      // Лист поле не мерит: он прижат к низу экрана. Над экранной клавиатурой
+      // его держит отдельный watcher ниже.
+      plan.value = null;
+      return;
+    }
     // Компактное поле уже любого пункта: его панель растёт до самого широкого.
     plan.value = measureSelectDropdown(field, list, { fitContent: view.value.isCompact });
   }
 };
 
 const onWindowResize = () => measure();
+
+/**
+ * Нажатие в листе не уводит фокус — кроме строки поиска, где оно ставит
+ * каретку. Ручка, заголовок и поля листа не фокусируемы, и по умолчанию
+ * нажатие на них роняло бы фокус в `body`: стрелки и Enter переставали бы
+ * доходить до списка, а закрытие не нашло бы, откуда вернуть фокус на поле.
+ * Затемнение — то же место листа: отдельной отмены ему больше не нужно.
+ * Прокрутку касанием и колесом отмена `mousedown` не трогает.
+ *
+ * Всплытие не гасим, в отличие от React: телепорт всплывает по DOM, а не по
+ * дереву компонентов, и до `onClick` строки или карточки, в которой стоит
+ * поле, нажатие в листе и так не доходит. Документ его видит, как видит и
+ * нажатие в панели: `onOutsidePointerDown` сам отличает нажатие в листе от
+ * нажатия мимо.
+ */
+const onSheetMouseDown = (event: MouseEvent) => {
+  if (event.target !== searchRef.value) {
+    event.preventDefault();
+  }
+};
 
 const dropdownStyle = computed<CSSProperties>(() =>
   // Пока панель не измерена, координат ещё нет: показывать её в углу нельзя.
@@ -483,7 +584,63 @@ const syncDropdown = async () => {
   measure();
 };
 
-watch([open, filteredOptions, () => props.embedded], syncDropdown, { immediate: true });
+// Смена вида при открытом списке — новый узел под `dropdownRef` (слой листа
+// вместо панели или наоборот): его тоже поднимают в верхний слой, а панель
+// мерят заново.
+watch([open, filteredOptions, () => props.embedded, () => view.value.isSheet], syncDropdown, {
+  immediate: true,
+});
+
+/**
+ * Лист держится над экранной клавиатурой — у поисковых вариантов в нём строка
+ * ввода (`trackSheetKeyboardInset`). Слой берётся из ref после патча: на смене
+ * вида узел под ним новый, и подписка переезжает вместе с ним. Отписка — на
+ * закрытии, на возврате к панели и на размонтировании.
+ */
+watch(
+  [open, () => view.value.isSheet, dropdownRef],
+  ([isOpen, isSheet, layer], _previous, onCleanup) => {
+    if (!isOpen || !isSheet || !layer) {
+      return;
+    }
+    onCleanup(trackSheetKeyboardInset(layer));
+  },
+  { flush: 'post' },
+);
+
+/**
+ * Фокус на поле, когда лист ушёл, кем бы он ни был закрыт: управляемый `open`
+ * родитель снимает и сам (сброс формы, таймер), мимо `setOpen`, и возврат
+ * фокуса там не срабатывает. Очистка бежит при следующем срабатывании, то есть
+ * на закрытии или на смене вида, а `flush: 'post'` ставит её после патча: слой
+ * к этому моменту снят, и фокус, стоявший в нём (строка поиска), браузер уже
+ * сбросил в `body`. Движок, который оставил бы его на отцепленном узле, ловит
+ * `isConnected`. `sync` здесь не годится: на управляемом закрытии он сработал
+ * бы посреди рендера родителя, пока слой ещё в документе.
+ *
+ * Фокус, который ушёл куда-то сам (окно, открытое выбором), не трогаем, — как
+ * и тот, что `setOpen` уже вернул на поле. Поле может оказаться и не
+ * фокусируемым — обёрткой строки поиска панели, когда лист сменился панелью на
+ * ходу: тогда `focus()` ничего не делает, и фокус в строку поля ставит watcher
+ * смены вида ниже.
+ */
+watch(
+  [open, () => view.value.isSheet],
+  ([isOpen, isSheet], _previous, onCleanup) => {
+    if (!isOpen || !isSheet) {
+      return;
+    }
+    onCleanup(() => {
+      const active = document.activeElement;
+      const lost = active === null || active === document.body || !active.isConnected;
+      const field = fieldRef.value;
+      if (lost && field?.isConnected) {
+        field.focus({ preventScroll: true });
+      }
+    });
+  },
+  { flush: 'post', immediate: true },
+);
 
 // Повтор после монтирования нужен ровно для `defaultOpen`: immediate-проход
 // отрабатывает ещё в setup, где поля в документе нет, и цель вырождается в
@@ -498,6 +655,9 @@ watch(
   ([isOpen]) => {
     if (!isOpen) {
       syncedOpen = false;
+      // Признак клавиатуры живёт до закрытия — любого, и управляемого `open`
+      // тоже: следующее открытие пальцем снова без рамки на первом пункте.
+      keyboardNavigation.value = false;
       return;
     }
     const restart = !syncedOpen || syncedQuery !== query.value;
@@ -533,11 +693,33 @@ watch(
  * `flush: 'post'` — чтобы класс активного пункта уже стоял в разметке.
  * Встроенному плана ждать незачем: предел высоты у его списка задан в стилях,
  * а прокручивается он внутри корня.
+ *
+ * Листу плана не ждать тоже: координат у него нет, а список виден сразу. Плана
+ * у него не бывает, поэтому сигнал «список уже в документе» — сам узел под
+ * `dropdownRef`: без него повторное открытие на том же активном пункте не
+ * дёргало бы watcher вовсе.
+ *
+ * По той же причине у листа и встроенного списка источник — ещё и сама выдача:
+ * смена строки поиска может оставить индекс прежним (первый пункт выдачи), а
+ * плана, смена которого перезапустила бы watcher, у них нет — и пролистанный
+ * вниз список так и оставался бы внизу, с активным пунктом вне видимой зоны.
+ * У панели выдача в источники не идёт: её перемеряют на `nextTick`
+ * (`syncDropdown`), и прокрутка до замера шла бы по пределу высоты прежнего
+ * плана — и сняла бы просьбу раньше, чем новый план её исполнит.
  */
 watch(
-  [plan, activeIndex],
+  [
+    plan,
+    activeIndex,
+    dropdownRef,
+    () => (view.value.isSheet || props.embedded ? filteredOptions.value : null),
+  ],
   () => {
-    if (!open.value || (!plan.value && !props.embedded) || !shouldScrollActive) {
+    if (
+      !open.value ||
+      (!plan.value && !props.embedded && !view.value.isSheet) ||
+      !shouldScrollActive
+    ) {
       return;
     }
     // Флаг снимаем только когда пункт нашёлся: разметка активного пункта могла
@@ -549,10 +731,12 @@ watch(
   { flush: 'post' },
 );
 
+// Смена вида при открытом списке переносит строку поиска между полем и
+// листом — это новый узел, и фокус ставится в него заново.
 watch(
-  open,
-  async (isOpen) => {
-    if (!isOpen || !view.value.showSearchInput) {
+  [open, hasSearchInput, () => view.value.isSheet],
+  async ([isOpen, hasSearch]) => {
+    if (!isOpen || !hasSearch) {
       return;
     }
     focusRequestId += 1;
@@ -579,19 +763,26 @@ const optionMark = (value: string): string =>
  * собраны здесь, чтобы разметка не расходилась; обработчики стоят в шаблоне.
  */
 const searchInputAttrs = computed(() => ({
-  id: id.value,
+  // В листе `id` остаётся у поля-кнопки: подпись и тесты потребителя ищут
+  // combobox поля по нему.
+  id: view.value.showSheetSearch ? `${id.value}-search` : id.value,
   type: 'text',
   class: view.value.searchClassName,
   disabled: view.value.isDisabled,
-  // Плейсхолдер гасят только чипы: у одиночного search выбранное значение
-  // уезжает из поля вместе с открытием панели, и без подсказки оно пустое.
+  // Плейсхолдер гасят только чипы рядом: у одиночного search выбранное
+  // значение уезжает из поля вместе с открытием панели, и без подсказки оно
+  // пустое. В листе чипов рядом со строкой нет — они остались в поле.
   placeholder:
-    view.value.showChips && selectedOptions.value.length > 0 ? '' : defaultPlaceholder.value,
+    view.value.showChips && !view.value.isSheet && selectedOptions.value.length > 0
+      ? ''
+      : defaultPlaceholder.value,
   value: searchInputValue.value,
   role: 'combobox',
   // Встроенному подпись не рисуется, но и не теряется: без aria-label она
-  // становится именем строки поиска.
-  'aria-label': ariaLabel.value ?? (props.embedded ? props.label : undefined),
+  // становится именем строки поиска. В листе подпись над полем осталась под
+  // затемнением, и строке листа нужно своё имя — то же.
+  'aria-label':
+    ariaLabel.value ?? (props.embedded || view.value.showSheetSearch ? props.label : undefined),
   'aria-expanded': open.value,
   'aria-controls': listboxId.value,
   'aria-autocomplete': 'list' as const,
@@ -683,7 +874,9 @@ const optionClass = (option: SelectOption, index: number) =>
           <ArrowIcon v-else :width="24" :height="24" />
         </span>
       </div>
-      <!-- Combobox-триггер: div + role (внутри multi — кнопки Chip). -->
+      <!-- Combobox-триггер: div + role (внутри multi — кнопки Chip). Когда
+           строка поиска листа ведёт активный пункт сама, aria-activedescendant
+           у поля снят: фокус — у неё. -->
       <div
         v-else
         :id="id"
@@ -696,7 +889,7 @@ const optionClass = (option: SelectOption, index: number) =>
         aria-haspopup="listbox"
         :aria-expanded="open"
         :aria-controls="listboxId"
-        :aria-activedescendant="activeOptionId"
+        :aria-activedescendant="view.showSheetSearch ? undefined : activeOptionId"
         :aria-invalid="hasError || undefined"
         :aria-describedby="hasError ? errorId : undefined"
         :aria-disabled="view.isDisabled || undefined"
@@ -735,11 +928,75 @@ const optionClass = (option: SelectOption, index: number) =>
       </div>
 
       <Teleport v-if="portalTarget" :to="portalTarget">
+        <!-- Лист снизу на узком экране (ADR-058): слой во весь экран, затемнение
+             и поверхность `ActionSheet` — ручка, заголовок (подпись поля),
+             строка поиска поисковых вариантов и список. Немодальный, как панель:
+             фокус у поля или у строки поиска листа, клавиатура та же; закрывают
+             выбор (кроме multi), нажатие на затемнение и Esc. Прокрутка страницы
+             лист не закрывает. -->
+        <!-- biome-ignore lint/a11y/noStaticElementInteractions: обработчик только гасит смену фокуса, своего действия у слоя нет -->
+        <div
+          v-if="open && view.isSheet"
+          ref="dropdownRef"
+          :class="view.sheetLayerClassName"
+          @mousedown="onSheetMouseDown"
+        >
+          <!-- Затемнение — узел без роли: у списка нет кнопки «закрыть», и у
+               панели её нет тоже — Esc закрывает с клавиатуры, а для скринридера
+               список и так закрывается выбором. Нажатие на него, как и на любое
+               место листа, фокус с поля или строки поиска не уводит
+               (`onSheetMouseDown`). -->
+          <div :class="view.sheetBackdropClassName" aria-hidden="true" @click="setOpen(false)" />
+          <div :class="view.sheetSurfaceClassName">
+            <div :class="sheetView.className">
+              <div :class="sheetView.grabberClassName" aria-hidden="true">
+                <div :class="sheetView.handleClassName" />
+              </div>
+              <p v-if="sheetView.showTitle" :id="sheetTitleId" :class="sheetView.titleClassName">
+                {{ sheetTitle }}
+              </p>
+              <div :class="view.sheetContentClassName">
+                <input
+                  v-if="view.showSheetSearch"
+                  ref="searchRef"
+                  v-bind="searchInputAttrs"
+                  @input="onSearchInput"
+                  @focus="setOpen(true)"
+                  @keydown="onTriggerKeyDown"
+                  @click.stop="setOpen(true)"
+                />
+                <!-- В листе у списка есть видимый заголовок — подпись поля.
+                     @activate не слушаем, как у встроенного: тап на таче шлёт и
+                     эмуляцию наведения, и тапнутый пункт multi оставался бы с
+                     подложкой --s2 — «залипшая» подсветка, от которой лист
+                     отказался (ADR-058). -->
+                <SelectListbox
+                  :listbox-id="listboxId"
+                  :labelledby="sheetView.showTitle ? sheetTitleId : undefined"
+                  :option-id-prefix="`${id}-option-`"
+                  :options="filteredOptions"
+                  :view="view"
+                  :multiple="isMulti"
+                  :empty-text="emptyText"
+                  :option-class="optionClass"
+                  :is-selected="isSelected"
+                  :option-mark="optionMark"
+                  @select="selectOption"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
         <!-- Панель и listbox — разные узлы. Прокрутка живёт на внутреннем списке:
              скроллбар самой панели не подчиняется её радиусу и торчит за
              скруглённый угол. Роль остаётся на прокручиваемом узле, чтобы listbox
              по-прежнему владел пунктами напрямую. -->
-        <div v-if="open" ref="dropdownRef" :class="view.dropdownClassName" :style="dropdownStyle">
+        <div
+          v-else-if="open"
+          ref="dropdownRef"
+          :class="view.dropdownClassName"
+          :style="dropdownStyle"
+        >
           <SelectListbox
             :listbox-id="listboxId"
             :option-id-prefix="`${id}-option-`"

@@ -106,6 +106,7 @@ export type {
   SelectProps,
   SelectSize,
   SelectVariant,
+  SheetPresentation,
 } from './Select';
 export { Select } from './Select';
 export type { SeparatorProps } from './Separator';

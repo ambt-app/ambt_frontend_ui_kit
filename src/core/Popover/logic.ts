@@ -1,9 +1,11 @@
+import { actionSheetClassNames } from '../ActionSheet/classNames';
 import {
   planSelectDropdownPosition,
   resolveSelectDropdownTarget,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
 } from '../Select';
+import { sheetClassNames } from '../shared/sheet';
 import { popoverClassNames } from './classNames';
 import type {
   PopoverPanelStyle,
@@ -19,10 +21,39 @@ export const POPOVER_GAP = 6;
 /** Отступ панели от края окна — 12px (прототип :2628 и :2630). */
 export const POPOVER_VIEWPORT_MARGIN = 12;
 
-export const resolvePopoverView = ({ className }: PopoverViewInput): PopoverView => ({
-  layerClassName: popoverClassNames.layer,
-  panelClassName: [popoverClassNames.panel, className].filter(Boolean).join(' '),
-});
+export const resolvePopoverView = ({
+  className,
+  presentation = 'panel',
+}: PopoverViewInput): PopoverView => {
+  const isSheet = presentation === 'sheet';
+  return {
+    layerClassName: isSheet
+      ? [popoverClassNames.layer, sheetClassNames.layer, popoverClassNames.layerSheet].join(' ')
+      : popoverClassNames.layer,
+    // У листа поверхность и оформление `ActionSheet` — на самой панели: ручка,
+    // заголовок и содержимое встают её прямыми детьми, как в панели встаёт
+    // одно содержимое (см. `bodyClassName`).
+    panelClassName: [
+      ...(isSheet
+        ? [
+            sheetClassNames.surface,
+            sheetClassNames.surfacePinned,
+            actionSheetClassNames.root,
+            popoverClassNames.sheet,
+          ]
+        : [popoverClassNames.panel]),
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    sheetBackdropClassName: sheetClassNames.backdrop,
+    sheetGrabberClassName: actionSheetClassNames.grabber,
+    sheetHandleClassName: actionSheetClassNames.handle,
+    sheetTitleClassName: actionSheetClassNames.title,
+    bodyClassName: isSheet ? sheetClassNames.content : popoverClassNames.body,
+    isSheet,
+  };
+};
 
 /**
  * Ширина панели с поправкой на окно: у края она ужимается, а не вылезает за

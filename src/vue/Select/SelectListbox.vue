@@ -9,6 +9,11 @@ import Avatar from '../Avatar/Avatar.vue';
  */
 defineProps<{
   listboxId: string;
+  /**
+   * `id` видимого заголовка списка — у листа это подпись поля (ADR-058). У
+   * панели и встроенного списка заголовка нет: имя несёт combobox.
+   */
+  labelledby?: string;
   /** Префикс `id` пункта: к нему приписывается `option.value`. */
   optionIdPrefix: string;
   options: SelectOption[];
@@ -34,6 +39,7 @@ const emit = defineEmits<{
     :id="listboxId"
     :class="view.listClassName"
     role="listbox"
+    :aria-labelledby="labelledby"
     :aria-multiselectable="multiple || undefined"
     @mousedown.prevent
   >

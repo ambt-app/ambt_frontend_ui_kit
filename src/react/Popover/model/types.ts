@@ -1,7 +1,7 @@
 import type { HTMLAttributes, RefObject } from 'react';
-import type { PopoverCloseReason } from '../../../core';
+import type { PopoverCloseReason, SheetPresentation } from '../../../core';
 
-export type { PopoverCloseReason };
+export type { PopoverCloseReason, SheetPresentation };
 
 /**
  * Атрибуты ложатся на панель (`role="dialog"`): `id`, `data-*`, `className`,
@@ -22,10 +22,26 @@ export interface PopoverProps
    * (`event.currentTarget`), как прототип (:2626).
    */
   anchor: HTMLElement | null;
-  /** Ширина панели в px: 280 у списка, 300 у календаря (прототип :2627). */
+  /**
+   * Ширина панели в px: 280 у списка, 300 у календаря (прототип :2627). Листу
+   * не нужна: он во всю ширину экрана.
+   */
   width: number;
-  /** Подпись панели для скринридера (`aria-label`). Кит без i18n, поэтому проп. */
+  /**
+   * Подпись панели для скринридера (`aria-label`). Кит без i18n, поэтому проп.
+   * В листе она же — видимый заголовок: якорь остался под затемнением, и без
+   * заголовка не видно, что именно выбирают.
+   */
   label: string;
+  /**
+   * Как раскрывать поповер (ADR-058): `auto` — панель у якоря от 768 и лист
+   * снизу уже, `panel` / `sheet` — вид задан потребителем (своя граница мобилы
+   * у приложения, витрина, тест). Модальность, круг Tab, Esc и щелчок мимо — те
+   * же в обоих видах; смена ширины при открытом поповере его не закрывает.
+   *
+   * По умолчанию: `auto`.
+   */
+  presentation?: SheetPresentation;
   /**
    * Просьба закрыть: щелчок мимо панели (`outside`) или Esc (`escape`).
    * Закрывает потребитель, переводя `open` в `false`.

@@ -10,7 +10,9 @@ import {
   resolveSelectDropdownTarget,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
+  trackSheetKeyboardInset,
 } from '../../core';
+import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { PopoverCloseReason, PopoverProps } from './model/types';
 
 /**
@@ -62,7 +64,9 @@ import type { PopoverCloseReason, PopoverProps } from './model/types';
 // Атрибуты потребителя — на панель, а не на корневой перехватчик.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<PopoverProps>();
+const props = withDefaults(defineProps<PopoverProps>(), {
+  presentation: 'auto',
+});
 const emit = defineEmits<{
   /**
    * Просьба закрыть: щелчок мимо панели (`outside`) или Esc (`escape`).
@@ -74,6 +78,8 @@ const attrs = useAttrs();
 
 const layerRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
+/** Затемнение листа: нажатие на него — то же «мимо панели», что на слой. */
+const backdropRef = ref<HTMLElement | null>(null);
 const portalTarget = ref<HTMLElement | null>(null);
 const plan = ref<PopoverPlan | null>(null);
 /** Нажатие пришло на перехватчик, а не в панель — см. `onLayerMouseDown`. */
@@ -82,10 +88,14 @@ let pressedOnLayer = false;
 let focused = false;
 
 const shown = computed(() => props.open && props.anchor !== null);
+const resolved = useSheetPresentation(() => props.presentation);
 
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
-  return resolvePopoverView({ className: consumerClass || undefined });
+  return resolvePopoverView({
+    className: consumerClass || undefined,
+    presentation: resolved.value,
+  });
 });
 
 const panelAttrs = computed(() => {
@@ -93,9 +103,16 @@ const panelAttrs = computed(() => {
   return rest;
 });
 
-const panelStyle = computed(() => resolvePopoverPanelStyle(plan.value));
+// Координат у листа нет: он прижат к низу экрана, и инлайн-стиля на нём нет.
+const panelStyle = computed(() =>
+  view.value.isSheet ? undefined : resolvePopoverPanelStyle(plan.value),
+);
 
 const measure = (): void => {
+  // Лист якорь не мерит — ни на открытии, ни на ресайзе окна.
+  if (view.value.isSheet) {
+    return;
+  }
   const anchor = props.anchor;
   const panel = panelRef.value;
   if (anchor && panel) {
@@ -104,7 +121,20 @@ const measure = (): void => {
 };
 
 /**
- * Цель портала и замер: при открытии, смене якоря и ширины.
+ * Фокус этого открытия — один раз: в `initialFocus`, иначе на саму панель.
+ * Ставится, когда панель видна: у панели — после замера, у листа — как только
+ * он в документе.
+ */
+const focusInitial = (): void => {
+  if (focused || !shown.value) {
+    return;
+  }
+  focused = true;
+  (props.initialFocus ?? panelRef.value)?.focus();
+};
+
+/**
+ * Цель портала и замер: при открытии, смене якоря, ширины и вида.
  *
  * nextTick обязателен — до него телепорт ещё не вставил панель, мерить нечего.
  * В верхний слой — до замера: попадание туда снимает обрезку чужими
@@ -127,10 +157,49 @@ const sync = async (): Promise<void> => {
     return;
   }
   raiseSelectDropdown(layerRef.value);
+  if (view.value.isSheet) {
+    // Лист якорь не мерит: он прижат к низу экрана и виден сразу, без
+    // `visibility: hidden` до замера. Фокус поэтому не ждёт плана — хватает
+    // того, что лист уже в документе. Ещё один `nextTick`, как у листа меню:
+    // шаблонный ref потребителя (`initialFocus`) доезжает до пропа только
+    // рендером родителя, а тот идёт следующим проходом после вставки слота.
+    // У панели ту же паузу даёт замер — фокус там ставит watcher плана.
+    plan.value = null;
+    await nextTick();
+    // За паузу поповер могли закрыть или вернуть к панели — та ставит фокус
+    // сама, после замера, и раньше него скрытая панель фокус не примет.
+    if (shown.value && view.value.isSheet) {
+      focusInitial();
+    }
+    return;
+  }
   measure();
 };
 
-watch([shown, () => props.anchor, () => props.width], sync, { immediate: true });
+// Смена вида у открытого поповера фокус заново не ставит: панель и обёртка
+// содержимого остаются теми же узлами (меняются только классы), и фокус,
+// который пользователь перевёл внутрь, стоит на месте. Поставить его ещё раз
+// значило бы выдернуть его из строки поиска на `initialFocus` или на панель.
+// Ставит его только следующее открытие (`focused` сбрасывает закрытие в `sync`).
+watch([shown, () => props.anchor, () => props.width, () => view.value.isSheet], sync, {
+  immediate: true,
+});
+
+/**
+ * Лист держится над экранной клавиатурой: внутри бывает строка поиска
+ * (`trackSheetKeyboardInset`). Отписка — на закрытии, на возврате к панели и
+ * на размонтировании.
+ */
+watch(
+  [shown, () => view.value.isSheet, layerRef],
+  ([isShown, isSheet, layer], _previous, onCleanup) => {
+    if (!isShown || !isSheet || !layer) {
+      return;
+    }
+    onCleanup(trackSheetKeyboardInset(layer));
+  },
+  { flush: 'post' },
+);
 
 /**
  * Esc закрывает поповер и помечается обработанным.
@@ -221,18 +290,25 @@ watch(
 );
 
 // Фокус — после замера и патча: до него панель скрыта (`visibility: hidden`),
-// а скрытый элемент фокус не принимает.
+// а скрытый элемент фокус не принимает. Лист плана не получает и ставит фокус
+// сам (`sync`).
 watch(
   plan,
   (next) => {
-    if (!next || focused || !shown.value) {
-      return;
+    if (next) {
+      focusInitial();
     }
-    focused = true;
-    (props.initialFocus ?? panelRef.value)?.focus();
   },
   { flush: 'post' },
 );
+
+/**
+ * Нажатие пришло мимо панели: на сам перехватчик или на затемнение листа,
+ * которое лежит поверх него во весь экран.
+ */
+const isLayerPress = (event: Event): boolean =>
+  event.target === event.currentTarget ||
+  (backdropRef.value !== null && event.target === backdropRef.value);
 
 /**
  * Нажатие по самому перехватчику дальше не идёт.
@@ -246,7 +322,7 @@ watch(
  * своя: события из панели идут своим путём.
  */
 const swallowLayerPress = (event: Event): void => {
-  if (event.target === event.currentTarget) {
+  if (isLayerPress(event)) {
     event.stopPropagation();
   }
 };
@@ -269,7 +345,7 @@ const swallowLayerPress = (event: Event): void => {
  * `Select`).
  */
 const onLayerMouseDown = (event: MouseEvent): void => {
-  pressedOnLayer = event.target === event.currentTarget;
+  pressedOnLayer = isLayerPress(event);
   if (pressedOnLayer) {
     event.preventDefault();
   }
@@ -280,7 +356,7 @@ const onLayerClick = (event: MouseEvent): void => {
   const startedOnLayer = pressedOnLayer;
   pressedOnLayer = false;
   swallowLayerPress(event);
-  if (startedOnLayer && event.target === event.currentTarget) {
+  if (startedOnLayer && isLayerPress(event)) {
     emit('close', 'outside');
   }
 };
@@ -300,10 +376,19 @@ const onLayerClick = (event: MouseEvent): void => {
       @click="onLayerClick"
       @keydown="onLayerKeyDown"
     >
+      <!-- Затемнение листа (ADR-058). Слой остаётся перехватчиком: нажатие на
+           затемнение — то же «мимо панели» (`isLayerPress`), закрывает `click`. -->
+      <div
+        v-if="view.isSheet"
+        ref="backdropRef"
+        :class="view.sheetBackdropClassName"
+        aria-hidden="true"
+      />
       <!-- Модальность объявлена, а не подразумевается: под панелью перехватчик
            щелчков, а круг табуляции не выпускает фокус наружу — screen reader
            обязан знать то же, что мышь и клавиатура, иначе виртуальный курсор
-           остаётся единственным способом молча выйти из этого диалога. -->
+           остаётся единственным способом молча выйти из этого диалога. В листе
+           это всё то же самое — меняется только поверхность. -->
       <div
         v-bind="panelAttrs"
         ref="panelRef"
@@ -314,7 +399,25 @@ const onLayerClick = (event: MouseEvent): void => {
         :aria-label="label"
         tabindex="-1"
       >
-        <slot />
+        <!-- Ручка и заголовок листа — оформление `ActionSheet` (ADR-058);
+             поверхность листа — сама панель. Заголовок — та же подпись, что у
+             диалога (`aria-label`), поэтому скринридеру он не дублируется. Оба
+             стоят перед содержимым условными соседями, а слот — в одной и той
+             же обёртке в обоих видах (в панели она без коробки, в листе —
+             колонка под шапкой). Так смена вида у открытого поповера патчит
+             содержимое, а не пересоздаёт его: набранный поиск, фокус и
+             пролистанный месяц переживают поворот телефона. Слот в двух ветках
+             `v-if`/`v-else` дал бы два разных узла — и новое содержимое при
+             каждой смене. -->
+        <div v-if="view.isSheet" :class="view.sheetGrabberClassName" aria-hidden="true">
+          <div :class="view.sheetHandleClassName" />
+        </div>
+        <p v-if="view.isSheet" :class="view.sheetTitleClassName" aria-hidden="true">
+          {{ label }}
+        </p>
+        <div :class="view.bodyClassName">
+          <slot />
+        </div>
       </div>
     </div>
   </Teleport>

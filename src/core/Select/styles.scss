@@ -513,3 +513,153 @@
     pointer-events: none;
   }
 }
+
+/* Лист селекта на узком экране (ADR-058). Слой, затемнение и поверхность —
+ * общие `.ambt-sheet*`, оформление листа — `ActionSheet`: ручка, заголовок
+ * (подпись поля), фон --sfM. Здесь — только фолбэк `z-index` слоя. */
+.ambt-select-sheet {
+  /* Тот же фолбэк, что у панели списка (`.ambt-select__dropdown`): в верхнем
+   * слое число не значит ничего. */
+  z-index: 120;
+}
+
+/* Список в листе — свой и встроенный в поповер-лист (`.ambt-sheet__content` у
+ * обоих). Пункты — пункты листа меню (`.ambt-action-sheet__item`): высота 56,
+ * а не 34, кегль 15, поля 20, отбивка линией сверху. В пункт панели палец не
+ * попадает, а лист открывается именно на телефоне. Подсказка второй строкой
+ * растит пункт от 56, как у пункта листа с подсказкой (поля 7 сверху и снизу).
+ * Литералы — значения `ActionSheet` (core/ActionSheet/styles.scss), не новые
+ * (ADR-032, решение 1).
+ *
+ * Правила стоят в конце файла: селекторы той же специфичности, что у
+ * встроенного (`.ambt-select--embedded …`), и выигрывают порядком. */
+.ambt-sheet__content .ambt-select--embedded {
+  /* Корень встроенного — колонка в колонке листа: отдаёт высоту списку, и тот
+   * прокручивается под строкой поиска, а не вместе с ней. */
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Строка поиска первой строкой листа: формула поля селекта (--s2, --line,
+ * --shI, поля 10/12, высота 40, фокус — рамка --accT) с кеглем пункта листа.
+ * Зазор до списка 10 — тот же, что под заголовком листа (`.ambt-action-sheet__title`)
+ * и под рядом быстрых кнопок календаря в поповере выбора (прототип :1161). */
+.ambt-sheet__content .ambt-select__search {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+
+  &:focus {
+    border-color: var(--accT);
+  }
+}
+
+/* Список выходит из полей содержимого в край листа: линии пунктов — во всю
+ * ширину, как у листа меню. Предела высоты нет — его держит лист. */
+.ambt-sheet__content .ambt-select__list {
+  flex: 0 1 auto;
+  gap: 0;
+  max-height: none;
+  margin: 0 -20px;
+  padding: 0;
+}
+
+.ambt-sheet__content .ambt-select__option {
+  gap: 14px;
+  min-height: 56px;
+  padding: 7px 20px;
+  border-top: var(--bw) solid var(--line);
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.ambt-sheet__content .ambt-select__option-label {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* Выбранное — вес 600 и метка справа, как в панели. */
+.ambt-sheet__content .ambt-select__option--selected .ambt-select__option-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Наведения нет: это тач, а на гибридных устройствах подсветка «залипает»
+ * после тапа (тот же довод у пункта листа меню). */
+.ambt-sheet__content .ambt-select__option:hover {
+  background: transparent;
+}
+
+/* Активный пункт клавиатуры (его возьмёт Enter) — рамка --accT внутрь пункта,
+ * как у встроенного списка (:1109, :1176): подложка --s2 занята текущим
+ * значением. У встроенного активный — первый пункт выдачи, а не текущий, и
+ * подложка на нём читалась бы на телефоне как «выбрано не то». Два класса —
+ * чтобы наведение (правило выше) и подложка панели его не перебивали. */
+.ambt-sheet__content .ambt-select__option.ambt-select__option--active {
+  background: transparent;
+  outline: var(--bw) solid var(--accT);
+  outline-offset: calc(-1 * var(--bw));
+}
+
+/* Текущее значение — подложка --s2, как в панели и у встроенного (:1151).
+ * После правила активного: текущий под клавиатурой держит и подложку, и рамку. */
+.ambt-sheet__content .ambt-select__option.ambt-select__option--selected {
+  background: var(--s2);
+}
+
+/* Без наведения (телефон, планшет) рамка на первом пункте выдачи — шум:
+ * открыли лист пальцем, а один пункт уже обведён. Но `hover: none` говорит о
+ * пальце, а не об отсутствии клавиатуры (планшет с клавиатурой): как только
+ * список повели стрелками, адаптер ставит списку модификатор, и рамка
+ * возвращается — иначе Enter выбирал бы пункт, которого не видно. На узком
+ * окне десктопа рамка есть всегда. */
+@media (hover: none) {
+  .ambt-sheet__content
+    .ambt-select__list:not(.ambt-select__list--keyboard)
+    .ambt-select__option.ambt-select__option--active {
+    outline: none;
+  }
+}
+
+/* Выключенный пункт гасится цветом --sub, а не прозрачностью панели (.55),
+ * как пункт листа меню (`.ambt-action-sheet__item--disabled`): лист лежит над
+ * затемнением, и под .55 подсказка пункта падала бы до 2.18:1 (расчёт ADR-034 —
+ * у `.ambt-action-sheet__item-hint`). Цвет — и подписи: тон подписи (muted,
+ * accent) стоит на ней самой и иначе перебил бы погашенный пункт. */
+.ambt-sheet__content .ambt-select__option--disabled,
+.ambt-sheet__content .ambt-select__option--disabled .ambt-select__option-label {
+  opacity: 1;
+  color: var(--sub);
+}
+
+/* Подсказка — кегль подсказки пункта листа меню. */
+.ambt-sheet__content .ambt-select__option-hint {
+  font-size: 12.5px;
+}
+
+/* Пусто — строка листа: высота пункта, кегль 15, --sub. */
+.ambt-sheet__content .ambt-select__empty {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 7px 20px;
+  border-top: var(--bw) solid var(--line);
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.4;
+}

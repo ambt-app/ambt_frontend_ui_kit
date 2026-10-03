@@ -5,7 +5,7 @@ const canMatchMedia = (): boolean =>
 
 /**
  * Совпадает ли медиазапрос, с подпиской на смену. Выключенный (`enabled: false`)
- * не подписывается и отвечает `false`: заданному виду меню ширина окна не нужна.
+ * не подписывается и отвечает `false`: заданному виду роли ширина окна не нужна.
  */
 export const useMediaQueryMatch = (query: string, enabled: boolean): boolean => {
   const subscribe = useCallback(
