@@ -14,10 +14,10 @@ export interface ActionSheetItemProps {
    * а React-адаптер его пропускает — API разъехался бы.
    */
   type?: 'button' | 'submit' | 'reset';
-  /** Тон подписи (зеркало Figma Tone без значения Disabled). По умолчанию `normal`. */
+  /** Тон подписи (зеркало оси Tone макета без значения Disabled). По умолчанию `normal`. */
   tone?: ActionSheetItemTone;
   /**
-   * В Figma «Disabled» — третье значение оси Tone, но выключенность ортогональна
+   * В макете «Disabled» — третье значение оси Tone, но выключенность ортогональна
    * тону: красный пункт тоже бывает выключен. Поэтому здесь отдельный булев проп,
    * как в Button, — заодно на `<button>` уезжает нативный `disabled`.
    */

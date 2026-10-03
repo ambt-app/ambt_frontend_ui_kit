@@ -92,7 +92,7 @@ src/
   styles/               вход `@ambt-app/ui-kit/styles.css`
     fonts.scss          body font-family (сами шрифты — в fonts/)
     tokens.css          :root и стилистики — палитра, форма, типографика, тени
-    scrollbars.scss     глобальный скроллбар (Figma Scrollbar/Vertical)
+    scrollbars.scss     глобальный скроллбар (макет Scrollbar/Vertical)
     index.ts            токены + каркас + скроллбар + стили всех компонентов
   fonts/                экспорт `@ambt-app/ui-kit/fonts.css` → dist/fonts/
     fonts.css           14 @font-face пяти семейств

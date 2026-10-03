@@ -11,10 +11,10 @@ export interface ActionSheetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
 export interface ActionSheetItemProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
-  /** Тон подписи (зеркало Figma Tone без значения Disabled). По умолчанию `normal`. */
+  /** Тон подписи (зеркало оси Tone макета без значения Disabled). По умолчанию `normal`. */
   tone?: ActionSheetItemTone;
   /**
-   * В Figma «Disabled» — третье значение оси Tone, но выключенность ортогональна
+   * В макете «Disabled» — третье значение оси Tone, но выключенность ортогональна
    * тону: красный пункт тоже бывает выключен. Поэтому здесь отдельный булев проп,
    * как в Button, — заодно на `<button>` уезжает нативный `disabled`.
    */

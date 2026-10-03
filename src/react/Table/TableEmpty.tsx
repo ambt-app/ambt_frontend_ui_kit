@@ -3,7 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { resolveTableEmptyView } from '../../core';
 import type { TableEmptyProps } from './model/types';
 
-/** Дефолтная иконка empty — Document из Figma Table Empty (665:2518). */
+/** Дефолтная иконка empty — Document из макета Table Empty. */
 const DefaultEmptyIcon = <DocumentIcon width={48} height={48} aria-hidden />;
 
 /** `null` / `false` скрывают иконку; иначе — кастом или DocumentIcon. */

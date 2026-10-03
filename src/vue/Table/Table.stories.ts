@@ -93,7 +93,7 @@ export const Empty: Story = {
 };
 
 /**
- * Явная передача DocumentIcon через слот `#icon` (зеркало Figma Table Empty).
+ * Явная передача DocumentIcon через слот `#icon` (зеркало макета Table Empty).
  * Раньше здесь был InfoIcon как demo override — ошибочный глиф для empty state.
  */
 export const EmptyWithIcon: Story = {
