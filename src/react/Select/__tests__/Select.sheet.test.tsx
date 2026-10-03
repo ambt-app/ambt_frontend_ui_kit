@@ -384,6 +384,47 @@ describe('Select sheet', () => {
 });
 
 /**
+ * Признак клавиатуры ставит не только стрелка в открытом списке (ревью #79,
+ * Cursor): открыли клавишей — следующий Enter выберет активный пункт, набрали
+ * запрос — Enter возьмёт первый пункт выдачи. В обоих случаях на `hover: none`
+ * рамка нужна сразу. Открытие пальцем признак не ставит.
+ */
+describe('Select sheet keyboard mark on open and typing', () => {
+  it.each(['{Enter}', ' ', '{ArrowDown}', '{ArrowUp}'])(
+    'marks the list opened by %s from the field',
+    async (key) => {
+      const user = userEvent.setup();
+      render(<Select label="City" options={options} presentation="sheet" />);
+      screen.getByRole('combobox').focus();
+
+      await user.keyboard(key);
+
+      expect(screen.getByRole('listbox')).toHaveClass(selectClassNames.listKeyboard);
+    },
+  );
+
+  it('marks the list once a query is typed in the sheet search', async () => {
+    const user = userEvent.setup();
+    render(<Select id="c" variant="search" label="City" options={options} presentation="sheet" />);
+    await user.click(document.getElementById('c') as HTMLElement);
+    expect(screen.getByRole('listbox')).not.toHaveClass(selectClassNames.listKeyboard);
+
+    await user.keyboard('Opt');
+
+    expect(screen.getByRole('listbox')).toHaveClass(selectClassNames.listKeyboard);
+  });
+
+  it('leaves a list opened by a press unmarked', async () => {
+    const user = userEvent.setup();
+    render(<Select label="City" options={options} presentation="sheet" />);
+
+    await user.click(screen.getByRole('combobox'));
+
+    expect(screen.getByRole('listbox')).not.toHaveClass(selectClassNames.listKeyboard);
+  });
+});
+
+/**
  * Нажатия в листе. Слой уехал порталом, но синтетические события React
  * всплывают по дереву компонентов, а не по DOM: без остановки нажатие на
  * затемнение или заголовок доходило бы до `onClick` строки или карточки, в

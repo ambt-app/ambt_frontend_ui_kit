@@ -1879,3 +1879,66 @@ describe('Select sheet and Tab', () => {
     expect(document.activeElement?.id).toBe('before');
   });
 });
+
+/**
+ * Признак клавиатуры ставит не только стрелка в открытом списке (ревью #79,
+ * Cursor): открыли клавишей — следующий Enter выберет активный пункт, набрали
+ * запрос — Enter возьмёт первый пункт выдачи. В обоих случаях на `hover: none`
+ * рамка нужна сразу. Открытие пальцем признак не ставит.
+ */
+describe('Select sheet keyboard mark on open and typing', () => {
+  const keyboardMarked = () =>
+    listbox()?.classList.contains(selectClassNames.listKeyboard) ?? false;
+
+  it.each(['{Enter}', ' ', '{ArrowDown}', '{ArrowUp}'])(
+    'marks the list opened by %s from the field',
+    async (key) => {
+      const user = userEvent.setup();
+      const wrapper = mount(Select, {
+        props: { label: 'Город', options, presentation: 'sheet' as const },
+        attachTo: document.body,
+      });
+      (wrapper.get('[role="combobox"]').element as HTMLElement).focus();
+
+      await user.keyboard(key);
+      await flushPromises();
+
+      expect(keyboardMarked()).toBe(true);
+    },
+  );
+
+  it('marks the list once a query is typed in the sheet search', async () => {
+    const user = userEvent.setup();
+    mount(Select, {
+      props: {
+        id: 'c',
+        variant: 'search' as const,
+        label: 'Город',
+        options,
+        presentation: 'sheet' as const,
+      },
+      attachTo: document.body,
+    });
+    await user.click(document.getElementById('c') as HTMLElement);
+    await flushPromises();
+    expect(keyboardMarked()).toBe(false);
+
+    await user.keyboard('Мос');
+    await flushPromises();
+
+    expect(keyboardMarked()).toBe(true);
+  });
+
+  it('leaves a list opened by a press unmarked', async () => {
+    const user = userEvent.setup();
+    const wrapper = mount(Select, {
+      props: { label: 'Город', options, presentation: 'sheet' as const },
+      attachTo: document.body,
+    });
+
+    await user.click(wrapper.get('[role="combobox"]').element as HTMLElement);
+    await flushPromises();
+
+    expect(keyboardMarked()).toBe(false);
+  });
+});

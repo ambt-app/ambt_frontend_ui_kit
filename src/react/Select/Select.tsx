@@ -116,9 +116,10 @@ export const Select: FC<SelectProps> = ({
    */
   const [scrollRequest, setScrollRequest] = useState(0);
   /**
-   * Список ведут с клавиатуры (стрелки) — до закрытия. По этому признаку лист
-   * на тач-устройстве показывает рамку активного пункта: `hover: none` говорит
-   * о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
+   * Список ведут с клавиатуры — открыли клавишей, ходят стрелками или набирают
+   * запрос — до закрытия. Открытие пальцем или мышью признак не ставит. По нему
+   * лист на тач-устройстве показывает рамку активного пункта: `hover: none`
+   * говорит о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
    */
   const [keyboardNavigation, setKeyboardNavigation] = useState(false);
 
@@ -478,22 +479,22 @@ export const Select: FC<SelectProps> = ({
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
+        setKeyboardNavigation(true);
         if (!open) {
           setOpen(true);
         } else {
           moveActive(1);
           scrollActiveRef.current = true;
-          setKeyboardNavigation(true);
         }
         break;
       case 'ArrowUp':
         event.preventDefault();
+        setKeyboardNavigation(true);
         if (!open) {
           setOpen(true);
         } else {
           moveActive(-1);
           scrollActiveRef.current = true;
-          setKeyboardNavigation(true);
         }
         break;
       case 'Enter':
@@ -506,6 +507,9 @@ export const Select: FC<SelectProps> = ({
         }
         event.preventDefault();
         if (!open) {
+          // Открыли с клавиатуры — следующий Enter выберет активный пункт, и
+          // рамка на нём нужна уже сейчас, а не после первой стрелки.
+          setKeyboardNavigation(true);
           setOpen(true);
         } else if (activeIndex >= 0 && filteredOptions[activeIndex]) {
           selectOption(filteredOptions[activeIndex].value);
@@ -592,6 +596,9 @@ export const Select: FC<SelectProps> = ({
       aria-invalid={hasError || undefined}
       aria-describedby={describedBy}
       onChange={(event) => {
+        // Набор в строке поиска — клавиатура, в том числе экранная: Enter
+        // выберет первый пункт выдачи, и рамка показывает, какой именно.
+        setKeyboardNavigation(true);
         setSearchQuery(event.target.value);
         if (!open) {
           setOpen(true);

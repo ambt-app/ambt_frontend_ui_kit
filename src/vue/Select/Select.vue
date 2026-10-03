@@ -79,9 +79,10 @@ const portalTarget = ref<HTMLElement | null>(null);
 const uncontrolledSearch = ref(props.defaultSearchValue);
 const activeIndex = ref(-1);
 /**
- * Список ведут с клавиатуры (стрелки) — до закрытия. По этому признаку лист
- * на тач-устройстве показывает рамку активного пункта: `hover: none` говорит
- * о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
+ * Список ведут с клавиатуры — открыли клавишей, ходят стрелками или набирают
+ * запрос — до закрытия. Открытие пальцем или мышью признак не ставит. По нему
+ * лист на тач-устройстве показывает рамку активного пункта: `hover: none`
+ * говорит о пальце, но не о том, что клавиатуры нет (планшет с клавиатурой).
  */
 const keyboardNavigation = ref(false);
 const uncontrolledOpen = ref(props.defaultOpen);
@@ -345,22 +346,22 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault();
+      keyboardNavigation.value = true;
       if (!open.value) {
         setOpen(true);
       } else {
         moveActive(1);
         shouldScrollActive = true;
-        keyboardNavigation.value = true;
       }
       break;
     case 'ArrowUp':
       event.preventDefault();
+      keyboardNavigation.value = true;
       if (!open.value) {
         setOpen(true);
       } else {
         moveActive(-1);
         shouldScrollActive = true;
-        keyboardNavigation.value = true;
       }
       break;
     case 'Enter':
@@ -373,6 +374,9 @@ const onTriggerKeyDown = (event: KeyboardEvent) => {
       }
       event.preventDefault();
       if (!open.value) {
+        // Открыли с клавиатуры — следующий Enter выберет активный пункт, и
+        // рамка на нём нужна уже сейчас, а не после первой стрелки.
+        keyboardNavigation.value = true;
         setOpen(true);
       } else {
         const activeOption = filteredOptions.value[activeIndex.value];
@@ -421,6 +425,9 @@ const onFieldClick = () => {
 
 const onSearchInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
+  // Набор в строке поиска — клавиатура, в том числе экранная: Enter выберет
+  // первый пункт выдачи, и рамка показывает, какой именно.
+  keyboardNavigation.value = true;
   setSearchQuery(target.value);
   if (!open.value) {
     setOpen(true);
