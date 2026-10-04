@@ -66,7 +66,7 @@ export const Checkbox: FC<CheckboxProps> = ({
   }
 
   return (
-    // Кастомный checkbox: визуал из Figma, не native input.
+    // Кастомный checkbox: визуал из макета, не native input.
     // biome-ignore lint/a11y/useSemanticElements: button + role=checkbox — контракт компонента
     <button
       {...rest}

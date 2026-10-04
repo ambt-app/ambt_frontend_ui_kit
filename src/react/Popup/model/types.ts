@@ -7,7 +7,7 @@ export interface PopupProps extends HTMLAttributes<HTMLDivElement> {}
 
 export interface PopupItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /**
-   * Тон подписи. `disabled` из оси Tone в Figma живёт отдельным пропом —
+   * Тон подписи. `disabled` из оси Tone в макете живёт отдельным пропом —
    * как у Button, где состояния макета тоже разложены на variant + disabled.
    */
   tone?: PopupItemTone;

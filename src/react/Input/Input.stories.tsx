@@ -39,7 +39,7 @@ export default meta;
 
 type Story = StoryObj<typeof Input>;
 
-/** Ряд состояний — быстрый визуальный диф с Figma. */
+/** Ряд состояний — быстрый визуальный диф с макетом. */
 const Stack = ({ children }: { children: ReactNode }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 320 }}>{children}</div>
 );

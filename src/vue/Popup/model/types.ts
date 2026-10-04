@@ -10,7 +10,7 @@ export interface PopupItemProps {
    */
   type?: 'button' | 'submit' | 'reset';
   /**
-   * Тон подписи. `disabled` из оси Tone в Figma живёт отдельным пропом —
+   * Тон подписи. `disabled` из оси Tone в макете живёт отдельным пропом —
    * как у Button, где состояния макета тоже разложены на variant + disabled.
    */
   tone?: PopupItemTone;

@@ -1,4 +1,4 @@
-/** Форма повторяет Figma Skeleton → Shape (Board Tile / Kanban Card / Table Row). */
+/** Форма повторяет макет Skeleton → Shape (Board Tile / Kanban Card / Table Row). */
 export type SkeletonShape = 'board-tile' | 'kanban-card' | 'table-row';
 
 /** Всё, что нужно ядру для расчёта вида скелета, без типов конкретного фреймворка. */
