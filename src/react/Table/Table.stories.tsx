@@ -28,7 +28,7 @@ const Stack = ({ children }: { children: ReactNode }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>{children}</div>
 );
 
-/** Три колонки / три ряда — зеркало Figma Table Filled. */
+/** Три колонки / три ряда — зеркало макета Table Filled. */
 const FilledTable = () => (
   <Table>
     <TableHeader>
@@ -58,7 +58,7 @@ const FilledTable = () => (
   </Table>
 );
 
-/** Шапка + empty с DocumentIcon (зеркало Figma Table Empty). */
+/** Шапка + empty с DocumentIcon (зеркало макета Table Empty). */
 const EmptyTable = () => (
   <Table>
     <TableHeader>
@@ -110,7 +110,7 @@ export const Empty: Story = {
 };
 
 /**
- * Явная передача DocumentIcon через prop `icon` (зеркало Figma Table Empty).
+ * Явная передача DocumentIcon через prop `icon` (зеркало макета Table Empty).
  * Раньше здесь был InfoIcon как demo override — ошибочный глиф для empty state.
  */
 export const EmptyWithIcon: Story = {

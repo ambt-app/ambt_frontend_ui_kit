@@ -26,6 +26,5 @@
 
 ## MCP
 
-Общие серверы (`context7`, `figma`, `github`, `chrome-devtools`) подключены на уровне
-пользователя. `figma` полезен при переносе макетов в компоненты; `context7` — перед
-тем как писать конфиг Rslib / Storybook / Biome.
+Общие серверы (`context7`, `github`, `chrome-devtools`) подключены на уровне
+пользователя. `context7` — перед тем как писать конфиг Rslib / Storybook / Biome.

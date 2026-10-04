@@ -4,7 +4,7 @@ import type { BannerTone } from '../../../core';
 export type { BannerTone };
 
 export interface BannerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
-  /** Тон (зеркало Figma Tone). По умолчанию `info`. */
+  /** Тон (зеркало оси Tone макета). По умолчанию `info`. */
   tone?: BannerTone;
   /** Заголовок в одну строку. */
   title?: ReactNode;

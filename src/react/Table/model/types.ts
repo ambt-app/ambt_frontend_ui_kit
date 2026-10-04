@@ -17,7 +17,7 @@ export interface TableCellProps extends HTMLAttributes<HTMLTableCellElement> {}
 
 export interface TableEmptyProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /**
-   * Иконка empty-панели. По умолчанию — `DocumentIcon` (Figma Table Empty).
+   * Иконка empty-панели. По умолчанию — `DocumentIcon` (макет Table Empty).
    * `null` / `false` скрывают иконку; иначе — кастомный узел.
    */
   icon?: ReactNode;
