@@ -190,6 +190,14 @@ export {
 } from './KeyChip';
 export { LICENSE_EVENT, notifyLicense } from './License';
 export {
+  LIVE_EVENT,
+  type LiveRelated,
+  type LiveResyncSignal,
+  type LiveSignal,
+  type LiveTrackerSignal,
+  notifyLive,
+} from './Live';
+export {
   acquireContextMenuInputTracker,
   type ContextMenuEventLike,
   type ContextMenuInput,

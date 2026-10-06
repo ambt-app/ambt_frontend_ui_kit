@@ -13,6 +13,10 @@ export type {
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
+  LiveRelated,
+  LiveResyncSignal,
+  LiveSignal,
+  LiveTrackerSignal,
 } from '../core';
 export {
   APPEARANCE_CHANGED_EVENT,
@@ -28,9 +32,11 @@ export {
   GRANTS_CHANGED_EVENT,
   isAppearancePreference,
   LICENSE_EVENT,
+  LIVE_EVENT,
   notifyAppearanceChanged,
   notifyGrantsChanged,
   notifyLicense,
+  notifyLive,
   notifyUnauthorized,
   PREFERS_DARK_QUERY,
   readAppearance,
