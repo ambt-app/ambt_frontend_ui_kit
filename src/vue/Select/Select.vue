@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   computed,
   getCurrentInstance,
+  inject,
   nextTick,
   normalizeClass,
   onBeforeUnmount,
@@ -11,6 +12,7 @@ import {
   ref,
   useAttrs,
   useId,
+  type VNode,
   watch,
   watchEffect,
 } from 'vue';
@@ -18,6 +20,7 @@ import {
   findSelectOption,
   getDisplayedSelectOptions,
   getSelectedSelectOptions,
+  hideUnselectableSelectOptions,
   holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
@@ -38,6 +41,7 @@ import {
   toggleSelectValue,
   trackSheetKeyboardInset,
 } from '../../core';
+import { POPOVER_PRESENTATION_KEY } from '../Popover/lib/presentation';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { SelectProps } from './model/types';
 import SelectListbox from './SelectListbox.vue';
@@ -60,7 +64,20 @@ const props = withDefaults(defineProps<SelectProps>(), {
   embedded: false,
   size: 'default',
   presentation: 'auto',
+  optionStyle: 'default',
+  footer: undefined,
 });
+
+defineSlots<{
+  /**
+   * Иконка 16 перед подписью строки пикера (`optionStyle: 'picker'`) — тип задачи
+   * и т. п. Кит глифов не зашивает. Погашенному пункту слот ставит `--sub`:
+   * иконка на `currentColor` гаснет вместе с подписью, свою краску потребитель
+   * гасит сам (`option.disabled`). Пустой слот (`v-if` у пункта без типа) места
+   * не занимает. Имя как `renderOptionIcon` в React-адаптере.
+   */
+  'option-icon'?: (scope: { option: SelectOption }) => VNode[];
+}>();
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | string[]];
@@ -152,6 +169,11 @@ const hasError = computed(() => Boolean(props.error));
 const resolvedPresentation = useSheetPresentation(() =>
   props.embedded ? 'panel' : props.presentation,
 );
+/** Вид поповера вокруг встроенного списка: лист меняет строки пикера (K-17). */
+const container = inject(
+  POPOVER_PRESENTATION_KEY,
+  computed(() => 'panel' as const),
+);
 
 /**
  * Вид читается из `view` и документными слушателями: они вешаются на время
@@ -171,6 +193,8 @@ const view = computed(() => {
     size: props.size,
     presentation: resolvedPresentation.value,
     keyboardNavigation: keyboardNavigation.value,
+    optionStyle: props.optionStyle,
+    container: container.value,
   });
 });
 
@@ -181,13 +205,21 @@ const defaultPlaceholder = computed(
   () => props.placeholder ?? (isSearch.value ? 'Search...' : 'Select an option'),
 );
 
+// Строки пикера в листе невыбираемых пунктов не выводят (K-17) — отбрасываем
+// их здесь, до клавиатуры и пустого состояния.
 const filteredOptions = computed(() =>
-  getDisplayedSelectOptions(props.options, query.value, {
-    variant: variant.value,
-    filterOptions: props.filterOptions,
-    externalSearch: externalSearch.value,
-  }),
+  hideUnselectableSelectOptions(
+    getDisplayedSelectOptions(props.options, query.value, {
+      variant: variant.value,
+      filterOptions: props.filterOptions,
+      externalSearch: externalSearch.value,
+    }),
+    view.value.isPickerSheet,
+  ),
 );
+
+/** Строка состояния строк пикера — под списком, вне его прокрутки. */
+const showFooter = computed(() => view.value.isPicker && Boolean(props.footer));
 
 const selectedOptions = computed(() => getSelectedSelectOptions(props.options, value.value));
 const singleSelected = computed(() =>
@@ -324,6 +356,10 @@ let shouldScrollActive = false;
 /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
 let syncedOpen = false;
 let syncedQuery = '';
+/** Выдача прошлой синхронизации: по ней номер активного пункта переводится в значение. */
+let syncedOptions: SelectOption[] = [];
+/** Строки пикера были в листе на прошлой синхронизации. */
+let syncedPickerSheet = false;
 
 const moveActive = (delta: number) => {
   if (filteredOptions.value.length === 0) {
@@ -681,12 +717,16 @@ watch(
       return;
     }
     const restart = !syncedOpen || syncedQuery !== query.value;
+    // Смена панель / лист у строк пикера пересобирает список тем же запросом:
+    // активный пункт остаётся тем же, но встаёт на другое место.
+    const sheetFlipped = syncedPickerSheet !== view.value.isPickerSheet;
     activeIndex.value = resolveSelectActiveIndex({
       options: filteredOptions.value,
       variant: variant.value,
       value: value.value,
       embedded: props.embedded,
       current: activeIndex.value,
+      currentValue: syncedOptions[activeIndex.value]?.value,
       restart,
     });
     // Прокрутку просим только на открытии и смене строки поиска: там пункт
@@ -698,11 +738,13 @@ watch(
     // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
     // вправе передавать инлайновый массив `options`, и тогда каждый рендер
     // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
-    if (restart && filteredOptions.value.length > 0) {
+    if ((restart || sheetFlipped) && filteredOptions.value.length > 0) {
       shouldScrollActive = true;
     }
     syncedOpen = true;
     syncedQuery = query.value;
+    syncedOptions = filteredOptions.value;
+    syncedPickerSheet = view.value.isPickerSheet;
   },
   { immediate: true },
 );
@@ -776,7 +818,7 @@ watch(
 
 /** Метка выбора: `●` у выбранной, `○` у остальных в множественном (ядро). */
 const optionMark = (value: string): string =>
-  resolveOptionMark(isSelected(value), isMulti.value, props.embedded);
+  resolveOptionMark(isSelected(value), isMulti.value, props.embedded, view.value.isPicker);
 
 /**
  * Строка поиска одна на оба места — в поле и во встроенном списке. Атрибуты
@@ -846,7 +888,12 @@ const optionClass = (option: SelectOption, index: number) =>
         :is-selected="isSelected"
         :option-mark="optionMark"
         @select="selectOption"
-      />
+      >
+        <template v-if="$slots['option-icon']" #option-icon="scope">
+          <slot name="option-icon" v-bind="scope" />
+        </template>
+      </SelectListbox>
+      <p v-if="showFooter" :class="view.footerClassName" role="status">{{ footer }}</p>
       <!-- @activate не слушаем: у встроенного мышь даёт только :hover (--s2,
            прототип :1151), а рамка --accT остаётся у пункта клавиатуры. Иначе
            она ездила бы за курсором, и наведение от клавиатуры было бы не
@@ -1002,7 +1049,12 @@ const optionClass = (option: SelectOption, index: number) =>
                   :is-selected="isSelected"
                   :option-mark="optionMark"
                   @select="selectOption"
-                />
+                >
+                  <template v-if="$slots['option-icon']" #option-icon="scope">
+                    <slot name="option-icon" v-bind="scope" />
+                  </template>
+                </SelectListbox>
+                <p v-if="showFooter" :class="view.footerClassName" role="status">{{ footer }}</p>
               </div>
             </div>
           </div>
@@ -1029,7 +1081,12 @@ const optionClass = (option: SelectOption, index: number) =>
             :option-mark="optionMark"
             @activate="activeIndex = $event"
             @select="selectOption"
-          />
+          >
+            <template v-if="$slots['option-icon']" #option-icon="scope">
+              <slot name="option-icon" v-bind="scope" />
+            </template>
+          </SelectListbox>
+          <p v-if="showFooter" :class="view.footerClassName" role="status">{{ footer }}</p>
         </div>
       </Teleport>
     </template>

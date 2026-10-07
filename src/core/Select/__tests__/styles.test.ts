@@ -283,3 +283,128 @@ describe('Select sheet styles', () => {
     expect(firstSheet).toBeGreaterThan(lastEmbedded);
   });
 });
+
+/**
+ * Строки пикера K-17 (`optionStyle: 'picker'`): из кадра — только то, чего у пункта
+ * кита не было (точка, иконка 16, ключ, отбивка, строка состояния, зазор 6);
+ * поля, кегль и линии строк остаются китовыми (ADR-061, решение 2).
+ */
+describe('Select picker row styles', () => {
+  const picker = `.${selectClassNames.listPicker}`;
+  const option = `.${selectClassNames.option}`;
+  const content = `.${sheetClassNames.content}`;
+
+  it('sets the row on the first line with the narrow gap of 6', () => {
+    expect(scssDeclarations(rules, `${picker} ${option}`)).toStrictEqual({
+      'align-items': 'flex-start',
+      gap: '6px',
+    });
+    expect(scssDeclarations(rules, `${picker} .ambt-selection`)).toStrictEqual({ height: '1lh' });
+  });
+
+  it('gives the icon of the consumer a 16px slot one line high', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.optionIcon}`)).toMatchObject({
+      flex: 'none',
+      width: '16px',
+      height: '1lh',
+    });
+  });
+
+  it('sets the task key in mono 12.5 --accT with a 6px gap and a space without width', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.optionKey}`)).toStrictEqual({
+      'margin-right': '6px',
+      color: 'var(--accT)',
+      'font-family': 'var(--fm)',
+      'font-size': '12.5px',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.optionKeyGap}`)).toStrictEqual({
+      'font-size': '0',
+    });
+  });
+
+  it('sets the selected title in 600 and wraps the hint instead of cutting it', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `${picker} .${selectClassNames.optionSelected} .${selectClassNames.optionLabel}`,
+      ),
+    ).toStrictEqual({ 'font-weight': '600' });
+    expect(scssDeclarations(rules, `${picker} .${selectClassNames.optionHint}`)).toStrictEqual({
+      overflow: 'visible',
+      'text-overflow': 'clip',
+      'white-space': 'normal',
+      'overflow-wrap': 'anywhere',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.optionHintWarn}`)).toStrictEqual({
+      color: 'var(--warn)',
+    });
+  });
+
+  // Погашенный пункт — --sub без прозрачности: причина под ним читается.
+  it('greys a disabled row out by colour, not by opacity', () => {
+    const disabled = `${picker} .${selectClassNames.optionDisabled}`;
+
+    for (const selector of [
+      disabled,
+      `${disabled} .${selectClassNames.optionLabel}`,
+      `${disabled} .${selectClassNames.optionKey}`,
+    ]) {
+      expect(scssDeclarations(rules, selector)).toStrictEqual({
+        opacity: '1',
+        color: 'var(--sub)',
+      });
+    }
+  });
+
+  it('draws the group line and the status line of the frame', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.optionSeparator}`)).toStrictEqual({
+      flex: 'none',
+      height: 'var(--bw)',
+      margin: '4px 10px',
+      background: 'var(--line)',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.footer}`)).toStrictEqual({
+      flex: 'none',
+      margin: '4px 0 0',
+      padding: '10px 10px 6px',
+      'border-top': 'var(--bw) solid var(--line)',
+      color: 'var(--sub)',
+      'font-size': '12.5px',
+      'line-height': '1.4',
+    });
+  });
+
+  // Лист: строки 44 в одну строку — пояснения и отбивки нет.
+  it('makes the rows of the sheet 44 high and single-line', () => {
+    expect(scssDeclarations(rules, `${content} ${picker} ${option}`)).toStrictEqual({
+      'align-items': 'center',
+      gap: '6px',
+      'min-height': '44px',
+    });
+    expect(
+      scssDeclarations(rules, `${content} ${picker} .${selectClassNames.optionHint}`),
+    ).toStrictEqual({ display: 'none' });
+    expect(
+      scssDeclarations(rules, `${content} ${picker} .${selectClassNames.optionSeparator}`),
+    ).toStrictEqual({ display: 'none' });
+  });
+
+  // Правила пикера той же специфичности, что у встроенного и листа, и
+  // выигрывают порядком.
+  it('comes after every rule of the embedded list and of the sheet', () => {
+    const selectors = rules.map((rule) => rule.selector);
+    const lastOther = selectors
+      .map((selector, index) =>
+        (selector.startsWith(`.${selectClassNames.embedded} `) ||
+          selector.startsWith(`${content} .`)) &&
+        !selector.includes(picker) &&
+        !selector.includes(selectClassNames.footer)
+          ? index
+          : -1,
+      )
+      .reduce((last, index) => Math.max(last, index), -1);
+    const firstPicker = selectors.findIndex((selector) => selector.startsWith(`${picker} `));
+
+    expect(firstPicker).toBeGreaterThan(lastOther);
+  });
+});

@@ -1,12 +1,22 @@
 import type {
   SelectOption,
+  SelectOptionHintTone,
+  SelectOptionStyle,
   SelectOptionTone,
   SelectSize,
   SelectVariant,
   SheetPresentation,
 } from '../../../core';
 
-export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant, SheetPresentation };
+export type {
+  SelectOption,
+  SelectOptionHintTone,
+  SelectOptionStyle,
+  SelectOptionTone,
+  SelectSize,
+  SelectVariant,
+  SheetPresentation,
+};
 
 export interface SelectProps {
   /** Вариант: обычный, multi с чипами, search-combobox, multi-search (чипы ↔ search). */
@@ -83,4 +93,21 @@ export interface SelectProps {
    * По умолчанию: `auto`.
    */
   presentation?: SheetPresentation;
+  /**
+   * Облик строк. `picker` — строка пикера K-17 (ADR-063): точка выбранного слева,
+   * иконка 16 (слот `#option-icon` с `{ option }`), ключ задачи
+   * (`option.keyLabel`), отбивка группы (`option.separatorBefore`), строка
+   * состояния (`footer`). От 768 пояснение — второй строкой с переносом,
+   * погашенный пункт — на месте с причиной. В листе (свой лист или лист поповера
+   * у встроенного) строки 44 в одну строку, пояснение — `aria-description`
+   * пункта, невыбираемых пунктов нет. Имя и значения как в React-адаптере.
+   *
+   * По умолчанию: `default` — пункт как в 1.12.
+   */
+  optionStyle?: SelectOptionStyle;
+  /**
+   * Строка состояния под списком (`role="status"`): «Показаны первые 20 —
+   * уточните запрос». Вне прокрутки списка. Только `optionStyle: 'picker'`.
+   */
+  footer?: string;
 }

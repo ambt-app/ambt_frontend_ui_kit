@@ -59,11 +59,21 @@ export const resolveSelectActiveIndex = ({
   value,
   embedded = false,
   current = -1,
+  currentValue,
   restart = true,
 }: SelectActiveIndexInput): number => {
   if (embedded) {
-    const keep =
-      !restart && current >= 0 && current < options.length && !options[current]?.disabled;
+    if (restart) {
+      return firstEnabledIndex(options);
+    }
+    // Пункт бережётся по значению: номер у него меняется, когда список
+    // пересобран тем же запросом (смена панель / лист у строк пикера). Пункта
+    // больше нет или он погас — первый доступный.
+    if (currentValue !== undefined) {
+      const same = options.findIndex((option) => option.value === currentValue);
+      return same >= 0 && !options[same]?.disabled ? same : firstEnabledIndex(options);
+    }
+    const keep = current >= 0 && current < options.length && !options[current]?.disabled;
     return keep ? current : firstEnabledIndex(options);
   }
   const selectedIdx = options.findIndex((option) =>
@@ -93,8 +103,11 @@ export const resolveOptionMark = (
   selected: boolean,
   multiple: boolean,
   embedded = false,
+  picker = false,
 ): string => {
-  if (embedded && !multiple) {
+  // Строка пикера отмечает выбранное точкой слева, в общем слоте (K-17), — метка
+  // справа была бы вторым тем же самым.
+  if (picker || (embedded && !multiple)) {
     return '';
   }
   if (selected) {
@@ -140,6 +153,8 @@ export const resolveSelectView = ({
   size = 'default',
   presentation = 'panel',
   keyboardNavigation = false,
+  optionStyle = 'default',
+  container = 'panel',
 }: SelectViewInput): SelectView => {
   const variant = resolveSelectVariant(variantInput, embedded);
   // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
@@ -159,6 +174,7 @@ export const resolveSelectView = ({
   // на узком экране даёт уже он.
   const isSheet = !embedded && presentation === 'sheet';
   const showSearchInput = isSearch && !isSheet && (!isMulti || open);
+  const isPicker = optionStyle === 'picker';
 
   return {
     rootClassName: [
@@ -189,9 +205,13 @@ export const resolveSelectView = ({
     sheetBackdropClassName: sheetClassNames.backdrop,
     sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
     sheetContentClassName: sheetClassNames.content,
-    listClassName: keyboardNavigation
-      ? `${selectClassNames.list} ${selectClassNames.listKeyboard}`
-      : selectClassNames.list,
+    listClassName: [
+      selectClassNames.list,
+      keyboardNavigation ? selectClassNames.listKeyboard : null,
+      isPicker ? selectClassNames.listPicker : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
     optionSelectedClassName: selectClassNames.optionSelected,
@@ -201,6 +221,11 @@ export const resolveSelectView = ({
     optionHintClassName: selectClassNames.optionHint,
     optionMarkClassName: selectClassNames.optionMark,
     optionMetaClassName: selectClassNames.optionMeta,
+    optionIconClassName: selectClassNames.optionIcon,
+    optionKeyClassName: selectClassNames.optionKey,
+    optionKeyGapClassName: selectClassNames.optionKeyGap,
+    optionSeparatorClassName: selectClassNames.optionSeparator,
+    footerClassName: selectClassNames.footer,
     swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
@@ -219,6 +244,8 @@ export const resolveSelectView = ({
     chevronGlyph: isCompact ? SELECT_COMPACT_CHEVRON : null,
     isEmbedded: embedded,
     isCompact,
+    isPicker,
+    isPickerSheet: isPicker && (embedded ? container === 'sheet' : isSheet),
   };
 };
 
@@ -380,7 +407,13 @@ export const filterSelectOptions = (options: SelectOption[], query: string): Sel
   if (!normalized) {
     return options;
   }
-  return options.filter((option) => option.label.toLowerCase().includes(normalized));
+  // Ключ задачи строки пикера (`keyLabel`) написан на строке перед названием —
+  // по нему её и ищут («DEV-3»), в том числе вместе с названием.
+  return options.filter((option) =>
+    (option.keyLabel ? `${option.keyLabel} ${option.label}` : option.label)
+      .toLowerCase()
+      .includes(normalized),
+  );
 };
 
 /**
@@ -427,6 +460,29 @@ export const getDisplayedSelectOptions = (
   }
   return filterSelectOptions(options, query);
 };
+
+/**
+ * Пункты, которые выводит строка пикера в листе: невыбираемых там нет (решение
+ * владельца 06.10, K-17; ADR-063 р. 5). От 768 погашенный пункт остаётся на месте
+ * с причиной второй строкой. Отбрасываются до клавиатуры и пустого состояния:
+ * стрелки, Enter и «пусто» видят ровно то, что нарисовано.
+ */
+export const hideUnselectableSelectOptions = (
+  options: SelectOption[],
+  hide: boolean,
+): SelectOption[] => (hide ? options.filter((option) => !option.disabled) : options);
+
+/**
+ * Классы пояснения пункта. Краску `warn` пояснение берёт только в строке пикера
+ * и только у выбираемого пункта: у погашенного это причина, а не последствие.
+ */
+export const resolveSelectOptionHintClassName = (
+  { hintTone = 'default', disabled = false }: Pick<SelectOption, 'hintTone' | 'disabled'>,
+  picker = false,
+): string =>
+  picker && hintTone === 'warn' && !disabled
+    ? `${selectClassNames.optionHint} ${selectClassNames.optionHintWarn}`
+    : selectClassNames.optionHint;
 
 export const findSelectOption = (
   options: SelectOption[],

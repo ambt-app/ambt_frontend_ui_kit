@@ -1,6 +1,14 @@
+import {
+  TypeBugIcon,
+  TypeEpicIcon,
+  TypeStoryIcon,
+  TypeSubtaskIcon,
+  TypeTaskIcon,
+} from '@ambt-app/icons/react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Popover } from '../Popover';
 import type { SelectOption } from './model/types';
 import { Select } from './Select';
 
@@ -416,4 +424,232 @@ export const Compact: Story = {
       />
     );
   },
+};
+
+/**
+ * Иконки типов — витрина: цвета по ADR-061 (решение 2), форма — главный признак.
+ * В продукте резолвер типа живёт у потребителя; кит глифов в строку не зашивает.
+ */
+const TYPE_ICONS: Record<string, { Icon: typeof TypeEpicIcon; color: string }> = {
+  epic: { Icon: TypeEpicIcon, color: 'var(--accT)' },
+  story: { Icon: TypeStoryIcon, color: 'var(--ok)' },
+  task: { Icon: TypeTaskIcon, color: 'var(--sub)' },
+  bug: { Icon: TypeBugIcon, color: 'var(--err)' },
+  sub: { Icon: TypeSubtaskIcon, color: 'var(--sub)' },
+};
+
+const typeOf = (option: SelectOption): string | undefined =>
+  (option as SelectOption & { type?: string }).type;
+
+const renderTypeIcon = (option: SelectOption): ReactNode => {
+  const type = typeOf(option);
+  const entry = type ? TYPE_ICONS[type] : undefined;
+  if (!entry) {
+    return null;
+  }
+  // Погашенный пункт — иконка --sub вместе с подписью (кадр K-17).
+  return (
+    <entry.Icon
+      aria-hidden="true"
+      style={{ color: option.disabled ? 'var(--sub)' : entry.color }}
+    />
+  );
+};
+
+/**
+ * «Тип» у задачи с подзадачами (NFPopover `v=type`, `from=midSubs`) и в эпике —
+ * у «Бага» последствие `warn`, чтобы в листе было что прочесть описанием.
+ */
+const typePicker: (SelectOption & { type: string })[] = [
+  {
+    value: 'epic',
+    type: 'epic',
+    label: 'Эпик',
+    disabled: true,
+    hint: 'У задачи 3 подзадачи — у эпика подзадач не бывает',
+  },
+  { value: 'story', type: 'story', label: 'История' },
+  { value: 'task', type: 'task', label: 'Задача' },
+  // Последствие у выбираемого пункта: в листе его читает только скринридер.
+  { value: 'bug', type: 'bug', label: 'Баг', hint: 'Эпик DEV-3 будет снят', hintTone: 'warn' },
+  {
+    value: 'sub',
+    type: 'sub',
+    label: 'Подзадача',
+    disabled: true,
+    hint: 'У задачи свои подзадачи — вложенность только в один уровень',
+  },
+];
+
+/** «Тип» у задачи в эпике: последствия выбора — `warn` (NFPopover `from=mid`). */
+const typeConsequences: (SelectOption & { type: string })[] = [
+  { value: 'epic', type: 'epic', label: 'Эпик', hint: 'Эпик DEV-3 будет снят', hintTone: 'warn' },
+  { value: 'story', type: 'story', label: 'История' },
+  { value: 'task', type: 'task', label: 'Задача' },
+  { value: 'bug', type: 'bug', label: 'Баг' },
+  {
+    value: 'sub',
+    type: 'sub',
+    label: 'Подзадача',
+    hint: 'Нужна родительская задача на этой доске. Эпик DEV-3 будет снят',
+    hintTone: 'warn',
+  },
+];
+
+/** «Эпик»: «Без эпика», отбивка, эпики доски с ключом (NFPopover `v=epic`). */
+const epicPicker: (SelectOption & { type?: string })[] = [
+  { value: '', label: 'Без эпика' },
+  {
+    value: 'dev-3',
+    type: 'epic',
+    keyLabel: 'DEV-3',
+    label: 'Онбординг новых команд',
+    separatorBefore: true,
+  },
+  { value: 'dev-7', type: 'epic', keyLabel: 'DEV-7', label: 'Переезд на новый кластер' },
+  { value: 'dev-40', type: 'epic', keyLabel: 'DEV-40', label: 'Миграция отчётов' },
+  { value: 'dev-44', type: 'epic', keyLabel: 'DEV-44', label: 'Платёжный модуль' },
+  { value: 'dev-52', type: 'epic', keyLabel: 'DEV-52', label: 'Единый вход для партнёров' },
+];
+
+/** Якорь поповера в витрине — кнопка, которая его и открывает. */
+const PickerPopover = ({
+  label,
+  presentation,
+  children,
+}: {
+  label: string;
+  presentation: 'panel' | 'sheet';
+  children: ReactNode;
+}) => {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button type="button" onClick={(event) => setAnchor(event.currentTarget)}>
+        {label}
+      </button>
+      <Popover
+        open={anchor !== null}
+        anchor={anchor}
+        width={300}
+        label={label}
+        presentation={presentation}
+        onClose={() => setAnchor(null)}
+      >
+        {children}
+      </Popover>
+    </>
+  );
+};
+
+/**
+ * Строки пикера K-17 (`optionStyle="picker"`) — «Тип» у задачи с подзадачами:
+ * точка у выбранного слева, иконка типа, погашенные пункты на месте с причиной
+ * второй строкой (от 768).
+ */
+export const PickerType: Story = {
+  name: 'Picker · Тип',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('task');
+    return (
+      <div style={{ ...popoverSurface, width: 300 }}>
+        <Select
+          embedded
+          aria-label="Тип"
+          optionStyle="picker"
+          options={typePicker}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderTypeIcon}
+        />
+      </div>
+    );
+  },
+};
+
+/** «Тип» у задачи в эпике: последствия выбора второй строкой `--warn`. */
+export const PickerTypeConsequences: Story = {
+  name: 'Picker · Тип · последствия',
+  render: () => (
+    <div style={{ ...popoverSurface, width: 300 }}>
+      <Select
+        embedded
+        aria-label="Тип"
+        optionStyle="picker"
+        options={typeConsequences}
+        value="task"
+        renderOptionIcon={renderTypeIcon}
+      />
+    </div>
+  ),
+};
+
+/**
+ * «Эпик»: «Без эпика» без иконки, отбивка группы, ключ задачи моно перед
+ * названием и строка состояния под списком.
+ */
+export const PickerEpic: Story = {
+  name: 'Picker · Эпик',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('dev-3');
+    return (
+      <div style={{ ...popoverSurface, width: 380 }}>
+        <Select
+          embedded
+          aria-label="Эпик"
+          placeholder="Поиск эпика на этой доске"
+          optionStyle="picker"
+          options={epicPicker}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderTypeIcon}
+          footer="Показаны первые 20 — уточните запрос"
+        />
+      </div>
+    );
+  },
+};
+
+/**
+ * Лист поповера (ниже 768): строки 44 в одну строку, невыбираемых пунктов нет,
+ * пояснение — только описанием пункта (K-17). Вид задан явно, чтобы лист был
+ * виден на любом окне.
+ */
+export const PickerSheet: Story = {
+  name: 'Picker · лист',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('task');
+    return (
+      <PickerPopover label="Тип" presentation="sheet">
+        <Select
+          embedded
+          aria-label="Тип"
+          optionStyle="picker"
+          options={typePicker}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderTypeIcon}
+        />
+      </PickerPopover>
+    );
+  },
+};
+
+/** Лист поповера «Эпик» со строкой состояния. */
+export const PickerEpicSheet: Story = {
+  name: 'Picker · Эпик · лист',
+  render: () => (
+    <PickerPopover label="Эпик" presentation="sheet">
+      <Select
+        embedded
+        aria-label="Эпик"
+        placeholder="Поиск эпика на этой доске"
+        optionStyle="picker"
+        options={epicPicker}
+        value="dev-3"
+        renderOptionIcon={renderTypeIcon}
+        footer="Показаны первые 20 — уточните запрос"
+      />
+    </PickerPopover>
+  ),
 };

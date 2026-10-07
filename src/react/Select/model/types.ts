@@ -1,13 +1,23 @@
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import type {
   SelectOption,
+  SelectOptionHintTone,
+  SelectOptionStyle,
   SelectOptionTone,
   SelectSize,
   SelectVariant,
   SheetPresentation,
 } from '../../../core';
 
-export type { SelectOption, SelectOptionTone, SelectSize, SelectVariant, SheetPresentation };
+export type {
+  SelectOption,
+  SelectOptionHintTone,
+  SelectOptionStyle,
+  SelectOptionTone,
+  SelectSize,
+  SelectVariant,
+  SheetPresentation,
+};
 
 /**
  * `aria-label` ложится на combobox (поле или строку поиска), а не на корень:
@@ -77,6 +87,31 @@ interface SelectBaseProps
    * По умолчанию: `auto`.
    */
   presentation?: SheetPresentation;
+  /**
+   * Облик строк. `picker` — строка пикера K-17 (ADR-063): точка выбранного слева,
+   * иконка 16 (`renderOptionIcon`), ключ задачи (`option.keyLabel`), отбивка
+   * группы (`option.separatorBefore`), строка состояния (`footer`). От 768
+   * пояснение — второй строкой с переносом, погашенный пункт — на месте с
+   * причиной. В листе (свой лист или лист поповера у встроенного) строки 44 в
+   * одну строку, пояснение — `aria-description` пункта, невыбираемых пунктов нет.
+   * Работает и у отдельного, и у встроенного списка.
+   *
+   * По умолчанию: `default` — пункт как в 1.12.
+   */
+  optionStyle?: SelectOptionStyle;
+  /**
+   * Иконка 16 перед подписью строки пикера — тип задачи и т. п. Кит глифов не
+   * зашивает. Погашенному пункту слот ставит `--sub`: иконка на `currentColor`
+   * гаснет вместе с подписью, свою краску потребитель гасит сам
+   * (`option.disabled`). Доступное имя иконке даёт потребитель, если тип не
+   * сказан подписью. Только `optionStyle: 'picker'`.
+   */
+  renderOptionIcon?: (option: SelectOption) => ReactNode;
+  /**
+   * Строка состояния под списком (`role="status"`): «Показаны первые 20 —
+   * уточните запрос». Вне прокрутки списка. Только `optionStyle: 'picker'`.
+   */
+  footer?: string;
 }
 
 /** Обычное поле: подпись, поле и панель порталом. */
