@@ -25,6 +25,14 @@ export interface ActionSheetItemProps
    * `PopupItem`; `MenuItem` ставит его сам.
    */
   focusableWhenDisabled?: boolean;
+  /**
+   * Пункт списка выбора (K-07, K-17): `false` — пустая колонка 8 слева, `true` —
+   * в ней точка 7 `--accent` и подпись 600. Без пропа колонки нет и раскладка
+   * прежняя. Передавайте всем пунктам списка, иначе подписи встанут неровно.
+   * Выбранное несёт только вид, как у `PopupItem`: роль остаётся `menuitem`,
+   * `menuitemradio` с `aria-checked` — этап А (`MenuItem.checked`).
+   */
+  selected?: boolean;
   icon?: ReactNode;
   /** Правый слот: галочка выбранной колонки, стрелка подменю. */
   trailing?: ReactNode;

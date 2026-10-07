@@ -66,3 +66,16 @@ export const Disabled: Story = {
     </Phone>
   ),
 };
+
+/** Список выбора в листе — ось `selected`, как у `PopupItem` (K-07, K-17). */
+export const Selection: Story = {
+  render: () => (
+    <Phone>
+      <ActionSheet title="Исполнитель">
+        <ActionSheetItem selected>Т. Алиев</ActionSheetItem>
+        <ActionSheetItem selected={false}>К. Кузнецова</ActionSheetItem>
+        <ActionSheetItem selected={false}>Не назначен</ActionSheetItem>
+      </ActionSheet>
+    </Phone>
+  ),
+};

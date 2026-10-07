@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { actionSheetClassNames } from '../../../core/ActionSheet';
+import { selectionClassNames } from '../../../core/shared/selection';
 import ActionSheet from '../ActionSheet.vue';
 import ActionSheetItem from '../ActionSheetItem.vue';
 
@@ -279,6 +280,29 @@ describe('ActionSheetItem (vue)', () => {
     expect(document.activeElement).toBe(item);
     expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
     wrapper.unmount();
+  });
+
+  // Ось списка выбора — как у `PopupItem`; без пропа колонки нет.
+  it('puts the selection column first and the dot only into the selected item', () => {
+    const picked = mount(ActionSheetItem, {
+      props: { selected: true },
+      slots: { default: () => 'В работе' },
+    });
+    const idle = mount(ActionSheetItem, {
+      props: { selected: false },
+      slots: { default: () => 'Готово' },
+    });
+    const plain = mount(ActionSheetItem, { slots: { default: () => 'Без оси' } });
+
+    expect([...picked.element.children].map((child) => child.className)).toEqual([
+      selectionClassNames.slot,
+      actionSheetClassNames.itemLabel,
+    ]);
+    expect(picked.classes()).toContain(actionSheetClassNames.itemSelected);
+    expect(picked.find(`.${selectionClassNames.dot}`).exists()).toBe(true);
+    expect(idle.classes()).not.toContain(actionSheetClassNames.itemSelected);
+    expect(idle.get(`.${selectionClassNames.slot}`).element.children).toHaveLength(0);
+    expect(plain.find(`.${selectionClassNames.slot}`).exists()).toBe(false);
   });
 
   it('drops the icon and trailing slots when nothing is passed', () => {

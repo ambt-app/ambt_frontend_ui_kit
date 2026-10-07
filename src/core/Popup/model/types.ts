@@ -35,6 +35,13 @@ export interface PopupItemViewInput {
   hasIcon?: boolean;
   /** Точка категории колонки слева от подписи. */
   hasDot?: boolean;
+  /**
+   * Пункт списка выбора (K-07, K-17): `undefined` — оси нет, раскладка прежняя;
+   * `false` — пустая колонка 8 слева; `true` — в ней точка 7 `--accent`, подпись
+   * 600. Роль пункта остаётся `menuitem`: `menuitemradio` с `aria-checked` — этап
+   * А вместе с `MenuItem.checked`, обход стрелками у меню ищет `menuitem`.
+   */
+  selected?: boolean;
   hasCounter?: boolean;
   hasKey?: boolean;
   /** Стрелка подменю справа. */
@@ -52,6 +59,9 @@ export interface PopupItemView {
   className: string;
   iconClassName: string;
   dotClassName: string;
+  /** Колонка точки выбранного — общий слот `core/shared/selection`. */
+  selectionClassName: string;
+  selectionDotClassName: string;
   /** Колонка, в которую встают подпись и подсказка. Без подсказки её нет. */
   textClassName: string;
   labelClassName: string;
@@ -61,6 +71,10 @@ export interface PopupItemView {
   trailingClassName: string;
   showIcon: boolean;
   showDot: boolean;
+  /** Колонка точки выбранного: у пункта с переданным `selected`. */
+  showSelection: boolean;
+  /** Точка в колонке — только у выбранного. */
+  showSelectionDot: boolean;
   showHint: boolean;
   showCounter: boolean;
   showKey: boolean;

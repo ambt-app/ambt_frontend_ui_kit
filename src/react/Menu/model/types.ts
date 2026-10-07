@@ -84,9 +84,12 @@ export interface MenuProps
 
 /**
  * `focusableWhenDisabled` у пункта меню не задаётся: погашенный пункт меню всегда
- * остаётся в фокусе (решение владельца 14.09).
+ * остаётся в фокусе (решение владельца 14.09). `selected` у пункта меню нет:
+ * отметка выбора меню — `MenuItem.checked` с `menuitemradio` (этап А), а точка
+ * без роли скринридеру выбранное не скажет.
  */
-export interface MenuItemProps extends Omit<PopupItemProps, 'tone' | 'focusableWhenDisabled'> {
+export interface MenuItemProps
+  extends Omit<PopupItemProps, 'tone' | 'focusableWhenDisabled' | 'selected'> {
   /** Тон подписи. `muted` у пункта меню нет: в листе его не нарисовать. */
   tone?: MenuItemTone;
   /**

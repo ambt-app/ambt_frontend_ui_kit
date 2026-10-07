@@ -115,6 +115,28 @@
   background: currentColor;
 }
 
+/* Слот точки выбранного (K-07, K-17 — страница 08 проекта Claude Design):
+ * колонка 8 у каждого пункта списка выбора, точка 7 --accent у выбранного. Общий
+ * для `PopupItem`, `ActionSheetItem` и строк пикера `Select`
+ * (`core/shared/selection.ts`); правила здесь, как `.ambt-sheet*` у `ActionSheet`.
+ * Колонка — сетка с точкой по центру: у K-07 и K-17 точка 7 стоит в колонке 8
+ * (`width:8px;display:grid;place-items:center`). По вертикали колонку ставит
+ * строка: у пункта меню — по центру, как иконку. Форма точки — --rr, как у точки
+ * категории: у Бетона квадрат. */
+.ambt-selection {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 8px;
+}
+
+.ambt-selection__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--rr);
+  background: var(--accent);
+}
+
 .ambt-popup__item-label {
   flex: 1 0 0;
   min-width: 0;
@@ -268,6 +290,13 @@
 .ambt-popup__item--disabled > :not(.ambt-popup__item-text),
 .ambt-popup__item--disabled > .ambt-popup__item-text > .ambt-popup__item-label {
   opacity: 0.55;
+}
+
+/* Выбранный пункт списка выбора — подпись 600, как у K-07 и K-17
+ * (`font-weight:600` у пункта с точкой). Подсказка свой вес держит. */
+.ambt-popup__item--selected > .ambt-popup__item-label,
+.ambt-popup__item--selected > .ambt-popup__item-text > .ambt-popup__item-label {
+  font-weight: 600;
 }
 
 /* Единственный тон, где стрелка подменю не повторяет подпись: у обычного пункта

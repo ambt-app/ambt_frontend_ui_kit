@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { selectionClassNames } from '../../shared/selection';
 import { popupClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/Popup/styles.scss');
@@ -109,5 +110,43 @@ describe('PopupItem styles', () => {
     expect(
       scssDeclarations(rules, `.${popupClassNames.itemText} > .${popupClassNames.itemLabel}`),
     ).toStrictEqual({ display: 'block' });
+  });
+});
+
+/**
+ * Слот точки выбранного — общий у `PopupItem`, `ActionSheetItem` и строк пикера
+ * `Select`: колонка 8, точка 7 --accent (K-07, K-17).
+ */
+describe('selection slot styles', () => {
+  it('reserves an 8px column with the dot centred in it', () => {
+    expect(scssDeclarations(rules, `.${selectionClassNames.slot}`)).toStrictEqual({
+      display: 'grid',
+      flex: 'none',
+      'place-items': 'center',
+      width: '8px',
+    });
+  });
+
+  it('draws a 7px dot in --accent', () => {
+    expect(scssDeclarations(rules, `.${selectionClassNames.dot}`)).toStrictEqual({
+      width: '7px',
+      height: '7px',
+      'border-radius': 'var(--rr)',
+      background: 'var(--accent)',
+    });
+  });
+
+  it('sets the label of the selected item in 600, with or without a hint', () => {
+    const selected = `.${popupClassNames.itemSelected}`;
+
+    expect(scssDeclarations(rules, `${selected} > .${popupClassNames.itemLabel}`)).toStrictEqual({
+      'font-weight': '600',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `${selected} > .${popupClassNames.itemText} > .${popupClassNames.itemLabel}`,
+      ),
+    ).toStrictEqual({ 'font-weight': '600' });
   });
 });
