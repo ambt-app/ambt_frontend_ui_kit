@@ -9,6 +9,7 @@ import {
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
   trackSheetKeyboardInset,
@@ -68,11 +69,12 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PopoverProps>(), {
   presentation: 'auto',
+  closeLabel: 'Close',
 });
 const emit = defineEmits<{
   /**
-   * Просьба закрыть: щелчок мимо панели (`outside`) или Esc (`escape`).
-   * Закрывает потребитель, переводя `open` в `false`.
+   * Просьба закрыть: щелчок мимо панели или выход из листа (`outside`) или Esc
+   * (`escape`). Закрывает потребитель, переводя `open` в `false`.
    */
   close: [reason: PopoverCloseReason];
 }>();
@@ -438,6 +440,19 @@ const onLayerClick = (event: MouseEvent): void => {
         <p v-if="view.isSheet" :class="view.sheetTitleClassName" aria-hidden="true">
           {{ label }}
         </p>
+        <!-- Подписанный выход (K-09): видимой «Закрыть» у листа нет, а жест и
+             затемнение скринридеру на таче недоступны. Кнопка скрыта визуально,
+             но стоит в обходе и в дереве сразу после заголовка; нажатие — то же,
+             что нажатие вне листа. -->
+        <button
+          v-if="view.isSheet"
+          type="button"
+          :class="view.sheetExitClassName"
+          :aria-label="closeLabel"
+          @click="emit('close', 'outside')"
+        >
+          <span aria-hidden="true">{{ SHEET_EXIT_GLYPH }}</span>
+        </button>
         <div :class="view.bodyClassName">
           <slot />
         </div>

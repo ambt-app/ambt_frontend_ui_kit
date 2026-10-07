@@ -124,6 +124,8 @@ export interface PopoverView {
   panelClassName: string;
   /** Затемнение листа. Узел без роли: щелчок мимо закрывает слой, как у панели. */
   sheetBackdropClassName: string;
+  /** Подписанный выход из листа после заголовка (K-09). В панели его нет. */
+  sheetExitClassName: string;
   /** Ручка и заголовок листа — оформление `ActionSheet`. */
   sheetGrabberClassName: string;
   sheetHandleClassName: string;

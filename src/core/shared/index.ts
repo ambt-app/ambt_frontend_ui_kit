@@ -11,6 +11,7 @@ export {
   resolveSheetPresentation,
   resolveSheetTopInset,
   SHEET_CEILING,
+  SHEET_EXIT_GLYPH,
   SHEET_MEDIA_QUERY,
   type SheetPresentation,
   type SheetResolvedPresentation,

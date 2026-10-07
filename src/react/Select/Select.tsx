@@ -39,6 +39,7 @@ import {
   resolveSelectVariant,
   resolveSelectView,
   type SelectDropdownPlan,
+  SHEET_EXIT_GLYPH,
   scrollActiveOptionIntoView,
   toggleSelectValue,
   trackSheetKeyboardInset,
@@ -70,6 +71,7 @@ export const Select: FC<SelectProps> = ({
   embedded = false,
   size = 'default',
   presentation = 'auto',
+  closeLabel = 'Close',
   optionStyle = 'default',
   renderOptionIcon,
   footer,
@@ -882,10 +884,11 @@ export const Select: FC<SelectProps> = ({
    * строки поиска листа, клавиатура та же; закрывают выбор (кроме multi),
    * нажатие на затемнение и Esc. Прокрутка страницы лист не закрывает.
    *
-   * Затемнение — узел без роли: у списка нет кнопки «закрыть», и у панели её
-   * нет тоже — Esc закрывает с клавиатуры, а для скринридера список и так
-   * закрывается выбором. Нажатие на него, как и на любое место листа, фокус с
-   * поля или строки поиска не уводит (`onSheetMouseDown`).
+   * Затемнение — узел без роли. Выход скринридеру на таче — скрытая кнопка с
+   * подписью `closeLabel` после заголовка (K-09, ADR-061 решение 7): выбором
+   * закрывается не всякий список (multi), а затемнения в дереве нет. Нажатие на
+   * затемнение, как и на любое место листа, фокус с поля или строки поиска не
+   * уводит (`onSheetMouseDown`).
    */
   const renderSheet = () => {
     const sheetView = resolveActionSheetView({ hasTitle: Boolean(sheetTitle) });
@@ -915,6 +918,18 @@ export const Select: FC<SelectProps> = ({
                 {sheetTitle}
               </p>
             ) : null}
+            {/* Подписанный выход (K-09): затемнение — узел без роли, и
+                скринридеру на таче лист иначе закрыть нечем. Кнопка скрыта
+                визуально, фокус и строку поиска не уводит (нажатие гасит
+                `onSheetMouseDown`), а на закрытии фокус вернётся на поле. */}
+            <button
+              type="button"
+              className={view.sheetExitClassName}
+              aria-label={closeLabel}
+              onClick={() => setOpen(false)}
+            >
+              <span aria-hidden="true">{SHEET_EXIT_GLYPH}</span>
+            </button>
             <div className={view.sheetContentClassName}>
               {view.showSheetSearch ? renderSearchInput() : null}
               {listbox}

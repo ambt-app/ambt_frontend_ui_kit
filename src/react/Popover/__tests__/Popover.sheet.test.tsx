@@ -350,16 +350,22 @@ describe('Popover sheet (react)', () => {
   });
 
   // Модальность та же, что у панели: круг Tab замыкается и в листе.
+  // Круг Tab в листе начинается с подписанного выхода (K-09): он стоит после
+  // заголовка, перед содержимым.
   it('keeps Tab and Shift+Tab inside the sheet', async () => {
     const user = userEvent.setup();
     render(<WithSearch presentation="sheet" />);
+    const exit = screen.getByRole('button', { name: 'Close' });
     const search = screen.getByLabelText('Поиск участника');
     const last = screen.getByRole('button', { name: 'Борис' });
 
     last.focus();
     await user.tab();
+    expect(exit).toHaveFocus();
+    await user.tab();
     expect(search).toHaveFocus();
 
+    await user.tab({ shift: true });
     await user.tab({ shift: true });
     expect(last).toHaveFocus();
   });
@@ -556,6 +562,7 @@ describe('Popover content across the views (react)', () => {
     expect(Array.from(dialog.children).map((node) => node.className)).toEqual([
       actionSheetClassNames.grabber,
       actionSheetClassNames.title,
+      sheetClassNames.exit,
       sheetClassNames.content,
     ]);
     expect(dialog.lastElementChild).toBe(body);

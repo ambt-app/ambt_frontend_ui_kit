@@ -193,6 +193,7 @@ export const resolveSelectView = ({
     dropdownClassName: selectClassNames.dropdown,
     sheetLayerClassName: `${sheetClassNames.layer} ${selectClassNames.sheet}`,
     sheetBackdropClassName: sheetClassNames.backdrop,
+    sheetExitClassName: sheetClassNames.exit,
     sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
     sheetContentClassName: sheetClassNames.content,
     listClassName: [

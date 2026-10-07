@@ -19,6 +19,7 @@ import {
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
   trackSheetKeyboardInset,
@@ -80,6 +81,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   onClose,
   initialFocus,
   presentation = 'auto',
+  closeLabel = 'Close',
   className,
   children,
   ...rest
@@ -369,6 +371,20 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
           <p className={view.sheetTitleClassName} aria-hidden="true">
             {label}
           </p>
+        ) : null}
+        {/* Подписанный выход (K-09): видимой «Закрыть» у листа нет, а жест и
+            затемнение скринридеру на таче недоступны. Кнопка скрыта визуально,
+            но стоит в обходе и в дереве сразу после заголовка; нажатие — то же,
+            что нажатие вне листа. */}
+        {view.isSheet ? (
+          <button
+            type="button"
+            className={view.sheetExitClassName}
+            aria-label={closeLabel}
+            onClick={() => onClose('outside')}
+          >
+            <span aria-hidden="true">{SHEET_EXIT_GLYPH}</span>
+          </button>
         ) : null}
         <div className={view.bodyClassName}>
           {/* Вид — содержимому: строки пикера `Select` в листе ведут себя иначе (K-17). */}

@@ -251,6 +251,8 @@ export interface SelectView {
   /** Слой листа во весь экран: общий класс слоя и фолбэк `z-index` селекта. */
   sheetLayerClassName: string;
   sheetBackdropClassName: string;
+  /** Подписанный выход из своего листа (K-09). У встроенного своего листа нет. */
+  sheetExitClassName: string;
   /** Поверхность листа: шапка на месте, прокручивается список. */
   sheetSurfaceClassName: string;
   /** Колонка под заголовком: строка поиска и список. */
