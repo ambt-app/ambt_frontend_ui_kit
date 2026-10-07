@@ -26,6 +26,7 @@ import '../core/Menu/styles.scss';
 import '../core/Modal/styles.scss';
 import '../core/Popover/styles.scss';
 import '../core/Popup/styles.scss';
+import '../core/Progress/styles.scss';
 import '../core/Radio/styles.scss';
 import '../core/Select/styles.scss';
 import '../core/Separator/styles.scss';

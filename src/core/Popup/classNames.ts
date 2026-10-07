@@ -11,6 +11,8 @@ export const popupClassNames = {
   itemDanger: 'ambt-popup__item--danger',
   itemMuted: 'ambt-popup__item--muted',
   itemDisabled: 'ambt-popup__item--disabled',
+  /** Выбранный пункт списка выбора: подпись 600 (K-07, K-17). */
+  itemSelected: 'ambt-popup__item--selected',
   itemIcon: 'ambt-popup__item-icon',
   itemDot: 'ambt-popup__item-dot',
   /** Колонка подписи и подсказки — только когда подсказка передана. */

@@ -18,6 +18,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PopupItemProps>(), {
   tone: 'normal',
+  // Явное `undefined`: булев проп без умолчания Vue приводит к `false`, и
+  // колонка точки встала бы у каждого пункта, а не только в списке выбора.
+  selected: undefined,
   counter: undefined,
   keyLabel: undefined,
   hint: undefined,
@@ -46,6 +49,7 @@ const view = computed(() => {
     focusableWhenDisabled: props.focusableWhenDisabled,
     hasIcon: Boolean(slots.icon),
     hasDot: props.dot,
+    selected: props.selected,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: props.counter != null,
     hasKey: Boolean(props.keyLabel),
@@ -100,6 +104,11 @@ const rootAttrs = computed(() => {
 
 <template>
   <button v-bind="rootAttrs" :type="type ?? 'button'" :disabled="view.disabled">
+    <!-- Слот точки выбранного — первым, левее иконки, как у K-07 и K-17. Точка
+         только рисует: выбранное роль `menuitem` не несёт (этап А). -->
+    <span v-if="view.showSelection" :class="view.selectionClassName" aria-hidden="true">
+      <span v-if="view.showSelectionDot" :class="view.selectionDotClassName" />
+    </span>
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
     </span>

@@ -231,6 +231,13 @@
   }
 }
 
+/* Выбранный пункт списка выбора — подпись 600, как у `PopupItem` (K-07, K-17).
+ * Слот точки — общий `.ambt-selection` (core/Popup/styles.scss). */
+.ambt-action-sheet__item--selected > .ambt-action-sheet__item-label,
+.ambt-action-sheet__item--selected > .ambt-action-sheet__item-text > .ambt-action-sheet__item-label {
+  font-weight: 600;
+}
+
 /* Тон стоит на самом пункте, а не на подписи: иконки кита рисуются
  * `stroke="currentColor"`, и в макете глиф перекрашен ровно в цвет подписи.
  * Отдельного цвета disabled в 41 токене нет — выключенный пункт в макете

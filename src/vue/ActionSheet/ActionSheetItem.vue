@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<ActionSheetItemProps>(), {
   type: 'button',
   tone: 'normal',
   disabled: false,
+  // Явное `undefined` — довод у `PopupItem`.
+  selected: undefined,
 });
 const attrs = useAttrs();
 const slots = useSlots();
@@ -36,6 +38,7 @@ const view = computed(() => {
     tone: props.tone,
     disabled: props.disabled,
     focusableWhenDisabled: props.focusableWhenDisabled,
+    selected: props.selected,
     hasIcon: Boolean(slots.icon),
     hasTrailing: Boolean(slots.trailing),
     // Слот перекрывает проп, поэтому одного `hint` для решения мало.
@@ -78,6 +81,10 @@ const rootAttrs = computed(() => {
 
 <template>
   <button v-bind="rootAttrs" :type="type" :role="view.role" :disabled="view.disabled">
+    <!-- Слот точки выбранного — как у `PopupItem`. -->
+    <span v-if="view.showSelection" :class="view.selectionClassName" aria-hidden="true">
+      <span v-if="view.showSelectionDot" :class="view.selectionDotClassName" />
+    </span>
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
     </span>

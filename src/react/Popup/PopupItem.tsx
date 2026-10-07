@@ -20,6 +20,7 @@ export const PopupItem: FC<PopupItemProps> = ({
   focusableWhenDisabled = false,
   icon,
   dot = false,
+  selected,
   counter,
   keyLabel,
   trailing,
@@ -37,6 +38,7 @@ export const PopupItem: FC<PopupItemProps> = ({
     focusableWhenDisabled,
     hasIcon: Boolean(icon),
     hasDot: dot,
+    selected,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: counter != null,
     hasKey: Boolean(keyLabel),
@@ -64,6 +66,13 @@ export const PopupItem: FC<PopupItemProps> = ({
       // зовётся: нативный `disabled` не пропустил бы щелчок вовсе.
       onClick={view.ariaDisabled ? preventActivation : onClick}
     >
+      {/* Слот точки выбранного — первым, левее иконки, как у K-07 и K-17. Точка
+          только рисует: выбранное роль `menuitem` не несёт (этап А). */}
+      {view.showSelection ? (
+        <span className={view.selectionClassName} aria-hidden="true">
+          {view.showSelectionDot ? <span className={view.selectionDotClassName} /> : null}
+        </span>
+      ) : null}
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}
       {view.showDot ? <span className={view.dotClassName} /> : null}
       {view.showHint ? (

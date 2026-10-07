@@ -1,5 +1,10 @@
 export { hasContent } from './content';
 export {
+  resolveSelectionSlotView,
+  type SelectionSlotView,
+  selectionClassNames,
+} from './selection';
+export {
   holdSheetHeight,
   resolveSheetKeyboardInset,
   resolveSheetMinHeight,

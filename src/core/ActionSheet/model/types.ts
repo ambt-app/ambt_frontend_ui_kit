@@ -29,6 +29,8 @@ export interface ActionSheetItemViewInput {
   disabled?: boolean;
   /** Выключенный пункт остаётся в фокусе: `aria-disabled` вместо `disabled` — как у `PopupItem`. */
   focusableWhenDisabled?: boolean;
+  /** Пункт списка выбора — как у `PopupItem`: колонка 8 и точка 7 у выбранного. */
+  selected?: boolean;
   hasIcon?: boolean;
   hasTrailing?: boolean;
   /** Подсказка второй строкой под подписью — как у `PopupItem`. */
@@ -40,11 +42,18 @@ export interface ActionSheetItemViewInput {
 export interface ActionSheetItemView {
   className: string;
   iconClassName: string;
+  /** Колонка точки выбранного — общий слот `core/shared/selection`. */
+  selectionClassName: string;
+  selectionDotClassName: string;
   /** Колонка, в которую встают подпись и подсказка. Без подсказки её нет. */
   textClassName: string;
   labelClassName: string;
   hintClassName: string;
   trailingClassName: string;
+  /** Колонка точки выбранного: у пункта с переданным `selected`. */
+  showSelection: boolean;
+  /** Точка в колонке — только у выбранного. */
+  showSelectionDot: boolean;
   showIcon: boolean;
   showHint: boolean;
   showTrailing: boolean;

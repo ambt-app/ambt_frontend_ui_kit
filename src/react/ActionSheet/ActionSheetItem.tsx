@@ -14,6 +14,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   tone = 'normal',
   disabled = false,
   focusableWhenDisabled = false,
+  selected,
   icon,
   trailing,
   hint,
@@ -29,6 +30,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
     tone,
     disabled,
     focusableWhenDisabled,
+    selected,
     // `Boolean`, а не `!= null`: у `icon={canEdit && <Icon />}` при `canEdit === false`
     // проп равен `false`, и колонка 20px с зазором 14 всё равно резервировалась бы
     // под пустой узел. Так же считает PopupItem.
@@ -56,6 +58,12 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
       // зовётся: нативный `disabled` не пропустил бы щелчок вовсе.
       onClick={view.ariaDisabled ? preventActivation : onClick}
     >
+      {/* Слот точки выбранного — как у `PopupItem`. */}
+      {view.showSelection ? (
+        <span className={view.selectionClassName} aria-hidden="true">
+          {view.showSelectionDot ? <span className={view.selectionDotClassName} /> : null}
+        </span>
+      ) : null}
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}
       {view.showHint ? (
         <span className={view.textClassName}>

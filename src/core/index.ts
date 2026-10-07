@@ -318,6 +318,15 @@ export {
   resolvePopupView,
 } from './Popup';
 export {
+  type ProgressCounts,
+  type ProgressSegmentKind,
+  type ProgressSegmentView,
+  type ProgressView,
+  type ProgressViewInput,
+  progressClassNames,
+  resolveProgressView,
+} from './Progress';
+export {
   type RadioView,
   type RadioViewInput,
   radioClassNames,
@@ -399,14 +408,17 @@ export {
 export {
   hasContent,
   holdSheetHeight,
+  resolveSelectionSlotView,
   resolveSheetKeyboardInset,
   resolveSheetMinHeight,
   resolveSheetPresentation,
   resolveSheetTopInset,
+  type SelectionSlotView,
   SHEET_CEILING,
   SHEET_MEDIA_QUERY,
   type SheetPresentation,
   type SheetResolvedPresentation,
+  selectionClassNames,
   sheetClassNames,
   trackSheetKeyboardInset,
 } from './shared';

@@ -1,3 +1,4 @@
+import { resolveSelectionSlotView } from '../shared/selection';
 import { popupClassNames } from './classNames';
 import type {
   PopupItemTone,
@@ -24,36 +25,45 @@ export const resolvePopupItemView = ({
   focusableWhenDisabled = false,
   hasIcon = false,
   hasDot = false,
+  selected,
   hasCounter = false,
   hasKey = false,
   hasTrailing = false,
   hasHint = false,
   className,
-}: PopupItemViewInput): PopupItemView => ({
-  // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
-  // стоит на той же оси Tone, и выключенная архивация читается серой, а не красной.
-  className: [
-    popupClassNames.item,
-    disabled ? popupClassNames.itemDisabled : itemToneClass[tone],
-    className,
-  ]
-    .filter(Boolean)
-    .join(' '),
-  iconClassName: popupClassNames.itemIcon,
-  dotClassName: popupClassNames.itemDot,
-  textClassName: popupClassNames.itemText,
-  labelClassName: popupClassNames.itemLabel,
-  hintClassName: popupClassNames.itemHint,
-  counterClassName: popupClassNames.itemCounter,
-  keyClassName: popupClassNames.itemKey,
-  trailingClassName: popupClassNames.itemTrailing,
-  showIcon: hasIcon,
-  showDot: hasDot,
-  showHint: hasHint,
-  showCounter: hasCounter,
-  showKey: hasKey,
-  showTrailing: hasTrailing,
-  role: 'menuitem',
-  disabled: disabled && !focusableWhenDisabled,
-  ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
-});
+}: PopupItemViewInput): PopupItemView => {
+  const selection = resolveSelectionSlotView(selected);
+  return {
+    // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
+    // стоит на той же оси Tone, и выключенная архивация читается серой, а не красной.
+    className: [
+      popupClassNames.item,
+      disabled ? popupClassNames.itemDisabled : itemToneClass[tone],
+      selection.showDot && popupClassNames.itemSelected,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    iconClassName: popupClassNames.itemIcon,
+    dotClassName: popupClassNames.itemDot,
+    selectionClassName: selection.slotClassName,
+    selectionDotClassName: selection.dotClassName,
+    textClassName: popupClassNames.itemText,
+    labelClassName: popupClassNames.itemLabel,
+    hintClassName: popupClassNames.itemHint,
+    counterClassName: popupClassNames.itemCounter,
+    keyClassName: popupClassNames.itemKey,
+    trailingClassName: popupClassNames.itemTrailing,
+    showIcon: hasIcon,
+    showDot: hasDot,
+    showSelection: selection.showSlot,
+    showSelectionDot: selection.showDot,
+    showHint: hasHint,
+    showCounter: hasCounter,
+    showKey: hasKey,
+    showTrailing: hasTrailing,
+    role: 'menuitem',
+    disabled: disabled && !focusableWhenDisabled,
+    ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
+  };
+};
