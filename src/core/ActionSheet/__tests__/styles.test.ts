@@ -21,6 +21,22 @@ describe('ActionSheetItem styles', () => {
     ).toStrictEqual({ background: 'var(--s2)' });
   });
 
+  // Выбранный пункт списка выбора — подпись 600, как у `PopupItem` (K-07, K-17);
+  // слот точки общий, его охраняет тест стилей `Popup`.
+  it('sets the label of the selected item in 600, with or without a hint', () => {
+    const selected = `.${actionSheetClassNames.itemSelected}`;
+
+    expect(
+      scssDeclarations(rules, `${selected} > .${actionSheetClassNames.itemLabel}`),
+    ).toStrictEqual({ 'font-weight': '600' });
+    expect(
+      scssDeclarations(
+        rules,
+        `${selected} > .${actionSheetClassNames.itemText} > .${actionSheetClassNames.itemLabel}`,
+      ),
+    ).toStrictEqual({ 'font-weight': '600' });
+  });
+
   // Подсказка листа соразмерна пункту 15px: 12.5 — шаг пояснения меню из панели в
   // лист (:812 11px → :1405 12px) от подсказки панели 11.5 (:792). Остальное — как
   // у подсказки панели, и так же переносится, а не режется многоточием. Пункт без

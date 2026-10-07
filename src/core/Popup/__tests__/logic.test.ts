@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { selectionClassNames } from '../../shared/selection';
 import { popupClassNames } from '../classNames';
 import { resolvePopupItemView, resolvePopupView } from '../logic';
 
@@ -30,6 +31,25 @@ describe('resolvePopupItemView', () => {
     expect(view.showKey).toBe(false);
     expect(view.showTrailing).toBe(false);
     expect(view.showHint).toBe(false);
+    expect(view.showSelection).toBe(false);
+    expect(view.showSelectionDot).toBe(false);
+  });
+
+  // Ось списка выбора (K-07, K-17): колонка у каждого пункта списка, точка и
+  // вес 600 — у выбранного. Без оси класс пункта прежний.
+  it('reserves the selection column and marks the selected item', () => {
+    const idle = resolvePopupItemView({ selected: false });
+    const picked = resolvePopupItemView({ selected: true });
+
+    expect(idle.showSelection).toBe(true);
+    expect(idle.showSelectionDot).toBe(false);
+    expect(idle.className).toBe(`${popupClassNames.item} ${popupClassNames.itemNormal}`);
+    expect(picked.showSelectionDot).toBe(true);
+    expect(picked.className).toBe(
+      `${popupClassNames.item} ${popupClassNames.itemNormal} ${popupClassNames.itemSelected}`,
+    );
+    expect(picked.selectionClassName).toBe(selectionClassNames.slot);
+    expect(picked.selectionDotClassName).toBe(selectionClassNames.dot);
   });
 
   it('exposes the child class names', () => {

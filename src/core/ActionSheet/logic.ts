@@ -1,3 +1,4 @@
+import { resolveSelectionSlotView } from '../shared/selection';
 import { actionSheetClassNames } from './classNames';
 import type {
   ActionSheetItemTone,
@@ -29,31 +30,40 @@ export const resolveActionSheetItemView = ({
   tone = 'normal',
   disabled = false,
   focusableWhenDisabled = false,
+  selected,
   hasIcon = false,
   hasTrailing = false,
   hasHint = false,
   className,
-}: ActionSheetItemViewInput): ActionSheetItemView => ({
-  // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
-  // стоит на той же оси Tone, что Normal и Danger. Так же устроен PopupItem —
-  // и так цвет не зависит от порядка правил в styles.scss.
-  className: [
-    actionSheetClassNames.item,
-    disabled ? actionSheetClassNames.itemDisabled : toneClass[tone],
-    hasHint && actionSheetClassNames.itemWithHint,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' '),
-  iconClassName: actionSheetClassNames.itemIcon,
-  textClassName: actionSheetClassNames.itemText,
-  labelClassName: actionSheetClassNames.itemLabel,
-  hintClassName: actionSheetClassNames.itemHint,
-  trailingClassName: actionSheetClassNames.itemTrailing,
-  showIcon: hasIcon,
-  showHint: hasHint,
-  showTrailing: hasTrailing,
-  role: 'menuitem',
-  disabled: disabled && !focusableWhenDisabled,
-  ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
-});
+}: ActionSheetItemViewInput): ActionSheetItemView => {
+  const selection = resolveSelectionSlotView(selected);
+  return {
+    // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
+    // стоит на той же оси Tone, что Normal и Danger. Так же устроен PopupItem —
+    // и так цвет не зависит от порядка правил в styles.scss.
+    className: [
+      actionSheetClassNames.item,
+      disabled ? actionSheetClassNames.itemDisabled : toneClass[tone],
+      selection.showDot && actionSheetClassNames.itemSelected,
+      hasHint && actionSheetClassNames.itemWithHint,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    iconClassName: actionSheetClassNames.itemIcon,
+    selectionClassName: selection.slotClassName,
+    selectionDotClassName: selection.dotClassName,
+    textClassName: actionSheetClassNames.itemText,
+    labelClassName: actionSheetClassNames.itemLabel,
+    hintClassName: actionSheetClassNames.itemHint,
+    trailingClassName: actionSheetClassNames.itemTrailing,
+    showSelection: selection.showSlot,
+    showSelectionDot: selection.showDot,
+    showIcon: hasIcon,
+    showHint: hasHint,
+    showTrailing: hasTrailing,
+    role: 'menuitem',
+    disabled: disabled && !focusableWhenDisabled,
+    ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
+  };
+};

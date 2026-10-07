@@ -111,3 +111,21 @@ export const WithMeta: Story = {
     `,
   }),
 };
+
+/**
+ * Список выбора (K-07, страница 08): у каждого пункта колонка 8, у выбранного —
+ * точка 7 `--accent` и подпись 600. Колонку получают все пункты списка
+ * (`:selected="false"`), иначе подписи стоят неровно.
+ */
+export const Selection: Story = {
+  render: () => ({
+    components: { Popup, PopupItem },
+    template: `
+      <Popup>
+        <PopupItem :selected="true">Все</PopupItem>
+        <PopupItem :selected="false">Мои</PopupItem>
+        <PopupItem :selected="false" tone="muted">Без исполнителя</PopupItem>
+      </Popup>
+    `,
+  }),
+};

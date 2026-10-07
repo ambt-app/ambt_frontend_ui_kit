@@ -14,6 +14,8 @@ export const actionSheetClassNames = {
   itemNormal: 'ambt-action-sheet__item--normal',
   itemDanger: 'ambt-action-sheet__item--danger',
   itemDisabled: 'ambt-action-sheet__item--disabled',
+  /** Выбранный пункт списка выбора: подпись 600, как у `PopupItem`. */
+  itemSelected: 'ambt-action-sheet__item--selected',
   /** Пункт с подсказкой растёт от высоты 56, а не держит её жёстко. */
   itemWithHint: 'ambt-action-sheet__item--with-hint',
   itemIcon: 'ambt-action-sheet__item-icon',

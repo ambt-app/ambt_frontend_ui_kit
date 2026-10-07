@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { popupClassNames } from '../../../core/Popup';
+import { selectionClassNames } from '../../../core/shared/selection';
 import { Popup, PopupItem } from '../index';
 
 describe('Popup (vue)', () => {
@@ -69,6 +70,43 @@ describe('PopupItem (vue)', () => {
     ]);
     expect(wrapper.get(`.${popupClassNames.itemCounter}`).text()).toBe('12');
     expect(wrapper.get(`.${popupClassNames.itemKey}`).text()).toBe('DEV');
+  });
+
+  // Ось списка выбора (K-07, K-17) — как в React-адаптере.
+  it('puts the selection column first and the dot only into the selected item', () => {
+    const picked = mount(PopupItem, {
+      props: { selected: true },
+      slots: { default: 'Epic', icon: '<svg aria-hidden="true" />' },
+    });
+    const idle = mount(PopupItem, { props: { selected: false }, slots: { default: 'Story' } });
+
+    expect([...picked.element.children].map((child) => child.className)).toEqual([
+      selectionClassNames.slot,
+      popupClassNames.itemIcon,
+      popupClassNames.itemLabel,
+    ]);
+    expect(picked.classes()).toContain(popupClassNames.itemSelected);
+    expect(picked.get(`.${selectionClassNames.slot}`).attributes('aria-hidden')).toBe('true');
+    expect(picked.find(`.${selectionClassNames.dot}`).exists()).toBe(true);
+    expect(picked.attributes('role')).toBe('menuitem');
+    expect(idle.classes()).not.toContain(popupClassNames.itemSelected);
+    expect(idle.get(`.${selectionClassNames.slot}`).element.children).toHaveLength(0);
+  });
+
+  // Булев проп без умолчания Vue привёл бы к `false` — и колонка встала бы у
+  // каждого пункта. Без оси пункт не меняется.
+  it('leaves an item without selected unchanged', () => {
+    const wrapper = mount(PopupItem, {
+      slots: { default: 'Rename', icon: '<svg aria-hidden="true" />' },
+    });
+
+    expect([...wrapper.element.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemIcon,
+      popupClassNames.itemLabel,
+    ]);
+    expect(wrapper.attributes('class')).toBe(
+      `${popupClassNames.item} ${popupClassNames.itemNormal}`,
+    );
   });
 
   // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи,

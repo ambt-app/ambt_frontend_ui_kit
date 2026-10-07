@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { actionSheetClassNames } from '../../../core/ActionSheet';
+import { selectionClassNames } from '../../../core/shared/selection';
 import { ActionSheet } from '../ActionSheet';
 import { ActionSheetItem } from '../ActionSheetItem';
 
@@ -230,6 +231,33 @@ describe('ActionSheetItem', () => {
 
     expect(item).toHaveFocus();
     expect(item).toHaveAccessibleDescription('В доске нет колонок — задачу принять некуда');
+  });
+
+  // Ось списка выбора — как у `PopupItem`: колонка первой, точка у выбранного.
+  it('puts the selection column first and the dot only into the selected item', () => {
+    render(
+      <>
+        <ActionSheetItem selected>В работе</ActionSheetItem>
+        <ActionSheetItem selected={false}>Готово</ActionSheetItem>
+        <ActionSheetItem>Без оси</ActionSheetItem>
+      </>,
+    );
+
+    const picked = screen.getByRole('menuitem', { name: 'В работе' });
+    const idle = screen.getByRole('menuitem', { name: 'Готово' });
+    const plain = screen.getByRole('menuitem', { name: 'Без оси' });
+
+    expect([...picked.children].map((child) => child.className)).toEqual([
+      selectionClassNames.slot,
+      actionSheetClassNames.itemLabel,
+    ]);
+    expect(picked).toHaveClass(actionSheetClassNames.itemSelected);
+    expect(picked.querySelector(`.${selectionClassNames.dot}`)).not.toBeNull();
+    expect(idle).not.toHaveClass(actionSheetClassNames.itemSelected);
+    expect(idle.querySelector(`.${selectionClassNames.slot}`)).toBeEmptyDOMElement();
+    expect([...plain.children].map((child) => child.className)).toEqual([
+      actionSheetClassNames.itemLabel,
+    ]);
   });
 
   it('drops the icon and trailing slots when nothing is passed', () => {

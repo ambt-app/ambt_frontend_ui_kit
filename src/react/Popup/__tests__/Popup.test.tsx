@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { popupClassNames } from '../../../core/Popup';
+import { selectionClassNames } from '../../../core/shared/selection';
 import { Popup } from '../Popup';
 import { PopupItem } from '../PopupItem';
 
@@ -69,6 +70,52 @@ describe('PopupItem', () => {
     ]);
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('DEV')).toBeInTheDocument();
+  });
+
+  // Ось списка выбора (K-07, K-17): колонка точки — первой, левее иконки; у
+  // каждого пункта списка, точка — у выбранного. Роль остаётся `menuitem`.
+  it('puts the selection column first and the dot only into the selected item', () => {
+    render(
+      <>
+        <PopupItem selected icon={<EditIcon aria-hidden />}>
+          Epic
+        </PopupItem>
+        <PopupItem selected={false}>Story</PopupItem>
+      </>,
+    );
+
+    const picked = screen.getByRole('menuitem', { name: 'Epic' });
+    const idle = screen.getByRole('menuitem', { name: 'Story' });
+    const pickedSlot = picked.firstElementChild as HTMLElement;
+    const idleSlot = idle.firstElementChild as HTMLElement;
+
+    expect([...picked.children].map((child) => child.className)).toEqual([
+      selectionClassNames.slot,
+      popupClassNames.itemIcon,
+      popupClassNames.itemLabel,
+    ]);
+    expect(picked).toHaveClass(popupClassNames.itemSelected);
+    expect(pickedSlot).toHaveAttribute('aria-hidden', 'true');
+    expect(pickedSlot.firstElementChild).toHaveClass(selectionClassNames.dot);
+    expect(idle).not.toHaveClass(popupClassNames.itemSelected);
+    expect(idleSlot).toHaveClass(selectionClassNames.slot);
+    expect(idleSlot).toBeEmptyDOMElement();
+    expect(picked).toHaveAccessibleName('Epic');
+  });
+
+  // Без оси пункт не меняется: тот же набор детей, что и до 1.14.
+  it('leaves an item without selected unchanged', () => {
+    render(<PopupItem icon={<EditIcon aria-hidden />}>Rename</PopupItem>);
+
+    const item = screen.getByRole('menuitem');
+
+    expect([...item.children].map((child) => child.className)).toEqual([
+      popupClassNames.itemIcon,
+      popupClassNames.itemLabel,
+    ]);
+    expect(item.getAttribute('class')).toBe(
+      `${popupClassNames.item} ${popupClassNames.itemNormal}`,
+    );
   });
 
   // Подсказка второй строкой: подпись и подсказка — одна колонка на месте подписи,

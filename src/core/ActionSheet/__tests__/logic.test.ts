@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { selectionClassNames } from '../../shared/selection';
 import { actionSheetClassNames } from '../classNames';
 import { resolveActionSheetItemView, resolveActionSheetView } from '../logic';
 
@@ -46,6 +47,22 @@ describe('resolveActionSheetItemView', () => {
     expect(view.showHint).toBe(false);
     expect(view.disabled).toBe(false);
     expect(view.role).toBe('menuitem');
+    expect(view.showSelection).toBe(false);
+  });
+
+  // Ось списка выбора — как у `PopupItem`: колонка у каждого пункта, точка и вес
+  // 600 у выбранного.
+  it('reserves the selection column and marks the selected item', () => {
+    const idle = resolveActionSheetItemView({ selected: false });
+    const picked = resolveActionSheetItemView({ selected: true });
+
+    expect(idle.showSelection).toBe(true);
+    expect(idle.showSelectionDot).toBe(false);
+    expect(idle.className).not.toContain(actionSheetClassNames.itemSelected);
+    expect(picked.showSelectionDot).toBe(true);
+    expect(picked.className).toContain(actionSheetClassNames.itemSelected);
+    expect(picked.selectionClassName).toBe(selectionClassNames.slot);
+    expect(picked.selectionDotClassName).toBe(selectionClassNames.dot);
   });
 
   it('applies the danger tone', () => {
