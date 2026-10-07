@@ -162,6 +162,14 @@ const sync = async (): Promise<void> => {
   if (!shown.value) {
     return;
   }
+  // Выход листа (K-09) — первый в обходе Tab и есть только у листа. Смена вида
+  // снимает его вместе с фокусом, и фокус падает в `body` — вне модального
+  // поповера. Тогда фокус ставится заново тем же правилом, что при открытии.
+  // Фокус, оставшийся внутри (строка поиска), не трогаем: узлы содержимого те же.
+  const active = document.activeElement;
+  if (active === null || active === document.body) {
+    focused = false;
+  }
   raiseSelectDropdown(layerRef.value);
   if (view.value.isSheet) {
     // Лист якорь не мерит: он прижат к низу экрана и виден сразу, без

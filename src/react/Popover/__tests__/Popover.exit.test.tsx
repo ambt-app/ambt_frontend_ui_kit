@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sheetClassNames } from '../../../core';
@@ -131,5 +131,53 @@ describe('Popover sheet exit (react)', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(anchor).toHaveFocus();
+  });
+
+  // Смена вида (поворот, граница 768) снимает выход вместе с фокусом: фокус
+  // ставится заново, в панель, а не остаётся в `body` вне модального поповера.
+  it('puts the focus back into the panel when the sheet with the focused exit becomes a panel', async () => {
+    const anchor = makeAnchor();
+    const Picker = ({ presentation }: { presentation: 'panel' | 'sheet' }) => (
+      <Popover
+        open
+        anchor={anchor}
+        width={280}
+        label="Исполнитель"
+        presentation={presentation}
+        onClose={vi.fn()}
+      >
+        <button type="button">Аня</button>
+      </Popover>
+    );
+    const { rerender } = render(<Picker presentation="sheet" />);
+    screen.getByRole('button', { name: 'Close' }).focus();
+
+    rerender(<Picker presentation="panel" />);
+
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+  });
+
+  // Фокус, оставшийся внутри, смена вида не трогает.
+  it('keeps the focus on content that stays when the view changes', () => {
+    const anchor = makeAnchor();
+    const Picker = ({ presentation }: { presentation: 'panel' | 'sheet' }) => (
+      <Popover
+        open
+        anchor={anchor}
+        width={280}
+        label="Исполнитель"
+        presentation={presentation}
+        onClose={vi.fn()}
+      >
+        <button type="button">Аня</button>
+      </Popover>
+    );
+    const { rerender } = render(<Picker presentation="sheet" />);
+    const row = screen.getByRole('button', { name: 'Аня' });
+    row.focus();
+
+    rerender(<Picker presentation="panel" />);
+
+    expect(screen.getByRole('button', { name: 'Аня' })).toHaveFocus();
   });
 });

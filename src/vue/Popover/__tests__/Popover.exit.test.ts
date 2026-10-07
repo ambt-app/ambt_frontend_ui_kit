@@ -109,4 +109,26 @@ describe('Popover sheet exit (vue)', () => {
     expect(document.querySelectorAll(`.${sheetClassNames.exit}`)).toHaveLength(1);
     expect(document.querySelector('[aria-label="Не тот выход"]')).toBeNull();
   });
+
+  // Смена вида снимает выход вместе с фокусом — фокус ставится заново, в панель.
+  it('puts the focus back into the panel when the sheet with the focused exit becomes a panel', async () => {
+    const wrapper = mount(Popover, {
+      props: {
+        open: true,
+        anchor: makeAnchor(),
+        width: 280,
+        label: 'Исполнитель',
+        presentation: 'sheet',
+      },
+      slots: { default: () => h('button', { type: 'button' }, 'Аня') },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    exitOf()?.focus();
+
+    await wrapper.setProps({ presentation: 'panel' });
+    await flushPromises();
+
+    expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
+  });
 });

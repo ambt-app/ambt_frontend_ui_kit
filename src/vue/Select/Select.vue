@@ -1028,12 +1028,15 @@ const optionClass = (option: SelectOption, index: number) =>
               <!-- Подписанный выход (K-09): затемнение — узел без роли, и
                    скринридеру на таче лист иначе закрыть нечем. Кнопка скрыта
                    визуально, фокус и строку поиска не уводит (нажатие гасит
-                   `onSheetMouseDown`), а на закрытии фокус вернётся на поле. -->
+                   `onSheetMouseDown`), а на закрытии фокус вернётся на поле.
+                   Tab с неё — как с поля: лист немодален и закрывается уходом
+                   фокуса, иначе фокус ушёл бы под затемнение открытого листа. -->
               <button
                 type="button"
                 :class="view.sheetExitClassName"
                 :aria-label="closeLabel"
                 @click="setOpen(false)"
+                @keydown.tab="setOpen(false)"
               >
                 <span aria-hidden="true">{{ SHEET_EXIT_GLYPH }}</span>
               </button>

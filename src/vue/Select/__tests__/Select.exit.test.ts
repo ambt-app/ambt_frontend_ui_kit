@@ -82,4 +82,22 @@ describe('Select sheet exit (vue)', () => {
     });
     expect(exitOf()).toBeNull();
   });
+
+  // Tab с выхода — как с поля: лист закрывается, а не остаётся под фокусом,
+  // ушедшим под затемнение.
+  it('closes the sheet on Tab from the exit', async () => {
+    const user = userEvent.setup();
+    mount(Select, {
+      props: { label: 'Участники', variant: 'multi', presentation: 'sheet', options },
+      attachTo: document.body,
+    });
+    await user.click(document.querySelector('[role="combobox"]') as HTMLElement);
+    await flushPromises();
+    exitOf()?.focus();
+
+    await user.tab();
+    await flushPromises();
+
+    expect(document.querySelector(`.${selectClassNames.sheet}`)).toBeNull();
+  });
 });

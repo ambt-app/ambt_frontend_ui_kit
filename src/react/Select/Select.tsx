@@ -943,6 +943,15 @@ export const Select: FC<SelectProps> = ({
               className={view.sheetExitClassName}
               aria-label={closeLabel}
               onClick={() => setOpen(false)}
+              // Tab с выхода — как с поля и строки поиска: лист немодален и
+              // закрывается уходом фокуса, иначе фокус ушёл бы под затемнение
+              // открытого листа. Фокус вернётся на поле, и следующий элемент
+              // считается от него.
+              onKeyDown={(event) => {
+                if (event.key === 'Tab') {
+                  setOpen(false);
+                }
+              }}
             >
               <span aria-hidden="true">{SHEET_EXIT_GLYPH}</span>
             </button>

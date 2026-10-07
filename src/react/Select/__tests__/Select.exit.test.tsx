@@ -74,4 +74,17 @@ describe('Select sheet exit (react)', () => {
 
     expect(document.querySelector(`.${sheetClassNames.exit}`)).toBeNull();
   });
+
+  // Лист немодален и закрывается уходом фокуса: Tab с выхода — как с поля, а не
+  // уход под затемнение открытого листа.
+  it('closes the sheet on Tab from the exit', async () => {
+    const user = userEvent.setup();
+    render(<Select label="Участники" variant="multi" presentation="sheet" options={options} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Участники' }));
+    screen.getByRole('button', { name: 'Close' }).focus();
+    await user.tab();
+
+    expect(document.querySelector(`.${selectClassNames.sheet}`)).toBeNull();
+  });
 });
