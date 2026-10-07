@@ -16,6 +16,7 @@ describe('resolvePopoverView', () => {
       layerClassName: popoverClassNames.layer,
       panelClassName: popoverClassNames.panel,
       sheetBackdropClassName: sheetClassNames.backdrop,
+      sheetExitClassName: sheetClassNames.exit,
       sheetGrabberClassName: actionSheetClassNames.grabber,
       sheetHandleClassName: actionSheetClassNames.handle,
       sheetTitleClassName: actionSheetClassNames.title,

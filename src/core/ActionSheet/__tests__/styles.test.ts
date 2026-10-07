@@ -237,3 +237,42 @@ describe('Sheet layer styles', () => {
     );
   });
 });
+
+/**
+ * Подписанный выход из листа выбора (K-09, ADR-061 решение 7): скрыт всегда, а
+ * не медиазапросом, и виден только на фокусе с клавиатуры.
+ */
+describe('Sheet exit styles', () => {
+  const exit = `.${sheetClassNames.exit}`;
+
+  it('hides the exit visually but keeps it in the flow of focus', () => {
+    expect(scssDeclarations(rules, exit)).toMatchObject({
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      margin: '-1px',
+      'clip-path': 'inset(50%)',
+      overflow: 'hidden',
+    });
+    expect(scssDeclarations(rules, exit)).not.toHaveProperty('display');
+  });
+
+  // Правый верхний угол поверхности: 20 — полоса ручки и поле листа.
+  it('shows the exit in the top right corner on keyboard focus', () => {
+    expect(scssDeclarations(rules, `${exit}:focus-visible`)).toStrictEqual({
+      top: '20px',
+      right: '20px',
+      width: 'auto',
+      height: 'auto',
+      padding: '4px',
+      margin: '0',
+      'clip-path': 'none',
+      overflow: 'visible',
+      outline: '2px solid var(--accent)',
+      'outline-offset': '2px',
+    });
+    expect(scssDeclarations(rules, `.${sheetClassNames.surface}`)).toMatchObject({
+      position: 'relative',
+    });
+  });
+});

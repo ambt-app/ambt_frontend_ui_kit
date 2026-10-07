@@ -364,6 +364,51 @@
   }
 }
 
+/* Подписанный выход из листа выбора — `Select` и поповер (K-09, ADR-061
+ * решение 7). Видимой «Закрыть» у листа нет: его закрывают нажатие вне листа,
+ * Esc и выбор. Но жест и затемнение скринридеру на таче недоступны, а Esc там
+ * негде нажать — без кнопки лист стал бы ловушкой (ADR-028, решение 4). Поэтому
+ * кнопка есть, в обходе Tab и в дереве доступности, но не показывается — тем же
+ * приёмом, что крестик модалки на листе (core/Modal/styles.scss,
+ * `.ambt-modal__close`). Лист бывает и на широком окне (`presentation="sheet"`),
+ * поэтому скрыта она всегда, а не медиазапросом.
+ *
+ * На фокус с клавиатуры кнопка встаёт в правый верхний угол поверхности
+ * (`.ambt-sheet__surface` — `position: relative`): на уровень заголовка, не
+ * сдвигая ни ручку, ни список. 20 сверху — высота полосы ручки (10 + 4 + 6,
+ * `.ambt-action-sheet__grabber`), 20 справа — поле листа
+ * (`.ambt-action-sheet__title`, `.ambt-sheet__content`). Знак, поле 4, `--sub` и
+ * кольцо фокуса — крестика модалки. */
+.ambt-sheet__exit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+
+  &:focus-visible {
+    top: 20px;
+    right: 20px;
+    width: auto;
+    height: auto;
+    padding: 4px;
+    margin: 0;
+    clip-path: none;
+    overflow: visible;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 /* Содержимое листа выбора под ручкой и заголовком. Поля по бокам — 20, как у
  * заголовка и пунктов листа: календарь и строка поиска встают в ту же колонку.
  * Список `Select` выходит из полей в край листа сам — его пункты, как пункты

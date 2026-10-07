@@ -19,6 +19,7 @@ import {
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
   trackSheetKeyboardInset,
@@ -80,6 +81,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   onClose,
   initialFocus,
   presentation = 'auto',
+  closeLabel = 'Close',
   className,
   children,
   ...rest
@@ -187,6 +189,26 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
       root.removeEventListener('keydown', onKeydown);
     };
   }, [shown, anchor]);
+
+  /** Вид на прошлом коммите — по нему видна смена вида у открытого поповера. */
+  const wasSheetRef = useRef(view.isSheet);
+  // Выход листа (K-09) — первый в обходе Tab и есть только у листа. Смена вида
+  // (поворот, граница 768) снимает его вместе с фокусом, и фокус падает в
+  // `body` — вне модального поповера, и следующий Tab уходит со страницы. Тогда
+  // фокус ставится заново тем же правилом, что при открытии (эффект ниже, после
+  // замера панели). Фокус, оставшийся внутри (строка поиска), смена вида не
+  // трогает: узлы содержимого те же.
+  useLayoutEffect(() => {
+    const wasSheet = wasSheetRef.current;
+    wasSheetRef.current = view.isSheet;
+    if (!shown || wasSheet === view.isSheet) {
+      return;
+    }
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      focusedRef.current = false;
+    }
+  }, [shown, view.isSheet]);
 
   // Фокус — после замера: до него панель скрыта (`visibility: hidden`), а
   // скрытый элемент фокус не принимает. Лист виден сразу — ему хватает того,
@@ -369,6 +391,20 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
           <p className={view.sheetTitleClassName} aria-hidden="true">
             {label}
           </p>
+        ) : null}
+        {/* Подписанный выход (K-09): видимой «Закрыть» у листа нет, а жест и
+            затемнение скринридеру на таче недоступны. Кнопка скрыта визуально,
+            но стоит в обходе и в дереве сразу после заголовка; нажатие — то же,
+            что нажатие вне листа. */}
+        {view.isSheet ? (
+          <button
+            type="button"
+            className={view.sheetExitClassName}
+            aria-label={closeLabel}
+            onClick={() => onClose('outside')}
+          >
+            <span aria-hidden="true">{SHEET_EXIT_GLYPH}</span>
+          </button>
         ) : null}
         <div className={view.bodyClassName}>
           {/* Вид — содержимому: строки пикера `Select` в листе ведут себя иначе (K-17). */}

@@ -980,8 +980,8 @@ describe('Popover sheet (vue)', () => {
 
     // Ручка, заголовок и колонка содержимого — прямые дети панели, по порядку:
     // обёртка содержимого стоит последней, как единственный ребёнок панели.
-    const [grabber, title, content] = Array.from(dialog.children) as HTMLElement[];
-    expect(dialog.children).toHaveLength(3);
+    const [grabber, title, exit, content] = Array.from(dialog.children) as HTMLElement[];
+    expect(dialog.children).toHaveLength(4);
     expect(grabber?.classList.contains(actionSheetClassNames.grabber)).toBe(true);
     expect(grabber?.getAttribute('aria-hidden')).toBe('true');
     expect(grabber?.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
@@ -989,6 +989,9 @@ describe('Popover sheet (vue)', () => {
     expect(title?.classList.contains(actionSheetClassNames.title)).toBe(true);
     expect(title?.textContent?.trim()).toBe('Выбор доски');
     expect(title?.getAttribute('aria-hidden')).toBe('true');
+    // Подписанный выход (K-09) — сразу после заголовка, перед содержимым.
+    expect(exit?.classList.contains(sheetClassNames.exit)).toBe(true);
+    expect(exit?.getAttribute('aria-label')).toBe('Close');
     expect(content?.className).toBe(sheetClassNames.content);
     expect(content?.textContent?.trim()).toBe('Бэклог');
   });
@@ -1067,10 +1070,16 @@ describe('Popover sheet (vue)', () => {
     const search = dialog.querySelector('input') as HTMLInputElement;
     const last = Array.from(dialog.querySelectorAll('button')).at(-1) as HTMLButtonElement;
 
+    const exit = dialog.querySelector(`.${sheetClassNames.exit}`) as HTMLButtonElement;
+
+    // Круг Tab в листе начинается с подписанного выхода (K-09).
     last.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(exit);
     await user.tab();
     expect(document.activeElement).toBe(search);
 
+    await user.tab({ shift: true });
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(last);
   });

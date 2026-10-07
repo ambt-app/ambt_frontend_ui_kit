@@ -37,6 +37,7 @@ import {
   resolveSelectView,
   type SelectDropdownPlan,
   type SelectOption,
+  SHEET_EXIT_GLYPH,
   scrollActiveOptionIntoView,
   toggleSelectValue,
   trackSheetKeyboardInset,
@@ -64,6 +65,7 @@ const props = withDefaults(defineProps<SelectProps>(), {
   embedded: false,
   size: 'default',
   presentation: 'auto',
+  closeLabel: 'Close',
   optionStyle: 'default',
   footer: undefined,
 });
@@ -1008,9 +1010,10 @@ const optionClass = (option: SelectOption, index: number) =>
           :class="view.sheetLayerClassName"
           @mousedown="onSheetMouseDown"
         >
-          <!-- Затемнение — узел без роли: у списка нет кнопки «закрыть», и у
-               панели её нет тоже — Esc закрывает с клавиатуры, а для скринридера
-               список и так закрывается выбором. Нажатие на него, как и на любое
+          <!-- Затемнение — узел без роли. Выход скринридеру на таче — скрытая
+               кнопка с подписью `closeLabel` после заголовка (K-09, ADR-061
+               решение 7): выбором закрывается не всякий список (multi), а
+               затемнения в дереве нет. Нажатие на затемнение, как и на любое
                место листа, фокус с поля или строки поиска не уводит
                (`onSheetMouseDown`). -->
           <div :class="view.sheetBackdropClassName" aria-hidden="true" @click="setOpen(false)" />
@@ -1022,6 +1025,21 @@ const optionClass = (option: SelectOption, index: number) =>
               <p v-if="sheetView.showTitle" :id="sheetTitleId" :class="sheetView.titleClassName">
                 {{ sheetTitle }}
               </p>
+              <!-- Подписанный выход (K-09): затемнение — узел без роли, и
+                   скринридеру на таче лист иначе закрыть нечем. Кнопка скрыта
+                   визуально, фокус и строку поиска не уводит (нажатие гасит
+                   `onSheetMouseDown`), а на закрытии фокус вернётся на поле.
+                   Tab с неё — как с поля: лист немодален и закрывается уходом
+                   фокуса, иначе фокус ушёл бы под затемнение открытого листа. -->
+              <button
+                type="button"
+                :class="view.sheetExitClassName"
+                :aria-label="closeLabel"
+                @click="setOpen(false)"
+                @keydown.tab="setOpen(false)"
+              >
+                <span aria-hidden="true">{{ SHEET_EXIT_GLYPH }}</span>
+              </button>
               <div :class="view.sheetContentClassName">
                 <input
                   v-if="view.showSheetSearch"

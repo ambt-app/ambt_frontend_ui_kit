@@ -419,6 +419,7 @@ export {
   resolveSheetTopInset,
   type SelectionSlotView,
   SHEET_CEILING,
+  SHEET_EXIT_GLYPH,
   SHEET_MEDIA_QUERY,
   type SheetPresentation,
   type SheetResolvedPresentation,
