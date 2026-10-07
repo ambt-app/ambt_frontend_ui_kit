@@ -1125,6 +1125,56 @@ const installVisualViewport = (height: number) => {
 };
 
 /**
+ * `ResizeObserver` и кадры под рукой теста: jsdom наблюдателя не реализует, а
+ * удержание высоты листа (`holdSheetHeight`) пишет в следующем кадре. `resize`
+ * сообщает рамочную высоту узла и прогоняет кадр — как браузер после раскладки.
+ * Снимается `vi.unstubAllGlobals()`.
+ */
+const installSheetResize = () => {
+  const observed = new Map<Element, ResizeObserverCallback>();
+  const frames = new Map<number, FrameRequestCallback>();
+  let lastFrame = 0;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        observed.set(target, this.callback);
+      }
+      unobserve(target: Element): void {
+        observed.delete(target);
+      }
+      disconnect(): void {
+        for (const [target, callback] of observed) {
+          if (callback === this.callback) {
+            observed.delete(target);
+          }
+        }
+      }
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    lastFrame += 1;
+    frames.set(lastFrame, callback);
+    return lastFrame;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    frames.delete(id);
+  });
+  return {
+    observes: (target: Element | null): boolean => target !== null && observed.has(target),
+    resize: (target: Element, height: number): void => {
+      const entry = { target, borderBoxSize: [{ blockSize: height, inlineSize: 375 }] };
+      observed.get(target)?.([entry as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      for (const [id, frame] of frames) {
+        frames.delete(id);
+        frame(0);
+      }
+    },
+  };
+};
+
+/**
  * Лист снизу на узком экране (ADR-058). Вид задан явно (`presentation="sheet"`):
  * заглушка `matchMedia` в `test/setup.ts` отвечает «широко», и `auto` в тестах
  * рисует панель — кроме тех, что подменяют её сами.
@@ -1804,6 +1854,116 @@ describe('Select sheet', () => {
     expect(sheetLayer()).toBeNull();
     expect(wrapper.element.contains(listbox())).toBe(true);
     expect(wrapper.get('input').attributes('id')).not.toMatch(/-search$/);
+  });
+});
+
+/**
+ * Открытый лист не сжимается (ADR-058, «Риски», п. 2; K-09). Лист прижат к
+ * низу и высотой по содержимому: пока сужается выдача, его верх со строкой
+ * поиска ехал бы вниз. Раскладку jsdom не считает — высоту поверхности
+ * сообщает подменённый наблюдатель, удержание видно по инлайн-`min-height`.
+ */
+describe('Select sheet keeps its height', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const sheetLayer = () => document.body.querySelector<HTMLElement>(`.${selectClassNames.sheet}`);
+  const surfaceOf = (): HTMLElement =>
+    sheetLayer()?.querySelector<HTMLElement>(`:scope > .${sheetClassNames.surface}`) as HTMLElement;
+  const panel = () => document.body.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+
+  const mountSearch = (presentation?: 'panel' | 'sheet') =>
+    mount(Select, {
+      props: { label: 'Город', variant: 'search' as const, options, presentation },
+      attachTo: document.body,
+    });
+
+  const openField = async (wrapper: ReturnType<typeof mountSearch>) => {
+    await wrapper.get('[role="combobox"]').trigger('click');
+    await flushPromises();
+  };
+
+  // «Доска»: 347 → 179 px. Удержание переживает каждый набранный символ —
+  // выдачи нет в его источниках, — и пустая выдача остаётся в листе прежней
+  // высоты.
+  it('keeps the height it reached while the query narrows the list', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    await openField(mountSearch('sheet'));
+    const surface = surfaceOf();
+
+    sheet.resize(surface, 347);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('Option 2');
+    expect(optionEls()).toHaveLength(1);
+    sheet.resize(surface, 179);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('x');
+    expect(optionEls()).toHaveLength(0);
+    sheet.resize(surface, 120);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Высота, снятая до клавиатуры или поворота, выше потолка лист не поднимает:
+  // `min-height` в CSS сильнее `max-height`, поэтому удержание — через `min()`.
+  it('never holds the sheet above its ceiling', async () => {
+    const sheet = installSheetResize();
+    await openField(mountSearch('sheet'));
+    const surface = surfaceOf();
+
+    sheet.resize(surface, 900);
+
+    expect(surface.style.minHeight).toBe('min(900px, 92%)');
+  });
+
+  // Закрытие снимает удержание, и следующее открытие снова по содержимому.
+  it('drops the hold on close and starts afresh on the next open', async () => {
+    const sheet = installSheetResize();
+    const wrapper = mountSearch('sheet');
+    await openField(wrapper);
+    const surface = surfaceOf();
+    sheet.resize(surface, 347);
+
+    await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+    expect(surface.style.minHeight).toBe('');
+    expect(sheet.observes(surface)).toBe(false);
+
+    await openField(wrapper);
+    const next = surfaceOf();
+    expect(next.style.minHeight).toBe('');
+    sheet.resize(next, 179);
+    expect(next.style.minHeight).toBe('min(179px, 92%)');
+  });
+
+  // Панель от 768 стоит у поля, и её высоту держит план, а не удержание листа.
+  it('leaves the panel alone', async () => {
+    const sheet = installSheetResize();
+    await openField(mountSearch('panel'));
+
+    expect(panel()).not.toBeNull();
+    expect(sheet.observes(panel())).toBe(false);
+    expect(panel()?.style.minHeight).toBe('');
+  });
+
+  it('drops the hold as the window crosses 768 while open', async () => {
+    const media = installSheetMedia(true);
+    const sheet = installSheetResize();
+    await openField(mountSearch());
+    const surface = surfaceOf();
+    sheet.resize(surface, 347);
+
+    await media.set(false);
+
+    expect(sheetLayer()).toBeNull();
+    expect(surface.style.minHeight).toBe('');
+    expect(sheet.observes(surface)).toBe(false);
+    expect(panel()?.style.minHeight).toBe('');
   });
 });
 

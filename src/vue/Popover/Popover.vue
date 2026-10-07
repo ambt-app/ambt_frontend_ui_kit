@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, normalizeClass, ref, useAttrs, watch } from 'vue';
 import {
+  holdSheetHeight,
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
@@ -197,6 +198,25 @@ watch(
       return;
     }
     onCleanup(trackSheetKeyboardInset(layer));
+  },
+  { flush: 'post' },
+);
+
+/**
+ * Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`):
+ * выдача списка с поиском внутри сужается с каждым символом, месяц календаря
+ * бывает на неделю короче, а верх листа со строкой поиска ехал бы вниз.
+ * Снимается на закрытии, на возврате к панели и на размонтировании: панель —
+ * тот же узел, и высота листа осталась бы на ней. Очистка идёт после патча и
+ * раньше замера панели — `sync` мерит её только после `nextTick`.
+ */
+watch(
+  [shown, () => view.value.isSheet, layerRef],
+  ([isShown, isSheet, layer], _previous, onCleanup) => {
+    if (!isShown || !isSheet || !layer) {
+      return;
+    }
+    onCleanup(holdSheetHeight(layer));
   },
   { flush: 'post' },
 );

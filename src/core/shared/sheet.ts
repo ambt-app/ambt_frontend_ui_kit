@@ -1,11 +1,13 @@
+import { scheduleFrame } from './frame';
+
 /**
  * Лист снизу — общий вид выпадающих ролей кита на узком экране (ADR-058).
  *
  * Правило одно на все роли, которые раскрывают выбор: `Menu` (ADR-035),
  * `Select` и `Popover`. На широком окне — панель у якоря, уже 768 — лист во
  * всю ширину над затемнением. Здесь живёт то, что у ролей общее: граница,
- * разрешение оси `presentation`, классы слоя и подъём листа над экранной
- * клавиатурой.
+ * разрешение оси `presentation`, классы слоя, подъём листа над экранной
+ * клавиатурой и удержание его высоты.
  */
 
 /**
@@ -136,5 +138,112 @@ export const trackSheetKeyboardInset = (layer: HTMLElement | null): (() => void)
     viewport.removeEventListener('scroll', sync);
     layer.style.paddingTop = '';
     layer.style.paddingBottom = '';
+  };
+};
+
+/**
+ * Потолок листа — 92% слоя: то же значение, что `max-height` поверхности
+ * (`.ambt-sheet__surface`, core/ActionSheet/styles.scss; ADR-058). Здесь оно
+ * нужно удержанию высоты (`resolveSheetMinHeight`); расхождение со стилями
+ * ловит их тест.
+ */
+export const SHEET_CEILING = '92%';
+
+/**
+ * Нижняя граница высоты открытого листа: достигнутая высота, но не выше
+ * потолка. Пустая строка — удержания нет.
+ *
+ * Без `min()` нельзя: в CSS `min-height` сильнее `max-height`, и высота, снятая
+ * до экранной клавиатуры или до поворота телефона, подняла бы лист выше
+ * потолка — его верх с заголовком и строкой поиска ушёл бы за край видимой
+ * области, а над листом не осталось бы полосы затемнения, которой его
+ * закрывают. Проценты считаются от слоя, как у потолка, поэтому `min()` идёт
+ * за видимой областью вместе с ним (`trackSheetKeyboardInset`).
+ */
+export const resolveSheetMinHeight = (reached: number): string =>
+  reached > 0 ? `min(${reached}px, ${SHEET_CEILING})` : '';
+
+/** Поверхность листа — прямой ребёнок слоя рядом с затемнением. */
+const findSheetSurface = (layer: HTMLElement | null): HTMLElement | null =>
+  (Array.from(layer?.children ?? []).find((node) =>
+    node.classList.contains(sheetClassNames.surface),
+  ) as HTMLElement | undefined) ?? null;
+
+/**
+ * Высота поверхности из замера наблюдателя — рамочная коробка, а не
+ * `contentRect`. У поверхности `box-sizing: border-box`, и `min-height`
+ * считается вместе с полями и рамкой. У поповера поверхность — сам лист с полем
+ * снизу 14 и рамкой сверху: по `contentRect` удержание недобирало бы их, и лист
+ * всё равно проседал бы на полтора десятка пикселей. Без `borderBoxSize` (Safari
+ * до 15.4) — `offsetHeight`: та же коробка целым числом. Не
+ * `getBoundingClientRect`: лист въезжает анимацией `transform` (у Линзы — с
+ * масштабом), и замер в её начале занизил бы высоту.
+ */
+const readSheetHeight = (entry: ResizeObserverEntry, surface: HTMLElement): number =>
+  entry.borderBoxSize?.[0]?.blockSize ?? surface.offsetHeight;
+
+/**
+ * Держит высоту открытого листа: он растёт вслед за содержимым, но не
+ * сжимается. Возвращает отписку — она же снимает удержание.
+ *
+ * Слой прижимает лист к низу, а высота у листа — по содержимому. Выдача листа
+ * выбора сужается с каждым символом в строке поиска, и без удержания верх листа
+ * вместе со строкой поиска ехал бы вниз прямо под пальцем (поповер «Доска»:
+ * 347 → 179 px; ADR-058, «Риски», п. 2). То же у календаря, когда в следующем
+ * месяце на неделю меньше. Поэтому, пока лист открыт, поверхность держит
+ * наибольшую высоту, которой достигала, — инлайн `min-height`, не выше потолка
+ * (`resolveSheetMinHeight`). Пустая выдача остаётся в листе прежней высоты
+ * (решение владельца 07.10). Расти лист по-прежнему может: выдача, стёртая
+ * обратно или пришедшая с сервера после загрузки, поднимает удержание.
+ *
+ * Запись — в следующем кадре, а не в колбэке наблюдателя, как у
+ * `observeModalOverflow`: правка размеров наблюдаемого узла внутри колбэка
+ * давала бы «ResizeObserver loop completed with undelivered notifications».
+ *
+ * Инлайн-стилем, а не CSS-переменной, — по той же причине, что подъём над
+ * клавиатурой: значение здесь не токен, а замер. Снимать удержание адаптер
+ * обязан на закрытии и на смене вида: панель поповера — тот же узел, что его
+ * лист, и удержанная высота листа осталась бы на панели. Без `ResizeObserver`
+ * (jsdom) ничего не делает: лист ведёт себя по содержимому, как раньше.
+ */
+export const holdSheetHeight = (layer: HTMLElement | null): (() => void) => {
+  const surface = findSheetSurface(layer);
+  if (!surface || typeof ResizeObserver !== 'function') {
+    return () => undefined;
+  }
+
+  /** Наибольшая высота из замеров и та, что уже записана. */
+  let reached = 0;
+  let held = 0;
+  const hold = (): void => {
+    if (reached > held) {
+      held = reached;
+      surface.style.minHeight = resolveSheetMinHeight(held);
+    }
+  };
+
+  // Признак ожидания отдельно от отмены — как у `observeModalOverflow`: кадр
+  // может отработать раньше, чем `scheduleFrame` вернёт свою отмену.
+  let pending = false;
+  let cancelFrame: (() => void) | null = null;
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      reached = Math.max(reached, readSheetHeight(entry, surface));
+    }
+    if (pending) {
+      return;
+    }
+    pending = true;
+    cancelFrame = scheduleFrame(() => {
+      pending = false;
+      hold();
+    });
+  });
+  observer.observe(surface);
+
+  return () => {
+    cancelFrame?.();
+    observer.disconnect();
+    surface.style.minHeight = '';
   };
 };

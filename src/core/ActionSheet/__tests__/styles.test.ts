@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
-import { sheetClassNames } from '../../shared/sheet';
+import { SHEET_CEILING, sheetClassNames } from '../../shared/sheet';
 import { actionSheetClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/ActionSheet/styles.scss');
@@ -156,6 +156,15 @@ describe('Sheet layer styles', () => {
     });
   });
 
+  // Удержание высоты листа выбора ставит `min(…, потолок)` инлайном: потолок
+  // в ядре и в стилях — одно число, иначе удержание подняло бы лист выше
+  // `max-height` (в CSS `min-height` сильнее).
+  it('shares the ceiling of the sheet with the height hold of the core', () => {
+    expect(scssDeclarations(rules, `.${sheetClassNames.surface}`)['max-height']).toBe(
+      SHEET_CEILING,
+    );
+  });
+
   // Лист выбора: шапка на месте, прокручивается содержимое. Каждый узел колонки
   // отдаёт высоту (`min-height: 0`), иначе лист выше окна обрезался бы.
   it('pins the header of a choice sheet and lets the content scroll', () => {
@@ -164,9 +173,12 @@ describe('Sheet layer styles', () => {
       'flex-direction': 'column',
       overflow: 'hidden',
     });
+    // Лист растёт до высоты, которую держит поверхность (`holdSheetHeight`): у
+    // `Select` фон --sfM на листе, а не на поверхности, и без роста под листом
+    // осталась бы прозрачная полоса.
     expect(
       scssDeclarations(rules, `.${sheetClassNames.surfacePinned} > .${actionSheetClassNames.root}`),
-    ).toStrictEqual({ 'min-height': '0' });
+    ).toStrictEqual({ 'flex-grow': '1', 'min-height': '0' });
     // Заголовок не сжимается: как контейнер прокрутки (`overflow: hidden`) он
     // отдал бы колонке всю высоту, и капс обрезался бы под длинным списком.
     expect(

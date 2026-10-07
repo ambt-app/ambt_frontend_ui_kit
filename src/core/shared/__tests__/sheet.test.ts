@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MENU_SHEET_MEDIA_QUERY } from '../../Menu/logic';
 import {
+  holdSheetHeight,
   resolveSheetKeyboardInset,
+  resolveSheetMinHeight,
   resolveSheetPresentation,
   resolveSheetTopInset,
+  SHEET_CEILING,
   SHEET_MEDIA_QUERY,
+  sheetClassNames,
   trackSheetKeyboardInset,
 } from '../sheet';
 
@@ -189,5 +193,225 @@ describe('trackSheetKeyboardInset', () => {
     viewport.move(400);
     viewport.move(400, 50, 'scroll');
     expect(layer.style.paddingBottom).toBe('');
+  });
+});
+
+describe('resolveSheetMinHeight', () => {
+  // Без `min()` удержание пробило бы потолок: в CSS `min-height` сильнее
+  // `max-height`, и высота, снятая до клавиатуры, увела бы верх листа за край.
+  it('holds the reached height, never above the ceiling', () => {
+    expect(SHEET_CEILING).toBe('92%');
+    expect(resolveSheetMinHeight(347)).toBe('min(347px, 92%)');
+    expect(resolveSheetMinHeight(347.5)).toBe('min(347.5px, 92%)');
+  });
+
+  it('holds nothing before the first measure', () => {
+    expect(resolveSheetMinHeight(0)).toBe('');
+  });
+});
+
+describe('holdSheetHeight', () => {
+  /** Колбэки живых наблюдателей и узлы, за которыми они следят. */
+  let observers: { callback: ResizeObserverCallback; targets: Element[] }[];
+  /** Кадры, ещё не отработавшие: тест прогоняет их сам. */
+  let frames: FrameRequestCallback[];
+
+  beforeEach(() => {
+    observers = [];
+    frames = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly entry: { callback: ResizeObserverCallback; targets: Element[] };
+        constructor(callback: ResizeObserverCallback) {
+          this.entry = { callback, targets: [] };
+          observers.push(this.entry);
+        }
+        observe(target: Element) {
+          this.entry.targets.push(target);
+        }
+        disconnect() {
+          this.entry.targets = [];
+        }
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames[id - 1] = () => undefined;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Слой листа: затемнение и поверхность — прямые дети, как у ролей. */
+  const makeSheet = (): { layer: HTMLElement; surface: HTMLElement } => {
+    const layer = document.createElement('div');
+    layer.className = sheetClassNames.layer;
+    const backdrop = document.createElement('div');
+    backdrop.className = sheetClassNames.backdrop;
+    const surface = document.createElement('div');
+    surface.className = `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`;
+    layer.append(backdrop, surface);
+    return { layer, surface };
+  };
+
+  /**
+   * Наблюдатель сообщил новую высоту поверхности. Рамочная коробка и коробка
+   * содержимого расходятся на поля и рамку листа (14 снизу, 1 сверху).
+   */
+  const resize = (surface: HTMLElement, height: number): void => {
+    const entry = {
+      target: surface,
+      borderBoxSize: [{ blockSize: height, inlineSize: 375 }],
+      contentRect: { height: height - 15 },
+    } as unknown as ResizeObserverEntry;
+    for (const observer of observers) {
+      if (observer.targets.includes(surface)) {
+        observer.callback([entry], {} as ResizeObserver);
+      }
+    }
+  };
+
+  const runFrames = (): void => {
+    for (const frame of frames.splice(0)) {
+      frame(0);
+    }
+  };
+
+  it('does nothing without a layer or without a surface in it', () => {
+    expect(() => holdSheetHeight(null)()).not.toThrow();
+    const layer = document.createElement('div');
+    expect(() => holdSheetHeight(layer)()).not.toThrow();
+    expect(observers).toHaveLength(0);
+  });
+
+  // jsdom и старые браузеры: лист ведёт себя по содержимому, как раньше.
+  it('does nothing without ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const { layer, surface } = makeSheet();
+
+    holdSheetHeight(layer)();
+
+    expect(surface.style.minHeight).toBe('');
+  });
+
+  // Наблюдается поверхность — у неё потолок и фон, а не слой во весь экран.
+  it('watches the surface of the sheet', () => {
+    const { layer, surface } = makeSheet();
+
+    holdSheetHeight(layer);
+
+    expect(observers.map((observer) => observer.targets)).toEqual([[surface]]);
+  });
+
+  // «Доска»: 347 → 179 px, пока набирается запрос. Лист держит 347, и строка
+  // поиска не едет вниз; пустая выдача — в листе той же высоты.
+  it('keeps the height it reached while the content shrinks', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer);
+
+    resize(surface, 347);
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    resize(surface, 179);
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Выдача, стёртая обратно или пришедшая с сервера после загрузки, растит
+  // лист: удержание поднимается вслед, а следующее сужение его не трогает.
+  it('grows with the content: loading, results, then a narrower query', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer);
+
+    resize(surface, 120);
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(120px, 92%)');
+
+    resize(surface, 347);
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    resize(surface, 179);
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Поля и рамка листа входят в `min-height` (`border-box`): по `contentRect`
+  // лист недобирал бы их и проседал на 15px.
+  it('measures the border box, not the content box', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer);
+
+    resize(surface, 347);
+    runFrames();
+
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Safari до 15.4 `borderBoxSize` не отдаёт: та же коробка — `offsetHeight`.
+  it('falls back to offsetHeight without borderBoxSize', () => {
+    const { layer, surface } = makeSheet();
+    Object.defineProperty(surface, 'offsetHeight', { configurable: true, value: 300 });
+    holdSheetHeight(layer);
+
+    for (const observer of observers) {
+      observer.callback(
+        [{ target: surface, contentRect: { height: 285 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+    }
+    runFrames();
+
+    expect(surface.style.minHeight).toBe('min(300px, 92%)');
+  });
+
+  // Запись внутри колбэка наблюдателя давала бы «ResizeObserver loop
+  // completed»: удержание пишется в следующем кадре, один раз на кадр.
+  it('writes the hold in the next frame, once per frame', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer);
+
+    resize(surface, 300);
+    resize(surface, 347);
+    expect(surface.style.minHeight).toBe('');
+    expect(frames).toHaveLength(1);
+
+    runFrames();
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Закрытие и смена вида: удержание снимается, наблюдатель отпускает узел, а
+  // кадр, который ещё не отработал, ничего уже не пишет.
+  it('drops the hold, the observer and a pending frame once released', () => {
+    const { layer, surface } = makeSheet();
+    const release = holdSheetHeight(layer);
+    resize(surface, 347);
+    runFrames();
+    resize(surface, 400);
+
+    release();
+    runFrames();
+
+    expect(surface.style.minHeight).toBe('');
+    expect(observers.every((observer) => observer.targets.length === 0)).toBe(true);
+  });
+
+  // Следующее открытие начинает с нуля: лист снова по содержимому.
+  it('starts afresh on the next hold of the same surface', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer)();
+    holdSheetHeight(layer);
+
+    resize(surface, 179);
+    runFrames();
+
+    expect(surface.style.minHeight).toBe('min(179px, 92%)');
   });
 });
