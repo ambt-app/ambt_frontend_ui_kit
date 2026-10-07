@@ -104,6 +104,8 @@ export type { PopoverCloseReason, PopoverProps } from './Popover';
 export { Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';
 export { Popup, PopupItem } from './Popup';
+export type { ProgressProps } from './Progress';
+export { Progress } from './Progress';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
 export type {
