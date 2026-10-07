@@ -105,6 +105,17 @@ describe('Select picker rows (react)', () => {
     );
   });
 
+  // Локальный поиск находит строку по ключу, который на ней написан.
+  it('finds a row by its task key with the local search', async () => {
+    const user = userEvent.setup();
+    render(<Select embedded aria-label="Эпик" optionStyle="picker" options={epics} />);
+
+    await user.type(screen.getByRole('combobox', { name: 'Эпик' }), 'dev-3 онб');
+
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(document.querySelector('[id$="-option-dev-3"]')).not.toBeNull();
+  });
+
   it('separates a group by a node without a role before the option', () => {
     render(<Select embedded aria-label="Эпик" optionStyle="picker" options={epics} />);
 
@@ -124,7 +135,8 @@ describe('Select picker rows (react)', () => {
     const sub = optionByName('Подзадача');
     const hint = sub.querySelector(`.${selectClassNames.optionHint}`);
 
-    expect(sub).toHaveAttribute('aria-description', 'Эпик DEV-3 будет снят');
+    expect(sub).toHaveAccessibleDescription('Эпик DEV-3 будет снят');
+    expect(sub.getAttribute('aria-describedby')).toBe(hint?.id);
     expect(hint).toHaveAttribute('aria-hidden', 'true');
     expect(hint).toHaveClass(selectClassNames.optionHintWarn);
   });
@@ -136,7 +148,7 @@ describe('Select picker rows (react)', () => {
     const epic = optionByName('Эпик');
 
     expect(epic).toHaveAttribute('aria-disabled', 'true');
-    expect(epic).toHaveAttribute('aria-description', 'У задачи 3 подзадачи');
+    expect(epic).toHaveAccessibleDescription('У задачи 3 подзадачи');
     expect(epic.querySelector(`.${selectClassNames.optionHintWarn}`)).toBeNull();
   });
 
@@ -222,7 +234,7 @@ describe('Select picker rows in a sheet (react)', () => {
     expect(screen.queryByRole('option', { name: 'Эпик' })).toBeNull();
     expect(screen.getAllByRole('option')).toHaveLength(3);
     // Пояснение пункта, который остался, читается описанием.
-    expect(optionByName('Подзадача')).toHaveAttribute('aria-description', 'Эпик DEV-3 будет снят');
+    expect(optionByName('Подзадача')).toHaveAccessibleDescription('Эпик DEV-3 будет снят');
   });
 
   it('keeps the unselectable rows in the panel of the popover', () => {
@@ -275,6 +287,47 @@ describe('Select picker rows in a sheet (react)', () => {
     for (const name of ['История', 'Задача', 'Подзадача']) {
       expect(optionByName(name)).toBeInTheDocument();
     }
+  });
+
+  // Смена панель / лист у открытого поповера (поворот, граница 768) отбрасывает
+  // невыбираемые пункты — активный пункт клавиатуры остаётся тем же, а не
+  // съезжает на соседнюю строку по номеру.
+  it('keeps the active row by its value when the popover turns into a sheet', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const anchor = makeAnchor();
+    const Picker = ({ presentation }: { presentation: 'panel' | 'sheet' }) => (
+      <Popover
+        open
+        anchor={anchor}
+        width={300}
+        label="Тип"
+        presentation={presentation}
+        onClose={vi.fn()}
+      >
+        <Select
+          embedded
+          aria-label="Тип"
+          optionStyle="picker"
+          options={types}
+          onChange={onChange}
+        />
+      </Popover>
+    );
+    const { rerender } = render(<Picker presentation="panel" />);
+    const search = screen.getByRole('combobox', { name: 'Тип' });
+    search.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(search.getAttribute('aria-activedescendant')).toBe(optionByName('Задача').id);
+
+    rerender(<Picker presentation="sheet" />);
+
+    expect(screen.queryByRole('option', { name: 'Эпик' })).toBeNull();
+    const active = screen.getByRole('combobox', { name: 'Тип' });
+    expect(active.getAttribute('aria-activedescendant')).toBe(optionByName('Задача').id);
+    active.focus();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('task');
   });
 
   // Все пункты невыбираемые — в листе пусто, и об этом говорит `emptyText`.

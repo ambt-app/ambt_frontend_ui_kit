@@ -59,11 +59,21 @@ export const resolveSelectActiveIndex = ({
   value,
   embedded = false,
   current = -1,
+  currentValue,
   restart = true,
 }: SelectActiveIndexInput): number => {
   if (embedded) {
-    const keep =
-      !restart && current >= 0 && current < options.length && !options[current]?.disabled;
+    if (restart) {
+      return firstEnabledIndex(options);
+    }
+    // Пункт бережётся по значению: номер у него меняется, когда список
+    // пересобран тем же запросом (смена панель / лист у строк пикера). Пункта
+    // больше нет или он погас — первый доступный.
+    if (currentValue !== undefined) {
+      const same = options.findIndex((option) => option.value === currentValue);
+      return same >= 0 && !options[same]?.disabled ? same : firstEnabledIndex(options);
+    }
+    const keep = current >= 0 && current < options.length && !options[current]?.disabled;
     return keep ? current : firstEnabledIndex(options);
   }
   const selectedIdx = options.findIndex((option) =>
@@ -397,7 +407,13 @@ export const filterSelectOptions = (options: SelectOption[], query: string): Sel
   if (!normalized) {
     return options;
   }
-  return options.filter((option) => option.label.toLowerCase().includes(normalized));
+  // Ключ задачи строки пикера (`keyLabel`) написан на строке перед названием —
+  // по нему её и ищут («DEV-3»), в том числе вместе с названием.
+  return options.filter((option) =>
+    (option.keyLabel ? `${option.keyLabel} ${option.label}` : option.label)
+      .toLowerCase()
+      .includes(normalized),
+  );
 };
 
 /**
