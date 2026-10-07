@@ -456,7 +456,10 @@ const renderTypeIcon = (option: SelectOption): ReactNode => {
   );
 };
 
-/** «Тип» у задачи с подзадачами (NFPopover `v=type`, `from=midSubs`). */
+/**
+ * «Тип» у задачи с подзадачами (NFPopover `v=type`, `from=midSubs`) и в эпике —
+ * у «Бага» последствие `warn`, чтобы в листе было что прочесть описанием.
+ */
 const typePicker: (SelectOption & { type: string })[] = [
   {
     value: 'epic',
@@ -467,7 +470,8 @@ const typePicker: (SelectOption & { type: string })[] = [
   },
   { value: 'story', type: 'story', label: 'История' },
   { value: 'task', type: 'task', label: 'Задача' },
-  { value: 'bug', type: 'bug', label: 'Баг' },
+  // Последствие у выбираемого пункта: в листе его читает только скринридер.
+  { value: 'bug', type: 'bug', label: 'Баг', hint: 'Эпик DEV-3 будет снят', hintTone: 'warn' },
   {
     value: 'sub',
     type: 'sub',
