@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   actionSheetClassNames,
@@ -110,6 +110,56 @@ class FakeVisualViewport extends EventTarget {
     });
   }
 }
+
+/**
+ * `ResizeObserver` и кадры под рукой теста: jsdom наблюдателя не реализует, а
+ * удержание высоты листа (`holdSheetHeight`) пишет в следующем кадре. `resize`
+ * сообщает рамочную высоту узла и прогоняет кадр — как браузер после раскладки.
+ * Снимается `vi.unstubAllGlobals()`.
+ */
+const installSheetResize = () => {
+  const observed = new Map<Element, ResizeObserverCallback>();
+  const frames = new Map<number, FrameRequestCallback>();
+  let lastFrame = 0;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        observed.set(target, this.callback);
+      }
+      unobserve(target: Element): void {
+        observed.delete(target);
+      }
+      disconnect(): void {
+        for (const [target, callback] of observed) {
+          if (callback === this.callback) {
+            observed.delete(target);
+          }
+        }
+      }
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    lastFrame += 1;
+    frames.set(lastFrame, callback);
+    return lastFrame;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    frames.delete(id);
+  });
+  return {
+    observes: (target: Element | null): boolean => target !== null && observed.has(target),
+    resize: (target: Element, height: number): void => {
+      const entry = { target, borderBoxSize: [{ blockSize: height, inlineSize: 375 }] };
+      observed.get(target)?.([entry as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      for (const [id, frame] of frames) {
+        frames.delete(id);
+        frame(0);
+      }
+    },
+  };
+};
 
 /** Поповер со строкой поиска и двумя пунктами; фокус при открытии — в поиск. */
 const WithSearch = ({ presentation }: { presentation: PopoverProps['presentation'] }) => {
@@ -542,5 +592,162 @@ describe('Popover content across the views (react)', () => {
 
     expect(screen.getByRole('dialog')).toHaveClass(popoverClassNames.panel);
     expectSameSearch(search);
+  });
+});
+
+/**
+ * Открытый лист не сжимается (ADR-058, «Риски», п. 2; K-09). Плашки карточки
+ * задачи — поповер со встроенным поисковым списком: лист прижат к низу и
+ * высотой по содержимому, и пока сужается выдача, его верх со строкой поиска
+ * ехал бы вниз. Раскладку jsdom не считает — высоту поверхности сообщает
+ * подменённый наблюдатель, удержание видно по инлайн-`min-height`.
+ */
+describe('Popover sheet keeps its height (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+  });
+
+  const boards = [
+    { value: 'dev', label: 'Разработка' },
+    { value: 'ops', label: 'Операции' },
+    { value: 'qa', label: 'Тестирование' },
+  ];
+
+  const boardPicker = <Select embedded aria-label="Доска" options={boards} />;
+
+  /**
+   * Как плашки карточки задачи в трекере: строкой поиска управляет родитель
+   * поповера и фильтрует выдачу сам. Каждый символ перерисовывает `Popover` с
+   * новыми `children` и новой стрелкой `onClose` — удержание не должно
+   * сниматься и на этом. `onRender` считает перерисовки родителя.
+   */
+  const ControlledBoardPicker = ({
+    anchor,
+    onRender,
+  }: {
+    anchor: HTMLElement;
+    onRender: () => void;
+  }) => {
+    const [query, setQuery] = useState('');
+    onRender();
+    return (
+      <Popover
+        open
+        anchor={anchor}
+        width={280}
+        label="Выбор доски"
+        presentation="sheet"
+        onClose={() => setQuery('')}
+      >
+        <Select
+          embedded
+          aria-label="Доска"
+          options={boards.filter((board) => board.label.startsWith(query))}
+          searchValue={query}
+          onSearchChange={setQuery}
+          filterOptions={false}
+        />
+      </Popover>
+    );
+  };
+
+  // «Доска»: 347 → 179 px. Поверхность листа поповера — сама панель; пустая
+  // выдача остаётся в листе прежней высоты.
+  it('keeps the height it reached while the query narrows the list inside', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    renderSheet(makeAnchor(), { children: boardPicker });
+    const dialog = screen.getByRole('dialog');
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.click(screen.getByRole('combobox', { name: 'Доска' }));
+    await user.keyboard('Опер');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('x');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    sheet.resize(dialog, 120);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Поиском управляет родитель поповера: новые `children` и `onClose` на
+  // каждом символе удержание не снимают.
+  it('keeps the height while the parent re-renders it on every typed character', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    const onRender = vi.fn();
+    render(<ControlledBoardPicker anchor={makeAnchor()} onRender={onRender} />);
+    const dialog = screen.getByRole('dialog');
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    const rendersBefore = onRender.mock.calls.length;
+
+    await user.click(screen.getByRole('combobox', { name: 'Доска' }));
+    await user.keyboard('Опер');
+    expect(onRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(sheet.observes(dialog)).toBe(true);
+  });
+
+  // Закрытие снимает удержание, и следующее открытие снова по содержимому.
+  it('drops the hold on close and starts afresh on the next open', () => {
+    const sheet = installSheetResize();
+    const { rerenderOpen } = renderSheet(makeAnchor(), { children: boardPicker });
+    const dialog = screen.getByRole('dialog');
+    sheet.resize(dialog, 347);
+
+    rerenderOpen(false);
+
+    expect(layerOf()).toBeNull();
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(false);
+
+    rerenderOpen(true);
+    const next = screen.getByRole('dialog');
+    expect(next.style.minHeight).toBe('');
+    sheet.resize(next, 179);
+    expect(next.style.minHeight).toBe('min(179px, 92%)');
+  });
+
+  // Панель от 768 стоит у якоря, и её высоту держит план, а не удержание листа.
+  it('leaves the panel alone', () => {
+    const sheet = installSheetResize();
+    renderSheet(makeAnchor(), { presentation: 'panel', children: boardPicker });
+
+    const dialog = screen.getByRole('dialog');
+    expect(sheet.observes(dialog)).toBe(false);
+    expect(dialog.style.minHeight).toBe('');
+  });
+
+  // Панель и лист поповера — один узел: удержание листа, оставшись на нём,
+  // растянуло бы панель у якоря. Возврат к листу начинает удержание заново.
+  it('drops the hold from the panel as the window crosses 768 while open', () => {
+    const media = installSheetMedia(true);
+    const sheet = installSheetResize();
+    renderSheet(makeAnchor(), { presentation: 'auto', children: boardPicker });
+    const dialog = screen.getByRole('dialog');
+    sheet.resize(dialog, 347);
+
+    media.set(false);
+
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(dialog).toHaveClass(popoverClassNames.panel);
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(false);
+
+    media.set(true);
+
+    expect(dialog).toHaveClass(popoverClassNames.sheet);
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(true);
   });
 });

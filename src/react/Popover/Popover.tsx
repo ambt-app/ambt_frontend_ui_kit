@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  holdSheetHeight,
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
@@ -139,6 +140,19 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
       window.removeEventListener('resize', measure);
     };
   }, [shown, portalTarget, anchor, width, view.isSheet]);
+
+  // Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`):
+  // выдача списка с поиском внутри сужается с каждым символом, месяц календаря
+  // бывает на неделю короче, а верх листа со строкой поиска ехал бы вниз.
+  // Отдельный эффект, а не ветка листа в замере выше: смена якоря или ширины
+  // перемеряет панель, но удержание листа не снимает. Снимается на закрытии и
+  // на смене вида — панель тот же узел, и высота листа осталась бы на ней.
+  useLayoutEffect(() => {
+    if (!shown || !portalTarget || !view.isSheet) {
+      return;
+    }
+    return holdSheetHeight(layerRef.current);
+  }, [shown, portalTarget, view.isSheet]);
 
   /**
    * Esc, пришедший мимо панели, — запасной путь; основной — на самом слое

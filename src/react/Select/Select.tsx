@@ -17,6 +17,7 @@ import {
   findSelectOption,
   getDisplayedSelectOptions,
   getSelectedSelectOptions,
+  holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
@@ -373,6 +374,19 @@ export const Select: FC<SelectProps> = ({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [open, portalTarget, filteredOptions, view.isCompact, view.isSheet]);
+
+  // Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`),
+  // и строка поиска не едет вниз, пока сужается выдача. Отдельный эффект, а не
+  // ветка листа в замере выше: тот перезапускается на каждой выдаче
+  // (`filteredOptions`), и его очистка снимала бы удержание с каждым набранным
+  // символом — ровно тогда, когда оно нужно. Снимается на закрытии и на смене
+  // вида: слой листа уходит из документа вместе с удержанием.
+  useLayoutEffect(() => {
+    if (!open || !portalTarget || !view.isSheet) {
+      return;
+    }
+    return holdSheetHeight(dropdownRef.current);
+  }, [open, portalTarget, view.isSheet]);
 
   // Смена вида при открытом списке переносит строку поиска между полем и
   // листом — это новый узел, и фокус ставится в него заново. Строка листа

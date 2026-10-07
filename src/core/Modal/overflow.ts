@@ -1,3 +1,4 @@
+import { scheduleFrame } from '../shared/frame';
 import type { ModalOverflowState } from './model/types';
 
 /**
@@ -21,19 +22,6 @@ export const readModalOverflow = (body: HTMLElement | null): ModalOverflowState 
   return {
     overflow,
     end: body.scrollTop + body.clientHeight >= body.scrollHeight - TOLERANCE_PX,
-  };
-};
-
-const scheduleFrame = (callback: () => void): (() => void) => {
-  if (typeof requestAnimationFrame === 'function') {
-    const frame = requestAnimationFrame(callback);
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }
-  const timer = setTimeout(callback, 0);
-  return () => {
-    clearTimeout(timer);
   };
 };
 

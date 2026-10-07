@@ -18,6 +18,7 @@ import {
   findSelectOption,
   getDisplayedSelectOptions,
   getSelectedSelectOptions,
+  holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
@@ -604,6 +605,25 @@ watch(
       return;
     }
     onCleanup(trackSheetKeyboardInset(layer));
+  },
+  { flush: 'post' },
+);
+
+/**
+ * Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`),
+ * и строка поиска не едет вниз, пока сужается выдача. Выдачи в источниках нет
+ * намеренно (в отличие от `syncDropdown`): смена `filteredOptions`
+ * перезапускала бы watcher, и очистка снимала бы удержание с каждым набранным
+ * символом. Снимается на закрытии, на возврате к панели и на размонтировании —
+ * как в React.
+ */
+watch(
+  [open, () => view.value.isSheet, dropdownRef],
+  ([isOpen, isSheet, layer], _previous, onCleanup) => {
+    if (!isOpen || !isSheet || !layer) {
+      return;
+    }
+    onCleanup(holdSheetHeight(layer));
   },
   { flush: 'post' },
 );

@@ -837,6 +837,56 @@ const installSheetMedia = (initial: boolean): { set: (matches: boolean) => Promi
 };
 
 /**
+ * `ResizeObserver` и кадры под рукой теста: jsdom наблюдателя не реализует, а
+ * удержание высоты листа (`holdSheetHeight`) пишет в следующем кадре. `resize`
+ * сообщает рамочную высоту узла и прогоняет кадр — как браузер после раскладки.
+ * Снимается `vi.unstubAllGlobals()`.
+ */
+const installSheetResize = () => {
+  const observed = new Map<Element, ResizeObserverCallback>();
+  const frames = new Map<number, FrameRequestCallback>();
+  let lastFrame = 0;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        observed.set(target, this.callback);
+      }
+      unobserve(target: Element): void {
+        observed.delete(target);
+      }
+      disconnect(): void {
+        for (const [target, callback] of observed) {
+          if (callback === this.callback) {
+            observed.delete(target);
+          }
+        }
+      }
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    lastFrame += 1;
+    frames.set(lastFrame, callback);
+    return lastFrame;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    frames.delete(id);
+  });
+  return {
+    observes: (target: Element | null): boolean => target !== null && observed.has(target),
+    resize: (target: Element, height: number): void => {
+      const entry = { target, borderBoxSize: [{ blockSize: height, inlineSize: 375 }] };
+      observed.get(target)?.([entry as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      for (const [id, frame] of frames) {
+        frames.delete(id);
+        frame(0);
+      }
+    },
+  };
+};
+
+/**
  * Лист снизу на узком экране (ADR-058). Вид задан явно (`presentation="sheet"`):
  * заглушка `matchMedia` в `test/setup.ts` отвечает «широко», и `auto` в тестах
  * рисует панель — кроме тех, что подменяют её сами. Модальность, круг Tab, Esc
@@ -1189,5 +1239,191 @@ describe('Popover sheet (vue)', () => {
     } finally {
       Reflect.deleteProperty(window, 'visualViewport');
     }
+  });
+});
+
+/**
+ * Открытый лист не сжимается (ADR-058, «Риски», п. 2; K-09). Плашки карточки
+ * задачи — поповер со встроенным поисковым списком: лист прижат к низу и
+ * высотой по содержимому, и пока сужается выдача, его верх со строкой поиска
+ * ехал бы вниз. Раскладку jsdom не считает — высоту поверхности сообщает
+ * подменённый наблюдатель, удержание видно по инлайн-`min-height`.
+ */
+describe('Popover sheet keeps its height (vue)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  const dialogOf = (): HTMLElement =>
+    document.querySelector<HTMLElement>('[role="dialog"]') as HTMLElement;
+
+  const boards = [
+    { value: 'dev', label: 'Разработка' },
+    { value: 'ops', label: 'Операции' },
+    { value: 'qa', label: 'Тестирование' },
+  ];
+
+  const mountBoardPicker = async (presentation: 'auto' | 'panel' | 'sheet' = 'sheet') => {
+    const wrapper = mount(Popover, {
+      props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски', presentation },
+      slots: {
+        default: () => h(Select, { embedded: true, 'aria-label': 'Доска', options: boards }),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  // «Доска»: 347 → 179 px. Поверхность листа поповера — сама панель; пустая
+  // выдача остаётся в листе прежней высоты.
+  it('keeps the height it reached while the query narrows the list inside', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    await mountBoardPicker();
+    const dialog = dialogOf();
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+
+    (document.querySelector('[role="combobox"]') as HTMLInputElement).focus();
+    await user.keyboard('Опер');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('x');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
+    sheet.resize(dialog, 120);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  /**
+   * Как плашки карточки задачи в трекере: строкой поиска управляет родитель
+   * поповера и фильтрует выдачу сам. Запрос читается в рендере родителя, а не в
+   * слоте, — и каждый символ перерисовывает `Popover` с новым слотом и новым
+   * слушателем `close`: удержание не должно сниматься и на этом. `countRender`
+   * считает перерисовки родителя.
+   */
+  const ControlledBoardPicker = defineComponent({
+    props: {
+      anchor: { type: Object as PropType<HTMLElement>, required: true },
+      countRender: { type: Function as PropType<() => void>, required: true },
+    },
+    setup(props) {
+      const query = ref('');
+      return () => {
+        const current = query.value;
+        props.countRender();
+        return h(
+          Popover,
+          {
+            open: true,
+            anchor: props.anchor,
+            width: 280,
+            label: 'Выбор доски',
+            presentation: 'sheet',
+            onClose: () => {
+              query.value = '';
+            },
+          },
+          {
+            default: () =>
+              h(Select, {
+                embedded: true,
+                'aria-label': 'Доска',
+                options: boards.filter((board) => board.label.startsWith(current)),
+                searchValue: current,
+                'onUpdate:searchValue': (next: string) => {
+                  query.value = next;
+                },
+                filterOptions: false,
+              }),
+          },
+        );
+      };
+    },
+  });
+
+  // Поиском управляет родитель поповера: новый слот и слушатель `close` на
+  // каждом символе удержание не снимают.
+  it('keeps the height while the parent re-renders it on every typed character', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    const countRender = vi.fn();
+    mount(ControlledBoardPicker, {
+      props: { anchor: makeAnchor(), countRender },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const dialog = dialogOf();
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    const rendersBefore = countRender.mock.calls.length;
+
+    (document.querySelector('[role="combobox"]') as HTMLInputElement).focus();
+    await user.keyboard('Опер');
+    await flushPromises();
+    expect(countRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(sheet.observes(dialog)).toBe(true);
+  });
+
+  // Закрытие снимает удержание, и следующее открытие снова по содержимому.
+  it('drops the hold on close and starts afresh on the next open', async () => {
+    const sheet = installSheetResize();
+    const wrapper = await mountBoardPicker();
+    const dialog = dialogOf();
+    sheet.resize(dialog, 347);
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(layerOf()).toBeNull();
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(false);
+
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    const next = dialogOf();
+    expect(next.style.minHeight).toBe('');
+    sheet.resize(next, 179);
+    expect(next.style.minHeight).toBe('min(179px, 92%)');
+  });
+
+  // Панель от 768 стоит у якоря, и её высоту держит план, а не удержание листа.
+  it('leaves the panel alone', async () => {
+    const sheet = installSheetResize();
+    await mountBoardPicker('panel');
+
+    expect(sheet.observes(dialogOf())).toBe(false);
+    expect(dialogOf().style.minHeight).toBe('');
+  });
+
+  // Панель и лист поповера — один узел: удержание листа, оставшись на нём,
+  // растянуло бы панель у якоря. Возврат к листу начинает удержание заново.
+  it('drops the hold from the panel as the window crosses 768 while open', async () => {
+    const media = installSheetMedia(true);
+    const sheet = installSheetResize();
+    await mountBoardPicker('auto');
+    const dialog = dialogOf();
+    sheet.resize(dialog, 347);
+
+    await media.set(false);
+
+    expect(dialogOf()).toBe(dialog);
+    expect(dialog.classList.contains(popoverClassNames.panel)).toBe(true);
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(false);
+
+    await media.set(true);
+
+    expect(dialog.classList.contains(popoverClassNames.sheet)).toBe(true);
+    expect(dialog.style.minHeight).toBe('');
+    expect(sheet.observes(dialog)).toBe(true);
   });
 });

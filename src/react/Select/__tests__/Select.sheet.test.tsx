@@ -123,6 +123,56 @@ const mockListGeometry = (list: HTMLElement, clientHeight: number, optionHeight:
   }
 };
 
+/**
+ * `ResizeObserver` и кадры под рукой теста: jsdom наблюдателя не реализует, а
+ * удержание высоты листа (`holdSheetHeight`) пишет в следующем кадре. `resize`
+ * сообщает рамочную высоту узла и прогоняет кадр — как браузер после раскладки.
+ * Снимается `vi.unstubAllGlobals()`.
+ */
+const installSheetResize = () => {
+  const observed = new Map<Element, ResizeObserverCallback>();
+  const frames = new Map<number, FrameRequestCallback>();
+  let lastFrame = 0;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        observed.set(target, this.callback);
+      }
+      unobserve(target: Element): void {
+        observed.delete(target);
+      }
+      disconnect(): void {
+        for (const [target, callback] of observed) {
+          if (callback === this.callback) {
+            observed.delete(target);
+          }
+        }
+      }
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    lastFrame += 1;
+    frames.set(lastFrame, callback);
+    return lastFrame;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    frames.delete(id);
+  });
+  return {
+    observes: (target: Element | null): boolean => target !== null && observed.has(target),
+    resize: (target: Element, height: number): void => {
+      const entry = { target, borderBoxSize: [{ blockSize: height, inlineSize: 375 }] };
+      observed.get(target)?.([entry as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      for (const [id, frame] of frames) {
+        frames.delete(id);
+        frame(0);
+      }
+    },
+  };
+};
+
 describe('Select sheet', () => {
   afterEach(() => {
     Reflect.deleteProperty(window, 'visualViewport');
@@ -939,6 +989,120 @@ describe('Select sheet with search', () => {
 
     const panel = document.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
     expect(panel?.style.paddingBottom).toBe('');
+  });
+});
+
+/**
+ * Открытый лист не сжимается (ADR-058, «Риски», п. 2; K-09). Лист прижат к
+ * низу и высотой по содержимому: пока сужается выдача, его верх со строкой
+ * поиска ехал бы вниз. Раскладку jsdom не считает — высоту поверхности
+ * сообщает подменённый наблюдатель, удержание видно по инлайн-`min-height`.
+ */
+describe('Select sheet keeps its height', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const surfaceOf = (): HTMLElement => childOf(layerOf(), sheetClassNames.surface) as HTMLElement;
+
+  // «Доска»: 347 → 179 px. Удержание переживает каждый набранный символ —
+  // эффект выдачи перезапускается на каждом, а удержание у листа своё, — и
+  // пустая выдача остаётся в листе прежней высоты.
+  it('keeps the height it reached while the query narrows the list', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    render(
+      <Select id="city" label="City" variant="search" options={options} presentation="sheet" />,
+    );
+    await user.click(fieldOf('city'));
+    const surface = surfaceOf();
+
+    sheet.resize(surface, 347);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('Option 2');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    sheet.resize(surface, 179);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+
+    await user.keyboard('x');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    sheet.resize(surface, 120);
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Высота, снятая до клавиатуры или поворота, выше потолка лист не поднимает:
+  // `min-height` в CSS сильнее `max-height`, поэтому удержание — через `min()`.
+  // Раскладку jsdom не считает: здесь видно только, что адаптер пишет `min()` с
+  // потолком; совпадение потолка с `max-height` сторожит тест стилей.
+  it('holds through min() with the ceiling of the sheet', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    render(
+      <Select id="city" label="City" variant="search" options={options} presentation="sheet" />,
+    );
+    await user.click(fieldOf('city'));
+    const surface = surfaceOf();
+
+    sheet.resize(surface, 900);
+
+    expect(surface.style.minHeight).toBe('min(900px, 92%)');
+  });
+
+  // Закрытие снимает удержание, и следующее открытие снова по содержимому.
+  it('drops the hold on close and starts afresh on the next open', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    render(
+      <Select id="city" label="City" variant="search" options={options} presentation="sheet" />,
+    );
+    await user.click(fieldOf('city'));
+    const surface = surfaceOf();
+    sheet.resize(surface, 347);
+
+    await user.keyboard('{Escape}');
+
+    expect(layerOf()).toBeNull();
+    expect(surface.style.minHeight).toBe('');
+    expect(sheet.observes(surface)).toBe(false);
+
+    await user.click(fieldOf('city'));
+    const next = surfaceOf();
+    expect(next.style.minHeight).toBe('');
+    sheet.resize(next, 179);
+    expect(next.style.minHeight).toBe('min(179px, 92%)');
+  });
+
+  // Панель от 768 стоит у поля, и её высоту держит план, а не удержание листа.
+  it('leaves the panel alone', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    render(<Select label="City" variant="search" options={options} presentation="panel" />);
+
+    await user.click(screen.getByRole('combobox'));
+
+    const panel = document.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel).not.toBeNull();
+    expect(sheet.observes(panel)).toBe(false);
+    expect(panel?.style.minHeight).toBe('');
+  });
+
+  it('drops the hold as the window crosses 768 while open', async () => {
+    const user = userEvent.setup();
+    const media = installSheetMedia(true);
+    const sheet = installSheetResize();
+    render(<Select id="city" label="City" variant="search" options={options} />);
+    await user.click(fieldOf('city'));
+    const surface = surfaceOf();
+    sheet.resize(surface, 347);
+
+    media.set(false);
+
+    expect(layerOf()).toBeNull();
+    expect(surface.style.minHeight).toBe('');
+    expect(sheet.observes(surface)).toBe(false);
+    const panel = document.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel?.style.minHeight).toBe('');
   });
 });
 
