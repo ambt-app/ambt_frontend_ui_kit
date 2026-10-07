@@ -358,6 +358,10 @@ let shouldScrollActive = false;
 /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
 let syncedOpen = false;
 let syncedQuery = '';
+/** Выдача прошлой синхронизации: по ней номер активного пункта переводится в значение. */
+let syncedOptions: SelectOption[] = [];
+/** Строки пикера были в листе на прошлой синхронизации. */
+let syncedPickerSheet = false;
 
 const moveActive = (delta: number) => {
   if (filteredOptions.value.length === 0) {
@@ -715,12 +719,16 @@ watch(
       return;
     }
     const restart = !syncedOpen || syncedQuery !== query.value;
+    // Смена панель / лист у строк пикера пересобирает список тем же запросом:
+    // активный пункт остаётся тем же, но встаёт на другое место.
+    const sheetFlipped = syncedPickerSheet !== view.value.isPickerSheet;
     activeIndex.value = resolveSelectActiveIndex({
       options: filteredOptions.value,
       variant: variant.value,
       value: value.value,
       embedded: props.embedded,
       current: activeIndex.value,
+      currentValue: syncedOptions[activeIndex.value]?.value,
       restart,
     });
     // Прокрутку просим только на открытии и смене строки поиска: там пункт
@@ -732,11 +740,13 @@ watch(
     // Сравнение по строке, а не по идентичности `filteredOptions`: потребитель
     // вправе передавать инлайновый массив `options`, и тогда каждый рендер
     // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
-    if (restart && filteredOptions.value.length > 0) {
+    if ((restart || sheetFlipped) && filteredOptions.value.length > 0) {
       shouldScrollActive = true;
     }
     syncedOpen = true;
     syncedQuery = query.value;
+    syncedOptions = filteredOptions.value;
+    syncedPickerSheet = view.value.isPickerSheet;
   },
   { immediate: true },
 );

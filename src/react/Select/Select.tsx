@@ -47,7 +47,7 @@ import {
 import { Avatar } from '../Avatar';
 import { PopoverPresentationContext } from '../Popover/lib/PopoverPresentationContext';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
-import type { SelectProps } from './model/types';
+import type { SelectOption, SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
 
 export const Select: FC<SelectProps> = ({
@@ -93,6 +93,10 @@ export const Select: FC<SelectProps> = ({
   /** Состояние прошлой синхронизации: по нему видно, что именно изменилось. */
   const syncedOpenRef = useRef(false);
   const syncedQueryRef = useRef('');
+  /** Выдача прошлой синхронизации: по ней номер активного пункта переводится в значение. */
+  const syncedOptionsRef = useRef<SelectOption[]>([]);
+  /** Строки пикера были в листе на прошлой синхронизации. */
+  const syncedPickerSheetRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -444,6 +448,10 @@ export const Select: FC<SelectProps> = ({
     // вправе передавать инлайновый массив `options`, и тогда каждый рендер
     // родителя выглядел бы как смена фильтра — тот самый прыжок в multi.
     const restart = !syncedOpenRef.current || syncedQueryRef.current !== query;
+    // Смена панель / лист у строк пикера пересобирает список тем же запросом:
+    // активный пункт остаётся тем же, но встаёт на другое место.
+    const sheetFlipped = syncedPickerSheetRef.current !== view.isPickerSheet;
+    const previous = syncedOptionsRef.current;
     setActiveIndex((current) =>
       resolveSelectActiveIndex({
         options: filteredOptions,
@@ -451,16 +459,19 @@ export const Select: FC<SelectProps> = ({
         value,
         embedded,
         current,
+        currentValue: previous[current]?.value,
         restart,
       }),
     );
-    if (restart && filteredOptions.length > 0) {
+    if ((restart || sheetFlipped) && filteredOptions.length > 0) {
       scrollActiveRef.current = true;
       setScrollRequest((count) => count + 1);
     }
     syncedOpenRef.current = true;
     syncedQueryRef.current = query;
-  }, [open, filteredOptions, query, variant, value, embedded]);
+    syncedOptionsRef.current = filteredOptions;
+    syncedPickerSheetRef.current = view.isPickerSheet;
+  }, [open, filteredOptions, query, variant, value, embedded, view.isPickerSheet]);
 
   /**
    * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
@@ -717,20 +728,24 @@ export const Select: FC<SelectProps> = ({
           const mark = resolveOptionMark(selected, isMulti, embedded, view.isPicker);
           // Строка пикера: точка выбранного слева и иконка потребителя (K-17).
           const selection = view.isPicker ? resolveSelectionSlotView(selected) : null;
+          const optionId = `${id}-option-${option.value}`;
           const icon = view.isPicker ? renderOptionIcon?.(option) : undefined;
           const row = (
             // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
             <div
               key={option.value}
-              id={`${id}-option-${option.value}`}
+              id={optionId}
               role="option"
               tabIndex={-1}
               aria-selected={selected}
               aria-disabled={option.disabled || undefined}
               // Пояснение строки пикера — описание пункта, а не часть имени: в
               // листе второй строки нет вовсе, и причину или последствие читает
-              // только скринридер (ADR-061, «Открытые вопросы»).
-              aria-description={view.isPicker && option.hint ? option.hint : undefined}
+              // только скринридер (ADR-061, «Открытые вопросы»). Ссылкой на узел
+              // пояснения, а не `aria-description`: тот поддержан не везде, а
+              // прямо указанный узел описание берёт и скрытым (`aria-hidden`,
+              // `display: none` в листе) — тот же приём, что у `PopupItem`.
+              aria-describedby={view.isPicker && option.hint ? `${optionId}-hint` : undefined}
               className={[
                 view.optionClassName,
                 isActive ? view.optionActiveClassName : null,
@@ -790,8 +805,9 @@ export const Select: FC<SelectProps> = ({
                 </span>
                 {option.hint ? (
                   <span
+                    id={view.isPicker ? `${optionId}-hint` : undefined}
                     className={resolveSelectOptionHintClassName(option, view.isPicker)}
-                    // У строки пикера пояснение уже в `aria-description`.
+                    // У строки пикера пояснение — описание пункта (`aria-describedby`).
                     aria-hidden={view.isPicker || undefined}
                   >
                     {option.hint}

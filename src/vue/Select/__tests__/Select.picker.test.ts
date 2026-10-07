@@ -137,12 +137,15 @@ describe('Select picker rows (vue)', () => {
     const hint = sub.querySelector(`.${selectClassNames.optionHint}`);
     const epic = optionOf('epic');
 
-    expect(sub.getAttribute('aria-description')).toBe('Эпик DEV-3 будет снят');
+    expect(sub.getAttribute('aria-describedby')).toBe(hint?.id);
+    expect(hint?.textContent?.trim()).toBe('Эпик DEV-3 будет снят');
     expect(hint?.getAttribute('aria-hidden')).toBe('true');
     expect(hint?.classList).toContain(selectClassNames.optionHintWarn);
     // У погашенного пункта пояснение — причина, а не предупреждение.
     expect(epic.getAttribute('aria-disabled')).toBe('true');
-    expect(epic.getAttribute('aria-description')).toBe('У задачи 3 подзадачи');
+    expect(
+      document.getElementById(epic.getAttribute('aria-describedby') ?? '')?.textContent?.trim(),
+    ).toBe('У задачи 3 подзадачи');
     expect(epic.querySelector(`.${selectClassNames.optionHintWarn}`)).toBeNull();
   });
 
@@ -190,7 +193,10 @@ describe('Select picker rows in a sheet (vue)', () => {
 
     expect(optionOf('epic')).toBeNull();
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(3);
-    expect(optionOf('sub').getAttribute('aria-description')).toBe('Эпик DEV-3 будет снят');
+    const sub = optionOf('sub');
+    expect(
+      document.getElementById(sub.getAttribute('aria-describedby') ?? '')?.textContent?.trim(),
+    ).toBe('Эпик DEV-3 будет снят');
   });
 
   it('keeps the unselectable rows in the panel of the popover', async () => {

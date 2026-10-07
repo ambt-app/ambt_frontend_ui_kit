@@ -94,6 +94,10 @@ const optionIcon = (option: SelectOption): VNode[] | null => {
   return nodes && isRenderable(nodes) ? nodes : null;
 };
 
+/** `id` пояснения строки пикера — на него ссылается описание пункта. */
+const hintId = (option: SelectOption): string | undefined =>
+  props.view.isPicker && option.hint ? `${props.optionIdPrefix}${option.value}-hint` : undefined;
+
 /** Рендер уже собранных узлов — тот же приём, что у `Table`. */
 const VNodes: FunctionalComponent<{ nodes: VNode[] }> = ({ nodes }) => nodes;
 
@@ -141,14 +145,17 @@ const OptionLabel: FunctionalComponent<{ option: SelectOption }> = ({ option }) 
         />
         <!-- Пояснение строки пикера — описание пункта, а не часть имени: в листе
            второй строки нет вовсе, и причину или последствие читает только
-           скринридер (ADR-061, «Открытые вопросы»). -->
+           скринридер (ADR-061, «Открытые вопросы»). Ссылкой на узел пояснения,
+           а не `aria-description`: тот поддержан не везде, а прямо указанный
+           узел описание берёт и скрытым (`aria-hidden`, `display: none` в
+           листе) — тот же приём, что у `PopupItem`. -->
         <div
           :id="`${optionIdPrefix}${option.value}`"
           role="option"
           tabindex="-1"
           :aria-selected="isSelected(option.value)"
           :aria-disabled="option.disabled || undefined"
-          :aria-description="view.isPicker && option.hint ? option.hint : undefined"
+          :aria-describedby="hintId(option)"
           :class="optionClass(option, index)"
           @mouseenter="emit('activate', index)"
           @click.stop="emit('select', option.value)"
@@ -186,9 +193,10 @@ const OptionLabel: FunctionalComponent<{ option: SelectOption }> = ({ option }) 
             <span :class="resolveSelectOptionLabelClassName(option)">
               <OptionLabel :option="option" />
             </span>
-            <!-- У строки пикера пояснение уже в `aria-description`. -->
+            <!-- У строки пикера пояснение — описание пункта (`aria-describedby`). -->
             <span
               v-if="option.hint"
+              :id="hintId(option)"
               :class="resolveSelectOptionHintClassName(option, view.isPicker)"
               :aria-hidden="view.isPicker || undefined"
               >{{ option.hint }}</span
