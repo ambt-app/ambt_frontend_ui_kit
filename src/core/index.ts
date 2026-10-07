@@ -318,6 +318,15 @@ export {
   resolvePopupView,
 } from './Popup';
 export {
+  type ProgressCounts,
+  type ProgressSegmentKind,
+  type ProgressSegmentView,
+  type ProgressView,
+  type ProgressViewInput,
+  progressClassNames,
+  resolveProgressView,
+} from './Progress';
+export {
   type RadioView,
   type RadioViewInput,
   radioClassNames,
