@@ -47,7 +47,11 @@ export const measureSelectDropdown = (
   // scrollHeight уже включает паддинги, но не рамки; план считаем по border-box.
   const contentHeight = list.scrollHeight + borders;
   const items = optionsHeight(list, SELECT_DROPDOWN_VISIBLE_OPTIONS);
-  const visibleHeight = items > 0 ? items + padding + borders : 0;
+  // Строка состояния строк пикера («Показаны первые 20…») стоит под списком, а не
+  // в нём, и в предел пяти пунктов входит целиком: иначе панель срезала бы её.
+  const footer = list.querySelector<HTMLElement>(`.${selectClassNames.footer}`);
+  const footerHeight = footer ? footer.getBoundingClientRect().height : 0;
+  const visibleHeight = items > 0 ? items + padding + borders + footerHeight : 0;
 
   // Естественная ширина: без ширины прошлого плана и от левого края вьюпорта.
   // Fixed-блок с width:auto ужимается по содержимому, но не шире вьюпорта, —

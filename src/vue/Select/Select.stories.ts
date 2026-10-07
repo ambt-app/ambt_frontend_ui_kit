@@ -1,5 +1,13 @@
+import {
+  TypeBugIcon,
+  TypeEpicIcon,
+  TypeStoryIcon,
+  TypeSubtaskIcon,
+  TypeTaskIcon,
+} from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
+import Popover from '../Popover/Popover.vue';
 import type { SelectOption, SelectProps } from './model/types';
 import Select from './Select.vue';
 
@@ -389,6 +397,165 @@ export const Compact: Story = {
     },
     template: `
       <Select v-model="value" size="compact" aria-label="Статус" :options="statuses" />
+    `,
+  }),
+};
+
+/**
+ * Иконки типов — витрина: цвета по ADR-061 (решение 2), форма — главный признак.
+ * В продукте резолвер типа живёт у потребителя; кит глифов в строку не зашивает.
+ */
+const typeIcons = {
+  epic: { icon: TypeEpicIcon, color: 'var(--accT)' },
+  story: { icon: TypeStoryIcon, color: 'var(--ok)' },
+  task: { icon: TypeTaskIcon, color: 'var(--sub)' },
+  bug: { icon: TypeBugIcon, color: 'var(--err)' },
+  sub: { icon: TypeSubtaskIcon, color: 'var(--sub)' },
+};
+
+/** «Тип» у задачи с подзадачами (NFPopover `v=type`, `from=midSubs`). */
+const typePicker: (SelectOption & { type: keyof typeof typeIcons })[] = [
+  {
+    value: 'epic',
+    type: 'epic',
+    label: 'Эпик',
+    disabled: true,
+    hint: 'У задачи 3 подзадачи — у эпика подзадач не бывает',
+  },
+  { value: 'story', type: 'story', label: 'История' },
+  { value: 'task', type: 'task', label: 'Задача' },
+  {
+    value: 'bug',
+    type: 'bug',
+    label: 'Баг',
+    hint: 'Эпик DEV-3 будет снят',
+    hintTone: 'warn',
+  },
+  {
+    value: 'sub',
+    type: 'sub',
+    label: 'Подзадача',
+    disabled: true,
+    hint: 'У задачи свои подзадачи — вложенность только в один уровень',
+  },
+];
+
+/** «Эпик»: «Без эпика», отбивка, эпики доски с ключом (NFPopover `v=epic`). */
+const epicPicker: (SelectOption & { type?: keyof typeof typeIcons })[] = [
+  { value: '', label: 'Без эпика' },
+  {
+    value: 'dev-3',
+    type: 'epic',
+    keyLabel: 'DEV-3',
+    label: 'Онбординг новых команд',
+    separatorBefore: true,
+  },
+  { value: 'dev-7', type: 'epic', keyLabel: 'DEV-7', label: 'Переезд на новый кластер' },
+  { value: 'dev-40', type: 'epic', keyLabel: 'DEV-40', label: 'Миграция отчётов' },
+];
+
+/** Иконка пункта для слота `#option-icon`: у пункта без типа слот пуст. */
+const iconOf = (option: SelectOption) => {
+  const type = (option as SelectOption & { type?: keyof typeof typeIcons }).type;
+  return type ? typeIcons[type] : undefined;
+};
+
+/**
+ * Строки пикера K-17 (`option-style="picker"`) — «Тип»: точка у выбранного
+ * слева, иконка типа из слота `#option-icon`, погашенные пункты на месте с
+ * причиной второй строкой (от 768), последствие — `--warn`.
+ */
+export const PickerType: Story = {
+  name: 'Picker · Тип',
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('task');
+      return { value, typePicker, iconOf, popoverSurface };
+    },
+    template: `
+      <div :style="[popoverSurface, { width: '300px' }]">
+        <Select v-model="value" embedded aria-label="Тип" option-style="picker" :options="typePicker">
+          <template #option-icon="{ option }">
+            <component
+              :is="iconOf(option).icon"
+              v-if="iconOf(option)"
+              aria-hidden="true"
+              :style="{ color: option.disabled ? 'var(--sub)' : iconOf(option).color }"
+            />
+          </template>
+        </Select>
+      </div>
+    `,
+  }),
+};
+
+/** «Эпик»: «Без эпика» без иконки, отбивка группы, ключ и строка состояния. */
+export const PickerEpic: Story = {
+  name: 'Picker · Эпик',
+  render: () => ({
+    components: { Select },
+    setup: () => {
+      const value = ref<string | string[]>('dev-3');
+      return { value, epicPicker, iconOf, popoverSurface };
+    },
+    template: `
+      <div :style="[popoverSurface, { width: '380px' }]">
+        <Select
+          v-model="value"
+          embedded
+          aria-label="Эпик"
+          placeholder="Поиск эпика на этой доске"
+          option-style="picker"
+          :options="epicPicker"
+          footer="Показаны первые 20 — уточните запрос"
+        >
+          <template #option-icon="{ option }">
+            <component
+              :is="iconOf(option).icon"
+              v-if="iconOf(option)"
+              aria-hidden="true"
+              :style="{ color: iconOf(option).color }"
+            />
+          </template>
+        </Select>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Лист поповера (ниже 768): строки 44 в одну строку, невыбираемых пунктов нет,
+ * пояснение — только описанием пункта (K-17).
+ */
+export const PickerSheet: Story = {
+  name: 'Picker · лист',
+  render: () => ({
+    components: { Popover, Select },
+    setup: () => {
+      const anchor = ref<HTMLElement | null>(null);
+      const value = ref<string | string[]>('task');
+      const open = (event: MouseEvent) => {
+        anchor.value = event.currentTarget as HTMLElement;
+      };
+      return { anchor, value, open, typePicker, iconOf };
+    },
+    template: `
+      <button type="button" @click="open">Тип</button>
+      <Popover
+        :open="anchor !== null"
+        :anchor="anchor"
+        :width="300"
+        label="Тип"
+        presentation="sheet"
+        @close="anchor = null"
+      >
+        <Select v-model="value" embedded aria-label="Тип" option-style="picker" :options="typePicker">
+          <template #option-icon="{ option }">
+            <component :is="iconOf(option).icon" v-if="iconOf(option)" aria-hidden="true" />
+          </template>
+        </Select>
+      </Popover>
     `,
   }),
 };

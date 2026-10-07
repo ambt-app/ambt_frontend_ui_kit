@@ -4,6 +4,7 @@ import { selectClassNames } from '../classNames';
 import {
   filterSelectOptions,
   getDisplayedSelectOptions,
+  hideUnselectableSelectOptions,
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
@@ -11,6 +12,7 @@ import {
   planSelectChipsOverflow,
   resolveOptionMark,
   resolveSelectActiveIndex,
+  resolveSelectOptionHintClassName,
   resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
@@ -488,5 +490,74 @@ describe('resolveSelectPropsWarnings', () => {
 
   it('leaves a default field with a visible label alone', () => {
     expect(resolveSelectPropsWarnings({ variant: 'multi' })).toEqual([]);
+  });
+});
+
+/** Строки пикера K-17 (`optionStyle: 'picker'`, ADR-063 р. 5). */
+describe('Select picker rows', () => {
+  it('keeps the rows of 1.12 without the picker style', () => {
+    const view = resolveSelectView({});
+
+    expect(view.isPicker).toBe(false);
+    expect(view.isPickerSheet).toBe(false);
+    expect(view.listClassName).toBe(selectClassNames.list);
+  });
+
+  it('marks the list of the picker, next to the keyboard modifier', () => {
+    expect(
+      resolveSelectView({ optionStyle: 'picker', keyboardNavigation: true }).listClassName,
+    ).toBe(
+      `${selectClassNames.list} ${selectClassNames.listKeyboard} ${selectClassNames.listPicker}`,
+    );
+  });
+
+  // Лист — свой у отдельного селекта или контейнера у встроенного.
+  it('knows the sheet from its own view or from the container of an embedded list', () => {
+    expect(resolveSelectView({ optionStyle: 'picker', presentation: 'sheet' }).isPickerSheet).toBe(
+      true,
+    );
+    expect(resolveSelectView({ optionStyle: 'picker', presentation: 'panel' }).isPickerSheet).toBe(
+      false,
+    );
+    expect(
+      resolveSelectView({ optionStyle: 'picker', embedded: true, container: 'sheet' })
+        .isPickerSheet,
+    ).toBe(true);
+    // Свой вид у встроенного не значит ничего: листом его делает контейнер.
+    expect(
+      resolveSelectView({ optionStyle: 'picker', embedded: true, presentation: 'sheet' })
+        .isPickerSheet,
+    ).toBe(false);
+    expect(resolveSelectView({ embedded: true, container: 'sheet' }).isPickerSheet).toBe(false);
+  });
+
+  it('draws no mark on the right of a picker row', () => {
+    expect(resolveOptionMark(true, false, false, true)).toBe('');
+    expect(resolveOptionMark(true, true, false, true)).toBe('');
+    expect(resolveOptionMark(false, true, false, true)).toBe('');
+  });
+
+  it('drops the unselectable options only when asked', () => {
+    const list = [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B', disabled: true },
+    ];
+
+    expect(hideUnselectableSelectOptions(list, false)).toBe(list);
+    expect(hideUnselectableSelectOptions(list, true)).toEqual([{ value: 'a', label: 'A' }]);
+  });
+
+  // `warn` — последствие выбора; у погашенного пункта пояснение — причина.
+  it('paints the hint with --warn only on a selectable picker row', () => {
+    const warn = `${selectClassNames.optionHint} ${selectClassNames.optionHintWarn}`;
+
+    expect(resolveSelectOptionHintClassName({ hintTone: 'warn' }, true)).toBe(warn);
+    expect(resolveSelectOptionHintClassName({ hintTone: 'warn', disabled: true }, true)).toBe(
+      selectClassNames.optionHint,
+    );
+    expect(resolveSelectOptionHintClassName({ hintTone: 'warn' }, false)).toBe(
+      selectClassNames.optionHint,
+    );
+    expect(resolveSelectOptionHintClassName({}, true)).toBe(selectClassNames.optionHint);
   });
 });

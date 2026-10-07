@@ -2,9 +2,11 @@ import { ArrowIcon } from '@ambt-app/icons/react';
 import {
   type CSSProperties,
   type FC,
+  Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type SyntheticEvent,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -17,6 +19,8 @@ import {
   findSelectOption,
   getDisplayedSelectOptions,
   getSelectedSelectOptions,
+  hasContent,
+  hideUnselectableSelectOptions,
   holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
@@ -28,6 +32,8 @@ import {
   resolveOptionMark,
   resolveSelectActiveIndex,
   resolveSelectDropdownTarget,
+  resolveSelectionSlotView,
+  resolveSelectOptionHintClassName,
   resolveSelectOptionLabelClassName,
   resolveSelectPropsWarnings,
   resolveSelectVariant,
@@ -38,6 +44,7 @@ import {
   trackSheetKeyboardInset,
 } from '../../core';
 import { Avatar } from '../Avatar';
+import { PopoverPresentationContext } from '../Popover/lib/PopoverPresentationContext';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
@@ -63,6 +70,9 @@ export const Select: FC<SelectProps> = ({
   embedded = false,
   size = 'default',
   presentation = 'auto',
+  optionStyle = 'default',
+  renderOptionIcon,
+  footer,
   'aria-label': ariaLabel,
   className,
   id: idProp,
@@ -126,6 +136,8 @@ export const Select: FC<SelectProps> = ({
 
   // Встроенному вид не нужен: лист ему даёт контейнер, и ширину окна он не слушает.
   const resolvedPresentation = useSheetPresentation(embedded ? 'panel' : presentation);
+  /** Вид поповера вокруг встроенного списка: лист меняет строки пикера (K-17). */
+  const container = useContext(PopoverPresentationContext);
 
   const hasError = Boolean(error);
   const view = resolveSelectView({
@@ -138,6 +150,8 @@ export const Select: FC<SelectProps> = ({
     size,
     presentation: resolvedPresentation,
     keyboardNavigation,
+    optionStyle,
+    container,
   });
   /**
    * Свежий вид для документных слушателей: они вешаются на время открытия, а
@@ -169,14 +183,19 @@ export const Select: FC<SelectProps> = ({
 
   const defaultPlaceholder = placeholder ?? (isSearch ? 'Search...' : 'Select an option');
 
+  // Строки пикера в листе невыбираемых пунктов не выводят (K-17) — отбрасываем
+  // их здесь, до клавиатуры и пустого состояния.
   const filteredOptions = useMemo(
     () =>
-      getDisplayedSelectOptions(options, query, {
-        variant,
-        filterOptions,
-        externalSearch,
-      }),
-    [options, query, variant, filterOptions, externalSearch],
+      hideUnselectableSelectOptions(
+        getDisplayedSelectOptions(options, query, {
+          variant,
+          filterOptions,
+          externalSearch,
+        }),
+        view.isPickerSheet,
+      ),
+    [options, query, variant, filterOptions, externalSearch, view.isPickerSheet],
   );
 
   const selectedOptions = getSelectedSelectOptions(options, value);
@@ -693,8 +712,11 @@ export const Select: FC<SelectProps> = ({
         filteredOptions.map((option, index) => {
           const selected = isSelectOptionSelected(variant, value, option.value);
           const isActive = index === activeIndex;
-          const mark = resolveOptionMark(selected, isMulti, embedded);
-          return (
+          const mark = resolveOptionMark(selected, isMulti, embedded, view.isPicker);
+          // Строка пикера: точка выбранного слева и иконка потребителя (K-17).
+          const selection = view.isPicker ? resolveSelectionSlotView(selected) : null;
+          const icon = view.isPicker ? renderOptionIcon?.(option) : undefined;
+          const row = (
             // Опции listbox с aria-activedescendant: фокус на combobox, option tabIndex=-1.
             <div
               key={option.value}
@@ -703,6 +725,10 @@ export const Select: FC<SelectProps> = ({
               tabIndex={-1}
               aria-selected={selected}
               aria-disabled={option.disabled || undefined}
+              // Пояснение строки пикера — описание пункта, а не часть имени: в
+              // листе второй строки нет вовсе, и причину или последствие читает
+              // только скринридер (ADR-061, «Открытые вопросы»).
+              aria-description={view.isPicker && option.hint ? option.hint : undefined}
               className={[
                 view.optionClassName,
                 isActive ? view.optionActiveClassName : null,
@@ -730,6 +756,12 @@ export const Select: FC<SelectProps> = ({
                 }
               }}
             >
+              {selection?.showSlot ? (
+                <span className={selection.slotClassName} aria-hidden="true">
+                  {selection.showDot ? <span className={selection.dotClassName} /> : null}
+                </span>
+              ) : null}
+              {hasContent(icon) ? <span className={view.optionIconClassName}>{icon}</span> : null}
               {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
                   (9px) — Avatar кита (прототип :1152, :492). */}
               {option.initials ? (
@@ -745,9 +777,23 @@ export const Select: FC<SelectProps> = ({
                 />
               ) : null}
               <span className={view.optionTextClassName}>
-                <span className={resolveSelectOptionLabelClassName(option)}>{option.label}</span>
+                <span className={resolveSelectOptionLabelClassName(option)}>
+                  {view.isPicker && option.keyLabel ? (
+                    <span className={view.optionKeyClassName}>
+                      {option.keyLabel}
+                      <span className={view.optionKeyGapClassName}> </span>
+                    </span>
+                  ) : null}
+                  {option.label}
+                </span>
                 {option.hint ? (
-                  <span className={view.optionHintClassName}>{option.hint}</span>
+                  <span
+                    className={resolveSelectOptionHintClassName(option, view.isPicker)}
+                    // У строки пикера пояснение уже в `aria-description`.
+                    aria-hidden={view.isPicker || undefined}
+                  >
+                    {option.hint}
+                  </span>
                 ) : null}
               </span>
               {option.meta ? <span className={view.optionMetaClassName}>{option.meta}</span> : null}
@@ -761,10 +807,28 @@ export const Select: FC<SelectProps> = ({
               ) : null}
             </div>
           );
+          // Отбивка группы — узел без роли перед пунктом: в listbox владеть
+          // можно только пунктами и группами.
+          return view.isPicker && option.separatorBefore ? (
+            <Fragment key={option.value}>
+              <div className={view.optionSeparatorClassName} aria-hidden="true" />
+              {row}
+            </Fragment>
+          ) : (
+            row
+          );
         })
       )}
     </div>
   );
+
+  // Строка состояния строк пикера — под списком, вне его прокрутки.
+  const footerNode =
+    view.isPicker && footer ? (
+      <p className={view.footerClassName} role="status">
+        {footer}
+      </p>
+    ) : null;
 
   const errorMessage = hasError ? (
     <p id={errorId} className={view.errorClassName} role="alert">
@@ -779,6 +843,7 @@ export const Select: FC<SelectProps> = ({
       <div {...rest} ref={rootRef} className={view.rootClassName}>
         {renderSearchInput()}
         {listbox}
+        {footerNode}
         {errorMessage}
       </div>
     );
@@ -853,6 +918,7 @@ export const Select: FC<SelectProps> = ({
             <div className={view.sheetContentClassName}>
               {view.showSheetSearch ? renderSearchInput() : null}
               {listbox}
+              {footerNode}
             </div>
           </div>
         </div>
@@ -940,6 +1006,7 @@ export const Select: FC<SelectProps> = ({
               // узле, чтобы listbox по-прежнему владел пунктами напрямую.
               <div ref={dropdownRef} className={view.dropdownClassName} style={dropdownStyle}>
                 {listbox}
+                {footerNode}
               </div>
             ),
             portalTarget,

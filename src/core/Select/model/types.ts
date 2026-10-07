@@ -28,12 +28,44 @@ export type SelectSize = 'default' | 'compact';
  */
 export type SelectOptionTone = 'default' | 'muted' | 'accent';
 
+/**
+ * Облик строк списка. `default` — пункт 1.12: метка ● / ○ справа, пояснение
+ * второй строкой в одну строку с многоточием. `picker` — строка пикера K-17
+ * (страница 08 проекта Claude Design, ADR-063): точка выбранного слева в общем
+ * слоте, иконка 16 (`renderOptionIcon` / слот `#option-icon`), ключ задачи моно
+ * перед названием, разделитель перед пунктом, строка состояния под списком.
+ * От 768 пояснение — второй строкой с переносом; в листе (ниже 768) строки 44 в
+ * одну строку, пояснение читает только скринридер (`aria-description`), а
+ * невыбираемые пункты не выводятся (решение владельца 06.10, ADR-063 р. 5).
+ */
+export type SelectOptionStyle = 'default' | 'picker';
+
+/**
+ * Краска пояснения в строке пикера: `default` — `--sub`; `warn` — `--warn`,
+ * последствие выбора («Эпик DEV-3 будет снят», K-17). У погашенного пункта
+ * пояснение всегда `--sub`: это причина, а не предупреждение.
+ */
+export type SelectOptionHintTone = 'default' | 'warn';
+
 export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
   /** Вторая строка пункта — пояснение под подписью. */
   hint?: string;
+  /** Краска пояснения в строке пикера (`optionStyle: 'picker'`). См. `SelectOptionHintTone`. */
+  hintTone?: SelectOptionHintTone;
+  /**
+   * Ключ задачи моноширинным перед названием — строка пикера (`DEV-14`, K-17).
+   * В облике `default` не рисуется.
+   */
+  keyLabel?: string;
+  /**
+   * Линия перед пунктом — отбивка группы: «Без эпика» от эпиков, «Все» от типов
+   * (K-17). Только облик `picker`; в листе строки и так разделены линиями, и
+   * отбивки там нет.
+   */
+  separatorBefore?: boolean;
   /** Цветовой образец слева: любое валидное значение `background`. */
   swatch?: string;
   /**
@@ -118,6 +150,14 @@ export interface SelectViewInput {
    * показывает рамку активного пункта только тогда (`listClassName`).
    */
   keyboardNavigation?: boolean;
+  /** Облик строк. См. `SelectOptionStyle`. */
+  optionStyle?: SelectOptionStyle;
+  /**
+   * Вид поверхности встроенного списка — панель или лист контейнера (поповер
+   * сообщает его адаптеру). У отдельного селекта не нужен: вид у него свой
+   * (`presentation`).
+   */
+  container?: SheetResolvedPresentation;
 }
 
 /** Пропсы, по которым ядро проверяет, что у списка есть имя и понятный облик. */
@@ -178,6 +218,16 @@ export interface SelectView {
   optionHintClassName: string;
   optionMarkClassName: string;
   optionMetaClassName: string;
+  /** Слот иконки 16 строки пикера. */
+  optionIconClassName: string;
+  /** Ключ задачи строки пикера. */
+  optionKeyClassName: string;
+  /** Пробел нулевой ширины между ключом и названием — для имени пункта. */
+  optionKeyGapClassName: string;
+  /** Линия перед пунктом строки пикера (`separatorBefore`). */
+  optionSeparatorClassName: string;
+  /** Строка состояния под списком (`footer`), `role="status"`. */
+  footerClassName: string;
   swatchClassName: string;
   emptyClassName: string;
   searchClassName: string;
@@ -214,4 +264,12 @@ export interface SelectView {
   chevronGlyph: string | null;
   isEmbedded: boolean;
   isCompact: boolean;
+  /** Строки пикера K-17 (`optionStyle: 'picker'`). */
+  isPicker: boolean;
+  /**
+   * Строки пикера в листе — свой лист у отдельного селекта или лист контейнера
+   * у встроенного: невыбираемые пункты не выводятся, пояснение — только
+   * описанием пункта.
+   */
+  isPickerSheet: boolean;
 }

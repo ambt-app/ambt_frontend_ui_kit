@@ -663,3 +663,141 @@
   font-size: 15px;
   line-height: 1.4;
 }
+
+/* Строки пикера K-17 (`optionStyle: 'picker'`, страница 08 проекта Claude
+ * Design, NFPopover; ADR-063 р. 5). Значения строки и листа остаются китовыми
+ * (ADR-061, решение 2: K-09 и K-17 рисовались по киту 1.11.0, по значениям прав
+ * кит), из кадра — только то, чего у пункта кита не было: точка выбранного слева
+ * (общий слот `.ambt-selection`, core/Popup/styles.scss), иконка 16, ключ задачи,
+ * отбивка группы, строка состояния и узкий зазор 6 между ними («узкий отступ
+ * иконка — текст», K-17). Метки ● / ○ справа нет — выбранное отмечает точка.
+ *
+ * Модификатор на списке, а не на корне: у отдельного селекта список уезжает
+ * порталом. Правила стоят в конце файла: селекторы той же специфичности, что у
+ * встроенного и у листа, и выигрывают порядком. */
+.ambt-select__list--picker .ambt-select__option {
+  /* Пояснение второй строкой: точка, иконка и мета встают по первой строке, а
+   * не по центру двух — как в кадре (`align-items:flex-start`). */
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* Колонка точки и иконка — высотой в строку подписи (`1lh`): их середина — на
+ * середине первой строки при любом кегле (панель 13.5, встроенный 13, лист 15) и
+ * межстрочном (`normal` у встроенного). */
+.ambt-select__list--picker .ambt-selection {
+  height: 1lh;
+}
+
+/* Иконка потребителя (`renderOptionIcon` / `#option-icon`) — 16, как в кадре.
+ * Краска своя у иконки; погашенный пункт красит слот --sub, и иконка на
+ * `currentColor` гаснет вместе с подписью. */
+.ambt-select__option-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 1lh;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Ключ задачи — моно 12.5 --accT перед названием, зазор 6 (K-17). Стоит внутри
+ * подписи, поэтому многоточие режет название, а ключ остаётся целым. */
+.ambt-select__option-key {
+  margin-right: 6px;
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 12.5px;
+}
+
+/* Пробел между ключом и названием — в разметке ради имени пункта («DEV-3
+ * Онбординг», а не «DEV-3Онбординг»), но без ширины: зазор 6 даёт поле ключа. */
+.ambt-select__option-key-gap {
+  font-size: 0;
+}
+
+/* Выбранное — точка и вес 600, как у K-07 и `PopupItem.selected`. У встроенного
+ * списка без облика пикера вес остаётся 400 (прототип :1151). */
+.ambt-select__list--picker .ambt-select__option--selected .ambt-select__option-label {
+  font-weight: 600;
+}
+
+/* Пояснение от 768 — причина или последствие: читается целиком, с переносом, а
+ * не режется многоточием (довод — у `.ambt-popup__item-hint`). */
+.ambt-select__list--picker .ambt-select__option-hint {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ambt-select__option-hint--warn {
+  color: var(--warn);
+}
+
+/* Погашенный пункт пикера — цветом --sub, а не прозрачностью панели (.55), как
+ * пункт листа и K-17: причина под ним должна читаться (ADR-034, расчёт — у
+ * `.ambt-action-sheet__item-hint`). Цвет — и подписи с ключом: тон подписи
+ * (muted, accent) и краска ключа стоят на них самих. */
+.ambt-select__list--picker .ambt-select__option--disabled,
+.ambt-select__list--picker .ambt-select__option--disabled .ambt-select__option-label,
+.ambt-select__list--picker .ambt-select__option--disabled .ambt-select__option-key {
+  opacity: 1;
+  color: var(--sub);
+}
+
+/* Отбивка группы (`separatorBefore`): линия --bw --line, поля 4 / 10 — кадр K-17
+ * (`margin:4px 10px`), толщина и краска — `Separator` кита. Узел без роли: в
+ * listbox владеть можно только пунктами и группами. */
+.ambt-select__option-separator {
+  flex: none;
+  height: var(--bw);
+  margin: 4px 10px;
+  background: var(--line);
+}
+
+/* Строка состояния под списком (`footer`, `role="status"`): «Показаны первые 20 —
+ * уточните запрос». Поля 10 / 10 / 6, 12.5 --sub, линия сверху — кадр K-17. Стоит
+ * вне прокрутки списка: при длинной выдаче она не уезжает. */
+.ambt-select__footer {
+  flex: none;
+  margin: 4px 0 0;
+  padding: 10px 10px 6px;
+  border-top: var(--bw) solid var(--line);
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* В панели отдельного селекта поля списка (5) — на списке, а строка состояния
+ * под ним: те же 5 по бокам и снизу ставят её текст под текст пунктов. */
+.ambt-select__dropdown .ambt-select__footer {
+  margin: 4px 5px 5px;
+}
+
+/* Лист (ниже 768): строки 44 в одну строку (K-17), точка, иконка и подпись — по
+ * центру. Поля, кегль 15 и линии между строками — пункта листа кита. */
+.ambt-sheet__content .ambt-select__list--picker .ambt-select__option {
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+/* Второй строки в листе нет: пояснение читает только скринридер — оно же
+ * `aria-description` пункта. Отбивки тоже нет: строки листа и так разделены
+ * линиями. */
+.ambt-sheet__content .ambt-select__list--picker .ambt-select__option-hint,
+.ambt-sheet__content .ambt-select__list--picker .ambt-select__option-separator {
+  display: none;
+}
+
+/* Строка состояния в листе — во всю ширину, как строки списка (поля листа 20). */
+.ambt-sheet__content .ambt-select__footer {
+  margin: 0 -20px;
+  padding: 10px 20px 6px;
+}

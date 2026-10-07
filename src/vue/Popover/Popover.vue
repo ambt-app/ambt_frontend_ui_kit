@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, normalizeClass, ref, useAttrs, watch } from 'vue';
+import { computed, nextTick, normalizeClass, provide, ref, useAttrs, watch } from 'vue';
 import {
   holdSheetHeight,
   measurePopover,
@@ -14,6 +14,7 @@ import {
   trackSheetKeyboardInset,
 } from '../../core';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
+import { POPOVER_PRESENTATION_KEY } from './lib/presentation';
 import type { PopoverCloseReason, PopoverProps } from './model/types';
 
 /**
@@ -90,6 +91,8 @@ let focused = false;
 
 const shown = computed(() => props.open && props.anchor !== null);
 const resolved = useSheetPresentation(() => props.presentation);
+// Вид — содержимому: строки пикера `Select` в листе ведут себя иначе (K-17).
+provide(POPOVER_PRESENTATION_KEY, resolved);
 
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);

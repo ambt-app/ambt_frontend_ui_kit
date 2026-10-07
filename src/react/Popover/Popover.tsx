@@ -24,6 +24,7 @@ import {
   trackSheetKeyboardInset,
 } from '../../core';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
+import { PopoverPresentationContext } from './lib/PopoverPresentationContext';
 import type { PopoverProps } from './model/types';
 
 /**
@@ -369,7 +370,12 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
             {label}
           </p>
         ) : null}
-        <div className={view.bodyClassName}>{children}</div>
+        <div className={view.bodyClassName}>
+          {/* Вид — содержимому: строки пикера `Select` в листе ведут себя иначе (K-17). */}
+          <PopoverPresentationContext.Provider value={view.isSheet ? 'sheet' : 'panel'}>
+            {children}
+          </PopoverPresentationContext.Provider>
+        </div>
       </div>
     </div>,
     portalTarget,

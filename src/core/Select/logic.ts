@@ -93,8 +93,11 @@ export const resolveOptionMark = (
   selected: boolean,
   multiple: boolean,
   embedded = false,
+  picker = false,
 ): string => {
-  if (embedded && !multiple) {
+  // Строка пикера отмечает выбранное точкой слева, в общем слоте (K-17), — метка
+  // справа была бы вторым тем же самым.
+  if (picker || (embedded && !multiple)) {
     return '';
   }
   if (selected) {
@@ -140,6 +143,8 @@ export const resolveSelectView = ({
   size = 'default',
   presentation = 'panel',
   keyboardNavigation = false,
+  optionStyle = 'default',
+  container = 'panel',
 }: SelectViewInput): SelectView => {
   const variant = resolveSelectVariant(variantInput, embedded);
   // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
@@ -159,6 +164,7 @@ export const resolveSelectView = ({
   // на узком экране даёт уже он.
   const isSheet = !embedded && presentation === 'sheet';
   const showSearchInput = isSearch && !isSheet && (!isMulti || open);
+  const isPicker = optionStyle === 'picker';
 
   return {
     rootClassName: [
@@ -189,9 +195,13 @@ export const resolveSelectView = ({
     sheetBackdropClassName: sheetClassNames.backdrop,
     sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
     sheetContentClassName: sheetClassNames.content,
-    listClassName: keyboardNavigation
-      ? `${selectClassNames.list} ${selectClassNames.listKeyboard}`
-      : selectClassNames.list,
+    listClassName: [
+      selectClassNames.list,
+      keyboardNavigation ? selectClassNames.listKeyboard : null,
+      isPicker ? selectClassNames.listPicker : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
     optionClassName: selectClassNames.option,
     optionActiveClassName: selectClassNames.optionActive,
     optionSelectedClassName: selectClassNames.optionSelected,
@@ -201,6 +211,11 @@ export const resolveSelectView = ({
     optionHintClassName: selectClassNames.optionHint,
     optionMarkClassName: selectClassNames.optionMark,
     optionMetaClassName: selectClassNames.optionMeta,
+    optionIconClassName: selectClassNames.optionIcon,
+    optionKeyClassName: selectClassNames.optionKey,
+    optionKeyGapClassName: selectClassNames.optionKeyGap,
+    optionSeparatorClassName: selectClassNames.optionSeparator,
+    footerClassName: selectClassNames.footer,
     swatchClassName: selectClassNames.swatch,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
@@ -219,6 +234,8 @@ export const resolveSelectView = ({
     chevronGlyph: isCompact ? SELECT_COMPACT_CHEVRON : null,
     isEmbedded: embedded,
     isCompact,
+    isPicker,
+    isPickerSheet: isPicker && (embedded ? container === 'sheet' : isSheet),
   };
 };
 
@@ -427,6 +444,29 @@ export const getDisplayedSelectOptions = (
   }
   return filterSelectOptions(options, query);
 };
+
+/**
+ * Пункты, которые выводит строка пикера в листе: невыбираемых там нет (решение
+ * владельца 06.10, K-17; ADR-063 р. 5). От 768 погашенный пункт остаётся на месте
+ * с причиной второй строкой. Отбрасываются до клавиатуры и пустого состояния:
+ * стрелки, Enter и «пусто» видят ровно то, что нарисовано.
+ */
+export const hideUnselectableSelectOptions = (
+  options: SelectOption[],
+  hide: boolean,
+): SelectOption[] => (hide ? options.filter((option) => !option.disabled) : options);
+
+/**
+ * Классы пояснения пункта. Краску `warn` пояснение берёт только в строке пикера
+ * и только у выбираемого пункта: у погашенного это причина, а не последствие.
+ */
+export const resolveSelectOptionHintClassName = (
+  { hintTone = 'default', disabled = false }: Pick<SelectOption, 'hintTone' | 'disabled'>,
+  picker = false,
+): string =>
+  picker && hintTone === 'warn' && !disabled
+    ? `${selectClassNames.optionHint} ${selectClassNames.optionHintWarn}`
+    : selectClassNames.optionHint;
 
 export const findSelectOption = (
   options: SelectOption[],

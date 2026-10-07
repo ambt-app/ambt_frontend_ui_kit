@@ -37,6 +37,11 @@ export const selectClassNames = {
    * активного пункта в листе — только с этим модификатором (ADR-058).
    */
   listKeyboard: 'ambt-select__list--keyboard',
+  /**
+   * Строки пикера K-17. Модификатор на списке, а не на корне: у отдельного
+   * селекта список уезжает порталом из-под корня.
+   */
+  listPicker: 'ambt-select__list--picker',
   option: 'ambt-select__option',
   optionActive: 'ambt-select__option--active',
   optionSelected: 'ambt-select__option--selected',
@@ -51,6 +56,17 @@ export const selectClassNames = {
   optionHint: 'ambt-select__option-hint',
   optionMark: 'ambt-select__option-mark',
   optionMeta: 'ambt-select__option-meta',
+  optionIcon: 'ambt-select__option-icon',
+  optionKey: 'ambt-select__option-key',
+  /**
+   * Пробел между ключом и названием нулевой ширины: зазор даёт поле ключа, а
+   * пробел нужен имени пункта — без него скринридер читал бы «DEV-3Онбординг».
+   */
+  optionKeyGap: 'ambt-select__option-key-gap',
+  /** Пояснение-последствие в строке пикера — `--warn`. */
+  optionHintWarn: 'ambt-select__option-hint--warn',
+  optionSeparator: 'ambt-select__option-separator',
+  footer: 'ambt-select__footer',
   swatch: 'ambt-select__swatch',
   empty: 'ambt-select__empty',
   errorMessage: 'ambt-select__error',
