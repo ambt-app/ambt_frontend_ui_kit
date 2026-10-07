@@ -1258,20 +1258,17 @@ describe('Popover sheet keeps its height (vue)', () => {
   const dialogOf = (): HTMLElement =>
     document.querySelector<HTMLElement>('[role="dialog"]') as HTMLElement;
 
+  const boards = [
+    { value: 'dev', label: 'Разработка' },
+    { value: 'ops', label: 'Операции' },
+    { value: 'qa', label: 'Тестирование' },
+  ];
+
   const mountBoardPicker = async (presentation: 'auto' | 'panel' | 'sheet' = 'sheet') => {
     const wrapper = mount(Popover, {
       props: { open: true, anchor: makeAnchor(), width: 280, label: 'Выбор доски', presentation },
       slots: {
-        default: () =>
-          h(Select, {
-            embedded: true,
-            'aria-label': 'Доска',
-            options: [
-              { value: 'dev', label: 'Разработка' },
-              { value: 'ops', label: 'Операции' },
-              { value: 'qa', label: 'Тестирование' },
-            ],
-          }),
+        default: () => h(Select, { embedded: true, 'aria-label': 'Доска', options: boards }),
       },
       attachTo: document.body,
     });
@@ -1300,6 +1297,80 @@ describe('Popover sheet keeps its height (vue)', () => {
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
     sheet.resize(dialog, 120);
     expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  /**
+   * Как плашки карточки задачи в трекере: строкой поиска управляет родитель
+   * поповера и фильтрует выдачу сам. Запрос читается в рендере родителя, а не в
+   * слоте, — и каждый символ перерисовывает `Popover` с новым слотом и новым
+   * слушателем `close`: удержание не должно сниматься и на этом. `countRender`
+   * считает перерисовки родителя.
+   */
+  const ControlledBoardPicker = defineComponent({
+    props: {
+      anchor: { type: Object as PropType<HTMLElement>, required: true },
+      countRender: { type: Function as PropType<() => void>, required: true },
+    },
+    setup(props) {
+      const query = ref('');
+      return () => {
+        const current = query.value;
+        props.countRender();
+        return h(
+          Popover,
+          {
+            open: true,
+            anchor: props.anchor,
+            width: 280,
+            label: 'Выбор доски',
+            presentation: 'sheet',
+            onClose: () => {
+              query.value = '';
+            },
+          },
+          {
+            default: () =>
+              h(Select, {
+                embedded: true,
+                'aria-label': 'Доска',
+                options: boards.filter((board) => board.label.startsWith(current)),
+                searchValue: current,
+                'onUpdate:searchValue': (next: string) => {
+                  query.value = next;
+                },
+                filterOptions: false,
+              }),
+          },
+        );
+      };
+    },
+  });
+
+  // Поиском управляет родитель поповера: новый слот и слушатель `close` на
+  // каждом символе удержание не снимают.
+  it('keeps the height while the parent re-renders it on every typed character', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    const countRender = vi.fn();
+    mount(ControlledBoardPicker, {
+      props: { anchor: makeAnchor(), countRender },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const dialog = dialogOf();
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    const rendersBefore = countRender.mock.calls.length;
+
+    (document.querySelector('[role="combobox"]') as HTMLInputElement).focus();
+    await user.keyboard('Опер');
+    await flushPromises();
+    expect(countRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(sheet.observes(dialog)).toBe(true);
   });
 
   // Закрытие снимает удержание, и следующее открытие снова по содержимому.

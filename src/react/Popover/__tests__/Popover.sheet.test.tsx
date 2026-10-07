@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   actionSheetClassNames,
@@ -609,17 +609,49 @@ describe('Popover sheet keeps its height (react)', () => {
     vi.unstubAllGlobals();
   });
 
-  const boardPicker = (
-    <Select
-      embedded
-      aria-label="Доска"
-      options={[
-        { value: 'dev', label: 'Разработка' },
-        { value: 'ops', label: 'Операции' },
-        { value: 'qa', label: 'Тестирование' },
-      ]}
-    />
-  );
+  const boards = [
+    { value: 'dev', label: 'Разработка' },
+    { value: 'ops', label: 'Операции' },
+    { value: 'qa', label: 'Тестирование' },
+  ];
+
+  const boardPicker = <Select embedded aria-label="Доска" options={boards} />;
+
+  /**
+   * Как плашки карточки задачи в трекере: строкой поиска управляет родитель
+   * поповера и фильтрует выдачу сам. Каждый символ перерисовывает `Popover` с
+   * новыми `children` и новой стрелкой `onClose` — удержание не должно
+   * сниматься и на этом. `onRender` считает перерисовки родителя.
+   */
+  const ControlledBoardPicker = ({
+    anchor,
+    onRender,
+  }: {
+    anchor: HTMLElement;
+    onRender: () => void;
+  }) => {
+    const [query, setQuery] = useState('');
+    onRender();
+    return (
+      <Popover
+        open
+        anchor={anchor}
+        width={280}
+        label="Выбор доски"
+        presentation="sheet"
+        onClose={() => setQuery('')}
+      >
+        <Select
+          embedded
+          aria-label="Доска"
+          options={boards.filter((board) => board.label.startsWith(query))}
+          searchValue={query}
+          onSearchChange={setQuery}
+          filterOptions={false}
+        />
+      </Popover>
+    );
+  };
 
   // «Доска»: 347 → 179 px. Поверхность листа поповера — сама панель; пустая
   // выдача остаётся в листе прежней высоты.
@@ -642,6 +674,28 @@ describe('Popover sheet keeps its height (react)', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     sheet.resize(dialog, 120);
     expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+  });
+
+  // Поиском управляет родитель поповера: новые `children` и `onClose` на
+  // каждом символе удержание не снимают.
+  it('keeps the height while the parent re-renders it on every typed character', async () => {
+    const user = userEvent.setup();
+    const sheet = installSheetResize();
+    const onRender = vi.fn();
+    render(<ControlledBoardPicker anchor={makeAnchor()} onRender={onRender} />);
+    const dialog = screen.getByRole('dialog');
+
+    sheet.resize(dialog, 347);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    const rendersBefore = onRender.mock.calls.length;
+
+    await user.click(screen.getByRole('combobox', { name: 'Доска' }));
+    await user.keyboard('Опер');
+    expect(onRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    sheet.resize(dialog, 179);
+    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(sheet.observes(dialog)).toBe(true);
   });
 
   // Закрытие снимает удержание, и следующее открытие снова по содержимому.

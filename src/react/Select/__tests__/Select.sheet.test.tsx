@@ -1033,7 +1033,9 @@ describe('Select sheet keeps its height', () => {
 
   // Высота, снятая до клавиатуры или поворота, выше потолка лист не поднимает:
   // `min-height` в CSS сильнее `max-height`, поэтому удержание — через `min()`.
-  it('never holds the sheet above its ceiling', async () => {
+  // Раскладку jsdom не считает: здесь видно только, что адаптер пишет `min()` с
+  // потолком; совпадение потолка с `max-height` сторожит тест стилей.
+  it('holds through min() with the ceiling of the sheet', async () => {
     const user = userEvent.setup();
     const sheet = installSheetResize();
     render(

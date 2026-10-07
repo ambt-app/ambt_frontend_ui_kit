@@ -355,6 +355,21 @@ describe('holdSheetHeight', () => {
     expect(surface.style.minHeight).toBe('min(347px, 92%)');
   });
 
+  // Инлайн-стиль поверхности переписали со стороны: удержание возвращается в
+  // следующем кадре после замера, а не когда выдача перерастёт прежний пик.
+  it('restores the hold once something wipes it from the surface', () => {
+    const { layer, surface } = makeSheet();
+    holdSheetHeight(layer);
+    resize(surface, 347);
+    runFrames();
+
+    surface.style.minHeight = '';
+    resize(surface, 179);
+    runFrames();
+
+    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+  });
+
   // Safari до 15.4 `borderBoxSize` не отдаёт: та же коробка — `offsetHeight`.
   it('falls back to offsetHeight without borderBoxSize', () => {
     const { layer, surface } = makeSheet();
