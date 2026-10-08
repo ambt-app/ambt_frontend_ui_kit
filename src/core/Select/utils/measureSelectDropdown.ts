@@ -2,11 +2,25 @@ import { selectClassNames } from '../classNames';
 import { planSelectDropdownPosition, SELECT_DROPDOWN_VISIBLE_OPTIONS } from '../logic';
 import type { SelectDropdownPlan } from '../model/types';
 
-/** Сумма высот первых `count` пунктов; меньше пунктов — сумма всех. */
-const optionsHeight = (list: HTMLElement, count: number): number =>
-  Array.from(list.querySelectorAll<HTMLElement>(`.${selectClassNames.option}`))
-    .slice(0, count)
-    .reduce((sum, option) => sum + option.getBoundingClientRect().height, 0);
+/**
+ * Высота содержимого списка от его верха до низа `count`-го пункта; меньше
+ * пунктов — до низа последнего. Не сумма высот пунктов: между ними стоят
+ * отбивки групп пикера (`separatorBefore`, поля 4 + линия + 4), и сумма их
+ * теряла — панель выходила ниже своего списка на 9 на каждую отбивку, и при
+ * двух–пяти пунктах появлялась полоса прокрутки.
+ */
+const optionsHeight = (scroller: HTMLElement, count: number, paddingTop: number): number => {
+  const options = scroller.querySelectorAll<HTMLElement>(`.${selectClassNames.option}`);
+  const last = options[Math.min(count, options.length) - 1];
+  if (!last) {
+    return 0;
+  }
+  // Верх содержимого — под рамкой и верхним полем прокрутки; `scrollTop`
+  // возвращает его к началу списка, если тот уже прокручен.
+  const contentTop =
+    scroller.getBoundingClientRect().top + scroller.clientTop + paddingTop - scroller.scrollTop;
+  return last.getBoundingClientRect().bottom - contentTop;
+};
 
 /**
  * Снимает размеры поля и панели и считает по ним координаты.
@@ -36,9 +50,8 @@ export const measureSelectDropdown = (
   list.style.maxHeight = '';
 
   const scrollerStyles = getComputedStyle(scroller);
-  const padding =
-    Number.parseFloat(scrollerStyles.paddingTop || '0') +
-    Number.parseFloat(scrollerStyles.paddingBottom || '0');
+  const paddingTop = Number.parseFloat(scrollerStyles.paddingTop || '0');
+  const padding = paddingTop + Number.parseFloat(scrollerStyles.paddingBottom || '0');
   const panelStyles = getComputedStyle(list);
   const borders =
     Number.parseFloat(panelStyles.borderTopWidth || '0') +
@@ -46,7 +59,7 @@ export const measureSelectDropdown = (
 
   // scrollHeight уже включает паддинги, но не рамки; план считаем по border-box.
   const contentHeight = list.scrollHeight + borders;
-  const items = optionsHeight(list, SELECT_DROPDOWN_VISIBLE_OPTIONS);
+  const items = optionsHeight(scroller, SELECT_DROPDOWN_VISIBLE_OPTIONS, paddingTop);
   // Строка состояния строк пикера («Показаны первые 20…») стоит под списком, а не
   // в нём, и в предел пяти пунктов входит целиком: иначе панель срезала бы её.
   const footer = list.querySelector<HTMLElement>(`.${selectClassNames.footer}`);
