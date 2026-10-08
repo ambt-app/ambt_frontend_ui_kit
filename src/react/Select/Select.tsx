@@ -171,6 +171,11 @@ export const Select: FC<SelectProps> = ({
   sheetRef.current = view.isSheet;
   /** Строка поиска — в поле или в листе. Фокус на открытии уходит в неё. */
   const hasSearchInput = view.showSearchInput || view.showSheetSearch;
+  /**
+   * Фокус держит сам список (`searchable: false`), и он не выключен: выключенный
+   * список, как выключенная строка поиска, вне обхода Tab и без автофокуса.
+   */
+  const listTakesFocus = view.isListFocusable && !view.isDisabled;
   /** Заголовок листа: подпись поля, иначе его имя. */
   const sheetTitle = label ?? ariaLabel;
 
@@ -437,10 +442,10 @@ export const Select: FC<SelectProps> = ({
   // Без строки поиска фокус при монтировании получает сам список — как строка
   // поиска у встроенного: стрелки и Enter должны работать сразу, без Tab.
   useEffect(() => {
-    if (open && view.isListFocusable) {
+    if (open && listTakesFocus) {
       listRef.current?.focus({ preventScroll: true });
     }
-  }, [open, view.isListFocusable]);
+  }, [open, listTakesFocus]);
 
   useEffect(() => {
     if (!open) {
@@ -728,13 +733,22 @@ export const Select: FC<SelectProps> = ({
       // Без строки поиска имя и активный пункт несёт сам список: фокус на нём.
       aria-label={view.isListFocusable ? (ariaLabel ?? label) : undefined}
       aria-activedescendant={view.isListFocusable ? activeOptionId : undefined}
-      tabIndex={view.isListFocusable ? 0 : undefined}
-      onKeyDown={view.isListFocusable ? onTriggerKeyDown : undefined}
+      aria-disabled={(view.isListFocusable && view.isDisabled) || undefined}
+      tabIndex={listTakesFocus ? 0 : undefined}
+      onKeyDown={listTakesFocus ? onTriggerKeyDown : undefined}
       aria-multiselectable={isMulti || undefined}
       // Фокус остаётся на combobox: щелчок по пункту (или по «пусто») иначе
       // уводил его на div пункта или на body — и набор, стрелки, Enter и Esc
       // переставали доходить до списка. Сам click отменой mousedown не гасится.
-      onMouseDown={(event) => event.preventDefault()}
+      // Без строки поиска фокус держит сам список — щелчок ставит его на список:
+      // в поповере фокус до того мог стоять на панели, и стрелки до списка не
+      // доходили бы.
+      onMouseDown={(event) => {
+        event.preventDefault();
+        if (listTakesFocus) {
+          listRef.current?.focus({ preventScroll: true });
+        }
+      }}
     >
       {filteredOptions.length === 0 ? (
         // role=status: анонс пустого результата для screen reader (listbox без option).

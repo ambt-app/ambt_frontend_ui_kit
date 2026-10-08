@@ -822,24 +822,45 @@ watch(
   { immediate: true },
 );
 
+/**
+ * Фокус держит сам список (`searchable: false`), и он не выключен: выключенный
+ * список, как выключенная строка поиска, вне обхода Tab и без автофокуса.
+ */
+const listTakesFocus = computed(() => view.value.isListFocusable && !view.value.isDisabled);
+
+const focusList = () => {
+  rootRef.value?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+};
+
 // Без строки поиска фокус при монтировании получает сам список — как строка
 // поиска у встроенного: стрелки и Enter должны работать сразу, без Tab.
 watch(
-  [open, () => view.value.isListFocusable],
+  [open, listTakesFocus],
   async ([isOpen, focusable]) => {
     if (!isOpen || !focusable) {
       return;
     }
     await nextTick();
-    rootRef.value?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+    focusList();
   },
   { immediate: true },
 );
 
 /** Клавиатура строки поиска — у списка, когда фокус держит он (`searchable: false`). */
 const onListKeyDown = (event: KeyboardEvent) => {
-  if (view.value.isListFocusable) {
+  if (listTakesFocus.value) {
     onTriggerKeyDown(event);
+  }
+};
+
+/**
+ * Щелчок по списку, который держит фокус сам, ставит фокус на него: в поповере
+ * фокус до того мог стоять на панели, и стрелки до списка не доходили бы.
+ * Отмену нажатия делает сам `SelectListbox` — пункт фокус не забирает.
+ */
+const onListMouseDown = () => {
+  if (listTakesFocus.value) {
+    focusList();
   }
 };
 
@@ -850,9 +871,10 @@ const onListKeyDown = (event: KeyboardEvent) => {
 const focusableListAttrs = computed(() =>
   view.value.isListFocusable
     ? {
-        tabindex: 0,
+        tabindex: listTakesFocus.value ? 0 : undefined,
         'aria-label': ariaLabel.value ?? props.label,
         'aria-activedescendant': activeOptionId.value,
+        'aria-disabled': view.value.isDisabled || undefined,
       }
     : {},
 );
@@ -933,6 +955,7 @@ const optionClass = (option: SelectOption, index: number) =>
         :option-mark="optionMark"
         @select="selectOption"
         @keydown="onListKeyDown"
+        @mousedown="onListMouseDown"
       >
         <template v-if="$slots['option-icon']" #option-icon="scope">
           <slot name="option-icon" v-bind="scope" />

@@ -186,7 +186,7 @@ describe('Select sheet styles', () => {
     expect(
       scssDeclarations(
         rules,
-        `@media (hover: none) ${content} .${selectClassNames.list}:not(.${selectClassNames.listKeyboard}) .${selectClassNames.option}.${selectClassNames.optionActive}`,
+        `@media (hover: none) ${content} .${selectClassNames.list}:not(.${selectClassNames.listKeyboard}):not(:focus-visible) .${selectClassNames.option}.${selectClassNames.optionActive}`,
       ),
     ).toStrictEqual({ outline: 'none' });
   });

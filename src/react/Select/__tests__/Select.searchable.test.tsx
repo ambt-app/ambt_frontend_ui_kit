@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SelectOption } from '../../../core';
@@ -91,6 +91,37 @@ describe('Select searchable={false} (react)', () => {
 
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  // В поповере фокус до щелчка мог стоять на панели: щелчок по пункту обязан
+  // вернуть клавиатуру списку, а не оставить её снаружи.
+  it('takes focus back on a press inside the list', () => {
+    render(
+      <>
+        <button type="button">снаружи</button>
+        <Select embedded searchable={false} aria-label="Тип" options={types} value="task" />
+      </>,
+    );
+    const list = screen.getByRole('listbox', { name: 'Тип' });
+    screen.getByRole('button', { name: 'снаружи' }).focus();
+
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Баг' }));
+
+    expect(list).toHaveFocus();
+  });
+
+  it('keeps a disabled list out of the tab order and without autofocus', () => {
+    render(
+      <Select embedded searchable={false} disabled aria-label="Тип" options={types} value="task" />,
+    );
+    const list = screen.getByRole('listbox', { name: 'Тип' });
+
+    expect(list).not.toHaveAttribute('tabindex');
+    expect(list).toHaveAttribute('aria-disabled', 'true');
+    expect(list).not.toHaveFocus();
+
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Баг' }));
+    expect(list).not.toHaveFocus();
   });
 
   it('keeps the search line by default', () => {

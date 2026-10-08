@@ -88,6 +88,30 @@ describe('Select searchable: false (vue)', () => {
     expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
   });
 
+  // В поповере фокус до щелчка мог стоять на панели: щелчок по пункту обязан
+  // вернуть клавиатуру списку, а не оставить её снаружи.
+  it('takes focus back on a press inside the list', async () => {
+    await mountList();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+
+    const option = document.querySelector('[role="option"][id$="-option-bug"]') as HTMLElement;
+    option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    await flushPromises();
+
+    expect(document.activeElement).toBe(listbox());
+  });
+
+  it('keeps a disabled list out of the tab order and without autofocus', async () => {
+    await mountList({ disabled: true });
+    const list = listbox();
+
+    expect(list.hasAttribute('tabindex')).toBe(false);
+    expect(list.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).not.toBe(list);
+  });
+
   it('keeps the search line by default', async () => {
     await mountList({ searchable: undefined });
 
