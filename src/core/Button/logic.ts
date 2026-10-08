@@ -18,6 +18,7 @@ const toneClass: Record<ButtonTone, string> = {
 
 const sizeClass = {
   small: buttonClassNames.small,
+  compact: buttonClassNames.compact,
   normal: buttonClassNames.normal,
   large: buttonClassNames.large,
 } as const;

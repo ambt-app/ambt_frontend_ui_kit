@@ -4,7 +4,13 @@
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error' | 'link';
 
-export type ButtonSize = 'small' | 'normal' | 'large';
+/**
+ * `compact` — `normal` для тесного ряда: тот же кегль 13, поля 8 / 12 и зазор 6
+ * вместо 9 / 14 и 8. Кнопки мобильной шапки доски («Фильтры · N», «Ещё»,
+ * «+ Новая задача», кадр TW-03.10) с полями `normal` не влезают в 375. `small`
+ * мельче кадра — кегль 12.
+ */
+export type ButtonSize = 'small' | 'compact' | 'normal' | 'large';
 
 export type ButtonIconPosition = 'left' | 'right';
 

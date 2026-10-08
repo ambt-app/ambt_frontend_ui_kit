@@ -17,6 +17,7 @@ export const buttonClassNames = {
   toneDanger: 'ambt-button--tone-danger',
   dashed: 'ambt-button--dashed',
   small: 'ambt-button--small',
+  compact: 'ambt-button--compact',
   normal: 'ambt-button--normal',
   large: 'ambt-button--large',
   iconOnly: 'ambt-button--icon-only',

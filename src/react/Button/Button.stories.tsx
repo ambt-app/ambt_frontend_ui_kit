@@ -36,7 +36,7 @@ const meta: Meta<typeof Button> = {
     dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
-      options: ['small', 'normal', 'large'],
+      options: ['small', 'compact', 'normal', 'large'],
     },
     iconPosition: {
       control: 'inline-radio',
@@ -89,10 +89,14 @@ export const Sizes: Story = {
   render: () => (
     <Row>
       <Button size="small">Small</Button>
+      <Button size="compact">Compact</Button>
       <Button size="normal">Normal</Button>
       <Button size="large">Large</Button>
       <Button size="small" icon={<HomeIcon />}>
         Small
+      </Button>
+      <Button size="compact" icon={<HomeIcon />}>
+        Compact
       </Button>
       <Button size="normal" icon={<HomeIcon />}>
         Normal
