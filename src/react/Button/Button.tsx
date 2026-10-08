@@ -82,7 +82,9 @@ export const Button: FC<ButtonProps> = ({
       disabled={view.isDisabled}
       data-active={view.dataActive}
       aria-busy={view.ariaBusy}
-      aria-pressed={view.ariaPressed}
+      // `active` задаёт нажатость сам; без него `aria-pressed` потребителя
+      // остаётся — иначе `undefined` после `rest` затирал бы его.
+      aria-pressed={view.ariaPressed ?? rest['aria-pressed']}
       aria-label={ariaLabel}
     >
       {content}

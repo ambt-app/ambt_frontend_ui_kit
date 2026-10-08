@@ -80,6 +80,16 @@ describe('Button (vue)', () => {
     expect(wrapper.get('button').attributes('aria-pressed')).toBeUndefined();
   });
 
+  // Нажатость без `active` — без его подложки, как в React-адаптере.
+  it('keeps the consumer aria-pressed when active is not passed', async () => {
+    const { wrapper } = await mountWithRouter(
+      { 'aria-pressed': 'true' },
+      { default: () => 'Toggle' },
+    );
+
+    expect(wrapper.get('button').attributes('aria-pressed')).toBe('true');
+  });
+
   it('disables the control and shows a spinner while loading', async () => {
     const { wrapper } = await mountWithRouter(
       { loading: true, 'aria-label': 'Save' },

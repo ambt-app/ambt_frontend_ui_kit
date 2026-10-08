@@ -60,6 +60,24 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveAttribute('aria-pressed');
   });
 
+  // Нажатость без `active` — без его подложки, например подпись внутри
+  // применённой плашки `ButtonGroup`.
+  it('keeps the consumer aria-pressed when active is not passed', () => {
+    renderAt(<Button aria-pressed>Toggle</Button>);
+
+    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('lets active win over the consumer aria-pressed', () => {
+    renderAt(
+      <Button active={false} aria-pressed>
+        Toggle
+      </Button>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('disables the control and shows a spinner while loading', () => {
     renderAt(
       <Button loading aria-label="Save">
