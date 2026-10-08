@@ -611,6 +611,30 @@ export const PickerEpic: Story = {
 };
 
 /**
+ * Поле формы со строками пикера («Эпик» в «Новой задаче»): панель у поля. В ней
+ * три пункта и отбивка группы — панель обязана вместить их без полосы прокрутки
+ * (приёмка C-21, F1: замер терял отбивку, и список выходил на 9 выше окна).
+ */
+export const PickerField: Story = {
+  name: 'Picker · поле',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('');
+    return (
+      <div style={{ width: 320 }}>
+        <Select
+          label="Эпик"
+          optionStyle="picker"
+          options={epicPicker.slice(0, 3)}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderTypeIcon}
+        />
+      </div>
+    );
+  },
+};
+
+/**
  * Лист поповера (ниже 768): строки 44 в одну строку, невыбираемых пунктов нет,
  * пояснение — только описанием пункта (K-17). Вид задан явно, чтобы лист был
  * виден на любом окне.
