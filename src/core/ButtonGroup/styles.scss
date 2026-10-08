@@ -87,7 +87,13 @@
  * подпись упирается в край своей подложки: поле на стыке у неё снято (чип
  * «Заблокированные» трекера; эталон — чип «Эпик», кадр TW-03.8). Нажатость
  * кнопки остаётся в `aria-pressed`. Специфичность выше правил варианта
- * (`.ambt-button--ghost[data-active="true"]:not(:disabled)`). */
-.ambt-button-group[data-active="true"] > .ambt-button[data-active="true"] {
+ * (`.ambt-button--ghost[data-active="true"]:not(:disabled)`).
+ *
+ * Только рамочная и призрачная: нажатое состояние --s2 красят они, а заливку
+ * основной и ошибочной правило снимать не должно. Отклик на наведение не
+ * теряется — у нажатой призрачной его нет и так (`:not([data-active])`), у
+ * рамочной его нет вовсе. */
+.ambt-button-group[data-active="true"] > .ambt-button--ghost[data-active="true"],
+.ambt-button-group[data-active="true"] > .ambt-button--secondary[data-active="true"] {
   background: transparent;
 }
