@@ -31,7 +31,7 @@ const meta = {
     dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
-      options: ['small', 'normal', 'large'],
+      options: ['small', 'compact', 'normal', 'large'],
     },
     iconPosition: {
       control: 'inline-radio',
@@ -100,9 +100,11 @@ export const Sizes: Story = {
     template: `
       <Row>
         <Button size="small">Small</Button>
+        <Button size="compact">Compact</Button>
         <Button size="normal">Normal</Button>
         <Button size="large">Large</Button>
         <Button size="small"><template #icon><HomeIcon /></template>Small</Button>
+        <Button size="compact"><template #icon><HomeIcon /></template>Compact</Button>
         <Button size="normal"><template #icon><HomeIcon /></template>Normal</Button>
         <Button size="large"><template #icon><HomeIcon /></template>Large</Button>
         <Button size="small" icon-only aria-label="Home"><template #icon><HomeIcon /></template></Button>

@@ -53,6 +53,7 @@ describe('Button link styles', () => {
     const at = scssRuleIndex(rules, linkSelector);
 
     expect(at).toBeGreaterThan(scssRuleIndex(rules, `.${buttonClassNames.small}`));
+    expect(at).toBeGreaterThan(scssRuleIndex(rules, `.${buttonClassNames.compact}`));
     expect(at).toBeGreaterThan(scssRuleIndex(rules, `.${buttonClassNames.large}`));
   });
 });
@@ -130,6 +131,27 @@ describe('Button dashed styles', () => {
   it('стоит после базового правила кнопки', () => {
     expect(scssRuleIndex(rules, `.${buttonClassNames.dashed}`)).toBeGreaterThan(
       scssRuleIndex(rules, `.${buttonClassNames.root}`),
+    );
+  });
+});
+
+/**
+ * Compact — поля и зазор кадра TW-03.10 (мобильная шапка доски), остальное —
+ * от Normal: кегль 13 и иконка 16 базовые.
+ */
+describe('Button compact size', () => {
+  it('берёт поля 8 / 12 и зазор 6, без своего кегля', () => {
+    expect(scssDeclarations(rules, `.${buttonClassNames.compact}`)).toStrictEqual({
+      padding: '8px 12px',
+      gap: '6px',
+    });
+  });
+
+  // Кнопка-иконка обнуляет поля и зазор той же специфичностью — правило размера
+  // должно стоять раньше, иначе квадрат получил бы поля Compact.
+  it('стоит до кнопки-иконки', () => {
+    expect(scssRuleIndex(rules, `.${buttonClassNames.compact}`)).toBeLessThan(
+      scssRuleIndex(rules, `.${buttonClassNames.iconOnly}`),
     );
   });
 });
