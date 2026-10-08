@@ -475,7 +475,7 @@ export const PickerType: Story = {
     },
     template: `
       <div :style="[popoverSurface, { width: '300px' }]">
-        <Select v-model="value" embedded aria-label="Тип" option-style="picker" :options="typePicker">
+        <Select v-model="value" embedded :searchable="false" aria-label="Тип" option-style="picker" :options="typePicker">
           <template #option-icon="{ option }">
             <component
               :is="iconOf(option).icon"
@@ -550,7 +550,7 @@ export const PickerSheet: Story = {
         presentation="sheet"
         @close="anchor = null"
       >
-        <Select v-model="value" embedded aria-label="Тип" option-style="picker" :options="typePicker">
+        <Select v-model="value" embedded :searchable="false" aria-label="Тип" option-style="picker" :options="typePicker">
           <template #option-icon="{ option }">
             <component :is="iconOf(option).icon" v-if="iconOf(option)" aria-hidden="true" />
           </template>

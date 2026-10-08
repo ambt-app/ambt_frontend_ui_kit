@@ -63,6 +63,7 @@ const props = withDefaults(defineProps<SelectProps>(), {
   filterOptions: undefined,
   emptyText: 'No options',
   embedded: false,
+  searchable: true,
   size: 'default',
   presentation: 'auto',
   closeLabel: 'Close',
@@ -192,6 +193,7 @@ const view = computed(() => {
     open: open.value,
     className: consumerClass || undefined,
     embedded: props.embedded,
+    searchable: props.searchable,
     size: props.size,
     presentation: resolvedPresentation.value,
     keyboardNavigation: keyboardNavigation.value,
@@ -257,6 +259,7 @@ if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
       variant: props.variant,
       size: props.size,
       embedded: props.embedded,
+      searchable: props.searchable,
       label: props.label,
       ariaLabel: ariaLabel.value,
     })) {
@@ -709,7 +712,7 @@ onMounted(syncDropdown);
 
 // Синхронизация activeIndex при open / смене фильтра / value (parity с React).
 watch(
-  [open, filteredOptions, value, variant, () => props.embedded],
+  [open, filteredOptions, value, variant, () => props.embedded, () => props.searchable],
   ([isOpen]) => {
     if (!isOpen) {
       syncedOpen = false;
@@ -727,6 +730,7 @@ watch(
       variant: variant.value,
       value: value.value,
       embedded: props.embedded,
+      searchable: props.searchable,
       current: activeIndex.value,
       currentValue: syncedOptions[activeIndex.value]?.value,
       restart,
@@ -818,6 +822,63 @@ watch(
   { immediate: true },
 );
 
+/**
+ * Фокус держит сам список (`searchable: false`), и он не выключен: выключенный
+ * список, как выключенная строка поиска, вне обхода Tab и без автофокуса.
+ */
+const listTakesFocus = computed(() => view.value.isListFocusable && !view.value.isDisabled);
+
+const focusList = () => {
+  rootRef.value?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+};
+
+// Без строки поиска фокус при монтировании получает сам список — как строка
+// поиска у встроенного: стрелки и Enter должны работать сразу, без Tab.
+watch(
+  [open, listTakesFocus],
+  async ([isOpen, focusable]) => {
+    if (!isOpen || !focusable) {
+      return;
+    }
+    await nextTick();
+    focusList();
+  },
+  { immediate: true },
+);
+
+/** Клавиатура строки поиска — у списка, когда фокус держит он (`searchable: false`). */
+const onListKeyDown = (event: KeyboardEvent) => {
+  if (listTakesFocus.value) {
+    onTriggerKeyDown(event);
+  }
+};
+
+/**
+ * Щелчок по списку, который держит фокус сам, ставит фокус на него: в поповере
+ * фокус до того мог стоять на панели, и стрелки до списка не доходили бы.
+ * Отмену нажатия делает сам `SelectListbox` — пункт фокус не забирает.
+ */
+const onListMouseDown = () => {
+  if (listTakesFocus.value) {
+    focusList();
+  }
+};
+
+/**
+ * Атрибуты списка, который держит фокус сам (встроенный без строки поиска):
+ * имя, активный пункт и порядок обхода. Ложатся на корень `SelectListbox`.
+ */
+const focusableListAttrs = computed(() =>
+  view.value.isListFocusable
+    ? {
+        tabindex: listTakesFocus.value ? 0 : undefined,
+        'aria-label': ariaLabel.value ?? props.label,
+        'aria-activedescendant': activeOptionId.value,
+        'aria-disabled': view.value.isDisabled || undefined,
+      }
+    : {},
+);
+
 /** Метка выбора: `●` у выбранной, `○` у остальных в множественном (ядро). */
 const optionMark = (value: string): string =>
   resolveOptionMark(isSelected(value), isMulti.value, props.embedded, view.value.isPicker);
@@ -872,6 +933,7 @@ const optionClass = (option: SelectOption, index: number) =>
          позицию и закрытие даёт контейнер (прототип :1146–1157). -->
     <template v-if="view.isEmbedded">
       <input
+        v-if="view.showSearchInput"
         ref="searchRef"
         v-bind="searchInputAttrs"
         @input="onSearchInput"
@@ -879,7 +941,9 @@ const optionClass = (option: SelectOption, index: number) =>
         @keydown="onTriggerKeyDown"
         @click.stop="setOpen(true)"
       />
+      <!-- Без строки поиска фокус, имя и клавиатура — у самого списка. -->
       <SelectListbox
+        v-bind="focusableListAttrs"
         :listbox-id="listboxId"
         :option-id-prefix="`${id}-option-`"
         :options="filteredOptions"
@@ -890,6 +954,8 @@ const optionClass = (option: SelectOption, index: number) =>
         :is-selected="isSelected"
         :option-mark="optionMark"
         @select="selectOption"
+        @keydown="onListKeyDown"
+        @mousedown="onListMouseDown"
       >
         <template v-if="$slots['option-icon']" #option-icon="scope">
           <slot name="option-icon" v-bind="scope" />
