@@ -139,6 +139,12 @@ export interface SelectViewInput {
   className?: string;
   /** Встроенный режим: только строка поиска и список, без поля и портала. */
   embedded?: boolean;
+  /**
+   * Строка поиска у встроенного списка. `false` — короткий список без неё
+   * («Тип» задачи, кадр NF-02): фокус и стрелки держит сам список. У
+   * отдельного селекта поиск задаёт `variant`, и ось не действует.
+   */
+  searchable?: boolean;
   size?: SelectSize;
   /**
    * Вид списка сейчас — уже разрешённый адаптером по оси `presentation`
@@ -166,6 +172,7 @@ export interface SelectPropsCheckInput {
   variant?: SelectVariant;
   size?: SelectSize;
   embedded?: boolean;
+  searchable?: boolean;
   label?: string;
   ariaLabel?: string;
 }
@@ -177,6 +184,11 @@ export interface SelectActiveIndexInput {
   variant?: SelectVariant;
   value: string | string[] | undefined;
   embedded?: boolean;
+  /**
+   * Встроенный список без строки поиска: на открытии активен выбранный пункт,
+   * а не первый — стрелки идут от текущего значения (паттерн listbox APG).
+   */
+  searchable?: boolean;
   /** Активный пункт на прошлом проходе; встроенный режим его бережёт. */
   current?: number;
   /**
@@ -254,6 +266,11 @@ export interface SelectView {
   showSearchInput: boolean;
   /** Строка поиска первой строкой листа — у поисковых вариантов в листе. */
   showSheetSearch: boolean;
+  /**
+   * Фокус держит сам список: встроенный без строки поиска. Адаптер даёт ему
+   * `tabIndex`, имя, `aria-activedescendant` и клавиатуру строки поиска.
+   */
+  isListFocusable: boolean;
   /** Список рисуется листом снизу, а не панелью у поля (ADR-058). */
   isSheet: boolean;
   /** Слой листа во весь экран: общий класс слоя и фолбэк `z-index` селекта. */

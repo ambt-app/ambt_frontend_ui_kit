@@ -614,3 +614,54 @@ describe('Select picker review fixes', () => {
     expect(filterSelectOptions(epics, 'эпик').map((option) => option.value)).toEqual(['none']);
   });
 });
+
+/**
+ * Встроенный список без строки поиска (`searchable: false`, приёмка C-21 F2):
+ * короткий список вроде «Тип» задачи (кадр NF-02).
+ */
+describe('Select searchable: false', () => {
+  const types = [
+    { value: 'epic', label: 'Эпик', disabled: true },
+    { value: 'story', label: 'История' },
+    { value: 'task', label: 'Задача' },
+  ];
+
+  it('drops the search line and hands focus to the list', () => {
+    const view = resolveSelectView({ embedded: true, searchable: false });
+
+    expect(view.showSearchInput).toBe(false);
+    expect(view.isListFocusable).toBe(true);
+  });
+
+  it('keeps the search line by default and on a standalone field', () => {
+    expect(resolveSelectView({ embedded: true }).showSearchInput).toBe(true);
+    expect(resolveSelectView({ embedded: true }).isListFocusable).toBe(false);
+    // У отдельного поиск задаёт variant — ось не действует.
+    expect(resolveSelectView({ variant: 'search', searchable: false }).isListFocusable).toBe(false);
+  });
+
+  // Без строки поиска стрелки идут от текущего значения (паттерн listbox APG).
+  it('starts on the selected enabled option, otherwise the first enabled', () => {
+    const at = (value: string | undefined) =>
+      resolveSelectActiveIndex({
+        options: types,
+        variant: 'search',
+        value,
+        embedded: true,
+        searchable: false,
+      });
+
+    expect(at('task')).toBe(2);
+    expect(at('epic')).toBe(1);
+    expect(at(undefined)).toBe(1);
+  });
+
+  it('warns when a standalone field gets searchable: false', () => {
+    expect(resolveSelectPropsWarnings({ searchable: false })).toEqual([
+      expect.stringContaining('searchable'),
+    ]);
+    expect(
+      resolveSelectPropsWarnings({ embedded: true, searchable: false, ariaLabel: 'Тип' }),
+    ).toEqual([]);
+  });
+});

@@ -545,7 +545,8 @@ const PickerPopover = ({
 /**
  * Строки пикера K-17 (`optionStyle="picker"`) — «Тип» у задачи с подзадачами:
  * точка у выбранного слева, иконка типа, погашенные пункты на месте с причиной
- * второй строкой (от 768).
+ * второй строкой (от 768). Строки поиска нет (`searchable={false}`, кадр NF-02):
+ * фокус и стрелки — у самого списка.
  */
 export const PickerType: Story = {
   name: 'Picker · Тип',
@@ -555,6 +556,7 @@ export const PickerType: Story = {
       <div style={{ ...popoverSurface, width: 300 }}>
         <Select
           embedded
+          searchable={false}
           aria-label="Тип"
           optionStyle="picker"
           options={typePicker}
@@ -574,6 +576,7 @@ export const PickerTypeConsequences: Story = {
     <div style={{ ...popoverSurface, width: 300 }}>
       <Select
         embedded
+        searchable={false}
         aria-label="Тип"
         optionStyle="picker"
         options={typeConsequences}
@@ -623,6 +626,7 @@ export const PickerSheet: Story = {
       <PickerPopover label="Тип" presentation="sheet">
         <Select
           embedded
+          searchable={false}
           aria-label="Тип"
           optionStyle="picker"
           options={typePicker}

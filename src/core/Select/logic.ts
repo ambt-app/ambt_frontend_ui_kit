@@ -58,13 +58,22 @@ export const resolveSelectActiveIndex = ({
   variant = 'default',
   value,
   embedded = false,
+  searchable = true,
   current = -1,
   currentValue,
   restart = true,
 }: SelectActiveIndexInput): number => {
   if (embedded) {
     if (restart) {
-      return firstEnabledIndex(options);
+      if (searchable) {
+        return firstEnabledIndex(options);
+      }
+      // Без строки поиска Enter не берёт «лучшее совпадение»: на открытии
+      // активен выбранный пункт, и стрелки идут от него (паттерн listbox APG).
+      const picked = options.findIndex(
+        (option) => !option.disabled && isSelectOptionSelected(variant, value, option.value),
+      );
+      return picked >= 0 ? picked : firstEnabledIndex(options);
     }
     // Пункт бережётся по значению: номер у него меняется, когда список
     // пересобран тем же запросом (смена панель / лист у строк пикера). Пункта
@@ -150,6 +159,7 @@ export const resolveSelectView = ({
   open: openInput = false,
   className,
   embedded = false,
+  searchable = true,
   size = 'default',
   presentation = 'panel',
   keyboardNavigation = false,
@@ -173,7 +183,10 @@ export const resolveSelectView = ({
   // Встроенный листом не бывает: его поверхность — контейнер (поповер), и лист
   // на узком экране даёт уже он.
   const isSheet = !embedded && presentation === 'sheet';
-  const showSearchInput = isSearch && !isSheet && (!isMulti || open);
+  // Встроенный без строки поиска (`searchable: false`) — только список, и фокус
+  // держит он сам.
+  const isListFocusable = embedded && !searchable;
+  const showSearchInput = isSearch && !isSheet && (!isMulti || open) && !isListFocusable;
   const isPicker = optionStyle === 'picker';
 
   return {
@@ -238,6 +251,7 @@ export const resolveSelectView = ({
     showChips,
     showSearchInput,
     showSheetSearch: isSearch && isSheet,
+    isListFocusable,
     isSheet,
     // Каретка у всех вариантов: в прототипе каждое поле кончается ▾, лупы там нет.
     // У встроенного списка поля нет, а значит, и каретки.
@@ -329,11 +343,13 @@ export const planSelectDropdownPosition = ({
  *   держится на `aria-label` (встроенному годится и `label` — он ляжет туда же).
  *   Без имени скринридер прочтёт только плейсхолдер или ничего.
  * - Компактным бывает только `variant: 'default'` — с другим размер не действует.
+ * - `searchable: false` — ось встроенного списка; у отдельного поиск задаёт `variant`.
  */
 export const resolveSelectPropsWarnings = ({
   variant = 'default',
   size = 'default',
   embedded = false,
+  searchable = true,
   label,
   ariaLabel,
 }: SelectPropsCheckInput): string[] => {
@@ -342,6 +358,11 @@ export const resolveSelectPropsWarnings = ({
   if (embedded && !named && !label?.trim()) {
     warnings.push(
       '[ambt-ui-kit] Select: an embedded list has no visible label — pass aria-label (or label) to name it.',
+    );
+  }
+  if (!embedded && !searchable) {
+    warnings.push(
+      '[ambt-ui-kit] Select: searchable={false} applies only to an embedded list; a standalone field takes search from variant.',
     );
   }
   if (!embedded && size === 'compact') {

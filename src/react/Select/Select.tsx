@@ -69,6 +69,7 @@ export const Select: FC<SelectProps> = ({
   filterOptions,
   emptyText = 'No options',
   embedded = false,
+  searchable = true,
   size = 'default',
   presentation = 'auto',
   closeLabel = 'Close',
@@ -98,6 +99,8 @@ export const Select: FC<SelectProps> = ({
   /** Строки пикера были в листе на прошлой синхронизации. */
   const syncedPickerSheetRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  /** Список, который держит фокус сам: встроенный без строки поиска. */
+  const listRef = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState<SelectDropdownPlan | null>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
@@ -153,6 +156,7 @@ export const Select: FC<SelectProps> = ({
     open,
     className,
     embedded,
+    searchable,
     size,
     presentation: resolvedPresentation,
     keyboardNavigation,
@@ -180,12 +184,13 @@ export const Select: FC<SelectProps> = ({
       variant: variantProp,
       size,
       embedded,
+      searchable,
       label,
       ariaLabel,
     })) {
       console.warn(warning);
     }
-  }, [variantProp, size, embedded, label, ariaLabel]);
+  }, [variantProp, size, embedded, searchable, label, ariaLabel]);
 
   const defaultPlaceholder = placeholder ?? (isSearch ? 'Search...' : 'Select an option');
 
@@ -429,6 +434,14 @@ export const Select: FC<SelectProps> = ({
     }
   }, [open, hasSearchInput, view.isSheet, portalTarget]);
 
+  // Без строки поиска фокус при монтировании получает сам список — как строка
+  // поиска у встроенного: стрелки и Enter должны работать сразу, без Tab.
+  useEffect(() => {
+    if (open && view.isListFocusable) {
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, view.isListFocusable]);
+
   useEffect(() => {
     if (!open) {
       syncedOpenRef.current = false;
@@ -458,6 +471,7 @@ export const Select: FC<SelectProps> = ({
         variant,
         value,
         embedded,
+        searchable,
         current,
         currentValue: previous[current]?.value,
         restart,
@@ -471,7 +485,7 @@ export const Select: FC<SelectProps> = ({
     syncedQueryRef.current = query;
     syncedOptionsRef.current = filteredOptions;
     syncedPickerSheetRef.current = view.isPickerSheet;
-  }, [open, filteredOptions, query, variant, value, embedded, view.isPickerSheet]);
+  }, [open, filteredOptions, query, variant, value, embedded, searchable, view.isPickerSheet]);
 
   /**
    * Довести активный пункт до видимой зоны. Через флаг, а не по одному только
@@ -705,11 +719,17 @@ export const Select: FC<SelectProps> = ({
   // встроенного.
   const listbox = (
     <div
+      ref={view.isListFocusable ? listRef : undefined}
       id={listboxId}
       className={view.listClassName}
       role="listbox"
       // В листе у списка есть видимый заголовок — подпись поля.
       aria-labelledby={view.isSheet && sheetTitle ? sheetTitleId : undefined}
+      // Без строки поиска имя и активный пункт несёт сам список: фокус на нём.
+      aria-label={view.isListFocusable ? (ariaLabel ?? label) : undefined}
+      aria-activedescendant={view.isListFocusable ? activeOptionId : undefined}
+      tabIndex={view.isListFocusable ? 0 : undefined}
+      onKeyDown={view.isListFocusable ? onTriggerKeyDown : undefined}
       aria-multiselectable={isMulti || undefined}
       // Фокус остаётся на combobox: щелчок по пункту (или по «пусто») иначе
       // уводил его на div пункта или на body — и набор, стрелки, Enter и Esc
@@ -859,7 +879,7 @@ export const Select: FC<SelectProps> = ({
     // закрытие даёт контейнер (прототип :1146–1157).
     return (
       <div {...rest} ref={rootRef} className={view.rootClassName}>
-        {renderSearchInput()}
+        {view.showSearchInput ? renderSearchInput() : null}
         {listbox}
         {footerNode}
         {errorMessage}

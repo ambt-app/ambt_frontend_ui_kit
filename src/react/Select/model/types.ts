@@ -129,6 +129,8 @@ interface SelectBaseProps
 interface SelectFieldProps {
   embedded?: false;
   size?: Exclude<SelectSize, 'compact'>;
+  /** Ось встроенного списка: у поля поиск задаёт `variant`. */
+  searchable?: never;
 }
 
 /**
@@ -141,6 +143,7 @@ interface SelectCompactProps {
   size: 'compact';
   'aria-label': string;
   variant?: 'default';
+  searchable?: never;
 }
 
 /**
@@ -150,18 +153,27 @@ interface SelectCompactProps {
  * своих слушателей документа у встроенного списка нет).
  *
  * Всегда открыт: `open` / `defaultOpen` не действуют, закрытие только
- * сообщается — `onOpenChange(false)` после выбора в одиночном списке и по Esc
- * в строке поиска. Работает как поиск (`default` → `search`, `multi` →
- * `multi-search`); строка поиска получает фокус при монтировании. Enter
- * выбирает активный пункт — первый доступный, пока стрелки его не сдвинули.
+ * сообщается — `onOpenChange(false)` после выбора в одиночном списке и по Esc.
+ * Работает как поиск (`default` → `search`, `multi` → `multi-search`); строка
+ * поиска получает фокус при монтировании. Enter выбирает активный пункт —
+ * первый доступный, пока стрелки его не сдвинули.
+ *
+ * `searchable: false` — короткий список без строки поиска («Тип» задачи, кадр
+ * NF-02): фокус при монтировании получает сам список (`tabIndex`,
+ * `aria-activedescendant`), стрелки, Enter, пробел и Esc — те же. Активен на
+ * открытии выбранный пункт, иначе первый доступный. В `Popover` фокус после
+ * замера уводит панель — как и со строкой поиска, наводку даёт `initialFocus`
+ * контейнера (узел `[role="listbox"]`).
  *
  * Имя обязательно: `aria-label` или `label` (подпись не рисуется, а ложится
- * в имя строки поиска).
+ * в имя строки поиска или списка).
  */
-type SelectEmbeddedProps = { embedded: true; size?: Exclude<SelectSize, 'compact'> } & (
-  | { 'aria-label': string }
-  | { label: string }
-);
+type SelectEmbeddedProps = {
+  embedded: true;
+  size?: Exclude<SelectSize, 'compact'>;
+  /** Строка поиска. По умолчанию `true`; `false` — фокус держит сам список. */
+  searchable?: boolean;
+} & ({ 'aria-label': string } | { label: string });
 
 export type SelectProps = SelectBaseProps &
   (SelectFieldProps | SelectCompactProps | SelectEmbeddedProps);
