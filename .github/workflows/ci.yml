@@ -6,6 +6,17 @@ on:
     branches:
       - main
 
+# Один прогон на PR: новый push в PR отменяет прогон старой головы — и идущий, и
+# ждущий в очереди. На своём раннере у репозитория один экземпляр, и устаревшие
+# головы стояли в очереди перед живыми. Push в main не группируется вовсе
+# (ключ — run_id): в общей группе GitHub отменял бы ждущий прогон промежуточного
+# мержа и при cancel-in-progress: false, и коммит оставался бы с отменённым CI.
+# Отмена хукам раннера не мешает: слот и лок освобождаются по живости
+# Runner.Worker, порты — при перехвате лока (infra/ci-runner в platform-репо).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   packages: read
