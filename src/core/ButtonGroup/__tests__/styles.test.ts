@@ -67,4 +67,15 @@ describe('ButtonGroup styles', () => {
       background: 'var(--s2)',
     });
   });
+
+  // Нажатая кнопка в применённой плашке второй подложки не кладёт: --s2
+  // полупрозрачна, и на тёмных стилистиках сегмент выходил бы темнее плашки.
+  it('не красит нажатую кнопку поверх применённой плашки', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `${rootSelector}[data-active="true"] > .ambt-button[data-active="true"]`,
+      ),
+    ).toStrictEqual({ background: 'transparent' });
+  });
 });
