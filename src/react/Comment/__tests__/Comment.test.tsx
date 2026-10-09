@@ -171,6 +171,29 @@ describe('Comment (react)', () => {
     expect(screen.getByRole('button', { name: 'Изменить' })).toHaveFocus();
   });
 
+  // Пока сохранение идёт, «Сохранить» погашена — фокус с неё уходит в поле, и Esc
+  // по-прежнему отменяет правку, а не закрывает шторку. После неудачи — так же.
+  it('keeps the focus in the edit while it saves', async () => {
+    const user = userEvent.setup();
+    const onDocumentKey = vi.fn();
+    const onCancel = vi.fn();
+    const props = { ...base, editing: true, draft: 'Черновик', onSave: () => undefined, onCancel };
+    const { rerender } = render(<Comment {...props} saveLabel="Сохранить" />);
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toHaveFocus();
+
+    rerender(<Comment {...props} saveLabel="Сохранить" saving />);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+
+    rerender(<Comment {...props} saveLabel="Сохранить" saving={false} />);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    document.addEventListener('keydown', onDocumentKey);
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalled();
+    expect(onDocumentKey).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }));
+    document.removeEventListener('keydown', onDocumentKey);
+  });
+
   // Способ отменить — в описании поля.
   it('describes the field by the cancel hint', async () => {
     const user = userEvent.setup();

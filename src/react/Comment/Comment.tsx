@@ -108,6 +108,27 @@ export const Comment: FC<CommentProps> = ({
     articleRef.current?.querySelector<HTMLElement>('[data-comment-edit]')?.focus();
   }, [editing]);
 
+  // Сохранение пошло — «Сохранить» гаснет нативным `disabled`. Chrome фокусирует
+  // кнопку на нажатии, и фокус с погасшей кнопки падает в `body`: Esc дошёл бы до
+  // шторки и закрыл её вместе с правкой, в том числе после неудачного запроса.
+  // Возвращаем фокус в поле — оно ещё на месте, и Esc снова отменяет правку.
+  // Погасшая кнопка ловится и до того, как браузер уведёт с неё фокус.
+  useLayoutEffect(() => {
+    if (!editing || !saving) {
+      return;
+    }
+    const active = document.activeElement;
+    const lost =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement &&
+        active.disabled &&
+        articleRef.current?.contains(active) === true);
+    if (lost) {
+      fieldRef.current?.focus();
+    }
+  }, [editing, saving]);
+
   const onFieldKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
       event.preventDefault();
