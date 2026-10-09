@@ -144,6 +144,46 @@ describe('planMentionSuggest', () => {
     expect(plan.left).toBe(viewport.width - POPOVER_VIEWPORT_MARGIN - MENTION_MAX_WIDTH);
   });
 
+  // Узкая панель у края прижимается по своей ширине, а не по наибольшей 340:
+  // иначе «@» оставался бы правее неё.
+  it('presses a narrow panel to the edge by its own width', () => {
+    const plan = planMentionSuggest({
+      field,
+      caretLeft: 800,
+      viewport,
+      presentation: 'panel',
+      panelWidth: 240,
+    });
+
+    expect(plan.left).toBe(viewport.width - POPOVER_VIEWPORT_MARGIN - 240);
+    // Ширина шире предела — предел.
+    expect(
+      planMentionSuggest({
+        field,
+        caretLeft: 800,
+        viewport,
+        presentation: 'panel',
+        panelWidth: 500,
+      }).left,
+    ).toBe(viewport.width - POPOVER_VIEWPORT_MARGIN - MENTION_MAX_WIDTH);
+  });
+
+  // Под полем места — только до экранной клавиатуры.
+  it('counts the room below the field down to the on-screen keyboard', () => {
+    const plan = planMentionSuggest({
+      field: { left: 16, top: 40, bottom: 100, width: 343 },
+      caretLeft: 0,
+      viewport: { width: 375, height: 812 },
+      presentation: 'sheet',
+      bottomInset: 336,
+    });
+
+    expect(plan).toMatchObject({
+      placement: 'bottom',
+      maxHeight: 812 - 336 - 100 - POPOVER_GAP - POPOVER_VIEWPORT_MARGIN,
+    });
+  });
+
   // NF-07.5: на 375 — над полем во всю его ширину, каретка не прицел.
   it('spans the field on a narrow screen', () => {
     const narrow = { left: 16, top: 400, bottom: 444, width: 343 };

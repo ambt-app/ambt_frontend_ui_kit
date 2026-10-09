@@ -213,6 +213,7 @@ export {
   type MentionSuggestView,
   type MentionSuggestViewInput,
   measureMentionLimit,
+  measureMentionWidth,
   measureTextareaCaret,
   mentionSuggestClassNames,
   planMentionSuggest,

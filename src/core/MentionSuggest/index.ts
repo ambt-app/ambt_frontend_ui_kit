@@ -4,6 +4,7 @@ export {
   MENTION_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
   measureMentionLimit,
+  measureMentionWidth,
   planMentionSuggest,
   resolveMentionActiveIndex,
   resolveMentionKey,

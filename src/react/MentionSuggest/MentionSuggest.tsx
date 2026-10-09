@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import {
   type MentionPlan,
   measureMentionLimit,
+  measureMentionWidth,
   measureTextareaCaret,
   planMentionSuggest,
   raiseSelectDropdown,
@@ -20,6 +21,7 @@ import {
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveSelectDropdownTarget,
+  resolveSheetKeyboardInset,
   resolveSheetTopInset,
 } from '../../core';
 import { Avatar } from '../Avatar';
@@ -84,6 +86,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [plan, setPlan] = useState<MentionPlan | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  /** Ширина панели по содержимому — прижим у правого края окна. */
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
 
   /**
    * Свежие значения для слушателей поля: они вешаются на время открытия, а
@@ -131,6 +135,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         viewport: { width: window.innerWidth, height: window.innerHeight },
         presentation: resolved,
         topInset: resolveSheetTopInset(window.visualViewport),
+        bottomInset: resolveSheetKeyboardInset(window.innerHeight, window.visualViewport),
+        panelWidth,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
     };
@@ -138,23 +144,29 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     const viewport = window.visualViewport;
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(anchor);
+    // Набор после «@» переносит строку: номер «@» тот же, а место — другое.
+    // Рамка поля при этом может не меняться, и наблюдатель молчал бы.
+    anchor.addEventListener('input', measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     viewport?.addEventListener('resize', measure);
     viewport?.addEventListener('scroll', measure);
     return () => {
       observer?.disconnect();
+      anchor.removeEventListener('input', measure);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, caretIndex, resolved]);
+  }, [shown, portalTarget, anchor, caretIndex, resolved, panelWidth]);
 
-  // Предел высоты — пять строк; меряется по отрисованной выдаче.
+  // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
+  // меряются по отрисованной выдаче.
   // biome-ignore lint/correctness/useExhaustiveDependencies: выдача и состояние в теле не читаются, но меняют строки, по которым мерим
   useLayoutEffect(() => {
     setLimit(shown ? measureMentionLimit(panelRef.current) : null);
+    setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
   }, [shown, options, status, plan]);
 
   // Активная строка — в видимой части списка.

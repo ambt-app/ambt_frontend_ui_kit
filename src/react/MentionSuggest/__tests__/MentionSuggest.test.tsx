@@ -229,6 +229,19 @@ describe('MentionSuggest (react)', () => {
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('А. Соколов');
   });
 
+  // Набор после «@» переносит строку — место перемеряется на вводе, хотя номер
+  // «@» и рамка поля те же.
+  it('re-measures its place as the field takes input', async () => {
+    const user = userEvent.setup();
+    render(<Composer onClose={() => undefined} />);
+    await typeMention(user);
+    const measure = vi.spyOn(field(), 'getBoundingClientRect');
+
+    fireEvent.input(field());
+
+    expect(measure).toHaveBeenCalled();
+  });
+
   // NF-07.5: на 375 — над полем во всю ширину, строки под палец.
   it('spans the field and marks the narrow view', async () => {
     const user = userEvent.setup();

@@ -145,10 +145,16 @@ export const planMentionSuggest = ({
   viewport,
   presentation,
   topInset = 0,
+  bottomInset = 0,
+  panelWidth = null,
 }: MentionPlanInput): MentionPlan => {
+  // Клиентские координаты поля и `position: fixed` панели — от одного окна
+  // (layout viewport), как у листов кита (`trackSheetKeyboardInset`). Видна из
+  // него полоса между сдвигом видимой области сверху и клавиатурой снизу —
+  // место над полем и под ним считается внутри неё.
   const margin = POPOVER_VIEWPORT_MARGIN;
   const above = field.top - POPOVER_GAP - margin - topInset;
-  const below = viewport.height - field.bottom - POPOVER_GAP - margin;
+  const below = viewport.height - bottomInset - field.bottom - POPOVER_GAP - margin;
   const placement = above >= MENTION_MIN_HEIGHT || above >= below ? 'top' : 'bottom';
   const vertical = {
     bottom: placement === 'top' ? viewport.height - field.top + POPOVER_GAP : null,
@@ -161,8 +167,9 @@ export const planMentionSuggest = ({
     return { left: field.left, width: field.width, maxWidth: null, ...vertical };
   }
   const maxWidth = Math.min(MENTION_MAX_WIDTH, Math.max(viewport.width - margin * 2, 0));
+  const width = panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
   return {
-    left: clamp(field.left + caretLeft, margin, viewport.width - margin - maxWidth),
+    left: clamp(field.left + caretLeft, margin, viewport.width - margin - width),
     width: null,
     maxWidth,
     ...vertical,
@@ -206,4 +213,20 @@ export const measureMentionLimit = (panel: HTMLElement | null): number | null =>
   const reach =
     last.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + panel.scrollTop;
   return reach > 0 ? Math.ceil(reach + bottom) : null;
+};
+
+/**
+ * Ширина панели по содержимому — для прижима у правого края окна. Мерится с
+ * левым краем у нуля: у края окна ширина «по содержимому» ужалась бы до места,
+ * что осталось справа. Без раскладки (jsdom) — нет замера.
+ */
+export const measureMentionWidth = (panel: HTMLElement | null): number | null => {
+  if (!panel) {
+    return null;
+  }
+  const left = panel.style.left;
+  panel.style.left = '0px';
+  const width = panel.getBoundingClientRect().width;
+  panel.style.left = left;
+  return width > 0 ? Math.ceil(width) : null;
 };
