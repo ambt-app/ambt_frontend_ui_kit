@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../../Popover/logic';
 import { measureTextareaCaret } from '../caret';
 import { mentionSuggestClassNames } from '../classNames';
@@ -222,6 +222,26 @@ describe('measureTextareaCaret', () => {
     expect(document.body.childElementCount).toBe(before);
     expect(caret.left).toBe(2);
     expect(caret.top).toBe(3);
+    field.remove();
+  });
+
+  // Строка зеркала — ширина текста в поле: `clientWidth` (без полосы прокрутки и
+  // рамки) минус поля, а не `width` поля с его `box-sizing`.
+  it('wraps the mirror at the width of the text in the field', () => {
+    const field = document.createElement('textarea');
+    field.style.boxSizing = 'border-box';
+    field.style.width = '400px';
+    field.style.padding = '10px 12px';
+    Object.defineProperty(field, 'clientWidth', { configurable: true, value: 384 });
+    document.body.append(field);
+    const append = vi.spyOn(document.body, 'append');
+
+    measureTextareaCaret(field, 0);
+
+    const mirror = append.mock.calls[0]?.[0] as HTMLElement;
+    expect(mirror.style.boxSizing).toBe('content-box');
+    expect(mirror.style.width).toBe(`${384 - 24}px`);
+    append.mockRestore();
     field.remove();
   });
 });

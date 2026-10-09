@@ -96,8 +96,9 @@ describe('MentionSuggest (react)', () => {
     expect(field()).toHaveAttribute('aria-autocomplete', 'list');
     expect(field()).toHaveAttribute('aria-activedescendant', rows[0]?.id);
     expect(rows[0]).toHaveAttribute('aria-selected', 'true');
+    // `aria-controls` — на сам список, как у combobox по APG.
     expect(field().getAttribute('aria-controls')).toBe(
-      document.querySelector(`.${mentionSuggestClassNames.root}`)?.id,
+      screen.getByRole('listbox', { name: 'Упомянуть участника' }).id,
     );
 
     await user.keyboard('{ArrowDown}');
@@ -184,8 +185,10 @@ describe('MentionSuggest (react)', () => {
     );
     await typeMention(user);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Никого не нашли');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(await screen.findByRole('status')).toHaveTextContent('Никого не нашли');
+    // Список остаётся — пустым: на него ссылается поле.
+    expect(screen.getByRole('listbox')).toBeEmptyDOMElement();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(field()).not.toHaveAttribute('aria-activedescendant');
 
     rerender(<Composer status="error" emptyText="Никого не нашли" errorText="Не загрузился" />);
@@ -198,6 +201,19 @@ describe('MentionSuggest (react)', () => {
     await typeMention(user);
 
     expect(screen.getByRole('status')).toHaveTextContent('Загрузка…');
+  });
+
+  // Живой регион монтируется пустым, текст приходит следующим коммитом: иначе
+  // скринридер, увидев узел вместе с текстом, мог бы его не прочесть. Пока
+  // выдача есть, регион пуст и без полей.
+  it('keeps the status region mounted and empty while there are matches', async () => {
+    const user = userEvent.setup();
+    render(<Composer />);
+    await typeMention(user);
+
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    expect(status).not.toHaveClass(mentionSuggestClassNames.status);
   });
 
   // Набор следующей буквы не перескакивает выбор на другого человека.

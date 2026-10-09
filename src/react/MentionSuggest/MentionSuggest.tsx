@@ -109,6 +109,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     }
   }, [shown]);
 
+  /** Живой регион уже в документе — можно класть в него текст. */
+  const [liveReady, setLiveReady] = useState(false);
+  useEffect(() => {
+    setLiveReady(shown && portalTarget !== null);
+  }, [shown, portalTarget]);
+
   // Место панели: у каретки над полем (от 768) или над полем во всю ширину.
   // Перемер — на ресайзе окна, на сдвиге видимой области (клавиатура iOS), на
   // прокрутке и на росте самого поля.
@@ -172,7 +178,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       controls: anchor.getAttribute('aria-controls'),
       autocomplete: anchor.getAttribute('aria-autocomplete'),
     };
-    anchor.setAttribute('aria-controls', id);
+    anchor.setAttribute('aria-controls', listId);
     anchor.setAttribute('aria-autocomplete', 'list');
     return () => {
       for (const [name, value] of [
@@ -187,7 +193,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       }
       anchor.removeAttribute('aria-activedescendant');
     };
-  }, [shown, anchor, id]);
+  }, [shown, anchor, listId]);
 
   useLayoutEffect(() => {
     if (!shown || !anchor) {
@@ -262,42 +268,47 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       style={resolveMentionPanelStyle(plan, limit)}
       onMouseDown={keepFieldFocus}
     >
-      {view.showList ? (
-        <div id={listId} role="listbox" aria-label={label} className={view.listClassName}>
-          {options.map((option, index) => {
-            const optionView = resolveMentionOptionView({
-              active: index === active,
-              hasHint: Boolean(option.hint),
-            });
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
-              <div
-                key={option.value}
-                id={optionId(index)}
-                role="option"
-                aria-selected={index === active}
-                className={optionView.className}
-                onMouseMove={() => setActiveValue(option.value)}
-                onClick={() => onSelect(option)}
-              >
-                <Avatar size={26} aria-hidden="true">
-                  {option.initials}
-                </Avatar>
-                <span className={optionView.textClassName}>
-                  <span className={optionView.labelClassName}>{option.label}</span>
-                  {optionView.showHint ? (
-                    <span className={optionView.hintClassName}>{option.hint}</span>
-                  ) : null}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div role="status" className={view.statusClassName}>
-          {statusText}
-        </div>
-      )}
+      {/* Список есть всегда — на него ссылается `aria-controls` поля; пустой —
+          когда вместо выдачи строка состояния. */}
+      <div id={listId} role="listbox" aria-label={label} className={view.listClassName}>
+        {view.showList
+          ? options.map((option, index) => {
+              const optionView = resolveMentionOptionView({
+                active: index === active,
+                hasHint: Boolean(option.hint),
+              });
+              return (
+                // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
+                <div
+                  key={option.value}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={index === active}
+                  className={optionView.className}
+                  onMouseMove={() => setActiveValue(option.value)}
+                  onClick={() => onSelect(option)}
+                >
+                  <Avatar size={26} aria-hidden="true">
+                    {option.initials}
+                  </Avatar>
+                  <span className={optionView.textClassName}>
+                    <span className={optionView.labelClassName}>{option.label}</span>
+                    {optionView.showHint ? (
+                      <span className={optionView.hintClassName}>{option.hint}</span>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })
+          : null}
+      </div>
+      {/* Строка состояния — живой регион, смонтированный заранее: текст,
+          появившийся вместе с узлом, скринридеры часто не читают. Поэтому узел
+          есть всегда, а текст в него приходит следующим коммитом после
+          открытия (`liveReady`). Без текста у узла нет полей. */}
+      <div role="status" className={liveReady && statusText ? view.statusClassName : undefined}>
+        {liveReady ? statusText : null}
+      </div>
     </div>,
     portalTarget,
   );

@@ -7,12 +7,11 @@
  * символа в поле. Узел живёт один замер и уходит из документа.
  */
 
-/** Свойства, от которых зависит перенос и положение строк. */
+/**
+ * Свойства, от которых зависит перенос и положение строк. Ширины среди них нет:
+ * её зеркало берёт из `clientWidth` поля (см. ниже).
+ */
 const MIRRORED = [
-  'boxSizing',
-  'width',
-  'overflowX',
-  'overflowY',
   'borderTopWidth',
   'borderRightWidth',
   'borderBottomWidth',
@@ -61,6 +60,14 @@ export const measureTextareaCaret = (
   for (const property of MIRRORED) {
     mirror.style[property] = style[property];
   }
+  // Ширина строки — ровно та, что у текста в поле: `clientWidth` без полос
+  // прокрутки и рамки, минус поля. Копия `width` с `box-sizing` поля ошиблась бы:
+  // полоса прокрутки поля сужает строку, а у зеркала её нет, и перенос в
+  // зеркале расходился бы с полем — каретка считалась бы для другой строки.
+  const paddingX =
+    (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+  mirror.style.boxSizing = 'content-box';
+  mirror.style.width = `${Math.max(field.clientWidth - paddingX, 0)}px`;
   mirror.style.position = 'absolute';
   mirror.style.visibility = 'hidden';
   mirror.style.top = '0';
