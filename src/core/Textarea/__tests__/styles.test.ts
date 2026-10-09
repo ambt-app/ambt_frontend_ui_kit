@@ -49,4 +49,14 @@ describe('Textarea autoGrow styles', () => {
       'overflow-y': 'auto',
     });
   });
+
+  // NF-07.1 и NF-07.18: пустое поле комментария — 44, правка — 64, с рамкой обёртки.
+  it('starts the comment field at 44 and the edit at 64', () => {
+    expect(
+      scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}[rows='1']`),
+    ).toStrictEqual({ 'min-height': 'calc(44px - 2 * var(--bw))' });
+    expect(
+      scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}[rows='2']`),
+    ).toStrictEqual({ 'min-height': 'calc(64px - 2 * var(--bw))' });
+  });
 });
