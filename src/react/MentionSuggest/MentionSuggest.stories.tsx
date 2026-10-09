@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import type { MentionOption, MentionSuggestStatus } from '../../core';
 import { Textarea } from '../Textarea';
@@ -25,14 +25,9 @@ interface DemoProps {
  * дело трекера, здесь он нарочно простой: имя вставляется текстом.
  */
 const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: DemoProps) => {
-  const boxRef = useRef<HTMLDivElement>(null);
   const [field, setField] = useState<HTMLTextAreaElement | null>(null);
   const [value, setValue] = useState('Посмотрю конфиг после обеда, ');
   const [at, setAt] = useState<number | null>(null);
-
-  useLayoutEffect(() => {
-    setField(boxRef.current?.querySelector('textarea') ?? null);
-  }, []);
 
   const query = at === null ? '' : value.slice(at + 1).toLowerCase();
   const options = people.filter(
@@ -42,7 +37,6 @@ const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: 
 
   return (
     <div
-      ref={boxRef}
       style={{
         position: 'absolute',
         left: 0,
@@ -53,6 +47,7 @@ const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: 
       }}
     >
       <Textarea
+        ref={setField}
         aria-label="Комментарий"
         rows={2}
         value={value}
