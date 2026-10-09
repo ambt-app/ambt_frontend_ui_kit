@@ -1,0 +1,209 @@
+import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../Popover/logic';
+import { mentionSuggestClassNames } from './classNames';
+import type {
+  MentionKeyAction,
+  MentionKeyInput,
+  MentionOption,
+  MentionOptionView,
+  MentionPanelStyle,
+  MentionPlan,
+  MentionPlanInput,
+  MentionSuggestView,
+  MentionSuggestViewInput,
+} from './model/types';
+
+/**
+ * Подсказка упоминаний у каретки (K-14, NF-07.5, NF-07.15…07.17; ADR-064).
+ *
+ * Список участников по «@» в поле комментария: плашка 26, «И. Фамилия», почта
+ * второй строкой. Фокус остаётся в поле: стрелки ведут выбор, Enter и Tab
+ * выбирают, Esc закрывает (APG, combobox с `aria-activedescendant`). Разбор
+ * «@», фильтр по набранному и формат упоминания — у потребителя: кит не знает,
+ * что такое `@[uuid]`, и тем же списком воспользуется вики.
+ */
+
+/** Наибольшая ширина панели — 340 (NF-07.5, `max-width:340px`). */
+export const MENTION_MAX_WIDTH = 340;
+
+/**
+ * Пунктов на высоту панели, дальше список прокручивается: тот же предел, что у
+ * списка `Select` (`measureSelectDropdown`). Над полем комментария иначе вся
+ * организация накрыла бы ленту целиком.
+ */
+export const MENTION_VISIBLE_OPTIONS = 5;
+
+/**
+ * Места над полем меньше этого — подсказка встаёт под ним: две строки
+ * подсказки и поле 4 (NF-07.5, строка 44 на таче).
+ */
+const MENTION_MIN_HEIGHT = 96;
+
+export const resolveMentionSuggestView = ({
+  presentation = 'panel',
+  status = 'ready',
+  count,
+  className,
+}: MentionSuggestViewInput): MentionSuggestView => {
+  const isSheet = presentation === 'sheet';
+  const statusKind =
+    status === 'loading' ? 'loading' : status === 'error' ? 'error' : count === 0 ? 'empty' : null;
+  return {
+    rootClassName: [
+      mentionSuggestClassNames.root,
+      isSheet ? mentionSuggestClassNames.rootSheet : undefined,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    listClassName: mentionSuggestClassNames.list,
+    statusClassName: mentionSuggestClassNames.status,
+    showList: statusKind === null,
+    statusKind,
+    isSheet,
+  };
+};
+
+export const resolveMentionOptionView = ({
+  active,
+  hasHint,
+}: {
+  active: boolean;
+  hasHint: boolean;
+}): MentionOptionView => ({
+  className: [mentionSuggestClassNames.option, active && mentionSuggestClassNames.optionActive]
+    .filter(Boolean)
+    .join(' '),
+  textClassName: mentionSuggestClassNames.text,
+  labelClassName: mentionSuggestClassNames.label,
+  hintClassName: mentionSuggestClassNames.hint,
+  showHint: hasHint,
+});
+
+/**
+ * Активный пункт после смены выдачи: тот же участник, если он остался, иначе
+ * первый. Набор следующей буквы не должен перескакивать выбор на чужого, а
+ * пустая выдача — `-1`.
+ */
+export const resolveMentionActiveIndex = (
+  options: readonly MentionOption[],
+  activeValue: string | null,
+): number => {
+  if (options.length === 0) {
+    return -1;
+  }
+  const kept = activeValue === null ? -1 : options.findIndex((o) => o.value === activeValue);
+  return kept >= 0 ? kept : 0;
+};
+
+/**
+ * Что делает нажатие в поле, пока подсказка открыта. `null` — нажатие не её:
+ * поле получает его как обычно (набор, Shift+Enter, ⌘/Ctrl+Enter — отправка).
+ *
+ * Стрелки ходят по кругу. Enter и Tab выбирают активного — только без
+ * модификаторов и только когда выбирать есть из кого: у пустой выдачи Enter —
+ * новая строка, Tab — уход из поля. Esc закрывает всегда.
+ */
+export const resolveMentionKey = (
+  { key, shiftKey, altKey, ctrlKey, metaKey, isComposing }: MentionKeyInput,
+  { count, active }: { count: number; active: number },
+): MentionKeyAction | null => {
+  if (isComposing) {
+    return null;
+  }
+  if (key === 'Escape') {
+    return { type: 'close' };
+  }
+  if (count === 0 || altKey || ctrlKey || metaKey) {
+    return null;
+  }
+  if (key === 'ArrowDown') {
+    return { type: 'move', index: active < 0 ? 0 : (active + 1) % count };
+  }
+  if (key === 'ArrowUp') {
+    return { type: 'move', index: active <= 0 ? count - 1 : active - 1 };
+  }
+  if ((key === 'Enter' || key === 'Tab') && !shiftKey) {
+    return { type: 'select', index: active < 0 ? 0 : active };
+  }
+  return null;
+};
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), Math.max(min, max));
+
+/**
+ * Где стоит подсказка.
+ *
+ * От 768 — у каретки: левый край панели под «@», над полем с зазором поповера
+ * (6, `POPOVER_GAP`), ширина по содержимому до 340, к краю окна не ближе 12.
+ * Ниже 768 — над полем во всю его ширину (NF-07.5): палец и экранная клавиатура,
+ * а каретка там не прицел. Мало места над полем — под ним.
+ */
+export const planMentionSuggest = ({
+  field,
+  caretLeft,
+  viewport,
+  presentation,
+  topInset = 0,
+}: MentionPlanInput): MentionPlan => {
+  const margin = POPOVER_VIEWPORT_MARGIN;
+  const above = field.top - POPOVER_GAP - margin - topInset;
+  const below = viewport.height - field.bottom - POPOVER_GAP - margin;
+  const placement = above >= MENTION_MIN_HEIGHT || above >= below ? 'top' : 'bottom';
+  const vertical = {
+    bottom: placement === 'top' ? viewport.height - field.top + POPOVER_GAP : null,
+    top: placement === 'bottom' ? field.bottom + POPOVER_GAP : null,
+    maxHeight: Math.max(placement === 'top' ? above : below, 0),
+    placement,
+  } as const;
+
+  if (presentation === 'sheet') {
+    return { left: field.left, width: field.width, maxWidth: null, ...vertical };
+  }
+  const maxWidth = Math.min(MENTION_MAX_WIDTH, Math.max(viewport.width - margin * 2, 0));
+  return {
+    left: clamp(field.left + caretLeft, margin, viewport.width - margin - maxWidth),
+    width: null,
+    maxWidth,
+    ...vertical,
+  };
+};
+
+/** План — в инлайн-стиль. Без плана панель вставлена, но не видна: ей нечем встать. */
+export const resolveMentionPanelStyle = (
+  plan: MentionPlan | null,
+  limit: number | null = null,
+): MentionPanelStyle => {
+  if (!plan) {
+    return { visibility: 'hidden' };
+  }
+  const maxHeight = limit === null ? plan.maxHeight : Math.min(plan.maxHeight, limit);
+  return {
+    left: `${plan.left}px`,
+    ...(plan.top === null ? {} : { top: `${plan.top}px` }),
+    ...(plan.bottom === null ? {} : { bottom: `${plan.bottom}px` }),
+    ...(plan.width === null ? {} : { width: `${plan.width}px` }),
+    ...(plan.maxWidth === null ? {} : { maxWidth: `${plan.maxWidth}px` }),
+    maxHeight: `${maxHeight}px`,
+  };
+};
+
+/**
+ * Высота панели под пять пунктов (`MENTION_VISIBLE_OPTIONS`): от верха панели
+ * до низа пятого пункта плюс нижнее поле и рамка. Пунктов меньше — предела нет,
+ * панель по содержимому. Без раскладки (jsdom) — тоже нет.
+ */
+export const measureMentionLimit = (panel: HTMLElement | null): number | null => {
+  const rows = panel?.querySelectorAll<HTMLElement>('[role="option"]');
+  if (!panel || !rows || rows.length <= MENTION_VISIBLE_OPTIONS) {
+    return null;
+  }
+  const last = rows[MENTION_VISIBLE_OPTIONS - 1] as HTMLElement;
+  const style = getComputedStyle(panel);
+  const bottom =
+    (Number.parseFloat(style.paddingBottom) || 0) +
+    (Number.parseFloat(style.borderBottomWidth) || 0);
+  const reach =
+    last.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + panel.scrollTop;
+  return reach > 0 ? Math.ceil(reach + bottom) : null;
+};
