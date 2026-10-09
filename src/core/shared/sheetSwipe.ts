@@ -148,9 +148,11 @@ export const resolveSheetRelease = ({
     return 'dismiss';
   }
   if (velocity > SHEET_FLICK_SPEED) {
-    // Бросок вниз из раскрытого, пока лист выше свёрнутого, только сворачивает:
-    // закрыть одним взмахом можно лист, который уже свёрнут.
-    return detent === 'expanded' && shift === 0 ? 'collapsed' : 'dismiss';
+    // Бросок вниз из раскрытого только сворачивает, даже проскочив свёрнутую
+    // высоту: закрыть одним взмахом можно лист, который был свёрнут в начале
+    // жеста. Иначе закрытие зависело бы от того, на сколько пикселей взмах
+    // перелетел границу; дальний дотяг закрывает и так (порог выше).
+    return detent === 'expanded' ? 'collapsed' : 'dismiss';
   }
   if (velocity < -SHEET_FLICK_SPEED) {
     return detent === 'collapsed' ? 'expanded' : 'stay';
@@ -296,16 +298,23 @@ export const controlSheet = (
   };
 
   const request = (next: SheetDetent, from: number, shift: number): void => {
-    if (next === 'expanded' && detent() === 'collapsed') {
-      collapsedHeight = from;
-    }
     pending = { height: from, shift };
     onDetent(next);
   };
 
+  /**
+   * Свёрнутую высоту ядро запоминает, пока лист свёрнут и стоит в покое: у
+   * нажатия — перед раскрытием, у протяжки — на её начале (`beginDrag`). Не
+   * из высоты отпускания: лист, раскрытый протяжкой, отпущен где угодно ниже
+   * потолка, и такая «свёрнутая» высота не дала бы свернуть его обратно.
+   */
   const toggle = (): void => {
     const height = surface.getBoundingClientRect().height;
-    request(detent() === 'expanded' ? 'collapsed' : 'expanded', height, 0);
+    const expanding = detent() === 'collapsed';
+    if (expanding) {
+      collapsedHeight = height;
+    }
+    request(expanding ? 'expanded' : 'collapsed', height, 0);
   };
 
   const settle = (): void => {
@@ -341,7 +350,8 @@ export const controlSheet = (
       return;
     }
     const target = event.target as Element | null;
-    if (!target?.closest?.(SWIPE_ZONE_SELECTOR)) {
+    const zone = target?.closest?.(SWIPE_ZONE_SELECTOR);
+    if (!zone) {
       return;
     }
     pointerId = event.pointerId;
@@ -350,6 +360,18 @@ export const controlSheet = (
     lastTime = now();
     velocity = 0;
     dragging = false;
+    // Захват — сразу, на самой ручке или заголовке. Ручка — полоса 20 у верхнего
+    // края листа: взмах вверх уводит палец на затемнение раньше, чем наберётся
+    // порог протяжки, и без захвата движение туда до листа бы не дошло. Захват
+    // на зоне, а не на поверхности: цель щелчка остаётся ручкой, и нажатие
+    // переключает положение. Где захвата нет (jsdom), тянуть всё равно можно.
+    if (typeof zone.setPointerCapture === 'function') {
+      try {
+        zone.setPointerCapture(event.pointerId);
+      } catch {
+        // Указатель уже отпущен — жест доиграет без захвата.
+      }
+    }
   };
 
   const beginDrag = (): void => {
@@ -374,15 +396,6 @@ export const controlSheet = (
         ? startHeight
         : collapsedHeight || Math.min(startHeight, readLayerShare(layer, SHEET_COLLAPSED_CEILING));
     surface.style.transition = 'none';
-    // Захват — усиление, а не условие: без него жест теряется, если палец ушёл
-    // за край листа, но там, где его нет (jsdom), тянуть всё равно можно.
-    if (pointerId !== null && typeof surface.setPointerCapture === 'function') {
-      try {
-        surface.setPointerCapture(pointerId);
-      } catch {
-        // Указатель уже отпущен — жест доиграет без захвата.
-      }
-    }
   };
 
   const onPointerMove = (event: PointerEvent): void => {
@@ -470,6 +483,12 @@ export const controlSheet = (
   surface.addEventListener('pointerup', onPointerUp);
   surface.addEventListener('pointercancel', onPointerUp);
   surface.addEventListener('click', onClick, true);
+  // Страховка: отпускание, которое до листа не дошло (захват потерян), не должно
+  // клинить жест до закрытия листа. Дошедшее сюда уже обработано листом —
+  // `pointerId` к этому моменту снят.
+  const win = layer.ownerDocument.defaultView;
+  win?.addEventListener('pointerup', onPointerUp);
+  win?.addEventListener('pointercancel', onPointerUp);
 
   // --- Клавиатура раскрывает свёрнутый лист -------------------------------------
 
@@ -511,6 +530,8 @@ export const controlSheet = (
       surface.removeEventListener('pointerup', onPointerUp);
       surface.removeEventListener('pointercancel', onPointerUp);
       surface.removeEventListener('click', onClick, true);
+      win?.removeEventListener('pointerup', onPointerUp);
+      win?.removeEventListener('pointercancel', onPointerUp);
       viewport?.removeEventListener('resize', onViewport);
       releaseHold();
       pending = null;

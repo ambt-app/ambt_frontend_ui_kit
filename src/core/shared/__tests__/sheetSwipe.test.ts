@@ -102,18 +102,20 @@ describe('resolveSheetRelease', () => {
     ).toBe('dismiss');
   });
 
-  // Раскрытый лист взмахом вниз только сворачивается: закрыть одним взмахом
-  // можно уже свёрнутый.
+  // Раскрытый лист взмахом вниз только сворачивается — даже проскочив свёрнутую
+  // высоту: закрыть одним взмахом можно лист, свёрнутый в начале жеста.
   it('collapses an expanded sheet on a flick down', () => {
-    expect(
-      resolveSheetRelease({
-        ...base,
-        detent: 'expanded',
-        height: 660,
-        shift: 0,
-        velocity: SHEET_FLICK_SPEED + 0.1,
-      }),
-    ).toBe('collapsed');
+    for (const shift of [0, 64, SHEET_DISMISS_PX]) {
+      expect(
+        resolveSheetRelease({
+          ...base,
+          detent: 'expanded',
+          height: shift === 0 ? 660 : 300,
+          shift,
+          velocity: SHEET_FLICK_SPEED + 0.1,
+        }),
+      ).toBe('collapsed');
+    }
   });
 
   it('expands a collapsed sheet on a flick up', () => {
@@ -406,6 +408,46 @@ describe('controlSheet', () => {
 
     expect(surface.style.height).toBe('400px');
     expect(surface.style.transform).toBe('translateY(30px)');
+  });
+
+  // Раскрытый протяжкой лист сворачивается протяжкой обратно: свёрнутая высота —
+  // та, с которой тянули, а не высота отпускания.
+  it('collapses a sheet expanded by a drag back by a drag', () => {
+    drag(grabber, 500, 100);
+    expect(onDetent).toHaveBeenLastCalledWith('expanded');
+    control.settle();
+
+    pointer('pointerdown', grabber, 100);
+    time += 10;
+    pointer('pointermove', grabber, 100 + SHEET_SNAP_PX + 1);
+    expect(surface.style.height).toBe(`${EXPANDED_PX - SHEET_SNAP_PX - 1}px`);
+    expect(surface.style.transform).toBe('translateY(0px)');
+    time += 200;
+    pointer('pointerup', grabber, 100 + SHEET_SNAP_PX + 1);
+
+    expect(onDetent).toHaveBeenLastCalledWith('collapsed');
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  // Захват — на нажатии и на самой ручке: взмах вверх уводит палец на
+  // затемнение раньше порога протяжки, а цель щелчка должна остаться ручкой.
+  it('captures the pointer on the handle as soon as it is pressed', () => {
+    const capture = vi.fn();
+    grabber.setPointerCapture = capture;
+
+    pointer('pointerdown', grabber, 100);
+
+    expect(capture).toHaveBeenCalledWith(1);
+  });
+
+  // Отпускание, до листа не дошедшее, жест не клинит.
+  it('recovers from a release that never reached the sheet', () => {
+    pointer('pointerdown', grabber, 100);
+    pointer('pointerup', document.body, 100);
+
+    drag(grabber, 100, 100 + SHEET_DISMISS_PX + 20);
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   // Клавиатура выехала — свёрнутый лист раскрывается, и только на появлении.
