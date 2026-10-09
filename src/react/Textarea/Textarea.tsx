@@ -1,5 +1,5 @@
-import { type FC, useId } from 'react';
-import { hasContent, resolveTextareaView } from '../../core';
+import { type FC, type Ref, useCallback, useId, useLayoutEffect, useRef } from 'react';
+import { fitTextareaHeight, hasContent, resolveTextareaView } from '../../core';
 import type { TextareaProps } from './model/types';
 
 export const Textarea: FC<TextareaProps> = ({
@@ -10,6 +10,8 @@ export const Textarea: FC<TextareaProps> = ({
   className,
   id: idProp,
   rows = 4,
+  autoGrow = false,
+  ref,
   'aria-describedby': ariaDescribedBy,
   ...rest
 }) => {
@@ -21,7 +23,58 @@ export const Textarea: FC<TextareaProps> = ({
   const hasError = Boolean(error);
   // `hasContent`, а не `Boolean`: `hint={cond && '…'}` даёт `false`, и пустая
   // строка под полем не должна его описывать.
-  const view = resolveTextareaView({ disabled, hasError, hasHint: hasContent(hint), className });
+  const view = resolveTextareaView({
+    disabled,
+    hasError,
+    hasHint: hasContent(hint),
+    autoGrow,
+    className,
+  });
+
+  // Своя ссылка на поле — растущему полю, ссылка потребителя — ему же.
+  const controlRef = useRef<HTMLTextAreaElement | null>(null);
+  const setControl = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      controlRef.current = node;
+      assignRef(ref, node);
+    },
+    [ref],
+  );
+
+  // Высота растущего поля — по тексту: после каждого коммита значения и на
+  // смене ширины (перенос строк другой). Неуправляемое поле подстраивается на
+  // вводе — значения в пропах у него нет.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: значение в теле не читается, но меняет высоту текста
+  useLayoutEffect(() => {
+    if (autoGrow) {
+      fitTextareaHeight(controlRef.current);
+    }
+  }, [autoGrow, rest.value, rows]);
+
+  useLayoutEffect(() => {
+    const control = controlRef.current;
+    if (!autoGrow || !control) {
+      return;
+    }
+    const refit = (): void => fitTextareaHeight(control);
+    control.addEventListener('input', refit);
+    let width = control.clientWidth;
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            if (control.clientWidth !== width) {
+              width = control.clientWidth;
+              refit();
+            }
+          })
+        : null;
+    observer?.observe(control);
+    return () => {
+      control.removeEventListener('input', refit);
+      observer?.disconnect();
+      control.style.height = '';
+    };
+  }, [autoGrow]);
 
   // Порядок id — порядок чтения на экране: описание потребителя, ошибка, подсказка.
   const describedBy =
@@ -40,6 +93,7 @@ export const Textarea: FC<TextareaProps> = ({
       <div className={view.fieldClassName}>
         <textarea
           {...rest}
+          ref={setControl}
           id={id}
           rows={rows}
           disabled={view.isDisabled}
@@ -62,4 +116,13 @@ export const Textarea: FC<TextareaProps> = ({
       ) : null}
     </div>
   );
+};
+
+/** Ссылка потребителя — функция или объект. */
+const assignRef = <T,>(ref: Ref<T> | undefined, value: T | null): void => {
+  if (typeof ref === 'function') {
+    ref(value);
+  } else if (ref) {
+    (ref as { current: T | null }).current = value;
+  }
 };

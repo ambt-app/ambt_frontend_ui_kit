@@ -39,3 +39,14 @@ describe('Textarea focus and error styles', () => {
     });
   });
 });
+
+describe('Textarea autoGrow styles', () => {
+  // Нижний предел даёт `rows`, высоту — ядро; ручного ресайза нет.
+  it('drops the fixed floor and the manual resize of a growing control', () => {
+    expect(scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}`)).toStrictEqual({
+      'min-height': '0',
+      resize: 'none',
+      'overflow-y': 'auto',
+    });
+  });
+});

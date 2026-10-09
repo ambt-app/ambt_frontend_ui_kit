@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { textareaClassNames } from '../classNames';
-import { resolveTextareaView } from '../logic';
+import { fitTextareaHeight, resolveTextareaView } from '../logic';
 
 describe('resolveTextareaView', () => {
   it('is neither error nor disabled by default', () => {
@@ -35,5 +35,29 @@ describe('resolveTextareaView', () => {
         'task-description',
       ),
     ).toBe(true);
+  });
+});
+
+describe('Textarea autoGrow', () => {
+  it('marks a growing control', () => {
+    expect(resolveTextareaView({ autoGrow: true }).controlClassName).toBe(
+      `${textareaClassNames.control} ${textareaClassNames.controlAutoGrow}`,
+    );
+    expect(resolveTextareaView({}).controlClassName).toBe(textareaClassNames.control);
+  });
+
+  // Сначала `auto`: иначе стёртый текст поле не сжал бы.
+  it('fits the height to the text and leaves it to the styles without layout', () => {
+    const control = document.createElement('textarea');
+    control.style.height = '300px';
+    Object.defineProperty(control, 'scrollHeight', { configurable: true, value: 64 });
+
+    fitTextareaHeight(control);
+    expect(control.style.height).toBe('64px');
+
+    Object.defineProperty(control, 'scrollHeight', { configurable: true, value: 0 });
+    fitTextareaHeight(control);
+    expect(control.style.height).toBe('');
+    expect(() => fitTextareaHeight(null)).not.toThrow();
   });
 });
