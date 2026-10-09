@@ -125,3 +125,35 @@ describe('Drawer footer styles', () => {
     });
   });
 });
+
+/** Полоса над подвалом (`dock`): поле комментария шторки задачи, кадры NF-07.1…07.4. */
+describe('Drawer dock styles', () => {
+  const dockRules = rules.filter((rule) => rule.selector.endsWith(`.${drawerClassNames.dock}`));
+
+  // Во всю ширину панели, линия --bw сверху, поля кадра: 12 и 30, на 375 — 10 и 16.
+  it('spans the panel with the paddings of the frame', () => {
+    expect(dockRules.map((rule) => [rule.selector, rule.declarations])).toEqual([
+      [
+        `.${drawerClassNames.dock}`,
+        {
+          position: 'relative',
+          'flex-shrink': '0',
+          margin: '0 -30px',
+          padding: '12px 30px',
+          'border-top': 'var(--bw) solid var(--line)',
+        },
+      ],
+      [
+        `@media (max-width: 767px) .${drawerClassNames.dock}`,
+        { margin: '0 -16px', padding: '10px 16px' },
+      ],
+    ]);
+  });
+
+  // Подвал сразу под полосой — без своего отступа сверху.
+  it('glues the footer to the dock', () => {
+    expect(
+      scssDeclarations(rules, `.${drawerClassNames.dock} + .${drawerClassNames.actions}`),
+    ).toStrictEqual({ 'margin-top': '0' });
+  });
+});

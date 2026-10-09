@@ -31,10 +31,11 @@ const Demo = ({
   overline,
   actions,
   actionsStart,
+  dock,
   children,
 }: Pick<
   React.ComponentProps<typeof Drawer>,
-  'title' | 'heading' | 'subtitle' | 'overline' | 'actions' | 'actionsStart'
+  'title' | 'heading' | 'subtitle' | 'overline' | 'actions' | 'actionsStart' | 'dock'
 > & {
   children: React.ReactNode;
 }) => {
@@ -50,6 +51,7 @@ const Demo = ({
         overline={overline}
         actions={actions}
         actionsStart={actionsStart}
+        dock={dock}
         closeLabel="Закрыть"
         onClose={() => setOpen(false)}
       >
@@ -195,4 +197,39 @@ const TaskCardEditingDemo = () => {
  */
 export const TaskCardEditing: Story = {
   render: () => <TaskCardEditingDemo />,
+};
+
+/**
+ * Поле комментария над подвалом (`dock`, NF-07.1…07.4): лента прокручивается,
+ * поле и подвал стоят на месте. На 375 шторка держится над экранной
+ * клавиатурой — поле и «Отмена / Сохранить» видны над ней.
+ */
+export const TaskCardWithComposer: Story = {
+  render: () => (
+    <Demo
+      title="Починить импорт CSV с BOM"
+      overline={taskOverline}
+      actionsStart={taskActionsStart}
+      actions={taskActions}
+      dock={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <textarea
+            aria-label="Комментарий"
+            placeholder="Написать комментарий…"
+            rows={1}
+            style={{ width: '100%', boxSizing: 'border-box' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button disabled>Отправить</Button>
+          </div>
+        </div>
+      }
+    >
+      {Array.from({ length: 24 }, (_, index) => `Комментарий ${index + 1}`).map((line) => (
+        <p key={line} style={{ margin: '0 0 12px' }}>
+          {line}
+        </p>
+      ))}
+    </Demo>
+  ),
 };

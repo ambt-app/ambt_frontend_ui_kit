@@ -7,6 +7,7 @@ export const resolveDrawerView = ({
   hasHeading = false,
   hasActions = false,
   hasActionsStart = false,
+  hasDock = false,
   className,
 }: DrawerViewInput): DrawerView => ({
   className: [drawerClassNames.layer, closing ? drawerClassNames.layerClosing : '', className]
@@ -23,6 +24,8 @@ export const resolveDrawerView = ({
   subtitleClassName: drawerClassNames.subtitle,
   closeClassName: drawerClassNames.close,
   bodyClassName: drawerClassNames.body,
+  dockClassName: drawerClassNames.dock,
+  showDock: hasDock,
   labelledByHeading: !hasHeading,
   actionsClassName: drawerClassNames.actions,
   actionsStartClassName: drawerClassNames.actionsStart,
