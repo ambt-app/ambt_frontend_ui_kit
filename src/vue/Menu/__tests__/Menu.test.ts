@@ -10,6 +10,7 @@ import {
   menuClassNames,
   popoverClassNames,
   popupClassNames,
+  sheetClassNames,
 } from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import Separator from '../../Separator/Separator.vue';
@@ -1045,7 +1046,7 @@ describe('Menu (vue)', () => {
       await mountBoardMore(makeMoreButton(), { presentation: 'sheet' });
       const sheet = document.querySelector<HTMLElement>(`.${actionSheetClassNames.root}`);
 
-      expect(sheet).toHaveAccessibleName('Доска «Разработка»');
+      expect(sheet?.querySelector('[role="menu"]')).toHaveAccessibleName('Доска «Разработка»');
       expect(sheet?.querySelector(`.${actionSheetClassNames.title}`)?.textContent).toBe(
         'Доска «Разработка»',
       );
@@ -1102,9 +1103,20 @@ describe('Menu (vue)', () => {
       });
       await flushPromises();
 
+      // Пункты — в списке с ролью внутри листа `ActionSheet`; ручка-кнопка и
+      // заголовок — над списком, вне роли (L3-24g).
       const sheet = document.querySelector(`.${actionSheetClassNames.root}`) as HTMLElement;
-      expect(sheet.getAttribute('role')).toBe('menu');
+      const list = sheet.querySelector('[role="menu"]') as HTMLElement;
+      expect(list.classList.contains(menuClassNames.sheetList)).toBe(true);
+      expect(list).toHaveAccessibleName('Перенести на доску');
+      // Имя — заголовок: `label` при нём не ставится, иначе его вытеснил бы `aria-labelledby`.
+      expect(list.hasAttribute('aria-label')).toBe(false);
       expect(sheet.textContent).toContain('Перенести на доску');
+      const handle = sheet.querySelector(`.${actionSheetClassNames.grabber}`) as HTMLElement;
+      expect(handle.tagName).toBe('BUTTON');
+      expect(handle.getAttribute('aria-expanded')).toBe('false');
+      expect(handle).toHaveAccessibleName('Expand');
+      expect(list.contains(handle)).toBe(false);
       expect(panelOf()).toBeNull();
       expect(itemNamed('OPS · Операции').classList.contains(actionSheetClassNames.item)).toBe(true);
       expect(document.querySelector(`.${menuClassNames.sheetNote}`)?.textContent?.trim()).toBe(
@@ -1322,5 +1334,84 @@ describe('Menu (vue)', () => {
       expect(onPoint).toHaveBeenCalledWith(null);
       expect(event.defaultPrevented).toBe(false);
     });
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Палец постоял перед отпусканием: броска нет.
+ */
+const swipe = async (target: Element, from: number, to: number): Promise<void> => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    target.dispatchEvent(event);
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+  await flushPromises();
+};
+
+describe('Menu sheet detents and swipe (vue)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  const mountSheet = async (props: Record<string, unknown> = {}) => {
+    const wrapper = mount(Menu, {
+      props: {
+        open: true,
+        anchor: makeAnchor(),
+        label: 'Действия с задачей',
+        title: 'DEV-14',
+        presentation: 'sheet' as const,
+        ...props,
+      },
+      slots: {
+        default: () => [h(MenuItem, null, () => 'Открыть'), h(MenuItem, null, () => 'В архив')],
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const surface = document.querySelector<HTMLElement>(`.${menuClassNames.sheet}`) as HTMLElement;
+    const handle = surface.querySelector<HTMLButtonElement>(
+      `.${sheetClassNames.grabber}`,
+    ) as HTMLButtonElement;
+    return { wrapper, surface, handle };
+  };
+
+  // L3-24g: нажатие на ручку переключает положение и меню не закрывает.
+  it('toggles the detent on a press on the handle without closing', async () => {
+    const user = userEvent.setup();
+    const { wrapper, surface, handle } = await mountSheet({
+      expandLabel: 'Развернуть',
+      collapseLabel: 'Свернуть',
+    });
+    expect(surface.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
+
+    await user.click(handle);
+
+    expect(surface.classList.contains(sheetClassNames.surfaceExpanded)).toBe(true);
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
+    expect(handle).toHaveAccessibleName('Свернуть');
+    expect(wrapper.emitted('close')).toBeUndefined();
+  });
+
+  // L3-15: смахнутый вниз лист просит закрыться, как нажатие на затемнение.
+  it('asks to close as outside once swiped down', async () => {
+    const { wrapper, handle } = await mountSheet();
+
+    await swipe(handle, 100, 260);
+
+    expect(wrapper.emitted('close')).toEqual([['outside']]);
   });
 });

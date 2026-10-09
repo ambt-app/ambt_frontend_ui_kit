@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  holdSheetHeight,
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
@@ -19,11 +18,13 @@ import {
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  resolveSheetHandleView,
   SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
   trackSheetKeyboardInset,
 } from '../../core';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { PopoverPresentationContext } from './lib/PopoverPresentationContext';
 import type { PopoverProps } from './model/types';
@@ -82,6 +83,8 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   initialFocus,
   presentation = 'auto',
   closeLabel = 'Close',
+  expandLabel = 'Expand',
+  collapseLabel = 'Collapse',
   className,
   children,
   ...rest
@@ -97,7 +100,8 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   /** Фокус этого открытия уже поставлен: перезамер на ресайзе его не отнимает. */
   const focusedRef = useRef(false);
   const shown = open && anchor !== null;
-  const view = resolvePopoverView({ className, presentation: useSheetPresentation(presentation) });
+  const resolved = useSheetPresentation(presentation);
+  const isSheet = resolved === 'sheet';
 
   /**
    * Свежий `onClose` в ссылке: слушатель Esc вешается на время открытия, а
@@ -106,6 +110,21 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
    */
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+
+  // Положение листа, ручка и смахивание (L3-15, L3-24g). Открытый лист не
+  // сжимается — держит достигнутую высоту: выдача списка с поиском внутри
+  // сужается с каждым символом, месяц календаря бывает на неделю короче, а верх
+  // листа со строкой поиска ехал бы вниз. Снимается на закрытии и на смене
+  // вида — панель тот же узел, и высота листа осталась бы на ней. Смахнутый
+  // лист закрывается с той же причиной, что щелчок мимо.
+  const detent = useSheetControl({
+    active: shown && portalTarget !== null && isSheet,
+    layerRef,
+    hold: true,
+    onDismiss: () => closeRef.current('outside'),
+  });
+  const view = resolvePopoverView({ className, presentation: resolved, detent });
+  const handle = resolveSheetHandleView({ detent, expandLabel, collapseLabel });
 
   // Цель портала берётся от якоря и только на открытии. Эффект стоит ПЕРВЫМ:
   // пока цели нет, панели в документе нет тоже, и мерить ниже было бы нечего.
@@ -143,19 +162,6 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
       window.removeEventListener('resize', measure);
     };
   }, [shown, portalTarget, anchor, width, view.isSheet]);
-
-  // Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`):
-  // выдача списка с поиском внутри сужается с каждым символом, месяц календаря
-  // бывает на неделю короче, а верх листа со строкой поиска ехал бы вниз.
-  // Отдельный эффект, а не ветка листа в замере выше: смена якоря или ширины
-  // перемеряет панель, но удержание листа не снимает. Снимается на закрытии и
-  // на смене вида — панель тот же узел, и высота листа осталась бы на ней.
-  useLayoutEffect(() => {
-    if (!shown || !portalTarget || !view.isSheet) {
-      return;
-    }
-    return holdSheetHeight(layerRef.current);
-  }, [shown, portalTarget, view.isSheet]);
 
   /**
    * Esc, пришедший мимо панели, — запасной путь; основной — на самом слое
@@ -376,16 +382,23 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
         aria-label={label}
         tabIndex={-1}
       >
-        {/* Ручка и заголовок листа — оформление `ActionSheet` (ADR-058). Заголовок
-            — та же подпись, что у диалога (`aria-label`), поэтому скринридеру
-            он не дублируется. Оба стоят перед содержимым условными соседями:
-            обёртка содержимого остаётся на том же месте дерева в обоих видах,
-            и смена вида у открытого поповера его не пересоздаёт — набранный
-            поиск, фокус и пролистанный месяц переживают поворот телефона. */}
+        {/* Ручка и заголовок листа — оформление `ActionSheet` (ADR-058). Ручка —
+            кнопка положения (L3-24g): нажатие раскрывает и сворачивает лист,
+            нажатие и протяжку ведёт ядро (`controlSheet`). Заголовок — та же
+            подпись, что у диалога (`aria-label`), поэтому скринридеру он не
+            дублируется. Оба стоят перед содержимым условными соседями: обёртка
+            содержимого остаётся на том же месте дерева в обоих видах, и смена
+            вида у открытого поповера его не пересоздаёт — набранный поиск, фокус
+            и пролистанный месяц переживают поворот телефона. */}
         {view.isSheet ? (
-          <div className={view.sheetGrabberClassName} aria-hidden="true">
-            <div className={view.sheetHandleClassName} />
-          </div>
+          <button
+            type="button"
+            className={handle.className}
+            aria-expanded={handle.expanded}
+            aria-label={handle.label}
+          >
+            <span className={handle.handleClassName} aria-hidden="true" />
+          </button>
         ) : null}
         {view.isSheet ? (
           <p className={view.sheetTitleClassName} aria-hidden="true">

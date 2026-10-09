@@ -21,7 +21,6 @@ import {
   getSelectedSelectOptions,
   hasContent,
   hideUnselectableSelectOptions,
-  holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
@@ -38,6 +37,7 @@ import {
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
+  resolveSheetHandleView,
   type SelectDropdownPlan,
   SHEET_EXIT_GLYPH,
   scrollActiveOptionIntoView,
@@ -46,6 +46,7 @@ import {
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { PopoverPresentationContext } from '../Popover/lib/PopoverPresentationContext';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { SelectOption, SelectProps } from './model/types';
 import { SelectMultiChips } from './SelectMultiChips';
@@ -73,6 +74,8 @@ export const Select: FC<SelectProps> = ({
   size = 'default',
   presentation = 'auto',
   closeLabel = 'Close',
+  expandLabel = 'Expand',
+  collapseLabel = 'Collapse',
   optionStyle = 'default',
   renderOptionIcon,
   footer,
@@ -148,6 +151,18 @@ export const Select: FC<SelectProps> = ({
   /** Вид поповера вокруг встроенного списка: лист меняет строки пикера (K-17). */
   const container = useContext(PopoverPresentationContext);
 
+  // Положение листа, ручка и смахивание (L3-15, L3-24g). Открытый лист не
+  // сжимается — держит достигнутую высоту, и строка поиска не едет вниз, пока
+  // сужается выдача. Снимается на закрытии и на смене вида: слой листа уходит из
+  // документа вместе с удержанием. Смахнутый лист закрывается, как нажатием на
+  // затемнение.
+  const detent = useSheetControl({
+    active: open && portalTarget !== null && !embedded && resolvedPresentation === 'sheet',
+    layerRef: dropdownRef,
+    hold: true,
+    onDismiss: () => setOpen(false),
+  });
+
   const hasError = Boolean(error);
   const view = resolveSelectView({
     variant,
@@ -162,6 +177,7 @@ export const Select: FC<SelectProps> = ({
     keyboardNavigation,
     optionStyle,
     container,
+    detent,
   });
   /**
    * Свежий вид для документных слушателей: они вешаются на время открытия, а
@@ -409,19 +425,6 @@ export const Select: FC<SelectProps> = ({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [open, portalTarget, filteredOptions, view.isCompact, view.isSheet]);
-
-  // Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`),
-  // и строка поиска не едет вниз, пока сужается выдача. Отдельный эффект, а не
-  // ветка листа в замере выше: тот перезапускается на каждой выдаче
-  // (`filteredOptions`), и его очистка снимала бы удержание с каждым набранным
-  // символом — ровно тогда, когда оно нужно. Снимается на закрытии и на смене
-  // вида: слой листа уходит из документа вместе с удержанием.
-  useLayoutEffect(() => {
-    if (!open || !portalTarget || !view.isSheet) {
-      return;
-    }
-    return holdSheetHeight(dropdownRef.current);
-  }, [open, portalTarget, view.isSheet]);
 
   // Смена вида при открытом списке переносит строку поиска между полем и
   // листом — это новый узел, и фокус ставится в него заново. Строка листа
@@ -920,6 +923,17 @@ export const Select: FC<SelectProps> = ({
    * доходить до списка, а закрытие не нашло бы, откуда вернуть фокус на поле.
    * Прокрутку касанием и колесом отмена `mousedown` не трогает.
    */
+  /**
+   * Tab с ручки и выхода — как с поля и строки поиска: лист немодален и
+   * закрывается уходом фокуса, иначе фокус ушёл бы под затемнение открытого
+   * листа. Фокус вернётся на поле, и следующий элемент считается от него.
+   */
+  const onSheetControlKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    if (event.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+
   const onSheetMouseDown = (event: ReactMouseEvent<HTMLDivElement>): void => {
     if (event.target !== searchRef.current) {
       event.preventDefault();
@@ -942,6 +956,7 @@ export const Select: FC<SelectProps> = ({
    */
   const renderSheet = () => {
     const sheetView = resolveActionSheetView({ hasTitle: Boolean(sheetTitle) });
+    const handle = resolveSheetHandleView({ detent, expandLabel, collapseLabel });
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: обработчики только гасят всплытие и смену фокуса, своего действия у слоя нет; клавиатура у списка — на поле и строке поиска
       <div
@@ -960,9 +975,18 @@ export const Select: FC<SelectProps> = ({
         />
         <div className={view.sheetSurfaceClassName}>
           <div className={sheetView.className}>
-            <div className={sheetView.grabberClassName} aria-hidden="true">
-              <div className={sheetView.handleClassName} />
-            </div>
+            {/* Ручка — кнопка положения (L3-24g): нажатие и протяжку ведёт ядро
+                (`controlSheet`). Нажатие фокус с поля и строки поиска не уводит
+                (`onSheetMouseDown`); Tab с неё закрывает лист, как с выхода. */}
+            <button
+              type="button"
+              className={handle.className}
+              aria-expanded={handle.expanded}
+              aria-label={handle.label}
+              onKeyDown={onSheetControlKeyDown}
+            >
+              <span className={handle.handleClassName} aria-hidden="true" />
+            </button>
             {sheetView.showTitle ? (
               <p id={sheetTitleId} className={sheetView.titleClassName}>
                 {sheetTitle}
@@ -977,15 +1001,7 @@ export const Select: FC<SelectProps> = ({
               className={view.sheetExitClassName}
               aria-label={closeLabel}
               onClick={() => setOpen(false)}
-              // Tab с выхода — как с поля и строки поиска: лист немодален и
-              // закрывается уходом фокуса, иначе фокус ушёл бы под затемнение
-              // открытого листа. Фокус вернётся на поле, и следующий элемент
-              // считается от него.
-              onKeyDown={(event) => {
-                if (event.key === 'Tab') {
-                  setOpen(false);
-                }
-              }}
+              onKeyDown={onSheetControlKeyDown}
             >
               <span aria-hidden="true">{SHEET_EXIT_GLYPH}</span>
             </button>

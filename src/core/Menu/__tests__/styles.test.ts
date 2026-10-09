@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { actionSheetClassNames } from '../../ActionSheet/classNames';
 import { popoverClassNames } from '../../Popover/classNames';
 import { separatorClassNames } from '../../Separator/classNames';
 import { sheetClassNames } from '../../shared/sheet';
@@ -132,6 +133,31 @@ describe('Menu styles', () => {
       background: 'rgb(18 16 13 / 42%)',
       'backdrop-filter': 'var(--scrimBf)',
       animation: 'var(--oAnim)',
+    });
+  });
+
+  // L3-24g: ручка и заголовок стоят на месте, прокручивается список. Свёрнутый
+  // лист ниже половины слоя, и ручка, уехав со списком, унесла бы единственный
+  // способ его раскрыть.
+  it('pins the handle and the title of the sheet and scrolls the list', () => {
+    const surface = `.${sheetClassNames.surface}.${menuClassNames.sheet}`;
+
+    expect(scssDeclarations(rules, surface)).toStrictEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      overflow: 'hidden',
+    });
+    expect(scssDeclarations(rules, `${surface} > .${actionSheetClassNames.root}`)).toStrictEqual({
+      'flex-grow': '1',
+      'min-height': '0',
+    });
+    expect(scssDeclarations(rules, `${surface} .${actionSheetClassNames.title}`)).toStrictEqual({
+      flex: 'none',
+    });
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetList}`)).toStrictEqual({
+      'min-height': '0',
+      'overflow-y': 'auto',
+      'overscroll-behavior': 'contain',
     });
   });
 });

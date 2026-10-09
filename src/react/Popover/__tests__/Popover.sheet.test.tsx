@@ -228,9 +228,17 @@ describe('Popover sheet (react)', () => {
     expect(title).toHaveTextContent('Выбор доски');
     expect(title).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Выбор доски');
-    expect(
-      screen.getByRole('dialog').querySelector(`.${actionSheetClassNames.grabber}`),
-    ).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  // L3-24g: ручка — кнопка положения с подписью действия, а не рисунок.
+  it('turns the handle into a button that names what it does', () => {
+    renderSheet(makeAnchor());
+
+    const handle = screen
+      .getByRole('dialog')
+      .querySelector<HTMLElement>(`.${actionSheetClassNames.grabber}`);
+    expect(handle).toBe(screen.getByRole('button', { name: 'Expand' }));
+    expect(handle).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('puts the content into the column of the sheet', () => {
@@ -355,16 +363,21 @@ describe('Popover sheet (react)', () => {
   it('keeps Tab and Shift+Tab inside the sheet', async () => {
     const user = userEvent.setup();
     render(<WithSearch presentation="sheet" />);
+    // Ручка положения (L3-24g) — первая в обходе, за ней выход (K-09).
+    const handle = screen.getByRole('button', { name: 'Expand' });
     const exit = screen.getByRole('button', { name: 'Close' });
     const search = screen.getByLabelText('Поиск участника');
     const last = screen.getByRole('button', { name: 'Борис' });
 
     last.focus();
     await user.tab();
+    expect(handle).toHaveFocus();
+    await user.tab();
     expect(exit).toHaveFocus();
     await user.tab();
     expect(search).toHaveFocus();
 
+    await user.tab({ shift: true });
     await user.tab({ shift: true });
     await user.tab({ shift: true });
     expect(last).toHaveFocus();
@@ -560,7 +573,7 @@ describe('Popover content across the views (react)', () => {
     expect(screen.getByRole('dialog')).toBe(dialog);
     expect(dialog).toHaveClass(actionSheetClassNames.root);
     expect(Array.from(dialog.children).map((node) => node.className)).toEqual([
-      actionSheetClassNames.grabber,
+      `${actionSheetClassNames.grabber} ${sheetClassNames.grabber}`,
       actionSheetClassNames.title,
       sheetClassNames.exit,
       sheetClassNames.content,
@@ -669,18 +682,18 @@ describe('Popover sheet keeps its height (react)', () => {
     const dialog = screen.getByRole('dialog');
 
     sheet.resize(dialog, 347);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
 
     await user.click(screen.getByRole('combobox', { name: 'Доска' }));
     await user.keyboard('Опер');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     sheet.resize(dialog, 179);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('x');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     sheet.resize(dialog, 120);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
   });
 
   // Поиском управляет родитель поповера: новые `children` и `onClose` на
@@ -693,7 +706,7 @@ describe('Popover sheet keeps its height (react)', () => {
     const dialog = screen.getByRole('dialog');
 
     sheet.resize(dialog, 347);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
     const rendersBefore = onRender.mock.calls.length;
 
     await user.click(screen.getByRole('combobox', { name: 'Доска' }));
@@ -701,7 +714,7 @@ describe('Popover sheet keeps its height (react)', () => {
     expect(onRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
     expect(screen.getAllByRole('option')).toHaveLength(1);
     sheet.resize(dialog, 179);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
     expect(sheet.observes(dialog)).toBe(true);
   });
 
@@ -722,7 +735,7 @@ describe('Popover sheet keeps its height (react)', () => {
     const next = screen.getByRole('dialog');
     expect(next.style.minHeight).toBe('');
     sheet.resize(next, 179);
-    expect(next.style.minHeight).toBe('min(179px, 92%)');
+    expect(next.style.minHeight).toBe('min(179px, 50%)');
   });
 
   // Панель от 768 стоит у якоря, и её высоту держит план, а не удержание листа.
@@ -756,5 +769,136 @@ describe('Popover sheet keeps its height (react)', () => {
     expect(dialog).toHaveClass(popoverClassNames.sheet);
     expect(dialog.style.minHeight).toBe('');
     expect(sheet.observes(dialog)).toBe(true);
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Время между шагами — под рукой теста: палец
+ * постоял перед отпусканием, броска нет.
+ */
+const swipe = (target: Element, from: number, to: number): void => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+};
+
+describe('Popover sheet detents and swipe (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  // L3-24g: нажатие на ручку раскрывает лист до потолка и сворачивает обратно.
+  it('toggles the detent on a press on the handle', async () => {
+    const user = userEvent.setup();
+    renderSheet(makeAnchor());
+    const dialog = screen.getByRole('dialog');
+    const handle = screen.getByRole('button', { name: 'Expand' });
+    expect(dialog).toHaveClass(sheetClassNames.surfaceCollapsed);
+
+    await user.click(handle);
+
+    expect(handle).toHaveAttribute('aria-expanded', 'true');
+    expect(handle).toHaveAccessibleName('Collapse');
+    expect(dialog).toHaveClass(sheetClassNames.surfaceExpanded);
+    expect(dialog).not.toHaveClass(sheetClassNames.surfaceCollapsed);
+
+    await user.click(handle);
+
+    expect(handle).toHaveAttribute('aria-expanded', 'false');
+    expect(dialog).toHaveClass(sheetClassNames.surfaceCollapsed);
+  });
+
+  // Подписи ручки — из i18n потребителя.
+  it('names the handle with the labels of the consumer', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover
+        open
+        anchor={makeAnchor()}
+        width={280}
+        label="Выбор доски"
+        presentation="sheet"
+        expandLabel="Развернуть"
+        collapseLabel="Свернуть"
+        onClose={() => undefined}
+      >
+        <button type="button">Бэклог</button>
+      </Popover>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Развернуть' }));
+
+    expect(screen.getByRole('button', { name: 'Свернуть' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  // L3-15: смахнутый вниз лист просит закрыться, как щелчок мимо.
+  it('asks to close as outside once swiped down by the handle', () => {
+    const { onClose } = renderSheet(makeAnchor());
+
+    swipe(screen.getByRole('button', { name: 'Expand' }), 100, 260);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith('outside');
+  });
+
+  // Короткая протяжка лист не закрывает и положение не меняет.
+  it('keeps the sheet on a short drag', () => {
+    const { onClose } = renderSheet(makeAnchor());
+
+    swipe(screen.getByRole('button', { name: 'Expand' }), 100, 140);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toHaveClass(sheetClassNames.surfaceCollapsed);
+  });
+
+  // Каждое открытие — со свёрнутого листа.
+  it('opens collapsed again after a close', async () => {
+    const user = userEvent.setup();
+    const { rerenderOpen } = renderSheet(makeAnchor());
+    await user.click(screen.getByRole('button', { name: 'Expand' }));
+
+    rerenderOpen(false);
+    rerenderOpen(true);
+
+    expect(screen.getByRole('dialog')).toHaveClass(sheetClassNames.surfaceCollapsed);
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  // Панели положения ни к чему: классов листа и ручки на ней нет.
+  it('drops the detent with the sheet', async () => {
+    const user = userEvent.setup();
+    const media = installSheetMedia(true);
+    renderSheet(makeAnchor(), { presentation: 'auto' });
+    await user.click(screen.getByRole('button', { name: 'Expand' }));
+
+    media.set(false);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).not.toHaveClass(sheetClassNames.surfaceExpanded);
+    expect(screen.queryByRole('button', { name: /Expand|Collapse/ })).toBeNull();
+    expect(dialog.style.height).toBe('');
   });
 });

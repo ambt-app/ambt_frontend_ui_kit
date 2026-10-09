@@ -1,4 +1,5 @@
 import { sheetClassNames } from '../shared/sheet';
+import { resolveSheetDetentClassName } from '../shared/sheetSwipe';
 import { selectClassNames } from './classNames';
 import type {
   SelectActiveIndexInput,
@@ -165,6 +166,7 @@ export const resolveSelectView = ({
   keyboardNavigation = false,
   optionStyle = 'default',
   container = 'panel',
+  detent = 'collapsed',
 }: SelectViewInput): SelectView => {
   const variant = resolveSelectVariant(variantInput, embedded);
   // Встроенный список открыт всегда: закрывает его контейнер, а не он сам.
@@ -217,7 +219,11 @@ export const resolveSelectView = ({
     sheetLayerClassName: `${sheetClassNames.layer} ${selectClassNames.sheet}`,
     sheetBackdropClassName: sheetClassNames.backdrop,
     sheetExitClassName: sheetClassNames.exit,
-    sheetSurfaceClassName: `${sheetClassNames.surface} ${sheetClassNames.surfacePinned}`,
+    sheetSurfaceClassName: [
+      sheetClassNames.surface,
+      sheetClassNames.surfacePinned,
+      resolveSheetDetentClassName(detent),
+    ].join(' '),
     sheetContentClassName: sheetClassNames.content,
     listClassName: [
       selectClassNames.list,

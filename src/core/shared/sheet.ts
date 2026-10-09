@@ -71,6 +71,16 @@ export const sheetClassNames = {
    * клавиатуры.
    */
   exit: 'ambt-sheet__exit',
+  /**
+   * Ручка листа — кнопка (L3-24g): нажатие переключает положение, протяжка
+   * смахивает. Раскладку и полоску даёт `ActionSheet` (`grabber`, `handle`),
+   * здесь — сброс кнопки, фокус и отказ от жестов браузера.
+   */
+  grabber: 'ambt-sheet__grabber',
+  /** Свёрнутый лист: по содержимому, не выше половины слоя (`sheetSwipe`). */
+  surfaceCollapsed: 'ambt-sheet__surface--collapsed',
+  /** Раскрытый лист: во весь потолок, сколько бы содержимого ни было. */
+  surfaceExpanded: 'ambt-sheet__surface--expanded',
 } as const;
 
 /**
@@ -163,6 +173,15 @@ export const trackSheetKeyboardInset = (layer: HTMLElement | null): (() => void)
 export const SHEET_CEILING = '92%';
 
 /**
+ * Потолок свёрнутого листа — половина слоя: то же, что свёрнутый лист модалки
+ * (`50vh`, core/Modal/styles.scss; ADR-028, решение 4). Значение держат стили
+ * (`.ambt-sheet__surface--collapsed`), здесь оно нужно удержанию высоты:
+ * свёрнутый лист держит достигнутую высоту не выше своего потолка, иначе
+ * `min-height` поднял бы его над `max-height`.
+ */
+export const SHEET_COLLAPSED_CEILING = '50%';
+
+/**
  * Нижняя граница высоты открытого листа: достигнутая высота, но не выше
  * потолка. Пустая строка — удержания нет.
  *
@@ -173,11 +192,11 @@ export const SHEET_CEILING = '92%';
  * закрывают. Проценты считаются от слоя, как у потолка, поэтому `min()` идёт
  * за видимой областью вместе с ним (`trackSheetKeyboardInset`).
  */
-export const resolveSheetMinHeight = (reached: number): string =>
-  reached > 0 ? `min(${reached}px, ${SHEET_CEILING})` : '';
+export const resolveSheetMinHeight = (reached: number, ceiling: string = SHEET_CEILING): string =>
+  reached > 0 ? `min(${reached}px, ${ceiling})` : '';
 
 /** Поверхность листа — прямой ребёнок слоя рядом с затемнением. */
-const findSheetSurface = (layer: HTMLElement | null): HTMLElement | null =>
+export const findSheetSurface = (layer: HTMLElement | null): HTMLElement | null =>
   (Array.from(layer?.children ?? []).find((node) =>
     node.classList.contains(sheetClassNames.surface),
   ) as HTMLElement | undefined) ?? null;
@@ -194,6 +213,21 @@ const findSheetSurface = (layer: HTMLElement | null): HTMLElement | null =>
  */
 const readSheetHeight = (entry: ResizeObserverEntry, surface: HTMLElement): number =>
   entry.borderBoxSize?.[0]?.blockSize ?? surface.offsetHeight;
+
+/** Чем удержанию высоты подсказывает лист с двумя положениями (`sheetSwipe`). */
+export interface SheetHoldOptions {
+  /**
+   * Потолок удержания сейчас. У листа с положениями он свой у свёрнутого
+   * (`SHEET_COLLAPSED_CEILING`); по умолчанию — общий потолок листа.
+   */
+  ceiling?: () => string;
+  /**
+   * Замеры сейчас не в счёт: лист раскрыт, едет переходом или идёт за пальцем.
+   * Высота у него тогда не «по содержимому», и храповик, поймав её, не дал бы
+   * листу вернуться в свёрнутое положение.
+   */
+  paused?: () => boolean;
+}
 
 /**
  * Держит высоту открытого листа: он растёт вслед за содержимым, но не
@@ -219,7 +253,10 @@ const readSheetHeight = (entry: ResizeObserverEntry, surface: HTMLElement): numb
  * лист, и удержанная высота листа осталась бы на панели. Без `ResizeObserver`
  * (jsdom) ничего не делает: лист ведёт себя по содержимому, как раньше.
  */
-export const holdSheetHeight = (layer: HTMLElement | null): (() => void) => {
+export const holdSheetHeight = (
+  layer: HTMLElement | null,
+  { ceiling = () => SHEET_CEILING, paused = () => false }: SheetHoldOptions = {},
+): (() => void) => {
   const surface = findSheetSurface(layer);
   if (!surface || typeof ResizeObserver !== 'function') {
     return () => undefined;
@@ -235,9 +272,12 @@ export const holdSheetHeight = (layer: HTMLElement | null): (() => void) => {
   // не сравнивается со строкой `min(...)`: браузер вправе сериализовать её
   // по-своему.
   const hold = (): void => {
+    if (paused()) {
+      return;
+    }
     if (reached > held || (held > 0 && surface.style.minHeight === '')) {
       held = reached;
-      surface.style.minHeight = resolveSheetMinHeight(held);
+      surface.style.minHeight = resolveSheetMinHeight(held, ceiling());
     }
   };
 
@@ -246,6 +286,9 @@ export const holdSheetHeight = (layer: HTMLElement | null): (() => void) => {
   let pending = false;
   let cancelFrame: (() => void) | null = null;
   const observer = new ResizeObserver((entries) => {
+    if (paused()) {
+      return;
+    }
     for (const entry of entries) {
       reached = Math.max(reached, readSheetHeight(entry, surface));
     }

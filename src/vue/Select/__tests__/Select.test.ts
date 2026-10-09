@@ -1894,23 +1894,24 @@ describe('Select sheet keeps its height', () => {
     const surface = surfaceOf();
 
     sheet.resize(surface, 347);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('Option 2');
     expect(optionEls()).toHaveLength(1);
     sheet.resize(surface, 179);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('x');
     expect(optionEls()).toHaveLength(0);
     sheet.resize(surface, 120);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
   });
 
   // Высота, снятая до клавиатуры или поворота, выше потолка лист не поднимает:
   // `min-height` в CSS сильнее `max-height`, поэтому удержание — через `min()`.
   // Раскладку jsdom не считает: здесь видно только, что адаптер пишет `min()` с
-  // потолком; совпадение потолка с `max-height` сторожит тест стилей.
+  // потолком свёрнутого листа (50%, L3-24g) — открытый лист свёрнут; совпадение
+  // потолка с `max-height` сторожит тест стилей.
   it('holds through min() with the ceiling of the sheet', async () => {
     const sheet = installSheetResize();
     await openField(mountSearch('sheet'));
@@ -1918,7 +1919,7 @@ describe('Select sheet keeps its height', () => {
 
     sheet.resize(surface, 900);
 
-    expect(surface.style.minHeight).toBe('min(900px, 92%)');
+    expect(surface.style.minHeight).toBe('min(900px, 50%)');
   });
 
   // Закрытие снимает удержание, и следующее открытие снова по содержимому.
@@ -1940,7 +1941,7 @@ describe('Select sheet keeps its height', () => {
     const next = surfaceOf();
     expect(next.style.minHeight).toBe('');
     sheet.resize(next, 179);
-    expect(next.style.minHeight).toBe('min(179px, 92%)');
+    expect(next.style.minHeight).toBe('min(179px, 50%)');
   });
 
   // Панель от 768 стоит у поля, и её высоту держит план, а не удержание листа.
@@ -2102,5 +2103,93 @@ describe('Select sheet keyboard mark on open and typing', () => {
     await flushPromises();
 
     expect(keyboardMarked()).toBe(false);
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Палец постоял перед отпусканием: броска нет.
+ */
+const swipe = async (target: Element, from: number, to: number): Promise<void> => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    target.dispatchEvent(event);
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+  await flushPromises();
+};
+
+describe('Select sheet detents and swipe', () => {
+  const sheetLayer = () => document.body.querySelector<HTMLElement>(`.${selectClassNames.sheet}`);
+
+  const mountSheet = async (props: Record<string, unknown> = {}) => {
+    const wrapper = mount(Select, {
+      props: {
+        id: 'city',
+        label: 'Город',
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+        ...props,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const layer = sheetLayer() as HTMLElement;
+    const surface = layer.querySelector<HTMLElement>(`.${sheetClassNames.surface}`) as HTMLElement;
+    const handle = layer.querySelector<HTMLButtonElement>(
+      `.${sheetClassNames.grabber}`,
+    ) as HTMLButtonElement;
+    return { wrapper, surface, handle };
+  };
+
+  // L3-24g: ручка — кнопка положения с подписями из i18n потребителя.
+  it('toggles the detent on a press on the handle', async () => {
+    const user = userEvent.setup();
+    const { surface, handle } = await mountSheet({
+      expandLabel: 'Развернуть',
+      collapseLabel: 'Свернуть',
+    });
+    expect(surface.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
+    expect(handle.getAttribute('aria-expanded')).toBe('false');
+    expect(handle).toHaveAccessibleName('Развернуть');
+
+    await user.click(handle);
+
+    expect(surface.classList.contains(sheetClassNames.surfaceExpanded)).toBe(true);
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
+    expect(handle).toHaveAccessibleName('Свернуть');
+  });
+
+  // Tab с ручки — как с выхода: лист немодален и закрывается уходом фокуса.
+  it('closes the sheet on Tab from the handle', async () => {
+    const user = userEvent.setup();
+    const { handle } = await mountSheet();
+    handle.focus();
+
+    await user.tab();
+    await flushPromises();
+
+    expect(sheetLayer()).toBeNull();
+  });
+
+  // L3-15: смахнутый вниз лист закрывается, как нажатием на затемнение.
+  it('closes the sheet swiped down by the handle', async () => {
+    const { wrapper, handle } = await mountSheet();
+
+    await swipe(handle, 100, 260);
+
+    expect(sheetLayer()).toBeNull();
+    expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
   });
 });
