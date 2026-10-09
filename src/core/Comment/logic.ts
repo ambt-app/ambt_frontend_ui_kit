@@ -54,8 +54,12 @@ export const resolveCommentView = ({
 export const resolveCommentLabel = ({ author, time, timeTitle }: CommentLabelInput): string =>
   `${author}, ${timeTitle || time}`;
 
-/** Сохранить правку можно, только если в ней есть что-то кроме пробелов. */
-export const canSaveComment = (draft: string): boolean => draft.trim().length > 0;
+/**
+ * Сохранить правку можно, только если в ней есть что-то кроме пробелов и нет
+ * ошибки (длина сверх предела): такой текст потребитель всё равно не отправит.
+ */
+export const canSaveComment = (draft: string, error?: string): boolean =>
+  draft.trim().length > 0 && !error;
 
 /**
  * Ссылкой в тексте становится только `http://` и `https://` (ADR-064): другие

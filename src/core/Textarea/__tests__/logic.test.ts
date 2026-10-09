@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { textareaClassNames } from '../classNames';
-import { fitTextareaHeight, resolveTextareaView } from '../logic';
+import { fitTextareaHeight, limitTextareaRows, resolveTextareaView } from '../logic';
 
 describe('resolveTextareaView', () => {
   it('is neither error nor disabled by default', () => {
@@ -59,5 +59,23 @@ describe('Textarea autoGrow', () => {
     fitTextareaHeight(control);
     expect(control.style.height).toBe('');
     expect(() => fitTextareaHeight(null)).not.toThrow();
+  });
+});
+
+describe('limitTextareaRows', () => {
+  // Предел в строках: строка × число + поля сверху и снизу.
+  it('caps a growing field at the given rows', () => {
+    const control = document.createElement('textarea');
+    control.style.lineHeight = '20px';
+    control.style.paddingTop = '10px';
+    control.style.paddingBottom = '10px';
+    document.body.append(control);
+
+    limitTextareaRows(control, 5);
+    expect(control.style.maxHeight).toBe('120px');
+
+    limitTextareaRows(control, undefined);
+    expect(control.style.maxHeight).toBe('');
+    control.remove();
   });
 });

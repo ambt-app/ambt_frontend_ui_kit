@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { avatarClassNames, commentClassNames } from '../../../core';
 import { Comment, CommentLink, CommentMention } from '../Comment';
@@ -190,12 +190,25 @@ describe('Comment (react)', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the error of the edit under the field', async () => {
+  // Ошибка под полем и погашенная «Сохранить»: такой текст потребитель не отправит.
+  it('shows the error of the edit under the field and keeps Save off', async () => {
     const user = userEvent.setup();
     render(<Editable editError="Не длиннее 10 000 символов." />);
     await user.click(screen.getByRole('button', { name: 'Изменить' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Не длиннее 10 000 символов.');
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  });
+
+  // Поле правки — якорь подсказки упоминаний у потребителя.
+  it('hands the edit field to the consumer', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLTextAreaElement>();
+    render(<Editable editFieldRef={ref} />);
+    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+
+    expect(ref.current).toBe(screen.getByRole('textbox', { name: 'Изменить комментарий' }));
+    expect(ref.current).toHaveFocus();
   });
 });
 

@@ -474,6 +474,7 @@ export {
 } from './Text';
 export {
   fitTextareaHeight,
+  limitTextareaRows,
   resolveTextareaView,
   type TextareaView,
   type TextareaViewInput,

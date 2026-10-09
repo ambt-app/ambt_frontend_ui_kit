@@ -1,4 +1,13 @@
-import { type FC, type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef } from 'react';
+import {
+  type FC,
+  type KeyboardEvent,
+  type Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import {
   canSaveComment,
   commentClassNames,
@@ -39,6 +48,8 @@ export const Comment: FC<CommentProps> = ({
   onCancel,
   saving = false,
   editError,
+  editFieldRef,
+  editMaxRows,
   saveLabel = 'Save',
   cancelLabel = 'Cancel',
   editHint = 'Esc — cancel',
@@ -56,7 +67,15 @@ export const Comment: FC<CommentProps> = ({
     canDelete: onDelete !== undefined,
     className,
   });
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  // Своя ссылка на поле — фокусу в начале правки, ссылка потребителя — ему же.
+  const setField = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      fieldRef.current = node;
+      assignRef(editFieldRef, node);
+    },
+    [editFieldRef],
+  );
   const articleRef = useRef<HTMLElement>(null);
   const editHintId = useId();
   /** Положение правки на прошлом коммите — по нему виден её конец. */
@@ -132,12 +151,13 @@ export const Comment: FC<CommentProps> = ({
         {view.showEditor ? (
           <div className={view.editClassName}>
             <Textarea
-              ref={fieldRef}
+              ref={setField}
               aria-label={editFieldLabel}
               // Способ отменить — в описании поля: скринридер прочтёт его, войдя в правку.
               aria-describedby={editHintId}
               autoGrow
               rows={2}
+              maxRows={editMaxRows}
               value={draft}
               error={editError}
               onChange={(event) => onDraftChange?.(event.target.value)}
@@ -152,7 +172,7 @@ export const Comment: FC<CommentProps> = ({
               </Button>
               <Button
                 variant="primary"
-                disabled={!canSaveComment(draft)}
+                disabled={!canSaveComment(draft, editError)}
                 loading={saving}
                 onClick={onSave}
               >
@@ -194,4 +214,13 @@ export const CommentLink: FC<CommentLinkProps> = ({ href, className, children, .
       {children ?? href}
     </a>
   );
+};
+
+/** Ссылка потребителя — функция или объект. */
+const assignRef = <T,>(ref: Ref<T> | undefined, value: T | null): void => {
+  if (typeof ref === 'function') {
+    ref(value);
+  } else if (ref) {
+    (ref as { current: T | null }).current = value;
+  }
 };

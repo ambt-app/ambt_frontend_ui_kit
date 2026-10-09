@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, Ref } from 'react';
 
 export interface CommentProps
   extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'title' | 'aria-label'> {
@@ -42,8 +42,18 @@ export interface CommentProps
   onCancel?: () => void;
   /** Сохранение идёт: кнопка в загрузке. */
   saving?: boolean;
-  /** Ошибка правки под полем («Не длиннее 10 000 символов.»). */
+  /**
+   * Ошибка правки под полем («Не длиннее 10 000 символов.»). Пока она есть,
+   * «Сохранить» погашена: такой текст потребитель всё равно не отправит.
+   */
   editError?: string;
+  /**
+   * Ссылка на `<textarea>` правки — подсказке упоминаний (`MentionSuggest
+   * anchor`): «@» в правке своего комментария.
+   */
+  editFieldRef?: Ref<HTMLTextAreaElement>;
+  /** Предел роста поля правки в строках (`Textarea maxRows`). */
+  editMaxRows?: number;
   /** По умолчанию: `Save`, `Cancel`, `Esc — cancel`, `Edit comment`. */
   saveLabel?: string;
   cancelLabel?: string;

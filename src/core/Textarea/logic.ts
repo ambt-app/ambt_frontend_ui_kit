@@ -46,3 +46,30 @@ export const fitTextareaHeight = (control: HTMLTextAreaElement | null): void => 
     control.style.height = '';
   }
 };
+
+/**
+ * Предел растущего поля в строках (`maxRows`): выше него поле прокручивается.
+ * Высота строки и поля — из вычисленных стилей, поэтому предел следует за
+ * кеглем стилистики. Без числа или без раскладки предел — у стилей (320).
+ */
+export const limitTextareaRows = (
+  control: HTMLTextAreaElement | null,
+  maxRows: number | undefined,
+): void => {
+  if (!control) {
+    return;
+  }
+  if (!maxRows || maxRows <= 0) {
+    control.style.maxHeight = '';
+    return;
+  }
+  const style = getComputedStyle(control);
+  const line = Number.parseFloat(style.lineHeight);
+  if (!Number.isFinite(line)) {
+    control.style.maxHeight = '';
+    return;
+  }
+  const padding =
+    (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
+  control.style.maxHeight = `${Math.ceil(line * maxRows + padding)}px`;
+};

@@ -82,6 +82,12 @@ describe('canSaveComment', () => {
     expect(canSaveComment(' \n\t')).toBe(false);
     expect(canSaveComment('ок')).toBe(true);
   });
+
+  // Ошибка правки (длина сверх предела) — сохранить тоже нельзя.
+  it('refuses an edit with an error', () => {
+    expect(canSaveComment('длинный текст', 'Не длиннее 10 000 символов.')).toBe(false);
+    expect(canSaveComment('ок', '')).toBe(true);
+  });
 });
 
 describe('isCommentLinkHref', () => {

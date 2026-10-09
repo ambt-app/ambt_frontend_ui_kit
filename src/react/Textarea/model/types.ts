@@ -18,6 +18,12 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
    */
   autoGrow?: boolean;
   /**
+   * Предел растущего поля в строках (`autoGrow`): выше поле прокручивается.
+   * Макет числа не задаёт; полю комментария трекер ставит 5 на 375 и 8 шире.
+   * Без числа предел — 320 из стилей.
+   */
+  maxRows?: number;
+  /**
    * Ссылка на сам `<textarea>` (React 19 — проп, а не `forwardRef`): поле нужно
    * подсказке упоминаний как якорь (`MentionSuggest anchor`) и потребителю —
    * поставить фокус и каретку.

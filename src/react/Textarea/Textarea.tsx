@@ -1,5 +1,5 @@
 import { type FC, type Ref, useCallback, useId, useLayoutEffect, useRef } from 'react';
-import { fitTextareaHeight, hasContent, resolveTextareaView } from '../../core';
+import { fitTextareaHeight, hasContent, limitTextareaRows, resolveTextareaView } from '../../core';
 import type { TextareaProps } from './model/types';
 
 export const Textarea: FC<TextareaProps> = ({
@@ -11,6 +11,7 @@ export const Textarea: FC<TextareaProps> = ({
   id: idProp,
   rows = 4,
   autoGrow = false,
+  maxRows,
   ref,
   'aria-describedby': ariaDescribedBy,
   ...rest
@@ -47,9 +48,10 @@ export const Textarea: FC<TextareaProps> = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: значение в теле не читается, но меняет высоту текста
   useLayoutEffect(() => {
     if (autoGrow) {
+      limitTextareaRows(controlRef.current, maxRows);
       fitTextareaHeight(controlRef.current);
     }
-  }, [autoGrow, rest.value, rows]);
+  }, [autoGrow, rest.value, rows, maxRows]);
 
   useLayoutEffect(() => {
     const control = controlRef.current;
@@ -73,6 +75,7 @@ export const Textarea: FC<TextareaProps> = ({
       control.removeEventListener('input', refit);
       observer?.disconnect();
       control.style.height = '';
+      control.style.maxHeight = '';
     };
   }, [autoGrow]);
 
