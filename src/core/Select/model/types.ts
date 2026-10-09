@@ -1,3 +1,4 @@
+import type { SheetDetent } from '../../Modal/sheet';
 import type { SheetResolvedPresentation } from '../../shared/sheet';
 
 export type SelectVariant = 'default' | 'multi' | 'search' | 'multi-search';
@@ -165,6 +166,11 @@ export interface SelectViewInput {
    * (`presentation`).
    */
   container?: SheetResolvedPresentation;
+  /**
+   * Положение листа (L3-24g): класс поверхности. Держит адаптер, двигает ядро
+   * (`controlSheet`). По умолчанию — свёрнут.
+   */
+  detent?: SheetDetent;
 }
 
 /** Пропсы, по которым ядро проверяет, что у списка есть имя и понятный облик. */

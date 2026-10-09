@@ -386,11 +386,21 @@ describe('resolveSelectView in a sheet', () => {
     ]);
     expect(view.sheetBackdropClassName).toBe(sheetClassNames.backdrop);
     // Шапка на месте, прокручивается список под ней.
+    // Лист открывается свёрнутым (L3-24g).
     expect(view.sheetSurfaceClassName.split(' ')).toEqual([
       sheetClassNames.surface,
       sheetClassNames.surfacePinned,
+      sheetClassNames.surfaceCollapsed,
     ]);
     expect(view.sheetContentClassName).toBe(sheetClassNames.content);
+  });
+
+  // Положение листа — класс поверхности; держит его адаптер.
+  it('marks the expanded sheet on its surface', () => {
+    const view = resolveSelectView({ presentation: 'sheet', open: true, detent: 'expanded' });
+
+    expect(view.sheetSurfaceClassName.split(' ')).toContain(sheetClassNames.surfaceExpanded);
+    expect(view.sheetSurfaceClassName.split(' ')).not.toContain(sheetClassNames.surfaceCollapsed);
   });
 
   // Поле под затемнением, набор в нём не видно: строка уезжает в лист, а поле

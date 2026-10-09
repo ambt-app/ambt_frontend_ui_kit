@@ -1,3 +1,4 @@
+import { actionSheetClassNames } from '../ActionSheet/classNames';
 import { popoverClassNames } from '../Popover/classNames';
 import { planPopoverPosition } from '../Popover/logic';
 import type {
@@ -8,6 +9,7 @@ import type {
 } from '../Popover/model/types';
 import { resolveSelectDropdownTarget } from '../Select/utils/selectDropdownLayer';
 import { resolveSheetPresentation, SHEET_MEDIA_QUERY, sheetClassNames } from '../shared/sheet';
+import { resolveSheetDetentClassName } from '../shared/sheetSwipe';
 import { MENU_BACK_ATTRIBUTE, menuClassNames } from './classNames';
 import type {
   ContextMenuEventLike,
@@ -103,6 +105,7 @@ export const resolveMenuView = ({
   hasBack = false,
   hasNote = false,
   className,
+  detent = 'collapsed',
 }: MenuViewInput): MenuView => {
   const isSheet = presentation === 'sheet';
   // Облик `toolbar` заголовка в панели не рисует: чьё меню, говорит кнопка под
@@ -129,7 +132,18 @@ export const resolveMenuView = ({
     // остаётся на каждом узле: по нему адресуют лист меню и стили, и тесты.
     sheetLayerClassName: `${sheetClassNames.layer} ${menuClassNames.sheetLayer}`,
     sheetBackdropClassName: `${sheetClassNames.backdrop} ${menuClassNames.sheetBackdrop}`,
-    sheetClassName: `${sheetClassNames.surface} ${menuClassNames.sheet}`,
+    sheetClassName: [
+      sheetClassNames.surface,
+      menuClassNames.sheet,
+      resolveSheetDetentClassName(detent),
+    ].join(' '),
+    sheetRootClassName: actionSheetClassNames.root,
+    sheetTitleClassName: actionSheetClassNames.title,
+    // Класс потребителя — на узел с ролью, как у панели: её роль и атрибуты
+    // потребителя тоже на одном узле.
+    sheetListClassName: [actionSheetClassNames.content, menuClassNames.sheetList, className]
+      .filter(Boolean)
+      .join(' '),
     sheetBackIconClassName: menuClassNames.sheetBackIcon,
     sheetNoteClassName: menuClassNames.sheetNote,
     // У листа шапку рисует `ActionSheet` (заголовок), а возврат — пункт листа.

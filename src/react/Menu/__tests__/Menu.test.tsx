@@ -10,6 +10,7 @@ import {
   menuClassNames,
   popoverClassNames,
   popupClassNames,
+  sheetClassNames,
 } from '../../../core';
 import { Drawer } from '../../Drawer';
 import { Separator } from '../../Separator';
@@ -1038,8 +1039,15 @@ describe('Menu (react)', () => {
         </Menu>,
       );
 
+      // Пункты — в списке с ролью внутри листа `ActionSheet`; ручка-кнопка и
+      // заголовок — над списком, вне роли (L3-24g).
       const sheet = screen.getByRole('menu', { name: 'Перенести на доску' });
-      expect(sheet).toHaveClass(actionSheetClassNames.root);
+      expect(sheet).toHaveClass(menuClassNames.sheetList);
+      expect(sheet.parentElement).toHaveClass(actionSheetClassNames.root);
+      expect(sheet.querySelector('button:not([role])')).toBeNull();
+      const handle = screen.getByRole('button', { name: 'Expand' });
+      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      expect(sheet.contains(handle)).toBe(false);
       expect(panelOf()).toBeNull();
       expect(screen.getByRole('menuitem', { name: 'OPS · Операции' })).toHaveClass(
         actionSheetClassNames.item,
@@ -1245,5 +1253,98 @@ describe('Menu (react)', () => {
       expect(onPoint).toHaveBeenCalledWith(null);
       expect(notPrevented).toBe(true);
     });
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Палец постоял перед отпусканием: броска нет.
+ */
+const swipe = (target: Element, from: number, to: number): void => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+};
+
+describe('Menu sheet detents and swipe (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  const renderSheet = (props: { expandLabel?: string; collapseLabel?: string } = {}) => {
+    const onClose = vi.fn<(reason: MenuCloseReason) => void>();
+    render(
+      <Menu
+        open
+        anchor={makeAnchor()}
+        label="Действия с задачей"
+        title="DEV-14"
+        presentation="sheet"
+        onClose={onClose}
+        {...props}
+      >
+        {TASK_ITEMS}
+      </Menu>,
+    );
+    const surface = document.querySelector<HTMLElement>(`.${menuClassNames.sheet}`) as HTMLElement;
+    return { onClose, surface };
+  };
+
+  // L3-24g: нажатие на ручку переключает положение; меню при этом не
+  // закрывается — ручка не пункт.
+  it('toggles the detent on a press on the handle without closing', async () => {
+    const user = userEvent.setup();
+    const { onClose, surface } = renderSheet({
+      expandLabel: 'Развернуть',
+      collapseLabel: 'Свернуть',
+    });
+    expect(surface).toHaveClass(sheetClassNames.surfaceCollapsed);
+
+    await user.click(screen.getByRole('button', { name: 'Развернуть' }));
+
+    expect(surface).toHaveClass(sheetClassNames.surfaceExpanded);
+    expect(screen.getByRole('button', { name: 'Свернуть' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // Стрелки ходят по пунктам, ручку не задевая.
+  it('keeps the handle out of the arrow keys', async () => {
+    const user = userEvent.setup();
+    renderSheet();
+    const items = screen.getAllByRole('menuitem');
+    items.at(-1)?.focus();
+
+    await user.keyboard('{ArrowDown}');
+
+    expect(items[0]).toHaveFocus();
+  });
+
+  // L3-15: смахнутый вниз лист просит закрыться, как нажатие на затемнение.
+  it('asks to close as outside once swiped down', () => {
+    const { onClose } = renderSheet();
+
+    swipe(screen.getByRole('button', { name: 'Expand' }), 100, 260);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith('outside');
   });
 });

@@ -17,8 +17,6 @@ describe('resolvePopoverView', () => {
       panelClassName: popoverClassNames.panel,
       sheetBackdropClassName: sheetClassNames.backdrop,
       sheetExitClassName: sheetClassNames.exit,
-      sheetGrabberClassName: actionSheetClassNames.grabber,
-      sheetHandleClassName: actionSheetClassNames.handle,
       sheetTitleClassName: actionSheetClassNames.title,
       bodyClassName: popoverClassNames.body,
       isSheet: false,
@@ -39,6 +37,7 @@ describe('resolvePopoverView', () => {
     expect(view.panelClassName.split(' ')).toEqual([
       sheetClassNames.surface,
       sheetClassNames.surfacePinned,
+      sheetClassNames.surfaceCollapsed,
       actionSheetClassNames.root,
       popoverClassNames.sheet,
       'task-pop',
@@ -46,6 +45,16 @@ describe('resolvePopoverView', () => {
     // Содержимое — в той же обёртке, что в панели, только колонкой листа: при
     // смене вида оно не пересоздаётся.
     expect(view.bodyClassName).toBe(sheetClassNames.content);
+  });
+
+  // L3-24g: положение листа — класс поверхности; лист открывается свёрнутым.
+  it('marks the detent of the sheet on its surface', () => {
+    const expanded = resolvePopoverView({ presentation: 'sheet', detent: 'expanded' });
+
+    expect(expanded.panelClassName.split(' ')).toContain(sheetClassNames.surfaceExpanded);
+    expect(expanded.panelClassName.split(' ')).not.toContain(sheetClassNames.surfaceCollapsed);
+    // Панели положение ни к чему.
+    expect(resolvePopoverView({ detent: 'expanded' }).panelClassName).toBe(popoverClassNames.panel);
   });
 
   // Класс потребителя — на панель: поверхность — она, перехватчик прозрачен.

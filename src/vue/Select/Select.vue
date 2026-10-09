@@ -21,7 +21,6 @@ import {
   getDisplayedSelectOptions,
   getSelectedSelectOptions,
   hideUnselectableSelectOptions,
-  holdSheetHeight,
   isSelectMultiVariant,
   isSelectOptionSelected,
   isSelectSearchVariant,
@@ -35,6 +34,7 @@ import {
   resolveSelectPropsWarnings,
   resolveSelectVariant,
   resolveSelectView,
+  resolveSheetHandleView,
   type SelectDropdownPlan,
   type SelectOption,
   SHEET_EXIT_GLYPH,
@@ -43,6 +43,7 @@ import {
   trackSheetKeyboardInset,
 } from '../../core';
 import { POPOVER_PRESENTATION_KEY } from '../Popover/lib/presentation';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { SelectProps } from './model/types';
 import SelectListbox from './SelectListbox.vue';
@@ -67,6 +68,8 @@ const props = withDefaults(defineProps<SelectProps>(), {
   size: 'default',
   presentation: 'auto',
   closeLabel: 'Close',
+  expandLabel: 'Expand',
+  collapseLabel: 'Collapse',
   optionStyle: 'default',
   footer: undefined,
 });
@@ -184,6 +187,20 @@ const container = inject(
  * Ссылки «на свежее», как в React (`sheetRef`), не нужно — computed и так
  * отдаёт текущее значение в момент события.
  */
+/**
+ * Положение листа, ручка и смахивание (L3-15, L3-24g). Открытый лист не
+ * сжимается — держит достигнутую высоту, и строка поиска не едет вниз, пока
+ * сужается выдача. Снимается на закрытии, на возврате к панели и на
+ * размонтировании — как в React. Смахнутый лист закрывается, как нажатием на
+ * затемнение.
+ */
+const sheetDetent = useSheetControl({
+  active: () => open.value && !props.embedded && resolvedPresentation.value === 'sheet',
+  layer: dropdownRef,
+  hold: true,
+  onDismiss: () => setOpen(false),
+});
+
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveSelectView({
@@ -199,6 +216,7 @@ const view = computed(() => {
     keyboardNavigation: keyboardNavigation.value,
     optionStyle: props.optionStyle,
     container: container.value,
+    detent: sheetDetent.value,
   });
 });
 
@@ -249,6 +267,13 @@ const sheetTitle = computed(() => props.label ?? ariaLabel.value);
 
 /** Оформление листа — `ActionSheet`: ручка и заголовок, если есть что в нём писать. */
 const sheetView = computed(() => resolveActionSheetView({ hasTitle: Boolean(sheetTitle.value) }));
+const sheetHandle = computed(() =>
+  resolveSheetHandleView({
+    detent: sheetDetent.value,
+    expandLabel: props.expandLabel,
+    collapseLabel: props.collapseLabel,
+  }),
+);
 
 // У Vue `aria-label` — атрибут, а не проп, и типом его не потребовать: без имени
 // компактное поле и встроенный список предупреждают в dev-сборке. process.env, а
@@ -646,25 +671,6 @@ watch(
       return;
     }
     onCleanup(trackSheetKeyboardInset(layer));
-  },
-  { flush: 'post' },
-);
-
-/**
- * Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`),
- * и строка поиска не едет вниз, пока сужается выдача. Выдачи в источниках нет
- * намеренно (в отличие от `syncDropdown`): смена `filteredOptions`
- * перезапускала бы watcher, и очистка снимала бы удержание с каждым набранным
- * символом. Снимается на закрытии, на возврате к панели и на размонтировании —
- * как в React.
- */
-watch(
-  [open, () => view.value.isSheet, dropdownRef],
-  ([isOpen, isSheet, layer], _previous, onCleanup) => {
-    if (!isOpen || !isSheet || !layer) {
-      return;
-    }
-    onCleanup(holdSheetHeight(layer));
   },
   { flush: 'post' },
 );
@@ -1085,9 +1091,19 @@ const optionClass = (option: SelectOption, index: number) =>
           <div :class="view.sheetBackdropClassName" aria-hidden="true" @click="setOpen(false)" />
           <div :class="view.sheetSurfaceClassName">
             <div :class="sheetView.className">
-              <div :class="sheetView.grabberClassName" aria-hidden="true">
-                <div :class="sheetView.handleClassName" />
-              </div>
+              <!-- Ручка — кнопка положения (L3-24g): нажатие и протяжку ведёт
+                   ядро (`controlSheet`). Фокус с поля и строки поиска нажатие не
+                   уводит (`onSheetMouseDown`); Tab с неё закрывает лист, как с
+                   выхода. -->
+              <button
+                type="button"
+                :class="sheetHandle.className"
+                :aria-expanded="sheetHandle.expanded"
+                :aria-label="sheetHandle.label"
+                @keydown.tab="setOpen(false)"
+              >
+                <span :class="sheetHandle.handleClassName" aria-hidden="true" />
+              </button>
               <p v-if="sheetView.showTitle" :id="sheetTitleId" :class="sheetView.titleClassName">
                 {{ sheetTitle }}
               </p>

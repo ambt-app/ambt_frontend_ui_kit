@@ -1,3 +1,4 @@
+import type { SheetDetent } from '../../Modal/sheet';
 import type { SheetPresentation, SheetResolvedPresentation } from '../../shared/sheet';
 
 /**
@@ -81,6 +82,11 @@ export interface MenuViewInput {
   hasBack?: boolean;
   hasNote?: boolean;
   className?: string;
+  /**
+   * Положение листа (L3-24g): класс поверхности. Держит адаптер, двигает ядро
+   * (`controlSheet`). В панели не действует. По умолчанию — свёрнут.
+   */
+  detent?: SheetDetent;
 }
 
 /** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
@@ -94,6 +100,12 @@ export interface MenuView {
   sheetLayerClassName: string;
   sheetBackdropClassName: string;
   sheetClassName: string;
+  /** Лист — оформление `ActionSheet`: фон, рамка, радиусы, въезд. */
+  sheetRootClassName: string;
+  /** Заголовок листа над списком; он же имя меню (`aria-labelledby`). */
+  sheetTitleClassName: string;
+  /** Список пунктов листа с `role="menu"`: прокручивается он, а не лист. */
+  sheetListClassName: string;
   sheetBackIconClassName: string;
   sheetNoteClassName: string;
   /** Шапка панели: заголовок или возврат из подменю. */
