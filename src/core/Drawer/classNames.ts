@@ -16,6 +16,11 @@ export const drawerClassNames = {
   subtitle: 'ambt-drawer__subtitle',
   close: 'ambt-drawer__close',
   body: 'ambt-drawer__body',
+  /**
+   * Полоса над подвалом, вне прокрутки тела (`dock`): поле комментария шторки
+   * задачи (NF-07.1…07.4). Прибита к низу панели, как подвал.
+   */
+  dock: 'ambt-drawer__dock',
   actions: 'ambt-drawer__actions',
   actionsStart: 'ambt-drawer__actions-start',
   actionsSpacer: 'ambt-drawer__actions-spacer',

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
 import { Select } from '../../Select/Select';
@@ -567,5 +568,71 @@ describe('Drawer (react) — закрытие по затемнению', () => 
     fireEvent.click(layer);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Подмена `visualViewport`: jsdom его не реализует, а шторка с полосой держится
+ * над экранной клавиатурой именно по нему.
+ */
+class FakeVisualViewport extends EventTarget {
+  offsetTop = 0;
+
+  constructor(public height: number) {
+    super();
+  }
+}
+
+describe('Drawer dock (react)', () => {
+  const renderWithDock = (dock: ReactNode) =>
+    render(
+      <Drawer
+        open
+        title="DEV-14"
+        closeLabel="Закрыть"
+        onClose={() => undefined}
+        actions={<button type="button">Сохранить</button>}
+        dock={dock}
+      >
+        <p>Лента</p>
+      </Drawer>,
+    );
+
+  // NF-07: поле — между телом и подвалом, вне прокрутки тела.
+  it('places the dock between the body and the footer', () => {
+    renderWithDock(<textarea aria-label="Комментарий" />);
+
+    const field = screen.getByRole('textbox', { name: 'Комментарий' });
+    const dock = field.closest(`.${drawerClassNames.dock}`) as HTMLElement;
+    expect(dock).not.toBeNull();
+    expect(dock.previousElementSibling).toHaveClass(drawerClassNames.body);
+    expect(dock.nextElementSibling).toHaveClass(drawerClassNames.actions);
+    expect(screen.getByText('Лента').closest(`.${drawerClassNames.body}`)).not.toBeNull();
+  });
+
+  it('draws no dock without content', () => {
+    renderWithDock(false);
+
+    expect(document.querySelector(`.${drawerClassNames.dock}`)).toBeNull();
+  });
+
+  // NF-07.4: на 375 поле стоит над клавиатурой — слой отдаёт её полосу полем.
+  it('lifts the drawer above the on-screen keyboard while it has a dock', () => {
+    const viewport = new FakeVisualViewport(window.innerHeight - 300);
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    try {
+      const { unmount } = renderWithDock(<textarea aria-label="Комментарий" />);
+      const layer = document.querySelector<HTMLElement>(`.${drawerClassNames.layer}`);
+      expect(layer?.style.paddingBottom).toBe('300px');
+      unmount();
+      cleanup();
+
+      renderWithDock(false);
+      expect(
+        document.querySelector<HTMLElement>(`.${drawerClassNames.layer}`)?.style.paddingBottom,
+      ).toBe('');
+    } finally {
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined });
+    }
   });
 });

@@ -11,6 +11,14 @@ describe('resolveDrawerView', () => {
     expect(view.bodyClassName).toBe(drawerClassNames.body);
   });
 
+  // NF-07: полоса над подвалом — только когда передана.
+  it('draws the dock above the footer only when given', () => {
+    expect(resolveDrawerView({}).showDock).toBe(false);
+    const view = resolveDrawerView({ hasDock: true });
+    expect(view.showDock).toBe(true);
+    expect(view.dockClassName).toBe(drawerClassNames.dock);
+  });
+
   it('marks the closing state', () => {
     const view = resolveDrawerView({ closing: true });
 
