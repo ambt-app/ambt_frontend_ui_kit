@@ -4,6 +4,7 @@ import type { AvatarSize, AvatarTone, AvatarView, AvatarViewInput } from './mode
 const sizeClass: Record<AvatarSize, string> = {
   20: avatarClassNames.size20,
   24: avatarClassNames.size24,
+  26: avatarClassNames.size26,
   28: avatarClassNames.size28,
   30: avatarClassNames.size30,
   64: avatarClassNames.size64,

@@ -27,6 +27,11 @@ describe('resolveAvatarView', () => {
     expect(Object.values(avatarClassNames).some((name) => name.includes('initials'))).toBe(false);
   });
 
+  // K-14: строка подсказки упоминаний — плашка 26.
+  it('applies the 26px size', () => {
+    expect(resolveAvatarView({ size: 26 }).className).toContain(avatarClassNames.size26);
+  });
+
   it('applies the 30px size', () => {
     expect(resolveAvatarView({ size: 30 }).className).toContain(avatarClassNames.size30);
   });

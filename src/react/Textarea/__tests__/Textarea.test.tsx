@@ -1,9 +1,18 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { textareaClassNames } from '../../../core';
 import { Textarea } from '../Textarea';
 
 describe('Textarea', () => {
+  // Якорь подсказки упоминаний (K-14): ссылка — на сам `<textarea>`.
+  it('hands its ref to the textarea itself', () => {
+    const ref = createRef<HTMLTextAreaElement>();
+    render(<Textarea ref={ref} aria-label="Комментарий" />);
+
+    expect(ref.current).toBe(screen.getByRole('textbox', { name: 'Комментарий' }));
+  });
+
   it('links the label to the control', () => {
     render(<Textarea label="Описание" />);
 

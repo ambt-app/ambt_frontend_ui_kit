@@ -30,6 +30,8 @@ describe('Avatar styles', () => {
   // Остальные ступени решение не трогает.
   it.each<[string, string, string]>([
     [avatarClassNames.size24, '24px', '9px'],
+    // K-14 и K-13 в проекте Claude Design: плашка 26, инициалы 9px.
+    [avatarClassNames.size26, '26px', '9px'],
     [avatarClassNames.size28, '28px', '9.5px'],
     [avatarClassNames.size30, '30px', '10px'],
     [avatarClassNames.size64, '64px', '22px'],

@@ -22,6 +22,7 @@ import '../core/FieldButton/styles.scss';
 import '../core/InlineEdit/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/KeyChip/styles.scss';
+import '../core/MentionSuggest/styles.scss';
 import '../core/Menu/styles.scss';
 import '../core/Modal/styles.scss';
 import '../core/Popover/styles.scss';

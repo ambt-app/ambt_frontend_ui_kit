@@ -1,0 +1,99 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Подсказка упоминаний у каретки (K-14; кадры NF-07.5, NF-07.15…07.17 в проекте
+ * Claude Design). Поверхность — панель выпадающих ролей: поля 6, --sfDD,
+ * размытие --bf, рамка --bw, радиус --rc, тень --sh — литералы кадра K-14.
+ *
+ * Стоит `position: fixed` от окна: план считает ядро (`planMentionSuggest`), и
+ * поверх чужих `z-index` её поднимает верхний слой браузера, как панель
+ * `Select` (`raiseSelectDropdown`). 120 — фолбэк без `popover`, число панели
+ * списка. Ширина — по содержимому до 340 (`max-width` кадра), инлайном. */
+.ambt-mention {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Сброс умолчаний UA для [popover]: `inset: 0` и `margin: auto` прижали бы
+   * панель к центру экрана. */
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--sfDD);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  color: var(--ink);
+  font-family: var(--fb);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: omFade 0.13s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-mention {
+    animation: none;
+  }
+}
+
+.ambt-mention__list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Строка: плашка 26, имя и почта колонкой; зазор 10, поля 6 и 10, высота от
+ * 32 — K-14 (на 375 — 44, правило ниже). Выбранный — подложка --s2. Курсор над
+ * строкой выбор не крадёт: фокус остаётся в поле (нажатие отменяет адаптер). */
+.ambt-mention__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--ri);
+  cursor: pointer;
+}
+
+.ambt-mention__option--active {
+  background: var(--s2);
+}
+
+/* Ниже 768 строка — цель для пальца: 44 (NF-07.5). */
+.ambt-mention--sheet .ambt-mention__option {
+  min-height: 44px;
+}
+
+.ambt-mention__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ambt-mention__label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Почта — моно 11.5, --sub, одной строкой с многоточием: длинный адрес не
+ * должен раздвигать панель шире 340. */
+.ambt-mention__hint {
+  overflow: hidden;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «Никого не нашли…», «Список участников не загрузился…» (NF-07.16, NF-07.17):
+ * поля 10, 12.5 с межстрочным 1.45, --sub. */
+.ambt-mention__status {
+  padding: 10px;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}

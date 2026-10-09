@@ -8,6 +8,7 @@ export const avatarClassNames = {
   root: 'ambt-avatar',
   size20: 'ambt-avatar--20',
   size24: 'ambt-avatar--24',
+  size26: 'ambt-avatar--26',
   size28: 'ambt-avatar--28',
   size30: 'ambt-avatar--30',
   size64: 'ambt-avatar--64',
