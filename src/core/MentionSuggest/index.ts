@@ -3,6 +3,7 @@ export { mentionSuggestClassNames } from './classNames';
 export {
   MENTION_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
+  measureFixedOrigin,
   measureMentionLimit,
   measureMentionWidth,
   planMentionSuggest,

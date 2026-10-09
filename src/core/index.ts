@@ -212,6 +212,7 @@ export {
   type MentionSuggestStatus,
   type MentionSuggestView,
   type MentionSuggestViewInput,
+  measureFixedOrigin,
   measureMentionLimit,
   measureMentionWidth,
   measureTextareaCaret,

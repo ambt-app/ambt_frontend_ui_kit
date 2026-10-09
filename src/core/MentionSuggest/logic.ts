@@ -144,32 +144,32 @@ export const planMentionSuggest = ({
   caretLeft,
   viewport,
   presentation,
-  topInset = 0,
-  bottomInset = 0,
+  visible = { top: 0, bottom: viewport.height },
+  origin = { x: 0, y: 0 },
   panelWidth = null,
 }: MentionPlanInput): MentionPlan => {
-  // Клиентские координаты поля и `position: fixed` панели — от одного окна
-  // (layout viewport), как у листов кита (`trackSheetKeyboardInset`). Видна из
-  // него полоса между сдвигом видимой области сверху и клавиатурой снизу —
-  // место над полем и под ним считается внутри неё.
+  // Место над полем и под ним — внутри видимой полосы, в координатах поля.
+  // Стили панели — в координатах `position: fixed`: сдвиг на начало их
+  // координат (`origin`) делает план верным, от какого бы окна ни считал
+  // движок прямоугольник поля.
   const margin = POPOVER_VIEWPORT_MARGIN;
-  const above = field.top - POPOVER_GAP - margin - topInset;
-  const below = viewport.height - bottomInset - field.bottom - POPOVER_GAP - margin;
+  const above = field.top - POPOVER_GAP - margin - visible.top;
+  const below = visible.bottom - field.bottom - POPOVER_GAP - margin;
   const placement = above >= MENTION_MIN_HEIGHT || above >= below ? 'top' : 'bottom';
   const vertical = {
-    bottom: placement === 'top' ? viewport.height - field.top + POPOVER_GAP : null,
-    top: placement === 'bottom' ? field.bottom + POPOVER_GAP : null,
+    bottom: placement === 'top' ? viewport.height - (field.top - origin.y) + POPOVER_GAP : null,
+    top: placement === 'bottom' ? field.bottom - origin.y + POPOVER_GAP : null,
     maxHeight: Math.max(placement === 'top' ? above : below, 0),
     placement,
   } as const;
 
   if (presentation === 'sheet') {
-    return { left: field.left, width: field.width, maxWidth: null, ...vertical };
+    return { left: field.left - origin.x, width: field.width, maxWidth: null, ...vertical };
   }
   const maxWidth = Math.min(MENTION_MAX_WIDTH, Math.max(viewport.width - margin * 2, 0));
   const width = panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
   return {
-    left: clamp(field.left + caretLeft, margin, viewport.width - margin - width),
+    left: clamp(field.left + caretLeft, margin, viewport.width - margin - width) - origin.x,
     width: null,
     maxWidth,
     ...vertical,
@@ -229,4 +229,26 @@ export const measureMentionWidth = (panel: HTMLElement | null): number | null =>
   const width = panel.getBoundingClientRect().width;
   panel.style.left = left;
   return width > 0 ? Math.ceil(width) : null;
+};
+
+/**
+ * Начало координат `position: fixed` в клиентских координатах: где окажется
+ * фиксированный узел, поставленный в 0, 0. В Chrome это 0, 0; в Safari при
+ * панорамированной видимой области (клавиатура iOS) клиентские координаты и
+ * `fixed` расходятся на её сдвиг (WebKit 257375). Меряется самой панелью — она
+ * `position: fixed` — и сразу возвращается на место. Без раскладки — 0, 0.
+ */
+export const measureFixedOrigin = (panel: HTMLElement | null): { x: number; y: number } => {
+  if (!panel) {
+    return { x: 0, y: 0 };
+  }
+  const { top, left, bottom } = panel.style;
+  panel.style.top = '0px';
+  panel.style.left = '0px';
+  panel.style.bottom = 'auto';
+  const rect = panel.getBoundingClientRect();
+  panel.style.top = top;
+  panel.style.left = left;
+  panel.style.bottom = bottom;
+  return { x: rect.left, y: rect.top };
 };

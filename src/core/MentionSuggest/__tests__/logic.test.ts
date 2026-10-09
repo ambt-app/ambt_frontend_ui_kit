@@ -4,6 +4,7 @@ import { measureTextareaCaret } from '../caret';
 import { mentionSuggestClassNames } from '../classNames';
 import {
   MENTION_MAX_WIDTH,
+  measureFixedOrigin,
   planMentionSuggest,
   resolveMentionActiveIndex,
   resolveMentionKey,
@@ -175,7 +176,7 @@ describe('planMentionSuggest', () => {
       caretLeft: 0,
       viewport: { width: 375, height: 812 },
       presentation: 'sheet',
-      bottomInset: 336,
+      visible: { top: 0, bottom: 812 - 336 },
     });
 
     expect(plan).toMatchObject({
@@ -216,10 +217,30 @@ describe('planMentionSuggest', () => {
       caretLeft: 0,
       viewport,
       presentation: 'panel',
-      topInset: 300,
+      visible: { top: 300, bottom: 900 },
     });
 
     expect(plan.maxHeight).toBe(field.top - POPOVER_GAP - POPOVER_VIEWPORT_MARGIN - 300);
+  });
+
+  // Safari с клавиатурой: прямоугольник поля — от видимой области, `fixed` — от
+  // окна, и они расходятся на сдвиг (origin). Место над полем считается в
+  // координатах поля, стили — в координатах `fixed`.
+  it('keeps the panel at the field when the field and fixed disagree on the origin', () => {
+    const plan = planMentionSuggest({
+      field: { left: 16, top: 300, bottom: 344, width: 343 },
+      caretLeft: 0,
+      viewport: { width: 375, height: 750 },
+      presentation: 'sheet',
+      visible: { top: 0, bottom: 420 },
+      origin: { x: 0, y: -280 },
+    });
+
+    // Над полем видно ~300 — панель встаёт над ним, а не в клавиатуру.
+    expect(plan.placement).toBe('top');
+    expect(plan.maxHeight).toBe(300 - POPOVER_GAP - POPOVER_VIEWPORT_MARGIN);
+    // Низ панели — у верха поля в координатах `fixed` (300 + 280 = 580).
+    expect(plan.bottom).toBe(750 - 580 + POPOVER_GAP);
   });
 });
 
@@ -283,5 +304,21 @@ describe('measureTextareaCaret', () => {
     expect(mirror.style.width).toBe(`${384 - 24}px`);
     append.mockRestore();
     field.remove();
+  });
+});
+
+describe('measureFixedOrigin', () => {
+  // Панель ставится в 0, 0 на время замера и возвращается на место.
+  it('measures the origin of fixed and puts the panel back', () => {
+    const panel = document.createElement('div');
+    panel.style.left = '40px';
+    panel.style.bottom = '100px';
+    panel.getBoundingClientRect = () => ({ left: 0, top: -280 }) as DOMRect;
+
+    expect(measureFixedOrigin(panel)).toEqual({ x: 0, y: -280 });
+    expect(panel.style.left).toBe('40px');
+    expect(panel.style.bottom).toBe('100px');
+    expect(panel.style.top).toBe('');
+    expect(measureFixedOrigin(null)).toEqual({ x: 0, y: 0 });
   });
 });

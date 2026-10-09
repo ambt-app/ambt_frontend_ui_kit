@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import {
   type MentionPlan,
+  measureFixedOrigin,
   measureMentionLimit,
   measureMentionWidth,
   measureTextareaCaret,
@@ -21,8 +22,6 @@ import {
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveSelectDropdownTarget,
-  resolveSheetKeyboardInset,
-  resolveSheetTopInset,
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
@@ -129,13 +128,23 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     }
     raiseSelectDropdown(panelRef.current);
     const measure = (): void => {
+      // Видимая полоса — в координатах поля: начало `fixed` плюс сдвиг видимой
+      // области, высота — её высота (до клавиатуры). Без `visualViewport` —
+      // всё окно.
+      const origin = measureFixedOrigin(panelRef.current);
+      const area = window.visualViewport;
+      const visibleTop = origin.y + (area?.offsetTop ?? 0);
+      const visible = {
+        top: visibleTop,
+        bottom: visibleTop + (area?.height ?? window.innerHeight),
+      };
       const next = planMentionSuggest({
         field: anchor.getBoundingClientRect(),
         caretLeft: resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left,
         viewport: { width: window.innerWidth, height: window.innerHeight },
         presentation: resolved,
-        topInset: resolveSheetTopInset(window.visualViewport),
-        bottomInset: resolveSheetKeyboardInset(window.innerHeight, window.visualViewport),
+        visible,
+        origin,
         panelWidth,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
