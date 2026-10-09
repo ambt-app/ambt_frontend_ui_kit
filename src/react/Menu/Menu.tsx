@@ -486,7 +486,9 @@ export const Menu: FC<MenuProps> = ({
                 {...rest}
                 className={view.sheetListClassName}
                 role="menu"
-                aria-label={label}
+                // Имя — заголовок, пока он нарисован, иначе `label`: оба сразу
+                // скринридер не читает, `aria-labelledby` вытеснил бы `label`.
+                aria-label={view.showTitle ? undefined : label}
                 aria-labelledby={view.showTitle ? titleId : undefined}
                 aria-describedby={hasNote ? noteId : undefined}
               >

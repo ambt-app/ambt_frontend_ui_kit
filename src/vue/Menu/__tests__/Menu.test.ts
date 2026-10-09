@@ -1109,6 +1109,8 @@ describe('Menu (vue)', () => {
       const list = sheet.querySelector('[role="menu"]') as HTMLElement;
       expect(list.classList.contains(menuClassNames.sheetList)).toBe(true);
       expect(list).toHaveAccessibleName('Перенести на доску');
+      // Имя — заголовок: `label` при нём не ставится, иначе его вытеснил бы `aria-labelledby`.
+      expect(list.hasAttribute('aria-label')).toBe(false);
       expect(sheet.textContent).toContain('Перенести на доску');
       const handle = sheet.querySelector(`.${actionSheetClassNames.grabber}`) as HTMLElement;
       expect(handle.tagName).toBe('BUTTON');

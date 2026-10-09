@@ -1326,6 +1326,29 @@ describe('Menu sheet detents and swipe (react)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  // Имя списка — заголовок, пока он нарисован, иначе `label`; оба сразу не ставятся.
+  it('names the list by the title, or by the label without one', () => {
+    renderSheet();
+    const titled = screen.getByRole('menu', { name: 'DEV-14' });
+    expect(titled).not.toHaveAttribute('aria-label');
+    cleanup();
+
+    render(
+      <Menu
+        open
+        anchor={makeAnchor()}
+        label="Действия с задачей"
+        presentation="sheet"
+        onClose={() => undefined}
+      >
+        {TASK_ITEMS}
+      </Menu>,
+    );
+    expect(screen.getByRole('menu', { name: 'Действия с задачей' })).not.toHaveAttribute(
+      'aria-labelledby',
+    );
+  });
+
   // Стрелки ходят по пунктам, ручку не задевая.
   it('keeps the handle out of the arrow keys', async () => {
     const user = userEvent.setup();

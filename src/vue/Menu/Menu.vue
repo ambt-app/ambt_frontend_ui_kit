@@ -499,7 +499,7 @@ const onBackClick = (): void => {
             v-bind="surfaceAttrs"
             :class="view().sheetListClassName"
             role="menu"
-            :aria-label="label"
+            :aria-label="view().showTitle ? undefined : label"
             :aria-labelledby="view().showTitle ? titleId : undefined"
             :aria-describedby="hasNote() ? noteId : undefined"
           >
