@@ -154,6 +154,32 @@ describe('Comment (react)', () => {
     document.removeEventListener('keydown', onDocumentKey);
   });
 
+  // С клавиатуры: Tab на «Изменить», Esc — фокус возвращается на «Изменить», а
+  // не падает в `body` за пределы шторки.
+  it('returns the focus to Edit once the edit ends', async () => {
+    const user = userEvent.setup();
+    render(<Editable />);
+    screen.getByRole('button', { name: 'Изменить' }).focus();
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Изменить' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(screen.getByRole('button', { name: 'Изменить' })).toHaveFocus();
+  });
+
+  // Способ отменить — в описании поля.
+  it('describes the field by the cancel hint', async () => {
+    const user = userEvent.setup();
+    render(<Editable />);
+    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Esc — отменить');
+  });
+
   it('cancels on the Cancel button', async () => {
     const user = userEvent.setup();
     render(<Editable />);
