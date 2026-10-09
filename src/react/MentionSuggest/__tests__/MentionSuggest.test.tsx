@@ -216,6 +216,32 @@ describe('MentionSuggest (react)', () => {
     expect(status).not.toHaveClass(mentionSuggestClassNames.status);
   });
 
+  // NF-07.16 у правого края: текст строки состояния приходит коммитом позже,
+  // и прижим считается по её ширине, а не по пустой плашке.
+  it('keeps the status line inside the window at the right edge', async () => {
+    const user = userEvent.setup();
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this instanceof HTMLTextAreaElement) {
+        return { left: 900, top: 500, bottom: 544, right: 1000, width: 100, height: 44 } as DOMRect;
+      }
+      if (this.classList.contains(mentionSuggestClassNames.root)) {
+        const width = this.textContent ? 300 : 14;
+        const left = Number.parseFloat(this.style.left) || 0;
+        return { left, top: 0, bottom: 0, right: left + width, width, height: 0 } as DOMRect;
+      }
+      return rect.call(this);
+    });
+    render(<Composer presentation="panel" options={[]} emptyText="Никого не нашли" />);
+    await typeMention(user);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Никого не нашли');
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(Number.parseFloat(panel?.style.left ?? '') + 300).toBeLessThanOrEqual(window.innerWidth);
+  });
+
   // Набор следующей буквы не перескакивает выбор на другого человека.
   it('keeps the active person while the matches narrow', async () => {
     const user = userEvent.setup();

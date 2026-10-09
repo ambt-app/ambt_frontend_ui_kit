@@ -171,12 +171,14 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   }, [shown, portalTarget, anchor, caretIndex, resolved, panelWidth]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
-  // меряются по отрисованной выдаче.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: выдача и состояние в теле не читаются, но меняют строки, по которым мерим
+  // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
+  // позже (`liveReady`) — по нему ширина перемеряется, иначе у правого края
+  // панель прижалась бы по пустой плашке.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: выдача, состояние и текст статуса в теле не читаются, но меняют строки, по которым мерим
   useLayoutEffect(() => {
     setLimit(shown ? measureMentionLimit(panelRef.current) : null);
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan]);
+  }, [shown, options, status, plan, liveReady]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {
