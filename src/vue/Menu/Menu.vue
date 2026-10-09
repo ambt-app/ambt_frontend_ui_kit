@@ -31,13 +31,14 @@ import {
   resolveMenuPanelStyle,
   resolveMenuPortalTarget,
   resolveMenuView,
+  resolveSheetHandleView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from '../../core';
-import ActionSheet from '../ActionSheet/ActionSheet.vue';
 import ActionSheetItem from '../ActionSheet/ActionSheetItem.vue';
 import Separator from '../Separator/Separator.vue';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { MENU_PRESENTATION_KEY } from './lib/presentation';
 import type { MenuCloseReason, MenuProps } from './model/types';
@@ -98,6 +99,8 @@ const props = withDefaults(defineProps<MenuProps>(), {
   presentation: 'auto',
   variant: 'context',
   closeLabel: 'Close',
+  expandLabel: 'Expand',
+  collapseLabel: 'Collapse',
 });
 const emit = defineEmits<{
   /**
@@ -144,6 +147,22 @@ const hasTitle = (): boolean =>
 const hasNote = (): boolean =>
   Boolean(slots.note) || (props.note !== undefined && props.note !== '');
 
+// Положение листа, ручка и смахивание (L3-15, L3-24g). Смахнутый лист
+// закрывается с той же причиной, что нажатие на затемнение.
+const detent = useSheetControl({
+  active: () => shown.value && resolved.value === 'sheet',
+  layer: layerRef,
+  onDismiss: () => emit('close', 'outside'),
+});
+
+const handle = computed(() =>
+  resolveSheetHandleView({
+    detent: detent.value,
+    expandLabel: props.expandLabel,
+    collapseLabel: props.collapseLabel,
+  }),
+);
+
 const view = (): MenuView => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveMenuView({
@@ -153,6 +172,7 @@ const view = (): MenuView => {
     hasBack: props.onBack !== undefined,
     hasNote: hasNote(),
     className: consumerClass || undefined,
+    detent: detent.value,
   });
 };
 
@@ -459,27 +479,46 @@ const onBackClick = (): void => {
       <!-- biome-ignore lint/a11y/noStaticElementInteractions: щелчок всплывает сюда от пунктов листа — это выбор, клавиатура выбирает пункт Enter'ом на нём самом -->
       <!-- biome-ignore lint/a11y/useKeyWithClickEvents: см. строку выше — у обёртки своего действия нет -->
       <div ref="panelRef" :class="view().sheetClassName" @click="onSurfaceClick">
-        <ActionSheet
-          v-bind="surfaceAttrs"
-          :class="attrs.class"
-          :title="hasTitle() && !$slots.title ? title : undefined"
-          :aria-label="label"
-          :aria-describedby="hasNote() ? noteId : undefined"
-        >
-          <template v-if="$slots.title" #title>
-            <slot name="title" />
-          </template>
-          <ActionSheetItem v-if="onBack !== undefined" v-bind="backAttribute" @click="onBackClick">
-            <template #icon>
-              <ArrowIcon aria-hidden="true" :class="view().sheetBackIconClassName" />
-            </template>
-            {{ backLabel }}
-          </ActionSheetItem>
-          <slot />
-          <div v-if="hasNote()" :id="noteId" :class="view().sheetNoteClassName">
-            <slot name="note">{{ note }}</slot>
+        <!-- Лист — классы `ActionSheet`, а не сам компонент (как у `Select` и
+             поповера, ADR-058): ручка — кнопка положения (L3-24g), а кнопке
+             внутри `role="menu"` не место. Ручка и заголовок стоят над списком,
+             вне роли; заголовок по-прежнему называет меню. -->
+        <div :class="view().sheetRootClassName">
+          <button
+            type="button"
+            :class="handle.className"
+            :aria-expanded="handle.expanded"
+            :aria-label="handle.label"
+          >
+            <span :class="handle.handleClassName" aria-hidden="true" />
+          </button>
+          <p v-if="view().showTitle" :id="titleId" :class="view().sheetTitleClassName">
+            <slot name="title">{{ title }}</slot>
+          </p>
+          <div
+            v-bind="surfaceAttrs"
+            :class="view().sheetListClassName"
+            role="menu"
+            :aria-label="view().showTitle ? undefined : label"
+            :aria-labelledby="view().showTitle ? titleId : undefined"
+            :aria-describedby="hasNote() ? noteId : undefined"
+          >
+            <ActionSheetItem
+              v-if="onBack !== undefined"
+              v-bind="backAttribute"
+              @click="onBackClick"
+            >
+              <template #icon>
+                <ArrowIcon aria-hidden="true" :class="view().sheetBackIconClassName" />
+              </template>
+              {{ backLabel }}
+            </ActionSheetItem>
+            <slot />
+            <div v-if="hasNote()" :id="noteId" :class="view().sheetNoteClassName">
+              <slot name="note">{{ note }}</slot>
+            </div>
           </div>
-        </ActionSheet>
+        </div>
       </div>
     </div>
     <!-- biome-ignore lint/a11y/useKeyWithClickEvents: щелчок всплывает сюда от пунктов — это выбор; клавиатура выбирает Enter'ом на самом пункте, стрелки слушает документ -->

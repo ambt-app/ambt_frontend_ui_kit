@@ -1,3 +1,4 @@
+import type { SheetDetent } from '../../Modal/sheet';
 import type { SheetResolvedPresentation } from '../../shared/sheet';
 
 /**
@@ -111,6 +112,11 @@ export interface PopoverViewInput {
    * (`resolveSheetPresentation`): панель у якоря или лист снизу (ADR-058).
    */
   presentation?: SheetResolvedPresentation;
+  /**
+   * Положение листа (L3-24g): класс поверхности. Держит адаптер, двигает ядро
+   * (`controlSheet`). В панели не действует. По умолчанию — свёрнут.
+   */
+  detent?: SheetDetent;
 }
 
 /** Готовая модель для рендера: адаптеру остаётся разложить её по атрибутам. */
@@ -126,9 +132,10 @@ export interface PopoverView {
   sheetBackdropClassName: string;
   /** Подписанный выход из листа после заголовка (K-09). В панели его нет. */
   sheetExitClassName: string;
-  /** Ручка и заголовок листа — оформление `ActionSheet`. */
-  sheetGrabberClassName: string;
-  sheetHandleClassName: string;
+  /**
+   * Заголовок листа — оформление `ActionSheet`. Ручку адаптер рисует по
+   * `resolveSheetHandleView`: она кнопка положения (L3-24g).
+   */
   sheetTitleClassName: string;
   /**
    * Обёртка содержимого: в листе — колонка под ручкой и заголовком, в панели —

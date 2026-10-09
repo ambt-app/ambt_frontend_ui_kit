@@ -16,6 +16,12 @@ export const menuClassNames = {
   sheetLayer: 'ambt-menu-sheet',
   sheetBackdrop: 'ambt-menu-sheet__backdrop',
   sheet: 'ambt-menu-sheet__surface',
+  /**
+   * Список пунктов листа — узел с `role="menu"` (L3-24g). Ручка-кнопка и
+   * заголовок стоят над ним, вне роли: кнопке внутри меню не место. Шапка
+   * остаётся на месте, прокручивается список.
+   */
+  sheetList: 'ambt-menu-sheet__list',
   sheetBackIcon: 'ambt-menu-sheet__back-icon',
   sheetNote: 'ambt-menu-sheet__note',
 } as const;

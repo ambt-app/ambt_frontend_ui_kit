@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, normalizeClass, provide, ref, useAttrs, watch } from 'vue';
 import {
-  holdSheetHeight,
   measurePopover,
   type PopoverPlan,
   raiseSelectDropdown,
@@ -9,11 +8,13 @@ import {
   resolvePopoverTabTarget,
   resolvePopoverView,
   resolveSelectDropdownTarget,
+  resolveSheetHandleView,
   SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
   trackSheetKeyboardInset,
 } from '../../core';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { POPOVER_PRESENTATION_KEY } from './lib/presentation';
 import type { PopoverCloseReason, PopoverProps } from './model/types';
@@ -70,6 +71,8 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<PopoverProps>(), {
   presentation: 'auto',
   closeLabel: 'Close',
+  expandLabel: 'Expand',
+  collapseLabel: 'Collapse',
 });
 const emit = defineEmits<{
   /**
@@ -96,13 +99,37 @@ const resolved = useSheetPresentation(() => props.presentation);
 // Вид — содержимому: строки пикера `Select` в листе ведут себя иначе (K-17).
 provide(POPOVER_PRESENTATION_KEY, resolved);
 
+/**
+ * Положение листа, ручка и смахивание (L3-15, L3-24g). Открытый лист не
+ * сжимается — держит достигнутую высоту: выдача списка с поиском внутри
+ * сужается с каждым символом, месяц календаря бывает на неделю короче, а верх
+ * листа со строкой поиска ехал бы вниз. Снимается на закрытии, на возврате к
+ * панели и на размонтировании: панель — тот же узел, и высота листа осталась
+ * бы на ней. Смахнутый лист закрывается с той же причиной, что щелчок мимо.
+ */
+const detent = useSheetControl({
+  active: () => shown.value && resolved.value === 'sheet',
+  layer: layerRef,
+  hold: true,
+  onDismiss: () => emit('close', 'outside'),
+});
+
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolvePopoverView({
     className: consumerClass || undefined,
     presentation: resolved.value,
+    detent: detent.value,
   });
 });
+
+const handle = computed(() =>
+  resolveSheetHandleView({
+    detent: detent.value,
+    expandLabel: props.expandLabel,
+    collapseLabel: props.collapseLabel,
+  }),
+);
 
 const panelAttrs = computed(() => {
   const { class: _class, ...rest } = attrs;
@@ -211,25 +238,6 @@ watch(
       return;
     }
     onCleanup(trackSheetKeyboardInset(layer));
-  },
-  { flush: 'post' },
-);
-
-/**
- * Открытый лист не сжимается — держит достигнутую высоту (`holdSheetHeight`):
- * выдача списка с поиском внутри сужается с каждым символом, месяц календаря
- * бывает на неделю короче, а верх листа со строкой поиска ехал бы вниз.
- * Снимается на закрытии, на возврате к панели и на размонтировании: панель —
- * тот же узел, и высота листа осталась бы на ней. Очистка идёт после патча и
- * раньше замера панели — `sync` мерит её только после `nextTick`.
- */
-watch(
-  [shown, () => view.value.isSheet, layerRef],
-  ([isShown, isSheet, layer], _previous, onCleanup) => {
-    if (!isShown || !isSheet || !layer) {
-      return;
-    }
-    onCleanup(holdSheetHeight(layer));
   },
   { flush: 'post' },
 );
@@ -442,9 +450,17 @@ const onLayerClick = (event: MouseEvent): void => {
              пролистанный месяц переживают поворот телефона. Слот в двух ветках
              `v-if`/`v-else` дал бы два разных узла — и новое содержимое при
              каждой смене. -->
-        <div v-if="view.isSheet" :class="view.sheetGrabberClassName" aria-hidden="true">
-          <div :class="view.sheetHandleClassName" />
-        </div>
+        <!-- Ручка — кнопка положения (L3-24g): нажатие и протяжку ведёт ядро
+             (`controlSheet`). -->
+        <button
+          v-if="view.isSheet"
+          type="button"
+          :class="handle.className"
+          :aria-expanded="handle.expanded"
+          :aria-label="handle.label"
+        >
+          <span :class="handle.handleClassName" aria-hidden="true" />
+        </button>
         <p v-if="view.isSheet" :class="view.sheetTitleClassName" aria-hidden="true">
           {{ label }}
         </p>

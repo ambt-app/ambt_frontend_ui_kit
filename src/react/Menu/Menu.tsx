@@ -28,12 +28,14 @@ import {
   resolveMenuPanelStyle,
   resolveMenuPortalTarget,
   resolveMenuView,
+  resolveSheetHandleView,
   shouldMenuCloseOnClick,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
 } from '../../core';
-import { ActionSheet, ActionSheetItem } from '../ActionSheet';
+import { ActionSheetItem } from '../ActionSheet';
 import { Separator } from '../Separator';
+import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { MenuPresentationContext } from './lib/MenuPresentationContext';
 import type { MenuProps } from './model/types';
@@ -110,6 +112,8 @@ export const Menu: FC<MenuProps> = ({
   presentation = 'auto',
   variant = 'context',
   closeLabel = 'Close',
+  expandLabel = 'Expand',
+  collapseLabel = 'Collapse',
   onClose,
   className,
   children,
@@ -131,14 +135,6 @@ export const Menu: FC<MenuProps> = ({
   const keyboard = shown && anchorElement !== null;
   const hasTitle = hasContent(title);
   const hasNote = hasContent(note);
-  const view = resolveMenuView({
-    presentation: resolved,
-    variant,
-    hasTitle,
-    hasBack: onBack !== undefined,
-    hasNote,
-    className,
-  });
 
   /**
    * Свежие значения в ссылках: документные слушатели вешаются на время открытия,
@@ -147,6 +143,23 @@ export const Menu: FC<MenuProps> = ({
    */
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+
+  // Положение листа, ручка и смахивание (L3-15, L3-24g). Смахнутый лист
+  // закрывается с той же причиной, что нажатие на затемнение.
+  const detent = useSheetControl({
+    active: shown && portalTarget !== null && resolved === 'sheet',
+    layerRef,
+    onDismiss: () => closeRef.current('outside'),
+  });
+  const view = resolveMenuView({
+    presentation: resolved,
+    variant,
+    hasTitle,
+    hasBack: onBack !== undefined,
+    hasNote,
+    className,
+    detent,
+  });
   const anchorRef = useRef(anchor);
   anchorRef.current = anchor;
   const sheetRef = useRef(view.isSheet);
@@ -437,6 +450,7 @@ export const Menu: FC<MenuProps> = ({
   };
 
   if (view.isSheet) {
+    const handle = resolveSheetHandleView({ detent, expandLabel, collapseLabel });
     return createPortal(
       <MenuPresentationContext.Provider value="sheet">
         {/* biome-ignore lint/a11y/noStaticElementInteractions: обработчик только гасит системное меню браузера над листом, действия у слоя нет */}
@@ -450,29 +464,51 @@ export const Menu: FC<MenuProps> = ({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: щелчок всплывает сюда от пунктов листа — это выбор, клавиатура выбирает пункт Enter'ом на нём самом */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: см. строку выше — у обёртки своего действия нет */}
           <div ref={panelRef} className={view.sheetClassName} onClick={onSurfaceClick}>
-            <ActionSheet
-              {...rest}
-              className={className}
-              title={hasTitle ? title : undefined}
-              aria-label={label}
-              aria-describedby={hasNote ? noteId : undefined}
-            >
-              {onBack !== undefined ? (
-                <ActionSheetItem
-                  {...backAttribute}
-                  icon={<ArrowIcon aria-hidden className={view.sheetBackIconClassName} />}
-                  onClick={onBack}
-                >
-                  {backLabel}
-                </ActionSheetItem>
+            {/* Лист — классы `ActionSheet`, а не сам компонент (как у `Select` и
+                поповера, ADR-058): ручка — кнопка положения (L3-24g), а кнопке
+                внутри `role="menu"` не место. Ручка и заголовок стоят над
+                списком, вне роли; заголовок по-прежнему называет меню. */}
+            <div className={view.sheetRootClassName}>
+              <button
+                type="button"
+                className={handle.className}
+                aria-expanded={handle.expanded}
+                aria-label={handle.label}
+              >
+                <span className={handle.handleClassName} aria-hidden="true" />
+              </button>
+              {view.showTitle ? (
+                <p id={titleId} className={view.sheetTitleClassName}>
+                  {title}
+                </p>
               ) : null}
-              {children}
-              {hasNote ? (
-                <div id={noteId} className={view.sheetNoteClassName}>
-                  {note}
-                </div>
-              ) : null}
-            </ActionSheet>
+              <div
+                {...rest}
+                className={view.sheetListClassName}
+                role="menu"
+                // Имя — заголовок, пока он нарисован, иначе `label`: оба сразу
+                // скринридер не читает, `aria-labelledby` вытеснил бы `label`.
+                aria-label={view.showTitle ? undefined : label}
+                aria-labelledby={view.showTitle ? titleId : undefined}
+                aria-describedby={hasNote ? noteId : undefined}
+              >
+                {onBack !== undefined ? (
+                  <ActionSheetItem
+                    {...backAttribute}
+                    icon={<ArrowIcon aria-hidden className={view.sheetBackIconClassName} />}
+                    onClick={onBack}
+                  >
+                    {backLabel}
+                  </ActionSheetItem>
+                ) : null}
+                {children}
+                {hasNote ? (
+                  <div id={noteId} className={view.sheetNoteClassName}>
+                    {note}
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
       </MenuPresentationContext.Provider>,

@@ -10,6 +10,8 @@ export interface DrawerViewInput {
   hasActions?: boolean;
   /** Левая группа подвала — ссылка-действие и пометки. */
   hasActionsStart?: boolean;
+  /** Полоса над подвалом (`dock`). */
+  hasDock?: boolean;
   className?: string;
 }
 
@@ -42,6 +44,9 @@ export interface DrawerView {
   actionsStartClassName: string;
   /** Распорка между левой группой и кнопками — пустой `<span style="flex:1">` прототипа. */
   actionsSpacerClassName: string;
+  dockClassName: string;
+  /** Полоса над подвалом есть. */
+  showDock: boolean;
   /** Подвал есть: передана хотя бы одна из групп. */
   showActions: boolean;
   /** Левая группа и распорка за ней. Без неё подвал — ряд кнопок справа. */

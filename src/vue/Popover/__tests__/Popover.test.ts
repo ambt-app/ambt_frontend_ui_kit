@@ -983,7 +983,11 @@ describe('Popover sheet (vue)', () => {
     const [grabber, title, exit, content] = Array.from(dialog.children) as HTMLElement[];
     expect(dialog.children).toHaveLength(4);
     expect(grabber?.classList.contains(actionSheetClassNames.grabber)).toBe(true);
-    expect(grabber?.getAttribute('aria-hidden')).toBe('true');
+    // Ручка — кнопка положения с подписью действия (L3-24g), лист свёрнут.
+    expect(grabber?.tagName).toBe('BUTTON');
+    expect(grabber?.getAttribute('aria-expanded')).toBe('false');
+    expect(grabber).toHaveAccessibleName('Expand');
+    expect(dialog.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
     expect(grabber?.querySelector(`.${actionSheetClassNames.handle}`)).not.toBeNull();
     // Заголовок — та же подпись, что у диалога: видна глазу, скринридеру не дублируется.
     expect(title?.classList.contains(actionSheetClassNames.title)).toBe(true);
@@ -1070,15 +1074,19 @@ describe('Popover sheet (vue)', () => {
     const search = dialog.querySelector('input') as HTMLInputElement;
     const last = Array.from(dialog.querySelectorAll('button')).at(-1) as HTMLButtonElement;
 
+    const handle = dialog.querySelector(`.${sheetClassNames.grabber}`) as HTMLButtonElement;
     const exit = dialog.querySelector(`.${sheetClassNames.exit}`) as HTMLButtonElement;
 
-    // Круг Tab в листе начинается с подписанного выхода (K-09).
+    // Круг Tab в листе начинается с ручки положения (L3-24g), за ней — выход (K-09).
     last.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(handle);
     await user.tab();
     expect(document.activeElement).toBe(exit);
     await user.tab();
     expect(document.activeElement).toBe(search);
 
+    await user.tab({ shift: true });
     await user.tab({ shift: true });
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(last);
@@ -1294,18 +1302,18 @@ describe('Popover sheet keeps its height (vue)', () => {
     const dialog = dialogOf();
 
     sheet.resize(dialog, 347);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
 
     (document.querySelector('[role="combobox"]') as HTMLInputElement).focus();
     await user.keyboard('Опер');
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
     sheet.resize(dialog, 179);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('x');
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
     sheet.resize(dialog, 120);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
   });
 
   /**
@@ -1369,7 +1377,7 @@ describe('Popover sheet keeps its height (vue)', () => {
     const dialog = dialogOf();
 
     sheet.resize(dialog, 347);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
     const rendersBefore = countRender.mock.calls.length;
 
     (document.querySelector('[role="combobox"]') as HTMLInputElement).focus();
@@ -1378,7 +1386,7 @@ describe('Popover sheet keeps its height (vue)', () => {
     expect(countRender.mock.calls.length).toBeGreaterThanOrEqual(rendersBefore + 4);
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
     sheet.resize(dialog, 179);
-    expect(dialog.style.minHeight).toBe('min(347px, 92%)');
+    expect(dialog.style.minHeight).toBe('min(347px, 50%)');
     expect(sheet.observes(dialog)).toBe(true);
   });
 
@@ -1401,7 +1409,7 @@ describe('Popover sheet keeps its height (vue)', () => {
     const next = dialogOf();
     expect(next.style.minHeight).toBe('');
     sheet.resize(next, 179);
-    expect(next.style.minHeight).toBe('min(179px, 92%)');
+    expect(next.style.minHeight).toBe('min(179px, 50%)');
   });
 
   // Панель от 768 стоит у якоря, и её высоту держит план, а не удержание листа.
@@ -1434,5 +1442,105 @@ describe('Popover sheet keeps its height (vue)', () => {
     expect(dialog.classList.contains(popoverClassNames.sheet)).toBe(true);
     expect(dialog.style.minHeight).toBe('');
     expect(sheet.observes(dialog)).toBe(true);
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Палец постоял перед отпусканием: броска нет.
+ */
+const swipe = async (target: Element, from: number, to: number): Promise<void> => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    target.dispatchEvent(event);
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+  await flushPromises();
+};
+
+describe('Popover sheet detents and swipe (vue)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  const mountSheet = async (props: Record<string, unknown> = {}) => {
+    const wrapper = mount(Popover, {
+      props: {
+        open: true,
+        anchor: makeAnchor(),
+        width: 280,
+        label: 'Выбор доски',
+        presentation: 'sheet' as const,
+        ...props,
+      },
+      slots: { default: () => h('button', { type: 'button' }, 'Бэклог') },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]') as HTMLElement;
+    const handle = dialog.querySelector<HTMLButtonElement>(
+      `.${sheetClassNames.grabber}`,
+    ) as HTMLButtonElement;
+    return { wrapper, dialog, handle };
+  };
+
+  // L3-24g: нажатие на ручку раскрывает лист и сворачивает обратно.
+  it('toggles the detent on a press on the handle', async () => {
+    const user = userEvent.setup();
+    const { dialog, handle } = await mountSheet({
+      expandLabel: 'Развернуть',
+      collapseLabel: 'Свернуть',
+    });
+    expect(dialog.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
+    expect(handle).toHaveAccessibleName('Развернуть');
+
+    await user.click(handle);
+
+    expect(dialog.classList.contains(sheetClassNames.surfaceExpanded)).toBe(true);
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
+    expect(handle).toHaveAccessibleName('Свернуть');
+
+    await user.click(handle);
+
+    expect(dialog.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
+    expect(handle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // L3-15: смахнутый вниз лист просит закрыться, как щелчок мимо.
+  it('asks to close as outside once swiped down', async () => {
+    const { wrapper, handle } = await mountSheet();
+
+    await swipe(handle, 100, 260);
+
+    expect(wrapper.emitted('close')).toEqual([['outside']]);
+  });
+
+  // Каждое открытие — со свёрнутого листа.
+  it('opens collapsed again after a close', async () => {
+    const user = userEvent.setup();
+    const { wrapper, handle } = await mountSheet();
+    await user.click(handle);
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]') as HTMLElement;
+    expect(dialog.classList.contains(sheetClassNames.surfaceCollapsed)).toBe(true);
+    expect(dialog.querySelector(`.${sheetClassNames.grabber}`)?.getAttribute('aria-expanded')).toBe(
+      'false',
+    );
   });
 });

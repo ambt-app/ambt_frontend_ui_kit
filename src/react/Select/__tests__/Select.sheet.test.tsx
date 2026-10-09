@@ -192,11 +192,12 @@ describe('Select sheet', () => {
     expect(backdropOf()).toHaveAttribute('aria-hidden', 'true');
     const surface = childOf(layer, sheetClassNames.surface);
     expect(surface).toHaveClass(sheetClassNames.surfacePinned);
+    // Лист открывается свёрнутым, ручка — кнопка положения (L3-24g).
+    expect(surface).toHaveClass(sheetClassNames.surfaceCollapsed);
     expect(surface?.querySelector(`.${actionSheetClassNames.root}`)).not.toBeNull();
-    expect(surface?.querySelector(`.${actionSheetClassNames.grabber}`)).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
+    const handle = surface?.querySelector(`.${actionSheetClassNames.grabber}`);
+    expect(handle).toBe(screen.getByRole('button', { name: 'Expand' }));
+    expect(handle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('listbox').closest(`.${sheetClassNames.content}`)).not.toBeNull();
     // Панели у поля нет вовсе: лист её заменяет, а не накрывает.
     expect(document.querySelector(`.${selectClassNames.dropdown}`)).toBeNull();
@@ -1018,23 +1019,24 @@ describe('Select sheet keeps its height', () => {
     const surface = surfaceOf();
 
     sheet.resize(surface, 347);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('Option 2');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     sheet.resize(surface, 179);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
 
     await user.keyboard('x');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     sheet.resize(surface, 120);
-    expect(surface.style.minHeight).toBe('min(347px, 92%)');
+    expect(surface.style.minHeight).toBe('min(347px, 50%)');
   });
 
   // Высота, снятая до клавиатуры или поворота, выше потолка лист не поднимает:
   // `min-height` в CSS сильнее `max-height`, поэтому удержание — через `min()`.
   // Раскладку jsdom не считает: здесь видно только, что адаптер пишет `min()` с
-  // потолком; совпадение потолка с `max-height` сторожит тест стилей.
+  // потолком свёрнутого листа (50%, L3-24g) — открытый лист свёрнут; совпадение
+  // потолка с `max-height` сторожит тест стилей.
   it('holds through min() with the ceiling of the sheet', async () => {
     const user = userEvent.setup();
     const sheet = installSheetResize();
@@ -1046,7 +1048,7 @@ describe('Select sheet keeps its height', () => {
 
     sheet.resize(surface, 900);
 
-    expect(surface.style.minHeight).toBe('min(900px, 92%)');
+    expect(surface.style.minHeight).toBe('min(900px, 50%)');
   });
 
   // Закрытие снимает удержание, и следующее открытие снова по содержимому.
@@ -1070,7 +1072,7 @@ describe('Select sheet keeps its height', () => {
     const next = surfaceOf();
     expect(next.style.minHeight).toBe('');
     sheet.resize(next, 179);
-    expect(next.style.minHeight).toBe('min(179px, 92%)');
+    expect(next.style.minHeight).toBe('min(179px, 50%)');
   });
 
   // Панель от 768 стоит у поля, и её высоту держит план, а не удержание листа.
@@ -1293,5 +1295,141 @@ describe('Select sheet and Tab', () => {
 
     expect(layerOf()).toBeNull();
     expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+});
+
+/**
+ * Протяжка указателем. jsdom не знает `PointerEvent` — мышиное событие с
+ * `pointerId`, как в тестах ядра. Палец постоял перед отпусканием: броска нет.
+ */
+const swipe = (target: Element, from: number, to: number): void => {
+  let time = 1000;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => time);
+  const pointer = (type: string, clientY: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+  };
+  pointer('pointerdown', from);
+  time += 10;
+  pointer('pointermove', (from + to) / 2);
+  time += 10;
+  pointer('pointermove', to);
+  time += 200;
+  pointer('pointerup', to);
+  now.mockRestore();
+};
+
+describe('Select sheet detents and swipe', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // L3-24g: нажатие на ручку раскрывает лист, повторное — сворачивает.
+  it('toggles the detent on a press on the handle', async () => {
+    const user = userEvent.setup();
+    render(<Select id="city" label="City" options={options} presentation="sheet" />);
+    await user.click(fieldOf('city'));
+    const surface = childOf(layerOf(), sheetClassNames.surface) as HTMLElement;
+    const handle = screen.getByRole('button', { name: 'Expand' });
+
+    await user.click(handle);
+
+    expect(surface).toHaveClass(sheetClassNames.surfaceExpanded);
+    expect(handle).toHaveAttribute('aria-expanded', 'true');
+    expect(handle).toHaveAccessibleName('Collapse');
+
+    await user.click(handle);
+
+    expect(surface).toHaveClass(sheetClassNames.surfaceCollapsed);
+    expect(handle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  // Лист немодален: нажатие на ручку фокус со строки поиска не уводит —
+  // набор продолжается, клавиатура на таче не прячется.
+  it('keeps the focus in the search of the sheet on a press on the handle', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        id="city"
+        label="City"
+        variant="search"
+        options={options}
+        presentation="sheet"
+        expandLabel="Развернуть"
+        collapseLabel="Свернуть"
+      />,
+    );
+    await user.click(fieldOf('city'));
+    const search = layerOf()?.querySelector('input') as HTMLInputElement;
+    expect(search).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Развернуть' }));
+
+    expect(search).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Свернуть' })).toBeInTheDocument();
+  });
+
+  // Tab с ручки — как с выхода: лист закрывается, фокус — на поле.
+  it('closes the sheet on Tab from the handle', async () => {
+    const user = userEvent.setup();
+    render(<Select id="city" label="City" options={options} presentation="sheet" />);
+    await user.click(fieldOf('city'));
+    const handle = screen.getByRole('button', { name: 'Expand' });
+    handle.focus();
+
+    await user.tab();
+
+    expect(layerOf()).toBeNull();
+  });
+
+  // L3-15: смахнутый вниз лист закрывается, как нажатием на затемнение.
+  it('closes the sheet swiped down by the handle', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Select
+        id="city"
+        label="City"
+        options={options}
+        presentation="sheet"
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await user.click(fieldOf('city'));
+
+    swipe(screen.getByRole('button', { name: 'Expand' }), 100, 260);
+
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(layerOf()).toBeNull();
+  });
+
+  // Заголовок — тоже зона жеста.
+  it('closes the sheet swiped down by the title', async () => {
+    const user = userEvent.setup();
+    render(<Select id="city" label="City" options={options} presentation="sheet" />);
+    await user.click(fieldOf('city'));
+
+    swipe(sheetPartOf(actionSheetClassNames.title), 100, 260);
+
+    expect(layerOf()).toBeNull();
+  });
+
+  // Каждое открытие — со свёрнутого листа.
+  it('opens collapsed again', async () => {
+    const user = userEvent.setup();
+    render(<Select id="city" label="City" options={options} presentation="sheet" />);
+    await user.click(fieldOf('city'));
+    await user.click(screen.getByRole('button', { name: 'Expand' }));
+    await user.click(backdropOf());
+    expect(layerOf()).toBeNull();
+
+    await user.click(fieldOf('city'));
+
+    expect(childOf(layerOf(), sheetClassNames.surface)).toHaveClass(
+      sheetClassNames.surfaceCollapsed,
+    );
   });
 });

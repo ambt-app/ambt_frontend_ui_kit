@@ -58,6 +58,18 @@ export interface MenuProps {
   variant?: MenuVariant;
   /** Подпись затемнения листа: оно — кнопка «закрыть». */
   closeLabel?: string;
+  /**
+   * Подписи ручки листа (L3-24g). Ручка — кнопка: нажатие раскрывает свёрнутый
+   * лист до потолка и сворачивает раскрытый, `aria-expanded` говорит, в каком он
+   * положении. Подпись — то, что сделает нажатие: `expandLabel` у свёрнутого,
+   * `collapseLabel` у раскрытого. В панели ручки нет. Умолчания кита английские —
+   * передавайте подписи из своего i18n.
+   *
+   * По умолчанию: `Expand` и `Collapse`.
+   */
+  expandLabel?: string;
+  /** Подпись ручки раскрытого листа — см. `expandLabel`. По умолчанию: `Collapse`. */
+  collapseLabel?: string;
 }
 
 export interface MenuItemProps {

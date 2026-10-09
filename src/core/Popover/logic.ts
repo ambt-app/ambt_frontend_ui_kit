@@ -6,6 +6,7 @@ import {
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
 } from '../Select';
 import { sheetClassNames } from '../shared/sheet';
+import { resolveSheetDetentClassName } from '../shared/sheetSwipe';
 import { popoverClassNames } from './classNames';
 import type {
   PopoverPanelStyle,
@@ -24,6 +25,7 @@ export const POPOVER_VIEWPORT_MARGIN = 12;
 export const resolvePopoverView = ({
   className,
   presentation = 'panel',
+  detent = 'collapsed',
 }: PopoverViewInput): PopoverView => {
   const isSheet = presentation === 'sheet';
   return {
@@ -38,6 +40,7 @@ export const resolvePopoverView = ({
         ? [
             sheetClassNames.surface,
             sheetClassNames.surfacePinned,
+            resolveSheetDetentClassName(detent),
             actionSheetClassNames.root,
             popoverClassNames.sheet,
           ]
@@ -48,8 +51,6 @@ export const resolvePopoverView = ({
       .join(' '),
     sheetBackdropClassName: sheetClassNames.backdrop,
     sheetExitClassName: sheetClassNames.exit,
-    sheetGrabberClassName: actionSheetClassNames.grabber,
-    sheetHandleClassName: actionSheetClassNames.handle,
     sheetTitleClassName: actionSheetClassNames.title,
     bodyClassName: isSheet ? sheetClassNames.content : popoverClassNames.body,
     isSheet,

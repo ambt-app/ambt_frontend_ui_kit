@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
-import { SHEET_CEILING, sheetClassNames } from '../../shared/sheet';
+import { SHEET_CEILING, SHEET_COLLAPSED_CEILING, sheetClassNames } from '../../shared/sheet';
 import { actionSheetClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/ActionSheet/styles.scss');
@@ -235,6 +235,62 @@ describe('Sheet layer styles', () => {
     expect(Number.parseFloat(pinnedTitleBottom ?? '') + Number.parseFloat(contentTop ?? '')).toBe(
       Number.parseFloat(titleBottom ?? ''),
     );
+  });
+});
+
+/**
+ * Положения листа и ручка-кнопка (L3-24g, L3-15): модель листа модалки
+ * (ADR-028, решение 4) на слое кита.
+ */
+describe('Sheet detent styles', () => {
+  const collapsed = `.${sheetClassNames.surface}.${sheetClassNames.surfaceCollapsed}`;
+  const expanded = `.${sheetClassNames.surface}.${sheetClassNames.surfaceExpanded}`;
+
+  // Свёрнутый — по содержимому, не выше половины слоя; раскрытый — потолок,
+  // сколько бы содержимого ни было. Два класса: копия стилей прошлой версии,
+  // положенная профилем позже, не перебьёт их одноклассовым `max-height`.
+  it('caps the collapsed sheet at half the layer and fixes the expanded one at the ceiling', () => {
+    expect(scssDeclarations(rules, collapsed)).toStrictEqual({ 'max-height': '50%' });
+    expect(scssDeclarations(rules, expanded)).toStrictEqual({
+      height: SHEET_CEILING,
+      'max-height': SHEET_CEILING,
+    });
+  });
+
+  // Удержание высоты свёрнутого листа пишет `min(…, потолок свёрнутого)`: числа
+  // в ядре и в стилях одни.
+  it('shares the collapsed ceiling with the height hold of the core', () => {
+    expect(scssDeclarations(rules, collapsed)['max-height']).toBe(SHEET_COLLAPSED_CEILING);
+  });
+
+  // Ручка — кнопка без оформления кнопки; жесты браузера на ней погашены, иначе
+  // протяжка ушла бы в прокрутку страницы.
+  it('resets the handle button and keeps the browser gestures off it', () => {
+    expect(scssDeclarations(rules, `.${sheetClassNames.grabber}`)).toMatchObject({
+      margin: '0',
+      border: '0',
+      background: 'none',
+      cursor: 'pointer',
+      'touch-action': 'none',
+    });
+    expect(scssDeclarations(rules, `.${sheetClassNames.grabber}:focus`)).toStrictEqual({
+      outline: 'none',
+    });
+    for (const surface of [sheetClassNames.surfaceCollapsed, sheetClassNames.surfaceExpanded]) {
+      expect(
+        scssDeclarations(rules, `.${surface} .${actionSheetClassNames.title}`)['touch-action'],
+      ).toBe('none');
+    }
+  });
+
+  // Фокус с клавиатуры виден по полоске: ширина и цвет, как у ручки модалки.
+  it('shows the keyboard focus on the handle bar itself', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `.${sheetClassNames.grabber}:focus-visible .${actionSheetClassNames.handle}`,
+      ),
+    ).toStrictEqual({ width: '60px', background: 'var(--accent)' });
   });
 });
 

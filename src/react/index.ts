@@ -90,6 +90,13 @@ export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
 export type {
+  MentionOption,
+  MentionSuggestCloseReason,
+  MentionSuggestProps,
+  MentionSuggestStatus,
+} from './MentionSuggest';
+export { MentionSuggest } from './MentionSuggest';
+export type {
   MenuAnchor,
   MenuCloseReason,
   MenuItemProps,

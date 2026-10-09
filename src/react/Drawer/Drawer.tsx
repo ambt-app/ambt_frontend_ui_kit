@@ -4,10 +4,17 @@ import {
   type PropsWithChildren,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { hasContent, hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../../core';
+import {
+  hasContent,
+  hasModalDialogOpen,
+  isDrawerAnimated,
+  resolveDrawerView,
+  trackSheetKeyboardInset,
+} from '../../core';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -36,6 +43,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   closeAriaLabel,
   actions,
   actionsStart,
+  dock,
   onClose,
   onExited,
   className,
@@ -45,6 +53,8 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  /** Слой шторки: его поля поднимают панель над экранной клавиатурой. */
+  const layerRef = useRef<HTMLDivElement>(null);
   /** Смонтирована ли шторка — эффекту по `open` это нужно, а в зависимостях не нужно. */
   const mountedRef = useRef(open);
   mountedRef.current = mounted;
@@ -65,6 +75,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     hasHeading,
     hasActions: hasContent(actions),
     hasActionsStart: hasContent(actionsStart),
+    hasDock: hasContent(dock),
     className,
   });
 
@@ -153,6 +164,18 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     }
   }, [mounted, closing]);
 
+  // Полоса над подвалом — поле комментария: шторка держится над экранной
+  // клавиатурой, и поле с подвалом остаются видны (NF-07.4). Слой — `fixed` от
+  // окна, а клавиатура iOS ужимает только видимую область; поля слоя отдают
+  // панели ровно её (`trackSheetKeyboardInset`, тот же приём, что у листов).
+  // Только с полосой: шторке без поля ввода снизу подниматься незачем.
+  useLayoutEffect(() => {
+    if (!mounted || !view.showDock) {
+      return;
+    }
+    return trackSheetKeyboardInset(layerRef.current);
+  }, [mounted, view.showDock]);
+
   useEffect(() => {
     if (!mounted) {
       return;
@@ -226,7 +249,13 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
-    <div {...rest} className={view.className} onMouseDown={onMouseDown} onClick={onLayerClick}>
+    <div
+      {...rest}
+      ref={layerRef}
+      className={view.className}
+      onMouseDown={onMouseDown}
+      onClick={onLayerClick}
+    >
       <section
         ref={panelRef}
         className={view.panelClassName}
@@ -278,6 +307,9 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         </div>
 
         <div className={view.bodyClassName}>{children}</div>
+
+        {/* Полоса над подвалом — вне прокрутки тела, как подвал (NF-07). */}
+        {view.showDock ? <div className={view.dockClassName}>{dock}</div> : null}
 
         {/* Подвал — после тела и вне его прокрутки: прибит к низу панели.
             [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). */}
