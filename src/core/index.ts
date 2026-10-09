@@ -144,6 +144,16 @@ export {
   resolveClickableCardView,
 } from './ClickableCard';
 export {
+  type CommentLabelInput,
+  type CommentView,
+  type CommentViewInput,
+  canSaveComment,
+  commentClassNames,
+  isCommentLinkHref,
+  resolveCommentLabel,
+  resolveCommentView,
+} from './Comment';
+export {
   type DrawerView,
   type DrawerViewInput,
   drawerClassNames,
@@ -511,6 +521,8 @@ export {
   textClassNames,
 } from './Text';
 export {
+  fitTextareaHeight,
+  limitTextareaRows,
   resolveTextareaView,
   type TextareaView,
   type TextareaViewInput,

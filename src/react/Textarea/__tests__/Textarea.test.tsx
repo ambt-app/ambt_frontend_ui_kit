@@ -73,3 +73,30 @@ describe('Textarea', () => {
     expect(container.firstElementChild).toHaveClass(textareaClassNames.root, 'task-description');
   });
 });
+
+describe('Textarea autoGrow', () => {
+  // Поле комментария (NF-07): высота по тексту, без ручного ресайза.
+  it('grows with the text and forgets the height once switched off', () => {
+    const { rerender } = render(
+      <Textarea aria-label="Комментарий" autoGrow rows={1} value="а" onChange={() => undefined} />,
+    );
+    const control = screen.getByRole('textbox') as HTMLTextAreaElement;
+    expect(control).toHaveClass(textareaClassNames.controlAutoGrow);
+    Object.defineProperty(control, 'scrollHeight', { configurable: true, value: 120 });
+
+    rerender(
+      <Textarea
+        aria-label="Комментарий"
+        autoGrow
+        rows={1}
+        value={'а\nб\nв'}
+        onChange={() => undefined}
+      />,
+    );
+    expect(control.style.height).toBe('120px');
+
+    rerender(<Textarea aria-label="Комментарий" value={'а\nб\nв'} onChange={() => undefined} />);
+    expect(control.style.height).toBe('');
+    expect(control).not.toHaveClass(textareaClassNames.controlAutoGrow);
+  });
+});

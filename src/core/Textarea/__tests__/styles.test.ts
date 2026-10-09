@@ -39,3 +39,24 @@ describe('Textarea focus and error styles', () => {
     });
   });
 });
+
+describe('Textarea autoGrow styles', () => {
+  // Нижний предел даёт `rows`, высоту — ядро; ручного ресайза нет.
+  it('drops the fixed floor and the manual resize of a growing control', () => {
+    expect(scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}`)).toStrictEqual({
+      'min-height': '0',
+      resize: 'none',
+      'overflow-y': 'auto',
+    });
+  });
+
+  // NF-07.1 и NF-07.18: пустое поле комментария — 44, правка — 64, с рамкой обёртки.
+  it('starts the comment field at 44 and the edit at 64', () => {
+    expect(
+      scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}[rows='1']`),
+    ).toStrictEqual({ 'min-height': 'calc(44px - 2 * var(--bw))' });
+    expect(
+      scssDeclarations(rules, `.${textareaClassNames.controlAutoGrow}[rows='2']`),
+    ).toStrictEqual({ 'min-height': 'calc(64px - 2 * var(--bw))' });
+  });
+});

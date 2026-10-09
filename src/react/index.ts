@@ -77,6 +77,8 @@ export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
+export type { CommentLinkProps, CommentMentionProps, CommentProps } from './Comment';
+export { Comment, CommentLink, CommentMention } from './Comment';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';

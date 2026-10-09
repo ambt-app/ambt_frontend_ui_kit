@@ -4,6 +4,8 @@ export interface TextareaViewInput {
   hasError?: boolean;
   /** Под полем есть подсказка (`hint`). */
   hasHint?: boolean;
+  /** Поле растёт по тексту — поле комментария и его правка (NF-07). */
+  autoGrow?: boolean;
   className?: string;
 }
 

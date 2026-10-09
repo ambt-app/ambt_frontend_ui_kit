@@ -1,0 +1,75 @@
+import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode, Ref } from 'react';
+
+export interface CommentProps
+  extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'title' | 'aria-label'> {
+  /** Имя автора («Д. Соколова») или «Бывший участник» — подпись потребителя. */
+  author: string;
+  /** Инициалы для плашки 28. */
+  initials?: string;
+  /** Автор ушёл из организации: имя и плашка --sub. */
+  former?: boolean;
+  /** Время для глаз: «12 мин назад», «сегодня, 14:32». Формат — у потребителя. */
+  time: string;
+  /**
+   * Точное время («5 октября 2026, 14:20»): системная подсказка над временем и
+   * доступное имя комментария. На таче подсказки нет — только имя.
+   */
+  timeTitle?: string;
+  /** Комментарий менялся: «· изменён» после времени. */
+  edited?: boolean;
+  /** Подпись отметки правки, без точки. По умолчанию: `edited`. */
+  editedLabel?: string;
+  /** Чужой комментарий, пришедший живьём: подсветка (NF-07). */
+  highlighted?: boolean;
+  /** «Изменить» — только автору. Нет обработчика — нет действия. */
+  onEdit?: () => void;
+  /** По умолчанию: `Edit`. */
+  editLabel?: string;
+  /** «Удалить» — автору и администратору пространства. Подтверждение — у потребителя. */
+  onDelete?: () => void;
+  /** По умолчанию: `Delete`. */
+  deleteLabel?: string;
+  /**
+   * Правка на месте: вместо текста `Textarea` кита и «Отмена / Сохранить».
+   * Текст правки держит потребитель (`draft`, `onDraftChange`).
+   */
+  editing?: boolean;
+  draft?: string;
+  onDraftChange?: (value: string) => void;
+  /** Сохранить. Пустым — нельзя: кнопка погашена. */
+  onSave?: () => void;
+  /** Отменить: кнопка «Отмена» и Esc в поле. */
+  onCancel?: () => void;
+  /** Сохранение идёт: кнопка в загрузке. */
+  saving?: boolean;
+  /**
+   * Ошибка правки под полем («Не длиннее 10 000 символов.»). Пока она есть,
+   * «Сохранить» погашена: такой текст потребитель всё равно не отправит.
+   */
+  editError?: string;
+  /**
+   * Ссылка на `<textarea>` правки — подсказке упоминаний (`MentionSuggest
+   * anchor`): «@» в правке своего комментария.
+   */
+  editFieldRef?: Ref<HTMLTextAreaElement>;
+  /** Предел роста поля правки в строках (`Textarea maxRows`). */
+  editMaxRows?: number;
+  /** По умолчанию: `Save`, `Cancel`, `Esc — cancel`, `Edit comment`. */
+  saveLabel?: string;
+  cancelLabel?: string;
+  editHint?: string;
+  editFieldLabel?: string;
+  /** Текст комментария — текстовые узлы, упоминания и ссылки (`CommentMention`, `CommentLink`). */
+  children?: ReactNode;
+}
+
+export interface CommentMentionProps extends HTMLAttributes<HTMLSpanElement> {
+  children?: ReactNode;
+}
+
+export interface CommentLinkProps
+  extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel'> {
+  /** Только `http://` и `https://` становятся ссылкой; иначе — текст (ADR-064). */
+  href: string;
+  children?: ReactNode;
+}

@@ -4,6 +4,7 @@ import { Button } from '../Button';
 import { InlineEdit } from '../InlineEdit';
 import { KeyChip } from '../KeyChip';
 import { Text } from '../Text';
+import { Textarea } from '../Textarea';
 import { Drawer } from './Drawer';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
@@ -202,7 +203,8 @@ export const TaskCardEditing: Story = {
 /**
  * Поле комментария над подвалом (`dock`, NF-07.1…07.4): лента прокручивается,
  * поле и подвал стоят на месте. На 375 шторка держится над экранной
- * клавиатурой — поле и «Отмена / Сохранить» видны над ней.
+ * клавиатурой — поле и «Отмена / Сохранить» видны над ней. Поле растёт по
+ * тексту от одной строки (44) до восьми.
  */
 export const TaskCardWithComposer: Story = {
   render: () => (
@@ -213,11 +215,12 @@ export const TaskCardWithComposer: Story = {
       actions={taskActions}
       dock={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <textarea
+          <Textarea
             aria-label="Комментарий"
             placeholder="Написать комментарий…"
+            autoGrow
             rows={1}
-            style={{ width: '100%', boxSizing: 'border-box' }}
+            maxRows={8}
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Button disabled>Отправить</Button>

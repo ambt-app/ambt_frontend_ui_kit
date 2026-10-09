@@ -1,0 +1,127 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Комментарий ленты (K-16; кадры NF-07.1…07.22 в проекте Claude Design, шторка
+ * задачи TaskDrawer). Ряд: плашка 28 и колонка, зазор 10. Поля 10 и обратный
+ * отступ −10 по бокам: текст стоит в колонке ленты, а подсветка живого
+ * комментария выходит за неё на 10 — как в кадре. Радиус --ri. */
+.ambt-comment {
+  display: flex;
+  gap: 10px;
+  margin: 0 -10px;
+  padding: 10px;
+  border-radius: var(--ri);
+}
+
+/* Чужой комментарий, пришедший живьём: 12% --accent и рамка --accT внутрь —
+ * рамка внутрь, чтобы подсветка не сдвигала ленту. */
+.ambt-comment--highlighted {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 var(--bw) var(--accT);
+}
+
+.ambt-comment__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Шапка по базовой линии: имя 13/600, время и «· изменён» — моно 11 --sub,
+ * действия прижаты вправо. Длинное имя переносит действия на следующую строку,
+ * а не сжимает их. */
+.ambt-comment__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ambt-comment__author {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ambt-comment__time,
+.ambt-comment__edited {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11px;
+}
+
+/* «Изменить» и «Удалить» — ссылки кита (`Button variant="link"`, тоны muted и
+ * danger). Поля 2 и 4 — кадр 1440; на 375 — 12 и 4 (кадр 375): цель для пальца.
+ * Два класса — чтобы перебить нулевые поля ссылки. */
+.ambt-comment__actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+
+  .ambt-button {
+    padding: 2px 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-comment__actions .ambt-button {
+    padding: 12px 4px;
+  }
+}
+
+/* Текст: 13.5 с межстрочным 1.55, переносы как набраны (`pre-wrap`), длинное
+ * слово или адрес ломаются, а не распирают шторку. */
+.ambt-comment__body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+/* Упоминание — «@К. Кузнецова» акцентом 500. */
+.ambt-comment__mention {
+  color: var(--accT);
+  font-weight: 500;
+}
+
+/* Ссылка http(s): --accT, подчёркнута с отступом 2. */
+.ambt-comment__link {
+  color: var(--accT);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Бывший участник: имя и плашка --sub. Плашка — та же `Avatar` 28, краску
+ * подложки меняет роль. */
+.ambt-comment--former {
+  .ambt-comment__author {
+    color: var(--sub);
+  }
+
+  .ambt-comment__avatar {
+    background: var(--sub);
+  }
+}
+
+/* Правка на месте: поле и под ним ряд — подсказка «Esc — отменить» (моно 10.5
+ * --sub) и кнопки «Отмена / Сохранить». */
+.ambt-comment__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ambt-comment__edit-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ambt-comment__edit-hint {
+  flex: 1;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 10.5px;
+}

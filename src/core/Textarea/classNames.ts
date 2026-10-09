@@ -9,6 +9,11 @@ export const textareaClassNames = {
   label: 'ambt-textarea__label',
   field: 'ambt-textarea__field',
   control: 'ambt-textarea__control',
+  /**
+   * Поле растёт по тексту (`autoGrow`): высоту ставит ядро
+   * (`fitTextareaHeight`), нижний предел — `rows`, верхний — `max-height`.
+   */
+  controlAutoGrow: 'ambt-textarea__control--auto-grow',
   errorMessage: 'ambt-textarea__error',
   hint: 'ambt-textarea__hint',
   error: 'ambt-textarea--error',
