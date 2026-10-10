@@ -508,6 +508,38 @@ describe('InlineEdit', () => {
       expect(props.onEditingChange).not.toHaveBeenCalled();
     });
 
+    // Ревью #101, раунд 2: список `Select` в портале, фокус на поле выбора —
+    // Esc закрывает список, а не откатывает правку под ним.
+    it('leaves Escape to an open listbox or menu elsewhere', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const { rerender } = render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <button type="button" aria-expanded="true">
+            Исполнитель
+          </button>
+          <div role="listbox" aria-label="Исполнитель" />
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Исполнитель' }), { key: 'Escape' });
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+
+      rerender(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <div role="menu" aria-label="Ещё" />
+        </>,
+      );
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+
+      // Слой закрылся — следующий Esc отменяет правку.
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
     it('commits again once the error is gone', () => {
       const onEditingChange = vi.fn();
       const props = { value: 'Текст', onChange: vi.fn(), onEditingChange };

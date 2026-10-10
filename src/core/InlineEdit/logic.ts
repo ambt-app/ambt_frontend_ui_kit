@@ -103,18 +103,19 @@ export const resolveInlineEditKey = ({
   return metaKey || ctrlKey ? 'commit' : 'none';
 };
 
-/** Слой над правкой: модалка или диалог, внутри которого нажали Esc. */
-const LAYER_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"]';
+/**
+ * Слои, которые закрываются своим Esc: список `Select`, меню, поповер, модалка.
+ * Кит рисует их только открытыми, поэтому найденный — открыт.
+ */
+const OVERLAY_SELECTOR =
+  '[role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"], dialog[open]';
 
-/** Открыта модалка, в которой правки нет: её Esc закрывает её саму. */
-const hasForeignModal = (root: Element): boolean => {
-  try {
-    return [...document.querySelectorAll('dialog:modal')].some((modal) => !modal.contains(root));
-  } catch {
-    // Движок без `:modal` бросает SyntaxError — модалку не видим, как и шторка.
-    return false;
-  }
-};
+/**
+ * Открыт слой, в котором правки нет. Ищется по документу, а не по цели
+ * нажатия: у `Select` фокус остаётся на поле выбора, а список — в портале.
+ */
+const hasForeignOverlay = (root: Element): boolean =>
+  [...document.querySelectorAll(OVERLAY_SELECTOR)].some((overlay) => !overlay.contains(root));
 
 /**
  * Esc вне поля правки с ошибкой — наш (K-33). С ошибкой уход фокуса поле не
@@ -123,8 +124,9 @@ const hasForeignModal = (root: Element): boolean => {
  * вокруг с черновиком сверх предела.
  *
  * Не наш: нажатие в самом поле (его разбирает поле), набор IME, уже
- * обработанное нажатие и Esc в модалке или диалоге над правкой — например, в
- * гарде несохранённого: тот закрывается сам.
+ * обработанное нажатие и Esc, пока открыт другой слой — список, меню, поповер
+ * или гард несохранённого: его Esc закрывает его, а следующий уже отменит
+ * правку. Слушатели слоёв встают позже этого, поэтому уступать надо здесь.
  */
 export const isInlineEditOuterEscape = ({
   key,
@@ -141,11 +143,7 @@ export const isInlineEditOuterEscape = ({
   if (target instanceof Node && field.contains(target)) {
     return false;
   }
-  const layer = target instanceof Element ? target.closest(LAYER_SELECTOR) : null;
-  if (layer && !layer.contains(root)) {
-    return false;
-  }
-  return !hasForeignModal(root);
+  return !hasForeignOverlay(root);
 };
 
 /**

@@ -63,7 +63,7 @@ export interface InlineEditOuterKeyInput {
   isComposing: boolean;
   keyCode?: number;
   target: EventTarget | null;
-  /** Корень правки: модалка вокруг него — не чужой слой. */
+  /** Корень правки: слой вокруг него (модалка с правкой) — не чужой. */
   root: Element;
   field: Element;
 }
