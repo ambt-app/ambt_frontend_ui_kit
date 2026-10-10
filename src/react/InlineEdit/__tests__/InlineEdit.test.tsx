@@ -453,6 +453,61 @@ describe('InlineEdit', () => {
       expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
+    // Ревью #101: после щелчка по ошибке фокус не в поле, а Esc обещан подсказкой.
+    it('cancels on Escape outside the field and keeps the drawer open', () => {
+      const onChange = vi.fn();
+      const onClose = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(
+        <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+          <InlineEdit {...props} value="Было" editing error={TOO_LONG} />
+        </Drawer>,
+      );
+      rerender(
+        <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+        </Drawer>,
+      );
+      fireEvent.blur(screen.getByRole('textbox'));
+
+      const notPrevented = fireEvent.keyDown(screen.getByRole('alert'), { key: 'Escape' });
+
+      expect(notPrevented).toBe(false);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('handles Escape in the field once', () => {
+      const onChange = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="Было" editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledOnce();
+    });
+
+    // Гард над шторкой закрывается своим Esc — правку под ним он не откатывает.
+    it('leaves Escape in another dialog to that dialog', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <div role="dialog" aria-label="Гард">
+            <button type="button">Вернуться</button>
+          </div>
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Вернуться' }), { key: 'Escape' });
+
+      expect(props.onChange).not.toHaveBeenCalled();
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+    });
+
     it('commits again once the error is gone', () => {
       const onEditingChange = vi.fn();
       const props = { value: 'Текст', onChange: vi.fn(), onEditingChange };
@@ -463,6 +518,15 @@ describe('InlineEdit', () => {
 
       expect(onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
     });
+  });
+
+  // Без ошибки Esc вне поля не наш: поле и так закрылось бы уходом фокуса.
+  it('ignores Escape outside the field without an error', () => {
+    const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+    render(<InlineEdit {...props} value="Текст" editing />);
+
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    expect(props.onEditingChange).not.toHaveBeenCalled();
   });
 
   // TW-14.40, TW-14.43: поле правки растёт до высоты тела шторки.

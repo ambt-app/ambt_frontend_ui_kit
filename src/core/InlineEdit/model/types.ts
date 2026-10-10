@@ -56,6 +56,18 @@ export interface InlineEditKeyInput {
   keyCode?: number;
 }
 
+/** Нажатие на документе, пока поле с ошибкой открыто (`isInlineEditOuterEscape`). */
+export interface InlineEditOuterKeyInput {
+  key: string;
+  defaultPrevented: boolean;
+  isComposing: boolean;
+  keyCode?: number;
+  target: EventTarget | null;
+  /** Корень правки: модалка вокруг него — не чужой слой. */
+  root: Element;
+  field: Element;
+}
+
 export interface InlineEditCommitInput {
   /** Значение в поле на момент фиксации. */
   value: string;

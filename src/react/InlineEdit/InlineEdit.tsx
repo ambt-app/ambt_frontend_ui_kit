@@ -11,6 +11,7 @@ import {
 import {
   fitInlineEditField,
   inlineEditScrollContainer,
+  isInlineEditOuterEscape,
   resolveInlineEditCommitValue,
   resolveInlineEditKey,
   resolveInlineEditView,
@@ -141,6 +142,42 @@ export const InlineEdit: FC<InlineEditProps> = ({
     }
     onEditingChange(false);
   };
+
+  // С ошибкой поле не закрывается уходом фокуса (ниже), и Esc вне поля —
+  // после щелчка по ошибке или подсказке — обязан откатить правку, как обещает
+  // подсказка, а не закрыть шторку вокруг с черновиком сверх предела. Фаза
+  // захвата: раньше слушателя шторки на документе. Нажатие в самом поле
+  // разбирает поле.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `leave` читает свежие `value` и обработчики
+  useEffect(() => {
+    if (!isEditing || !hasError) {
+      return;
+    }
+    const onDocumentKeyDown = (event: globalThis.KeyboardEvent): void => {
+      const field = fieldRef.current;
+      const root = field?.parentElement;
+      if (
+        !field ||
+        !root ||
+        !isInlineEditOuterEscape({
+          key: event.key,
+          defaultPrevented: event.defaultPrevented,
+          isComposing: event.isComposing,
+          keyCode: event.keyCode,
+          target: event.target,
+          root,
+          field,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      restoreFocusRef.current = true;
+      leave(snapshotRef.current);
+    };
+    document.addEventListener('keydown', onDocumentKeyDown, true);
+    return () => document.removeEventListener('keydown', onDocumentKeyDown, true);
+  }, [isEditing, hasError, value, onChange, onEditingChange]);
 
   const commitValue = (): string =>
     resolveInlineEditCommitValue({ value, snapshot: snapshotRef.current, required });

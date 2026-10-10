@@ -3,6 +3,7 @@ import type {
   InlineEditCommitInput,
   InlineEditKeyAction,
   InlineEditKeyInput,
+  InlineEditOuterKeyInput,
   InlineEditVariant,
   InlineEditView,
   InlineEditViewInput,
@@ -100,6 +101,51 @@ export const resolveInlineEditKey = ({
     return 'commit';
   }
   return metaKey || ctrlKey ? 'commit' : 'none';
+};
+
+/** Слой над правкой: модалка или диалог, внутри которого нажали Esc. */
+const LAYER_SELECTOR = 'dialog, [role="dialog"], [role="alertdialog"]';
+
+/** Открыта модалка, в которой правки нет: её Esc закрывает её саму. */
+const hasForeignModal = (root: Element): boolean => {
+  try {
+    return [...document.querySelectorAll('dialog:modal')].some((modal) => !modal.contains(root));
+  } catch {
+    // Движок без `:modal` бросает SyntaxError — модалку не видим, как и шторка.
+    return false;
+  }
+};
+
+/**
+ * Esc вне поля правки с ошибкой — наш (K-33). С ошибкой уход фокуса поле не
+ * закрывает, и после щелчка по ошибке или подсказке фокус уже не в поле, а Esc
+ * всё равно обещан подсказкой: он откатывает правку, а не закрывает шторку
+ * вокруг с черновиком сверх предела.
+ *
+ * Не наш: нажатие в самом поле (его разбирает поле), набор IME, уже
+ * обработанное нажатие и Esc в модалке или диалоге над правкой — например, в
+ * гарде несохранённого: тот закрывается сам.
+ */
+export const isInlineEditOuterEscape = ({
+  key,
+  defaultPrevented,
+  isComposing,
+  keyCode,
+  target,
+  root,
+  field,
+}: InlineEditOuterKeyInput): boolean => {
+  if (key !== 'Escape' || defaultPrevented || isComposing || keyCode === IME_KEY_CODE) {
+    return false;
+  }
+  if (target instanceof Node && field.contains(target)) {
+    return false;
+  }
+  const layer = target instanceof Element ? target.closest(LAYER_SELECTOR) : null;
+  if (layer && !layer.contains(root)) {
+    return false;
+  }
+  return !hasForeignModal(root);
 };
 
 /**
