@@ -381,4 +381,125 @@ describe('InlineEdit', () => {
       expect(props.onChange).toHaveBeenCalledExactlyOnceWith('На входе');
     });
   });
+  // K-33, TW-14.41: ошибка правки блокирует фиксацию.
+  describe('with an error', () => {
+    const TOO_LONG = 'Не длиннее 10 000 символов.';
+
+    it('marks the field invalid and reads the error before the hint', () => {
+      const { container } = render(
+        <Harness
+          initialEditing
+          variant="body"
+          multiline
+          fieldLabel="Описание"
+          hint="Esc отменить"
+          error={TOO_LONG}
+        />,
+      );
+      const field = screen.getByRole('textbox', { name: 'Описание' });
+
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(`${TOO_LONG} Esc отменить`);
+      expect(screen.getByRole('alert')).toHaveTextContent(TOO_LONG);
+      expect(screen.getByRole('alert')).toHaveClass(inlineEditClassNames.errorMessage);
+      expect(container.firstChild).toHaveClass(inlineEditClassNames.error);
+    });
+
+    it('does not commit on Cmd/Ctrl+Enter or Enter', () => {
+      const onEditingChange = vi.fn();
+      render(
+        <>
+          <Harness
+            initialEditing
+            multiline
+            fieldLabel="Описание"
+            error={TOO_LONG}
+            onEditingChange={onEditingChange}
+          />
+          <Harness initialEditing fieldLabel="Название" error={TOO_LONG} />
+        </>,
+      );
+      const body = screen.getByRole('textbox', { name: 'Описание' });
+      const title = screen.getByRole('textbox', { name: 'Название' });
+
+      expect(fireEvent.keyDown(body, { key: 'Enter', metaKey: true })).toBe(false);
+      expect(fireEvent.keyDown(body, { key: 'Enter', ctrlKey: true })).toBe(false);
+      expect(fireEvent.keyDown(title, { key: 'Enter' })).toBe(false);
+
+      expect(onEditingChange).not.toHaveBeenCalled();
+      expect(body).toBeInTheDocument();
+      expect(title).toBeInTheDocument();
+    });
+
+    it('stays open when the focus leaves', () => {
+      const onEditingChange = vi.fn();
+      render(<Harness initialEditing error={TOO_LONG} onEditingChange={onEditingChange} />);
+
+      fireEvent.blur(screen.getByRole('textbox'));
+
+      expect(onEditingChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(TOO_LONG);
+    });
+
+    it('still cancels on Escape', () => {
+      const onChange = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="Было" editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it('commits again once the error is gone', () => {
+      const onEditingChange = vi.fn();
+      const props = { value: 'Текст', onChange: vi.fn(), onEditingChange };
+      const { rerender } = render(<InlineEdit {...props} editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} editing />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+      expect(onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+  });
+
+  // TW-14.40, TW-14.43: поле правки растёт до высоты тела шторки.
+  describe('autoGrow', () => {
+    it('grows a multiline field by its text up to the scrolling container', () => {
+      const { container } = render(
+        <div data-testid="body" style={{ overflowY: 'auto' }}>
+          <Harness initialEditing variant="body" multiline autoGrow fieldLabel="Описание" />
+        </div>,
+      );
+      const body = screen.getByTestId('body');
+      const field = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
+      Object.defineProperty(field, 'scrollHeight', { configurable: true, value: 900 });
+      Object.defineProperty(body, 'clientHeight', { configurable: true, value: 600 });
+      // Рамка своя у поля: `scrollHeight` её не включает.
+      field.style.borderWidth = '1px';
+
+      // Новый ввод — новый расчёт.
+      fireEvent.change(field, { target: { value: `${TITLE} и ещё` } });
+
+      expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).not.toBeNull();
+      expect(field.style.height).toBe('902px');
+      expect(field.style.maxHeight).toBe('600px');
+    });
+
+    it('leaves the height to the styles without a layout', () => {
+      render(<Harness initialEditing multiline autoGrow fieldLabel="Описание" />);
+      const field = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
+
+      expect(field.style.height).toBe('');
+      expect(field.style.maxHeight).toBe('');
+    });
+
+    it('does not grow a single-line field', () => {
+      const { container } = render(<Harness initialEditing autoGrow fieldLabel="Название" />);
+
+      expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).toBeNull();
+    });
+  });
 });

@@ -13,6 +13,7 @@ export type {
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
+  CopyResult,
   LiveRelated,
   LiveResyncSignal,
   LiveSignal,
@@ -76,6 +77,10 @@ export type { CheckboxProps } from './Checkbox';
 export { default as Checkbox } from './Checkbox';
 export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
+export type { CodeBlockProps } from './CodeBlock';
+export { default as CodeBlock } from './CodeBlock';
+export type { CopyFieldProps } from './CopyField';
+export { default as CopyField } from './CopyField';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';

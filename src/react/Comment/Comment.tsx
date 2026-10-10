@@ -16,6 +16,7 @@ import {
   resolveCommentView,
 } from '../../core';
 import { Avatar } from '../Avatar';
+import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Textarea } from '../Textarea';
 import type { CommentLinkProps, CommentMentionProps, CommentProps } from './model/types';
@@ -30,6 +31,8 @@ import type { CommentLinkProps, CommentMentionProps, CommentProps } from './mode
  */
 export const Comment: FC<CommentProps> = ({
   author,
+  authorBadge,
+  authorBadgeLabel,
   initials,
   former = false,
   time,
@@ -142,14 +145,26 @@ export const Comment: FC<CommentProps> = ({
       {...rest}
       ref={articleRef}
       className={view.rootClassName}
-      aria-label={resolveCommentLabel({ author, time, timeTitle })}
+      aria-label={resolveCommentLabel({
+        author,
+        authorBadgeLabel: authorBadge ? (authorBadgeLabel ?? authorBadge) : undefined,
+        time,
+        timeTitle,
+      })}
     >
       <Avatar size={28} className={view.avatarClassName} aria-hidden="true">
         {initials}
       </Avatar>
       <div className={view.mainClassName}>
         <div className={view.headerClassName}>
-          <span className={view.authorClassName}>{author}</span>
+          {authorBadge ? (
+            <span className={view.authorGroupClassName}>
+              <span className={view.authorClassName}>{author}</span>
+              <Badge status="neutral">{authorBadge}</Badge>
+            </span>
+          ) : (
+            <span className={view.authorClassName}>{author}</span>
+          )}
           <span className={view.timeClassName} title={timeTitle}>
             {time}
           </span>

@@ -1,0 +1,105 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`.
+ *
+ * Поле с копированием (K-34; кадры NF-13.13…13.19 и K-34 на странице 08 проекта
+ * Claude Design): подпись, при недоступном буфере — строка над полем, ряд
+ * «значение + Копировать». Зазоры 6 — как у `Input`. */
+
+.ambt-copy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Подпись — та же роль, что у `Input`: Mono/Лейбл 11/140, трекинг .1em. */
+.ambt-copy-field__label {
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+
+/* «Буфер обмена недоступен…» — обычный текст 12.5 --ink над полем (NF-13.17):
+ * это указание, что делать, а не ошибка поля. */
+.ambt-copy-field__notice {
+  margin: 0;
+  font-family: var(--fb);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* Ряд: значение тянется, кнопка рядом и прижата к верху — на узком значение
+ * переносится, а кнопка остаётся на первой строке (NF-13.15). */
+.ambt-copy-field__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Значение — коробка поля кита (подложка --s2, рамка --line, inset-тень --shI,
+ * радиус --ri), моно 13/1.5, высота поля 42. Ломается по любому знаку: у токена
+ * и адреса нет мест переноса. Фокус — рамка --accT, как у полей. */
+.ambt-copy-field__value {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
+  color: var(--ink);
+  font-family: var(--fm);
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-all;
+  outline: none;
+  transition: border-color 0.15s ease;
+
+  &:focus {
+    border-color: var(--accT);
+  }
+
+  /* Выделение при недоступном буфере — 28% --accent (NF-13.17). */
+  &::selection,
+  & *::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+}
+
+.ambt-copy-field--failed .ambt-copy-field__value {
+  border-color: var(--accT);
+}
+
+/* Кнопка — рамочная кита с иконкой 16; высотой со значение, 42. `border-box`:
+ * у `.ambt-button` его нет, и `min-height` легла бы на содержимое. */
+.ambt-copy-field__button {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 42px;
+}
+
+/* «Скопировано» — подпись и галочка --ok (K-34). Три класса: перебить краску
+ * тона рамочной кнопки. */
+.ambt-copy-field .ambt-button.ambt-copy-field__button--copied {
+  color: var(--ok);
+}
+
+/* Объявление «Скопировано» для скринридера — вне экрана, но в дереве доступности. */
+.ambt-copy-field__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

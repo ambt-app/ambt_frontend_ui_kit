@@ -1,5 +1,7 @@
 export { inlineEditClassNames } from './classNames';
 export {
+  fitInlineEditField,
+  inlineEditScrollContainer,
   resolveInlineEditCommitValue,
   resolveInlineEditKey,
   resolveInlineEditView,

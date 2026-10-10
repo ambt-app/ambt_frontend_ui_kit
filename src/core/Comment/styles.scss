@@ -43,6 +43,17 @@
   font-weight: 600;
 }
 
+/* Подпись с меткой автора (K-32, NF-07.28…07.31): имя и Badge neutral «AI» через
+ * 6, по центру друг друга, и переносом не разрываются — узкая шапка переносит
+ * время, а не метку. Базовая линия группы — у имени, поэтому время рядом
+ * стоит, как стояло. */
+.ambt-comment__author-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .ambt-comment__time,
 .ambt-comment__edited {
   color: var(--sub);

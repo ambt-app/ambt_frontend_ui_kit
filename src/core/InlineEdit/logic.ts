@@ -27,6 +27,8 @@ export const resolveInlineEditView = ({
   emptyText,
   placeholder,
   editLabel,
+  hasError = false,
+  autoGrow = false,
   className,
 }: InlineEditViewInput): InlineEditView => {
   // Пустота — после trim: значение из одних пробелов в покое выглядело бы
@@ -45,6 +47,9 @@ export const resolveInlineEditView = ({
       variantClass[variant],
       multiline ? inlineEditClassNames.multiline : null,
       isEmpty ? inlineEditClassNames.empty : null,
+      hasError ? inlineEditClassNames.error : null,
+      // Растёт только многострочное поле: однострочное и так в одну строку.
+      autoGrow && multiline ? inlineEditClassNames.autoGrow : null,
       className,
     ]
       .filter(Boolean)
@@ -53,6 +58,7 @@ export const resolveInlineEditView = ({
     textClassName: inlineEditClassNames.text,
     fieldClassName: inlineEditClassNames.field,
     hintClassName: inlineEditClassNames.hint,
+    errorClassName: inlineEditClassNames.errorMessage,
     displayText,
     isEmpty,
     // Имя кнопки — видимый текст: `aria-label` с подписью правки затёр бы его,
@@ -105,3 +111,64 @@ export const resolveInlineEditCommitValue = ({
   snapshot,
   required,
 }: InlineEditCommitInput): string => (required && value.trim() === '' ? snapshot : value);
+
+/**
+ * Свойство `overflow-y` прокручивает содержимое: так опознаётся тело шторки —
+ * область, до высоты которой растёт поле правки.
+ */
+const SCROLLING_OVERFLOW = /^(auto|scroll|overlay)$/;
+
+/**
+ * Ближайший прокручиваемый по вертикали предок поля: тело шторки, окно,
+ * страница. Его размер задаёт предел роста поля (`fitInlineEditField`).
+ */
+export const inlineEditScrollContainer = (node: HTMLElement): HTMLElement | null => {
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    if (SCROLLING_OVERFLOW.test(getComputedStyle(parent).overflowY)) {
+      return parent;
+    }
+  }
+  return null;
+};
+
+const px = (value: string): number => Number.parseFloat(value) || 0;
+
+/**
+ * Высота растущего поля правки (`autoGrow`, TW-14.40, TW-14.43): по тексту, но
+ * не выше видимой области ближайшего прокручиваемого предка — тела шторки — за
+ * вычетом его полей и строк под полем (ошибка, подсказка). Выше поле
+ * прокручивается само, а подсказка и ошибка остаются на виду. Экранная
+ * клавиатура ужимает тело шторки, и предел следует за ним.
+ *
+ * Сначала `auto`: иначе `scrollHeight` не меньше прежней высоты, и стёртый
+ * текст поле не сжал бы. Нижний предел — `rows` поля. Рамка у поля своя, а
+ * `scrollHeight` её не включает, поэтому она прибавляется. Без раскладки
+ * (jsdom, скрытое поле) высоту и предел оставляем стилям.
+ */
+export const fitInlineEditField = (field: HTMLTextAreaElement | null): void => {
+  if (!field) {
+    return;
+  }
+  field.style.height = 'auto';
+  if (field.scrollHeight <= 0) {
+    field.style.height = '';
+    field.style.maxHeight = '';
+    return;
+  }
+  const style = getComputedStyle(field);
+  const borders = px(style.borderTopWidth) + px(style.borderBottomWidth);
+  field.style.height = `${field.scrollHeight + borders}px`;
+
+  const container = inlineEditScrollContainer(field);
+  const root = field.parentElement;
+  if (!container || !root || container.clientHeight <= 0) {
+    field.style.maxHeight = '';
+    return;
+  }
+  const containerStyle = getComputedStyle(container);
+  const padding = px(containerStyle.paddingTop) + px(containerStyle.paddingBottom);
+  // Строки под полем — всё, что в корне правки ниже поля.
+  const below = root.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom;
+  const limit = container.clientHeight - padding - Math.max(0, below);
+  field.style.maxHeight = limit > 0 ? `${Math.floor(limit)}px` : '';
+};

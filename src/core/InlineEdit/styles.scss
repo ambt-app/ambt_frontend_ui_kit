@@ -125,6 +125,29 @@
   }
 }
 
+/* Ошибка правки (K-33, TW-14.41): рамка поля --err вместо --accT и текст под
+ * полем — 12.5px --err, как у ошибок `Input` и `Textarea` (В-13), 6 от поля, как
+ * подсказка. Подсказка встаёт под ошибку через те же 6. */
+.ambt-inline-edit--error .ambt-inline-edit__field {
+  border-color: var(--err);
+}
+
+.ambt-inline-edit__error {
+  margin: 6px 0 0;
+  color: var(--err);
+  font-family: var(--fb);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Растущее поле (TW-14.40): высоту и предел ставит ядро (`fitInlineEditField`),
+ * поэтому ручного ресайза нет — он спорил бы с ними. Выше предела поле
+ * прокручивается само. */
+.ambt-inline-edit--auto-grow .ambt-inline-edit__field {
+  resize: none;
+  overflow-y: auto;
+}
+
 /* Подсказка под полем: моно 10.5px, трекинг 0.04em, `--sub` (прототип :1103).
  * 6px от поля — нижний отступ textarea прототипа (:1102), перенесённый на
  * подсказку: без неё у поля не остаётся лишних 6px. Интерлиньяж прототип не

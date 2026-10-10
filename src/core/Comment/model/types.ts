@@ -20,6 +20,7 @@ export interface CommentView {
   mainClassName: string;
   headerClassName: string;
   authorClassName: string;
+  authorGroupClassName: string;
   timeClassName: string;
   editedClassName: string;
   actionsClassName: string;
@@ -38,6 +39,11 @@ export interface CommentView {
 
 export interface CommentLabelInput {
   author: string;
+  /**
+   * Как метка автора звучит в доступном имени: «через AI-агента» →
+   * «К. Кузнецова через AI-агента, 10 октября 2026, 14:07».
+   */
+  authorBadgeLabel?: string;
   time: string;
   /** Точное время («5 октября 2026, 14:20»): в имени оно важнее относительного. */
   timeTitle?: string;
