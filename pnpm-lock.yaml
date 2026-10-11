@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@ambt-app/icons':
-        specifier: ^0.5.0
-        version: 0.5.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))
+        specifier: ^0.6.0
+        version: 0.6.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))
     devDependencies:
       '@biomejs/biome':
         specifier: 2.5.6
@@ -111,8 +111,8 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@ambt-app/icons@0.5.0':
-    resolution: {integrity: sha512-jvyeGDjvoWivlHNZiQkHYrhnjpRfj+aiJeLFkR3zaCuq3DgOIs8CCnkNognwl5ziyV5Lz8nO/CuQCrqJm4ivSw==, tarball: https://npm.pkg.github.com/download/@ambt-app/icons/0.5.0/44d4bd84ad4fda30d6ac0e8b456ff267abdae8fe}
+  '@ambt-app/icons@0.6.0':
+    resolution: {integrity: sha512-r1COPz5iYnE2UIgjzXPy+q9WsagpQQ/SamGWykoHa33vtyQEOXiaeFgISbJ9eUrM2DmyYerVPVudxkT5q1RPJw==, tarball: https://npm.pkg.github.com/download/@ambt-app/icons/0.6.0/265f6b99bfa8f6eeeabacfedbc1352d6de707c10}
     peerDependencies:
       react: ^19.2.0
       vue: ^3.5.0
@@ -3844,7 +3844,7 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ambt-app/icons@0.5.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
+  '@ambt-app/icons@0.6.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
     dependencies:
       react: 19.2.8
       vue: 3.5.40(typescript@5.9.3)
