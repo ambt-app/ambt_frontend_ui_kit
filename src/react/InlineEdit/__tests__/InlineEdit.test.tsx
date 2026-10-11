@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { inlineEditClassNames } from '../../../core';
+import { Comment } from '../../Comment';
 import { Drawer } from '../../Drawer';
 import { InlineEdit } from '../InlineEdit';
 import type { InlineEditProps } from '../model/types';
@@ -538,6 +539,54 @@ describe('InlineEdit', () => {
       rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
       fireEvent.keyDown(document.body, { key: 'Escape' });
       expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    // Ревью #101, раунд 3: Esc в правке комментария отменяет только её.
+    it('leaves Escape in a comment editor to that editor', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const onCancel = vi.fn();
+      render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <Comment
+            author="К. Кузнецова"
+            time="5 мин назад"
+            editing
+            draft="Правка комментария"
+            onDraftChange={() => undefined}
+            onCancel={onCancel}
+            editFieldLabel="Изменить комментарий"
+          >
+            Комментарий
+          </Comment>
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Изменить комментарий' }), {
+        key: 'Escape',
+      });
+
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(props.onChange).not.toHaveBeenCalled();
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+    });
+
+    // Название сверх предела, Esc в поле описания — отменяется только описание.
+    it('leaves Escape in a second inline edit to that edit', () => {
+      const title = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const body = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      render(
+        <>
+          <InlineEdit {...title} value="Набрано" editing error={TOO_LONG} fieldLabel="Название" />
+          <InlineEdit {...body} value="Описание" editing multiline fieldLabel="Описание" />
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Описание' }), { key: 'Escape' });
+
+      expect(body.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(title.onChange).not.toHaveBeenCalled();
+      expect(title.onEditingChange).not.toHaveBeenCalled();
     });
 
     it('commits again once the error is gone', () => {

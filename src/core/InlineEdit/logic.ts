@@ -111,6 +111,13 @@ const OVERLAY_SELECTOR =
   '[role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"], dialog[open]';
 
 /**
+ * Поле ввода: его Esc — отмена его собственной правки (`Comment`, второй
+ * `InlineEdit`), и отменять заодно эту правку он не должен.
+ */
+const EDITABLE_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
  * Открыт слой, в котором правки нет. Ищется по документу, а не по цели
  * нажатия: у `Select` фокус остаётся на поле выбора, а список — в портале.
  */
@@ -123,8 +130,9 @@ const hasForeignOverlay = (root: Element): boolean =>
  * всё равно обещан подсказкой: он откатывает правку, а не закрывает шторку
  * вокруг с черновиком сверх предела.
  *
- * Не наш: нажатие в самом поле (его разбирает поле), набор IME, уже
- * обработанное нажатие и Esc, пока открыт другой слой — список, меню, поповер
+ * Не наш: нажатие в самом поле (его разбирает поле), нажатие в другом поле
+ * ввода (правка комментария, второй `InlineEdit` — Esc отменяет их, а не эту
+ * правку), набор IME, уже обработанное нажатие и Esc, пока открыт другой слой — список, меню, поповер
  * или гард несохранённого: его Esc закрывает его, а следующий уже отменит
  * правку. Слушатели слоёв встают позже этого, поэтому уступать надо здесь.
  */
@@ -141,6 +149,9 @@ export const isInlineEditOuterEscape = ({
     return false;
   }
   if (target instanceof Node && field.contains(target)) {
+    return false;
+  }
+  if (target instanceof Element && target.closest(EDITABLE_SELECTOR)) {
     return false;
   }
   return !hasForeignOverlay(root);
