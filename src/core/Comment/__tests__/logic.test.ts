@@ -73,6 +73,18 @@ describe('resolveCommentLabel', () => {
       'Т. Алиев, вчера, 09:10',
     );
   });
+
+  // K-32: метка автора — словами потребителя сразу после имени.
+  it('puts the author badge wording right after the name', () => {
+    expect(
+      resolveCommentLabel({
+        author: 'К. Кузнецова',
+        authorBadgeLabel: 'через AI-агента',
+        time: '5 мин назад',
+        timeTitle: '10 октября 2026, 14:07',
+      }),
+    ).toBe('К. Кузнецова через AI-агента, 10 октября 2026, 14:07');
+  });
 });
 
 describe('canSaveComment', () => {

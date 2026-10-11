@@ -142,3 +142,67 @@ export const InDrawer: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => <InDrawerDemo />,
 };
+
+/** Предел описания трекера (ADR-069, решение 9) — для демонстрации ошибки. */
+const DESCRIPTION_LIMIT = 10_000;
+const TOO_LONG = 'Не длиннее 10 000 символов.';
+
+/**
+ * Длинное описание в шторке (TW-14.40, TW-14.41): поле растёт по тексту до высоты
+ * тела шторки и дальше прокручивается само (`autoGrow`); сверх предела — ошибка
+ * под полем (`error`, K-33), Cmd/Ctrl+Enter и уход фокуса не закрывают поле,
+ * подсказка без «сохранить», «Сохранить» в подвале погашена. Esc — откат.
+ */
+const LongDescriptionDemo = ({ initialLength }: { initialLength: number }) => {
+  const [open, setOpen] = useState(true);
+  const paragraph =
+    'Контекст\nТрекер получил MCP-сервер (ADR-069): агенты Claude Code и Cursor работают с задачами по личному токену доступа.\n\n';
+  const [description, setDescription] = useState(() =>
+    paragraph.repeat(Math.ceil(initialLength / paragraph.length)).slice(0, initialLength),
+  );
+  const [editing, setEditing] = useState(true);
+  const error = description.length > DESCRIPTION_LIMIT ? TOO_LONG : undefined;
+  return (
+    <div style={{ padding: 24 }}>
+      <Button onClick={() => setOpen(true)}>Открыть шторку</Button>
+      <Drawer
+        open={open}
+        title="Подключить MCP-сервер трекера к шлюзу"
+        closeLabel="Закрыть"
+        onClose={() => setOpen(false)}
+        actions={
+          <Button variant="primary" disabled={Boolean(error)}>
+            Сохранить
+          </Button>
+        }
+      >
+        <InlineEdit
+          value={description}
+          onChange={setDescription}
+          editing={editing}
+          onEditingChange={setEditing}
+          variant="body"
+          multiline
+          autoGrow
+          error={error}
+          fieldLabel="Описание"
+          hint={error ? 'Esc отменить' : '⌘↵ сохранить · Esc отменить'}
+          editLabel="Нажмите, чтобы изменить описание"
+          style={{ marginBottom: 18 }}
+        />
+      </Drawer>
+    </div>
+  );
+};
+
+/** TW-14.40: правка длинного описания — поле до высоты шторки, прокрутка. */
+export const LongDescription: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <LongDescriptionDemo initialLength={3000} />,
+};
+
+/** K-33, TW-14.41: описание длиннее 10 000 — ошибка под полем, сохранение заблокировано. */
+export const ErrorTooLong: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <LongDescriptionDemo initialLength={DESCRIPTION_LIMIT + 40} />,
+};

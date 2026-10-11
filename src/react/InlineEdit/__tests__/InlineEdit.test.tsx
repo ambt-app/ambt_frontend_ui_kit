@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { inlineEditClassNames } from '../../../core';
+import { Comment } from '../../Comment';
 import { Drawer } from '../../Drawer';
 import { InlineEdit } from '../InlineEdit';
 import type { InlineEditProps } from '../model/types';
@@ -379,6 +380,271 @@ describe('InlineEdit', () => {
 
       expect(props.onEditingChange).toHaveBeenCalledOnce();
       expect(props.onChange).toHaveBeenCalledExactlyOnceWith('На входе');
+    });
+  });
+  // K-33, TW-14.41: ошибка правки блокирует фиксацию.
+  describe('with an error', () => {
+    const TOO_LONG = 'Не длиннее 10 000 символов.';
+
+    it('marks the field invalid and reads the error before the hint', () => {
+      const { container } = render(
+        <Harness
+          initialEditing
+          variant="body"
+          multiline
+          fieldLabel="Описание"
+          hint="Esc отменить"
+          error={TOO_LONG}
+        />,
+      );
+      const field = screen.getByRole('textbox', { name: 'Описание' });
+
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(`${TOO_LONG} Esc отменить`);
+      expect(screen.getByRole('alert')).toHaveTextContent(TOO_LONG);
+      expect(screen.getByRole('alert')).toHaveClass(inlineEditClassNames.errorMessage);
+      expect(container.firstChild).toHaveClass(inlineEditClassNames.error);
+    });
+
+    it('does not commit on Cmd/Ctrl+Enter or Enter', () => {
+      const onEditingChange = vi.fn();
+      render(
+        <>
+          <Harness
+            initialEditing
+            multiline
+            fieldLabel="Описание"
+            error={TOO_LONG}
+            onEditingChange={onEditingChange}
+          />
+          <Harness initialEditing fieldLabel="Название" error={TOO_LONG} />
+        </>,
+      );
+      const body = screen.getByRole('textbox', { name: 'Описание' });
+      const title = screen.getByRole('textbox', { name: 'Название' });
+
+      expect(fireEvent.keyDown(body, { key: 'Enter', metaKey: true })).toBe(false);
+      expect(fireEvent.keyDown(body, { key: 'Enter', ctrlKey: true })).toBe(false);
+      expect(fireEvent.keyDown(title, { key: 'Enter' })).toBe(false);
+
+      expect(onEditingChange).not.toHaveBeenCalled();
+      expect(body).toBeInTheDocument();
+      expect(title).toBeInTheDocument();
+    });
+
+    it('stays open when the focus leaves', () => {
+      const onEditingChange = vi.fn();
+      render(<Harness initialEditing error={TOO_LONG} onEditingChange={onEditingChange} />);
+
+      fireEvent.blur(screen.getByRole('textbox'));
+
+      expect(onEditingChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(TOO_LONG);
+    });
+
+    it('still cancels on Escape', () => {
+      const onChange = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="Было" editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    // Ревью #101: после щелчка по ошибке фокус не в поле, а Esc обещан подсказкой.
+    it('cancels on Escape outside the field and keeps the drawer open', () => {
+      const onChange = vi.fn();
+      const onClose = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(
+        <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+          <InlineEdit {...props} value="Было" editing error={TOO_LONG} />
+        </Drawer>,
+      );
+      rerender(
+        <Drawer open title="Задача" closeLabel="Закрыть" onClose={onClose}>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+        </Drawer>,
+      );
+      fireEvent.blur(screen.getByRole('textbox'));
+
+      const notPrevented = fireEvent.keyDown(screen.getByRole('alert'), { key: 'Escape' });
+
+      expect(notPrevented).toBe(false);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('handles Escape in the field once', () => {
+      const onChange = vi.fn();
+      const props = { onChange, onEditingChange: vi.fn() };
+      const { rerender } = render(<InlineEdit {...props} value="Было" editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('Было');
+      expect(props.onEditingChange).toHaveBeenCalledOnce();
+    });
+
+    // Гард над шторкой закрывается своим Esc — правку под ним он не откатывает.
+    it('leaves Escape in another dialog to that dialog', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <div role="dialog" aria-label="Гард">
+            <button type="button">Вернуться</button>
+          </div>
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Вернуться' }), { key: 'Escape' });
+
+      expect(props.onChange).not.toHaveBeenCalled();
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+    });
+
+    // Ревью #101, раунд 2: список `Select` в портале, фокус на поле выбора —
+    // Esc закрывает список, а не откатывает правку под ним.
+    it('leaves Escape to an open listbox or menu elsewhere', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const { rerender } = render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <button type="button" aria-expanded="true">
+            Исполнитель
+          </button>
+          <div role="listbox" aria-label="Исполнитель" />
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Исполнитель' }), { key: 'Escape' });
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+
+      rerender(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <div role="menu" aria-label="Ещё" />
+        </>,
+      );
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+
+      // Слой закрылся — следующий Esc отменяет правку.
+      rerender(<InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(props.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    // Ревью #101, раунд 3: Esc в правке комментария отменяет только её.
+    it('leaves Escape in a comment editor to that editor', () => {
+      const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const onCancel = vi.fn();
+      render(
+        <>
+          <InlineEdit {...props} value="Набрано" editing error={TOO_LONG} />
+          <Comment
+            author="К. Кузнецова"
+            time="5 мин назад"
+            editing
+            draft="Правка комментария"
+            onDraftChange={() => undefined}
+            onCancel={onCancel}
+            editFieldLabel="Изменить комментарий"
+          >
+            Комментарий
+          </Comment>
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Изменить комментарий' }), {
+        key: 'Escape',
+      });
+
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(props.onChange).not.toHaveBeenCalled();
+      expect(props.onEditingChange).not.toHaveBeenCalled();
+    });
+
+    // Название сверх предела, Esc в поле описания — отменяется только описание.
+    it('leaves Escape in a second inline edit to that edit', () => {
+      const title = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      const body = { onChange: vi.fn(), onEditingChange: vi.fn() };
+      render(
+        <>
+          <InlineEdit {...title} value="Набрано" editing error={TOO_LONG} fieldLabel="Название" />
+          <InlineEdit {...body} value="Описание" editing multiline fieldLabel="Описание" />
+        </>,
+      );
+
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Описание' }), { key: 'Escape' });
+
+      expect(body.onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(title.onChange).not.toHaveBeenCalled();
+      expect(title.onEditingChange).not.toHaveBeenCalled();
+    });
+
+    it('commits again once the error is gone', () => {
+      const onEditingChange = vi.fn();
+      const props = { value: 'Текст', onChange: vi.fn(), onEditingChange };
+      const { rerender } = render(<InlineEdit {...props} editing error={TOO_LONG} />);
+      rerender(<InlineEdit {...props} editing />);
+
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+      expect(onEditingChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+  });
+
+  // Без ошибки Esc вне поля не наш: поле и так закрылось бы уходом фокуса.
+  it('ignores Escape outside the field without an error', () => {
+    const props = { onChange: vi.fn(), onEditingChange: vi.fn() };
+    render(<InlineEdit {...props} value="Текст" editing />);
+
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    expect(props.onEditingChange).not.toHaveBeenCalled();
+  });
+
+  // TW-14.40, TW-14.43: поле правки растёт до высоты тела шторки.
+  describe('autoGrow', () => {
+    it('grows a multiline field by its text up to the scrolling container', () => {
+      const { container } = render(
+        <div data-testid="body" style={{ overflowY: 'auto' }}>
+          <Harness initialEditing variant="body" multiline autoGrow fieldLabel="Описание" />
+        </div>,
+      );
+      const body = screen.getByTestId('body');
+      const field = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
+      Object.defineProperty(field, 'scrollHeight', { configurable: true, value: 900 });
+      Object.defineProperty(body, 'clientHeight', { configurable: true, value: 600 });
+      // Рамка своя у поля: `scrollHeight` её не включает.
+      field.style.borderWidth = '1px';
+
+      // Новый ввод — новый расчёт.
+      fireEvent.change(field, { target: { value: `${TITLE} и ещё` } });
+
+      expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).not.toBeNull();
+      expect(field.style.height).toBe('902px');
+      expect(field.style.maxHeight).toBe('600px');
+    });
+
+    it('leaves the height to the styles without a layout', () => {
+      render(<Harness initialEditing multiline autoGrow fieldLabel="Описание" />);
+      const field = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
+
+      expect(field.style.height).toBe('');
+      expect(field.style.maxHeight).toBe('');
+    });
+
+    it('does not grow a single-line field', () => {
+      const { container } = render(<Harness initialEditing autoGrow fieldLabel="Название" />);
+
+      expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).toBeNull();
     });
   });
 });

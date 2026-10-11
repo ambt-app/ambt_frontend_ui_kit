@@ -144,6 +144,12 @@ export {
   resolveClickableCardView,
 } from './ClickableCard';
 export {
+  type CodeBlockView,
+  type CodeBlockViewInput,
+  codeBlockClassNames,
+  resolveCodeBlockView,
+} from './CodeBlock';
+export {
   type CommentLabelInput,
   type CommentView,
   type CommentViewInput,
@@ -153,6 +159,12 @@ export {
   resolveCommentLabel,
   resolveCommentView,
 } from './Comment';
+export {
+  type CopyFieldView,
+  type CopyFieldViewInput,
+  copyFieldClassNames,
+  resolveCopyFieldView,
+} from './CopyField';
 export {
   type DrawerView,
   type DrawerViewInput,
@@ -171,13 +183,17 @@ export {
 } from './FieldButton';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
 export {
+  fitInlineEditField,
   type InlineEditCommitInput,
   type InlineEditKeyAction,
   type InlineEditKeyInput,
+  type InlineEditOuterKeyInput,
   type InlineEditVariant,
   type InlineEditView,
   type InlineEditViewInput,
   inlineEditClassNames,
+  inlineEditScrollContainer,
+  isInlineEditOuterEscape,
   resolveInlineEditCommitValue,
   resolveInlineEditKey,
   resolveInlineEditView,
@@ -448,10 +464,16 @@ export {
   switchClassNames,
 } from './Switch';
 export {
+  COPY_FEEDBACK_MS,
+  type CopyButtonLabels,
+  type CopyButtonView,
+  type CopyResult,
+  type CopyState,
   controlSheet,
   findSheetSurface,
   hasContent,
   holdSheetHeight,
+  resolveCopyButtonView,
   resolveSelectionSlotView,
   resolveSheetDetentClassName,
   resolveSheetDrag,
@@ -481,9 +503,11 @@ export {
   type SheetRelease,
   type SheetReleaseInput,
   type SheetResolvedPresentation,
+  selectForManualCopy,
   selectionClassNames,
   sheetClassNames,
   trackSheetKeyboardInset,
+  writeClipboard,
 } from './shared';
 export {
   resolveTableEmptyView,

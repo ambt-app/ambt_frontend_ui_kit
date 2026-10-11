@@ -1,5 +1,8 @@
 export { inlineEditClassNames } from './classNames';
 export {
+  fitInlineEditField,
+  inlineEditScrollContainer,
+  isInlineEditOuterEscape,
   resolveInlineEditCommitValue,
   resolveInlineEditKey,
   resolveInlineEditView,
@@ -8,6 +11,7 @@ export type {
   InlineEditCommitInput,
   InlineEditKeyAction,
   InlineEditKeyInput,
+  InlineEditOuterKeyInput,
   InlineEditVariant,
   InlineEditView,
   InlineEditViewInput,

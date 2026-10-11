@@ -17,6 +17,10 @@ export interface InlineEditViewInput {
   placeholder?: string;
   /** Подсказка кнопки покоя: «Нажмите, чтобы изменить название» (прототип :1099). */
   editLabel?: string;
+  /** Есть ошибка правки (K-33): рамка поля --err, фиксация заблокирована. */
+  hasError?: boolean;
+  /** Многострочное поле растёт по тексту до высоты шторки (TW-14.40). */
+  autoGrow?: boolean;
   className?: string;
 }
 
@@ -27,6 +31,7 @@ export interface InlineEditView {
   textClassName: string;
   fieldClassName: string;
   hintClassName: string;
+  errorClassName: string;
   /** Что стоит в покое: значение или заглушка. */
   displayText: string;
   /** Значение пусто — в покое заглушка, и красится она `--sub` (прототип :2677). */
@@ -49,6 +54,18 @@ export interface InlineEditKeyInput {
   isComposing: boolean;
   /** Устаревший `keyCode`: нужен только для распознавания набора IME в Safari. */
   keyCode?: number;
+}
+
+/** Нажатие на документе, пока поле с ошибкой открыто (`isInlineEditOuterEscape`). */
+export interface InlineEditOuterKeyInput {
+  key: string;
+  defaultPrevented: boolean;
+  isComposing: boolean;
+  keyCode?: number;
+  target: EventTarget | null;
+  /** Корень правки: слой вокруг него (модалка с правкой) — не чужой. */
+  root: Element;
+  field: Element;
 }
 
 export interface InlineEditCommitInput {

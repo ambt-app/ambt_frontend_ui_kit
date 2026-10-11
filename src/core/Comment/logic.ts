@@ -32,6 +32,7 @@ export const resolveCommentView = ({
   mainClassName: commentClassNames.main,
   headerClassName: commentClassNames.header,
   authorClassName: commentClassNames.author,
+  authorGroupClassName: commentClassNames.authorGroup,
   timeClassName: commentClassNames.time,
   editedClassName: commentClassNames.edited,
   actionsClassName: commentClassNames.actions,
@@ -49,10 +50,16 @@ export const resolveCommentView = ({
 /**
  * Доступное имя комментария: кто и когда — точным временем, если оно есть
  * («Д. Соколова, 5 октября 2026, 14:20»). На таче системной подсказки нет, и
- * точное время приходит только так.
+ * точное время приходит только так. Метка автора встаёт после имени словами
+ * потребителя: «К. Кузнецова через AI-агента, …» (K-32, NF-07.28).
  */
-export const resolveCommentLabel = ({ author, time, timeTitle }: CommentLabelInput): string =>
-  `${author}, ${timeTitle || time}`;
+export const resolveCommentLabel = ({
+  author,
+  authorBadgeLabel,
+  time,
+  timeTitle,
+}: CommentLabelInput): string =>
+  `${authorBadgeLabel ? `${author} ${authorBadgeLabel}` : author}, ${timeTitle || time}`;
 
 /**
  * Сохранить правку можно, только если в ней есть что-то кроме пробелов и нет

@@ -5,9 +5,13 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
 } from 'react';
 import {
+  fitInlineEditField,
+  inlineEditScrollContainer,
+  isInlineEditOuterEscape,
   resolveInlineEditCommitValue,
   resolveInlineEditKey,
   resolveInlineEditView,
@@ -37,9 +41,12 @@ export const InlineEdit: FC<InlineEditProps> = ({
   required = false,
   editLabel,
   readOnly = false,
+  error,
+  autoGrow = false,
   className,
   ...rest
 }) => {
+  const hasError = Boolean(error);
   const view = resolveInlineEditView({
     variant,
     multiline,
@@ -47,10 +54,14 @@ export const InlineEdit: FC<InlineEditProps> = ({
     emptyText,
     placeholder,
     editLabel,
+    hasError,
+    autoGrow,
     className,
   });
   const descriptionId = useId();
   const hintId = useId();
+  const errorId = useId();
+  const grows = autoGrow && multiline;
   // Архив — только чтение: `editing` без права на правку ничего не открывает.
   const isEditing = editing && !readOnly;
 
@@ -98,6 +109,32 @@ export const InlineEdit: FC<InlineEditProps> = ({
     }
   }, [isEditing]);
 
+  // Растущее поле: высота по тексту после каждого коммита (значение, ошибка
+  // под полем меняет место для него) и на смене размеров тела шторки —
+  // экранная клавиатура, поворот, другая ширина.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: значение и ошибка в теле не читаются, но меняют высоту
+  useLayoutEffect(() => {
+    if (isEditing && grows) {
+      fitInlineEditField(fieldRef.current as HTMLTextAreaElement | null);
+    }
+  }, [isEditing, grows, value, hasError, hint]);
+
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!isEditing || !grows || !(field instanceof HTMLTextAreaElement)) {
+      return;
+    }
+    const container = inlineEditScrollContainer(field);
+    if (!container || typeof ResizeObserver !== 'function') {
+      return;
+    }
+    // Только тело шторки: поле, наблюдаемое само, меняло бы размер внутри своего
+    // же отклика. Ширину поля и так задаёт тело.
+    const observer = new ResizeObserver(() => fitInlineEditField(field));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [isEditing, grows]);
+
   const leave = (next: string): void => {
     leftRef.current = true;
     if (next !== value) {
@@ -106,12 +143,49 @@ export const InlineEdit: FC<InlineEditProps> = ({
     onEditingChange(false);
   };
 
+  // С ошибкой поле не закрывается уходом фокуса (ниже), и Esc вне поля —
+  // после щелчка по ошибке или подсказке — обязан откатить правку, как обещает
+  // подсказка, а не закрыть шторку вокруг с черновиком сверх предела. Фаза
+  // захвата: раньше слушателя шторки на документе. Нажатие в самом поле
+  // разбирает поле.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `leave` читает свежие `value` и обработчики
+  useEffect(() => {
+    if (!isEditing || !hasError) {
+      return;
+    }
+    const onDocumentKeyDown = (event: globalThis.KeyboardEvent): void => {
+      const field = fieldRef.current;
+      const root = field?.parentElement;
+      if (
+        !field ||
+        !root ||
+        !isInlineEditOuterEscape({
+          key: event.key,
+          defaultPrevented: event.defaultPrevented,
+          isComposing: event.isComposing,
+          keyCode: event.keyCode,
+          target: event.target,
+          root,
+          field,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      restoreFocusRef.current = true;
+      leave(snapshotRef.current);
+    };
+    document.addEventListener('keydown', onDocumentKeyDown, true);
+    return () => document.removeEventListener('keydown', onDocumentKeyDown, true);
+  }, [isEditing, hasError, value, onChange, onEditingChange]);
+
   const commitValue = (): string =>
     resolveInlineEditCommitValue({ value, snapshot: snapshotRef.current, required });
 
-  // Уход фокуса фиксирует правку (прототип :2682).
+  // Уход фокуса фиксирует правку (прототип :2682). С ошибкой — нет: закрытое
+  // поле спрятало бы и ошибку, а погашенное «Сохранить» осталось бы без причины.
   const onBlur = (): void => {
-    if (!leftRef.current) {
+    if (!leftRef.current && !hasError) {
       leave(commitValue());
     }
   };
@@ -126,6 +200,12 @@ export const InlineEdit: FC<InlineEditProps> = ({
       keyCode: event.keyCode,
     });
     if (action === 'none') {
+      return;
+    }
+    if (action === 'commit' && hasError) {
+      // Фиксация заблокирована (K-33): нажатие наше, но поле остаётся открытым —
+      // Enter не отправит форму и не вставит перенос.
+      event.preventDefault();
       return;
     }
     // Обработанное нажатие — наше. Enter не вставит перенос и не отправит
@@ -152,7 +232,11 @@ export const InlineEdit: FC<InlineEditProps> = ({
       value,
       placeholder,
       'aria-label': fieldLabel,
-      'aria-describedby': hint ? hintId : undefined,
+      'aria-invalid': hasError || undefined,
+      // Порядок id — порядок чтения на экране: ошибка, подсказка.
+      'aria-describedby':
+        [hasError ? errorId : undefined, hint ? hintId : undefined].filter(Boolean).join(' ') ||
+        undefined,
       onChange: (event: ChangeEvent<Field>) => onChange(event.target.value),
       onBlur,
       onKeyDown,
@@ -161,6 +245,11 @@ export const InlineEdit: FC<InlineEditProps> = ({
     return (
       <div {...rest} className={view.rootClassName}>
         {multiline ? <textarea {...fieldProps} rows={4} /> : <input {...fieldProps} type="text" />}
+        {hasError ? (
+          <div id={errorId} className={view.errorClassName} role="alert">
+            {error}
+          </div>
+        ) : null}
         {hint ? (
           <div id={hintId} className={view.hintClassName}>
             {hint}

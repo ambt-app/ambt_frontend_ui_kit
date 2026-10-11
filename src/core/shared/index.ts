@@ -1,3 +1,13 @@
+export {
+  COPY_FEEDBACK_MS,
+  type CopyButtonLabels,
+  type CopyButtonView,
+  type CopyResult,
+  type CopyState,
+  resolveCopyButtonView,
+  selectForManualCopy,
+  writeClipboard,
+} from './clipboard';
 export { hasContent } from './content';
 export {
   resolveSelectionSlotView,

@@ -88,6 +88,89 @@ const Feed = () => (
   </div>
 );
 
+const AI_TEXT = 'Прокси на стенде проверен: 502 больше нет, осталось обновить сертификат';
+
+/** Комментарий агента в правке: метка остаётся (правка её не меняет). */
+const AiEditing = () => {
+  const [draft, setDraft] = useState(AI_TEXT);
+  return (
+    <Comment
+      {...labels}
+      author="К. Кузнецова"
+      authorBadge="AI"
+      authorBadgeLabel="через AI-агента"
+      initials="КК"
+      time="5 мин назад"
+      timeTitle="10 октября 2026, 14:07"
+      editing
+      draft={draft}
+      onDraftChange={setDraft}
+      onCancel={() => undefined}
+      onSave={() => undefined}
+    >
+      {AI_TEXT}
+    </Comment>
+  );
+};
+
+/**
+ * K-32 (NF-07.28…07.31): метка «AI» после подписи — покой, изменён, подсвечен,
+ * в правке, бывший участник. Подпись с меткой не разрывается переносом:
+ * узкая колонка переносит время, а не «AI».
+ */
+const AuthorBadgeStates = () => (
+  <div style={{ width: 360, padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <Comment
+      {...labels}
+      author="К. Кузнецова"
+      authorBadge="AI"
+      authorBadgeLabel="через AI-агента"
+      initials="КК"
+      time="5 мин назад"
+      timeTitle="10 октября 2026, 14:07"
+    >
+      {AI_TEXT}
+    </Comment>
+    <Comment
+      {...labels}
+      author="К. Кузнецова"
+      authorBadge="AI"
+      authorBadgeLabel="через AI-агента"
+      initials="КК"
+      time="5 мин назад"
+      timeTitle="10 октября 2026, 14:07"
+      edited
+    >
+      {AI_TEXT}
+    </Comment>
+    <Comment
+      {...labels}
+      author="К. Кузнецова"
+      authorBadge="AI"
+      authorBadgeLabel="через AI-агента"
+      initials="КК"
+      time="5 мин назад"
+      timeTitle="10 октября 2026, 14:07"
+      highlighted
+    >
+      {AI_TEXT}
+    </Comment>
+    <AiEditing />
+    <Comment
+      {...labels}
+      author="Бывший участник"
+      authorBadge="AI"
+      authorBadgeLabel="через AI-агента"
+      initials="ББ"
+      former
+      time="12 авг 2025"
+      timeTitle="12 августа 2025, 10:15"
+    >
+      Старый кластер выводим после переезда.
+    </Comment>
+  </div>
+);
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Comment> = {
   title: 'UI/Comment',
@@ -110,3 +193,6 @@ export const Editing: Story = {
     </div>
   ),
 };
+
+/** K-32: метка автора «AI» (`authorBadge`) во всех состояниях комментария. */
+export const AuthorBadge: Story = { render: () => <AuthorBadgeStates /> };

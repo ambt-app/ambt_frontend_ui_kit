@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avatarClassNames, commentClassNames } from '../../../core';
+import { avatarClassNames, badgeClassNames, commentClassNames } from '../../../core';
 import { Comment, CommentLink, CommentMention } from '../Comment';
 import type { CommentProps } from '../model/types';
 
@@ -79,6 +79,54 @@ describe('Comment (react)', () => {
     expect(article).toHaveClass(commentClassNames.former);
     expect(article).toHaveClass(commentClassNames.highlighted);
     expect(screen.getByText('· изменён')).toHaveClass(commentClassNames.edited);
+  });
+
+  // K-32, NF-07.28: метка «AI» после подписи, в одной неразрывной группе с именем.
+  it('draws the author badge next to the name and names the comment with it', () => {
+    render(
+      <Comment
+        {...base}
+        author="К. Кузнецова"
+        authorBadge="AI"
+        authorBadgeLabel="через AI-агента"
+        time="5 мин назад"
+        timeTitle="10 октября 2026, 14:07"
+        edited
+        editedLabel="изменён"
+      >
+        Прокси на стенде проверен: 502 больше нет, осталось обновить сертификат
+      </Comment>,
+    );
+
+    const article = screen.getByRole('article', {
+      name: 'К. Кузнецова через AI-агента, 10 октября 2026, 14:07',
+    });
+    const badge = screen.getByText('AI');
+    expect(badge).toHaveClass(badgeClassNames.root, badgeClassNames.neutral);
+    const group = badge.parentElement;
+    expect(group).toHaveClass(commentClassNames.authorGroup);
+    expect(group).toHaveTextContent('К. КузнецоваAI');
+    expect(article).toHaveTextContent('· изменён');
+  });
+
+  it('reads the badge itself when no wording is given', () => {
+    render(
+      <Comment {...base} authorBadge="AI">
+        Текст
+      </Comment>,
+    );
+
+    expect(
+      screen.getByRole('article', { name: 'Д. Соколова AI, 5 октября 2026, 14:20' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the plain header without a badge', () => {
+    render(<Comment {...base}>Текст</Comment>);
+
+    expect(
+      screen.getByRole('article').querySelector(`.${commentClassNames.authorGroup}`),
+    ).toBeNull();
   });
 
   it('offers only the actions it got', async () => {
