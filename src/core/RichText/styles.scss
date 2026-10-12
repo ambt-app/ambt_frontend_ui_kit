@@ -6,6 +6,7 @@
  * под ним; NodeView (упоминание, картинка) — своими классами. Заголовки
  * документа — h2…h4 (ADR-067, решение 7). */
 .ambt-rich-text {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -460,4 +461,299 @@ button.ambt-rich-text__image-picture {
   &::placeholder {
     color: var(--sub);
   }
+}
+
+/* Пустая строка в правке: «Введите «/», чтобы выбрать блок» (WikiDoc :219). */
+.ambt-rich-text__content p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--sub);
+  pointer-events: none;
+}
+
+/* Панель инструментов K-23 (`WikiToolbar.dc.html`, WK-12): прилипает к верху
+ * при прокрутке. Кнопки 32, нажатая — --s2, группы через черту 1×20. */
+.ambt-rich-text__toolbar-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.ambt-rich-text__toolbar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 4px 6px;
+  overflow-x: auto;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  box-shadow: var(--shS);
+  color: var(--ink);
+  font-family: var(--fb);
+  backdrop-filter: var(--bf);
+}
+
+.ambt-rich-text__tool,
+.ambt-rich-text__tool-style {
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    background: var(--s2);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.ambt-rich-text__tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+
+  > svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* «Абзац ▾» — стиль текста (WikiToolbar :14). */
+.ambt-rich-text__tool-style {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  font-family: var(--fb);
+  font-size: 13px;
+}
+
+.ambt-rich-text__tool-style-caret {
+  color: var(--sub);
+  font-size: 9px;
+}
+
+.ambt-rich-text__tool-separator {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+/* 375: сокращённая панель над клавиатурой — кнопки 44 на --sfM, черта сверху. */
+.ambt-rich-text--compact {
+  padding-bottom: 48px;
+}
+
+.ambt-rich-text__toolbar-dock {
+  position: fixed;
+  right: 0;
+  left: 0;
+  z-index: 3;
+}
+
+.ambt-rich-text__toolbar--compact {
+  padding: 2px 8px;
+  border: 0;
+  border-top: var(--bw) solid var(--line);
+  border-radius: 0;
+  background: var(--sfM);
+  box-shadow: none;
+
+  .ambt-rich-text__tool {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Подсказка сокращений под панелью (WikiPage, hasHint): 12 --sub, сокращения
+ * моно, «Скрыть» — капс --accT. */
+.ambt-rich-text__hint {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 0 2px;
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ambt-rich-text__hint-text {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+.ambt-rich-text__hint-shortcut {
+  font-family: var(--fm);
+}
+
+.ambt-rich-text__hint-hide {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Меню «/» K-24 (`WikiEditBits` :15–24): 300 на --sfDD, «Блоки» капсом, пункт —
+ * значок 26, название 13, сокращение моно справа; выбранный — --s2. */
+.ambt-rich-text__slash {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 300px;
+  max-height: min(480px, calc(100vh - 24px));
+  padding: 6px;
+  overflow-y: auto;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--sfDD);
+  box-shadow: var(--sh);
+  color: var(--ink);
+  font-family: var(--fb);
+  backdrop-filter: var(--bf);
+
+  > [role='listbox'] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* 375: лист во всю ширину над сокращённой панелью и клавиатурой. */
+.ambt-rich-text__slash--sheet {
+  right: 0;
+  left: 0;
+  width: auto;
+  max-height: 50vh;
+  border-bottom: 0;
+  border-radius: var(--rc) var(--rc) 0 0;
+}
+
+.ambt-rich-text__slash-title {
+  padding: 4px 10px 6px;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ambt-rich-text__slash-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--ri);
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    background: var(--s2);
+  }
+}
+
+.ambt-rich-text__slash-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--fm);
+  font-size: 11px;
+
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.ambt-rich-text__slash-label {
+  flex: 1;
+  font-size: 13px;
+}
+
+.ambt-rich-text__slash-shortcut {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11.5px;
+}
+
+.ambt-rich-text__slash-empty {
+  padding: 8px 10px 10px;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+/* Окно ссылки (`WikiLink.dc.html`, WK-12.17…12.22): поле «Адрес» и кнопки
+ * справа, «Убрать ссылку» — у левого края; в листе кнопки поровну. */
+.ambt-rich-text__link {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.ambt-rich-text__link-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+
+  > :not(:last-child) {
+    margin-right: auto;
+  }
+
+  @media (max-width: 767px) {
+    > * {
+      flex: 1;
+    }
+
+    > :not(:last-child) {
+      margin-right: 0;
+    }
+  }
+}
+
+/* Невидимый якорь окна ссылки на месте выделения. */
+.ambt-rich-text__link-anchor {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
 }

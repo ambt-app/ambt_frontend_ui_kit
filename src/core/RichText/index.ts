@@ -1,3 +1,19 @@
+export type {
+  RichTextLinkError,
+  RichTextSlashBlock,
+  RichTextSlashBlockSpec,
+  RichTextTextStyle,
+  RichTextToolbarAction,
+} from './blocks';
+export {
+  filterRichTextSlashBlocks,
+  nextRichTextSlashIndex,
+  RICH_TEXT_SLASH_BLOCKS,
+  RICH_TEXT_TEXT_STYLES,
+  RICH_TEXT_TOOLBAR_GROUPS,
+  RICH_TEXT_TOOLBAR_GROUPS_COMPACT,
+  resolveRichTextLinkError,
+} from './blocks';
 export { richTextClassNames } from './classNames';
 export {
   RICH_TEXT_HEADING_LEVELS,

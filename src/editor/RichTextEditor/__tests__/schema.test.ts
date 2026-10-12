@@ -32,7 +32,7 @@ const create = (
 ): Editor => {
   const editor = new Editor({
     element,
-    extensions: createRichTextExtensions({ current: null }),
+    extensions: createRichTextExtensions({ mention: { current: null } }),
     content,
     enableContentCheck: check,
   });
@@ -84,7 +84,7 @@ describe('rich text schema — what the editor refuses', () => {
     const onContentError = vi.fn();
     const editor = new Editor({
       element: null,
-      extensions: createRichTextExtensions({ current: null }),
+      extensions: createRichTextExtensions({ mention: { current: null } }),
       content: { type: 'doc', content: [{ type: 'callout', content: [] }] },
       enableContentCheck: true,
       onContentError,

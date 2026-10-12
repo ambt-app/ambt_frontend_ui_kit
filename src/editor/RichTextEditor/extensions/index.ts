@@ -1,4 +1,5 @@
 import type { Extensions } from '@tiptap/core';
+import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
@@ -6,10 +7,11 @@ import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
 import { RichTextSanitize } from './sanitize';
+import { createRichTextSlash, type RichTextSlashBridge } from './slash';
 import { RichTextTable, RichTextTableCell, RichTextTableHeader } from './table';
 import { RichTextTaskRef } from './taskRef';
 
-export type { RichTextMentionBridge };
+export type { RichTextMentionBridge, RichTextSlashBridge };
 
 /**
  * Узлы и метки редактора — белый список ADR-067 (решение 6), и только он:
@@ -18,9 +20,18 @@ export type { RichTextMentionBridge };
  * упоминание и ключ задачи. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
  */
-export const createRichTextExtensions = (mention: {
-  current: RichTextMentionBridge | null;
-}): Extensions => [
+export interface RichTextExtensionsInput {
+  mention: { current: RichTextMentionBridge | null };
+  slash?: { current: RichTextSlashBridge | null };
+  /** Подпись пустой строки читается при каждой отрисовке: подписи меняются без пересоздания. */
+  placeholder?: () => string;
+}
+
+export const createRichTextExtensions = ({
+  mention,
+  slash = { current: null },
+  placeholder = () => '',
+}: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
     link: false,
@@ -39,4 +50,7 @@ export const createRichTextExtensions = (mention: {
   createRichTextMention(mention),
   RichTextTaskRef,
   RichTextSanitize,
+  createRichTextSlash(slash),
+  // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, только в правке.
+  Placeholder.configure({ placeholder, showOnlyCurrent: true }),
 ];

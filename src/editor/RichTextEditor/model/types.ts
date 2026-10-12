@@ -1,7 +1,17 @@
-import type { MentionOption, MentionSuggestStatus, TaskChipProps } from '@ambt-app/ui-kit/react';
+import type {
+  MentionOption,
+  MentionSuggestStatus,
+  SheetPresentation,
+  TaskChipProps,
+} from '@ambt-app/ui-kit/react';
 import type { JSONContent } from '@tiptap/core';
 import type { HTMLAttributes } from 'react';
-import type { RichTextImageWidth } from '../../../core/RichText';
+import type {
+  RichTextImageWidth,
+  RichTextSlashBlock,
+  RichTextTextStyle,
+  RichTextToolbarAction,
+} from '../../../core/RichText';
 
 /** Документ — JSON ProseMirror по схеме ADR-067 (решение 6). */
 export type RichTextDocument = JSONContent;
@@ -43,6 +53,37 @@ export interface RichTextLabels {
   mentionEmpty: string;
   mentionLoading: string;
   mentionError: string;
+  /** Пустая строка в правке: «Введите «/», чтобы выбрать блок». */
+  placeholder: string;
+  /** Панель K-23: имя `toolbar`, стиль текста, кнопки. */
+  toolbar: string;
+  textStyle: string;
+  textStyles: Record<RichTextTextStyle, string>;
+  actions: Record<RichTextToolbarAction, string>;
+  /** Меню «/» K-24: заголовок, блоки, пустая выдача. */
+  blocksTitle: string;
+  blocks: Record<RichTextSlashBlock, string>;
+  blocksEmpty: string;
+  /** Окно ссылки (WK-12.17…12.22). */
+  link: string;
+  linkAddress: string;
+  linkApply: string;
+  linkRemove: string;
+  linkErrorScheme: string;
+  linkErrorLength: string;
+  /** Подсказка сокращений: «Быстрее с клавиатуры:», подписи сокращений, «Скрыть». */
+  hintLead: string;
+  hintHeading: string;
+  hintList: string;
+  hintOrdered: string;
+  hintChecklist: string;
+  hintCode: string;
+  hintQuote: string;
+  hintHide: string;
+  /** Подписи листа (ADR-058): выход и ручка. */
+  close: string;
+  expand: string;
+  collapse: string;
 }
 
 export interface RichTextEditorProps
@@ -82,5 +123,28 @@ export interface RichTextEditorProps
   mentionOptions?: readonly MentionOption[];
   mentionStatus?: MentionSuggestStatus;
 
-  labels?: Partial<RichTextLabels>;
+  /**
+   * Вид правки (ADR-058): `auto` — от 768 полная панель над текстом, уже —
+   * сокращённая над клавиатурой и только блоки простого текста в «/».
+   */
+  presentation?: SheetPresentation;
+  /** Строка подсказки сокращений под панелью (WK-12, первый вход в правку). */
+  shortcutsHint?: boolean;
+  /** «Скрыть» в подсказке: потребитель запоминает, что её больше не показывать. */
+  onHideShortcutsHint?: () => void;
+  /** «Картинка» в панели и «/»: выбор файла и загрузка — у потребителя. Без него пункта нет. */
+  onInsertImage?: () => void;
+  /** «Файл» в панели и «/»: файл уходит во «Вложения» страницы, а не в текст (WK-10). */
+  onAttachFile?: () => void;
+
+  labels?: RichTextLabelsInput;
 }
+
+/** Подписи от потребителя: любые из плоских и любые пункты групп. */
+export type RichTextLabelsInput = Partial<
+  Omit<RichTextLabels, 'textStyles' | 'actions' | 'blocks'>
+> & {
+  textStyles?: Partial<RichTextLabels['textStyles']>;
+  actions?: Partial<RichTextLabels['actions']>;
+  blocks?: Partial<RichTextLabels['blocks']>;
+};
