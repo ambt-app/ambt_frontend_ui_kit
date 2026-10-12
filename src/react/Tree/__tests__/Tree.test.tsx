@@ -95,6 +95,23 @@ describe('Tree (react)', () => {
     expect(onOpen).toHaveBeenCalledWith('proc');
   });
 
+  // Шеврон фокус не берёт: после нажатия клавиши снова у ряда, а свёрнутый
+  // ряд-потомок, державший фокус, не роняет его в документ.
+  it('keeps the keyboard on the row after a press on the chevron', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<Panel selectedId="svc" onOpen={onOpen} />);
+
+    await user.click(item('Сервисы'));
+    await user.click(screen.getByRole('button', { name: 'Свернуть «Архитектура»' }));
+    expect(item('Архитектура')).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(item('Процессы')).toHaveFocus();
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(onOpen).toHaveBeenLastCalledWith('arch');
+  });
+
   it('opens a page on a press and toggles it with the chevron only', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
@@ -142,7 +159,8 @@ describe('Tree (react)', () => {
 
     const row = item('Перенос');
     expect(row).toHaveAttribute('aria-disabled', 'true');
-    expect(row).toHaveTextContent('Перемещаемая страница');
+    // Пометка — описание ряда: её слышно, а не только видно.
+    expect(row).toHaveAccessibleDescription('Перемещаемая страница');
     expect(within(row).queryByRole('button')).toBeNull();
     await user.click(row);
     expect(onOpen).not.toHaveBeenCalled();
