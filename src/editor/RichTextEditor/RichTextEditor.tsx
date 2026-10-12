@@ -11,8 +11,10 @@ import {
   useState,
 } from 'react';
 import {
+  checkRichTextDocument,
   filterRichTextSlashBlocks,
   nextRichTextSlashIndex,
+  type RichTextJSON,
   type RichTextSlashBlock,
   resolveRichTextView,
   richTextClassNames,
@@ -204,6 +206,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     editable: view.editable,
     enableContentCheck: true,
     onContentError: () => setInvalid(true),
+    // `enableContentCheck` ловит только чужие узлы и метки. Атрибуты (адрес
+    // ссылки, id упоминания, уровень заголовка) сверяются с белым списком
+    // решения 6 целиком: документ с нарушением — тот же сбой без правки.
+    onCreate: ({ editor: created }) => {
+      if (checkRichTextDocument(created.getJSON() as RichTextJSON).length > 0) {
+        setInvalid(true);
+      }
+    },
     editorProps: {
       attributes: {
         class: view.contentClassName,

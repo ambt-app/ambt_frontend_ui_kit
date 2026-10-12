@@ -161,6 +161,11 @@ describe('rich text schema — paste', () => {
     expect(languages).toEqual(['go', null]);
   });
 
+  it('keeps a pasted key with a suffix as text', () => {
+    const doc = paste('<p>DEV-14-rc1 и OPS-7-notes, но OPS-8.</p>');
+    expect(JSON.stringify(doc).match(/"key":"[^"]+"/g)).toEqual(['"key":"OPS-8"']);
+  });
+
   it('makes task keys chips, but not in code or links', () => {
     const doc = paste(
       '<p>DEV-14 и <code>OPS-7</code> и <a href="https://x.dev">QA-3</a> и dev-1</p>',
