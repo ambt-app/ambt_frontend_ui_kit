@@ -1,5 +1,5 @@
 import { ArrowIcon, PlusIcon } from '@ambt-app/icons/react';
-import { type FC, type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
+import { type FC, type KeyboardEvent, type MouseEvent, useId, useRef, useState } from 'react';
 import {
   flattenTree,
   resolveTreeIndent,
@@ -52,20 +52,22 @@ export const Tree: FC<TreeProps> = ({
   const view = resolveTreeView({ size, addVisibility, status, className });
   const rows = flattenTree(items, expandedIds);
   const treeRef = useRef<HTMLDivElement>(null);
+  const idBase = useId();
   /** Ряд с остановкой Tab после хода стрелкой; `null` — по открытой странице. */
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const focusedIndex = focusedId === null ? -1 : rows.findIndex((r) => r.item.id === focusedId);
   const tabIndex = focusedIndex >= 0 ? focusedIndex : resolveTreeTabIndex(rows, selectedId);
 
+  const focusRowById = (id: string): void => {
+    setFocusedId(id);
+    treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${CSS.escape(id)}"]`)?.focus();
+  };
+
   const focusRow = (index: number): void => {
     const row = rows[index];
-    if (!row) {
-      return;
+    if (row) {
+      focusRowById(row.item.id);
     }
-    setFocusedId(row.item.id);
-    treeRef.current
-      ?.querySelector<HTMLElement>(`[data-tree-id="${CSS.escape(row.item.id)}"]`)
-      ?.focus();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -149,6 +151,10 @@ export const Tree: FC<TreeProps> = ({
             });
             const holdsTab = index === tabIndex;
             const canAdd = Boolean(onAdd) && !item.disabled;
+            // Пометка читается описанием ряда: имя ряда — только название (без
+            // подписи шеврона), и без связи «Перемещаемая страница» была бы
+            // видна, но не слышна.
+            const noteId = item.note ? `${idBase}-note-${index}` : undefined;
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: клавиатура ряда — на дереве (стрелки, Enter, пробел)
               <div
@@ -164,6 +170,7 @@ export const Tree: FC<TreeProps> = ({
                 aria-expanded={row.hasChildren ? row.expanded : undefined}
                 aria-selected={selected}
                 aria-disabled={item.disabled || undefined}
+                aria-describedby={noteId}
                 tabIndex={holdsTab ? 0 : -1}
                 onFocus={(event) => {
                   if (event.target === event.currentTarget) {
@@ -185,9 +192,15 @@ export const Tree: FC<TreeProps> = ({
                       aria-label={
                         row.expanded ? labels.collapse(item.label) : labels.expand(item.label)
                       }
+                      // Шеврон фокус не берёт: после нажатия клавиши снова идут
+                      // ряду — стрелки ходят, Enter открывает страницу.
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={(event) => {
                         stop(event);
                         onToggle(item.id, !row.expanded);
+                        // Фокус — на ряд шеврона: он остаётся на месте, а ряд в
+                        // свёрнутом поддереве, державший фокус, уходит из DOM.
+                        focusRowById(item.id);
                       }}
                     >
                       <ArrowIcon aria-hidden />
@@ -196,7 +209,11 @@ export const Tree: FC<TreeProps> = ({
                 </span>
                 <span className={rowView.labelClassName}>
                   <span className={rowView.titleClassName}>{item.label}</span>
-                  {item.note ? <span className={rowView.noteClassName}>{item.note}</span> : null}
+                  {item.note ? (
+                    <span id={noteId} className={rowView.noteClassName}>
+                      {item.note}
+                    </span>
+                  ) : null}
                 </span>
                 {canAdd ? (
                   <button
