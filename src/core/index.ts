@@ -62,6 +62,19 @@ export {
 } from './Banner';
 
 export {
+  BREADCRUMBS_COLLAPSE_MIN,
+  type BreadcrumbItem,
+  type BreadcrumbSegment,
+  type BreadcrumbsCollapse,
+  type BreadcrumbsLayout,
+  type BreadcrumbsView,
+  type BreadcrumbsViewInput,
+  breadcrumbsClassNames,
+  isPlainBreadcrumbClick,
+  resolveBreadcrumbs,
+  resolveBreadcrumbsView,
+} from './Breadcrumbs';
+export {
   assertButtonProps,
   type ButtonIconPosition,
   type ButtonSize,
@@ -540,6 +553,16 @@ export {
   tabsItemElementId,
 } from './Tabs';
 export {
+  resolveTaskChipLabel,
+  resolveTaskChipView,
+  type TaskChipLabelInput,
+  type TaskChipStatusTone,
+  type TaskChipType,
+  type TaskChipView,
+  type TaskChipViewInput,
+  taskChipClassNames,
+} from './TaskChip';
+export {
   resolveTextView,
   type TextTag,
   type TextVariant,
@@ -575,3 +598,19 @@ export {
   toast,
   toastClassNames,
 } from './Toast';
+export {
+  nextVersionIndex,
+  resolveVersionListView,
+  resolveVersionRowLabel,
+  resolveVersionRowView,
+  resolveVersionTabIndex,
+  VERSION_LIST_SKELETON_WIDTHS,
+  type VersionListItem,
+  type VersionListStatus,
+  type VersionListView,
+  type VersionListViewInput,
+  type VersionRowLabelInput,
+  type VersionRowView,
+  type VersionRowViewInput,
+  versionListClassNames,
+} from './VersionList';

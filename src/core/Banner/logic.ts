@@ -6,17 +6,27 @@ const toneClass: Record<BannerTone, string> = {
   warning: bannerClassNames.warning,
   danger: bannerClassNames.danger,
   neutral: bannerClassNames.neutral,
+  notice: bannerClassNames.notice,
 };
 
 export const resolveBannerView = ({
   tone = 'info',
+  attention = false,
   hasIcon = true,
   hasTitle = true,
   hasDescription = true,
   hasAction = false,
   className,
 }: BannerViewInput): BannerView => ({
-  rootClassName: [bannerClassNames.root, toneClass[tone], className].filter(Boolean).join(' '),
+  rootClassName: [
+    bannerClassNames.root,
+    toneClass[tone],
+    // Рамка --warn нарисована только у плашки над страницей.
+    tone === 'notice' && attention ? bannerClassNames.attention : undefined,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' '),
   iconClassName: bannerClassNames.icon,
   copyClassName: bannerClassNames.copy,
   titleClassName: bannerClassNames.title,

@@ -163,3 +163,48 @@
   font-size: 12.5px;
   line-height: 1.5;
 }
+
+/* Плашка над страницей вики (K-26, страница 08; WK-16.1, WK-17.1…17.14,
+ * WK-19.1…19.9, WK-29.5): кто правит, «не правит с …», передача правки, старая
+ * версия, пространство в архиве, несохранённый черновик — одна форма
+ * (`WikiPage.dc.html`: `display:flex;flex-wrap:wrap;align-items:center;
+ * gap:10px 12px;padding:10px 12px;background:var(--s2);border:var(--bw) solid
+ * var(--line);border-radius:var(--rc)`). Слева аватар 24 или иконка 18 --sub,
+ * текст 13/600/1.45 с базисом 200, справа кнопки `small`. Отдельного брейкпоинта
+ * нет: узко кнопки уходят второй строкой по переносу ряда, под аватар. Числа
+ * повторены у тона целиком, как у `neutral`. */
+.ambt-banner--notice {
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--s2);
+}
+
+/* «Не правит с 14:20» — рамка --warn (WK-17.4); остальное как у плашки. */
+.ambt-banner--notice.ambt-banner--attention {
+  border-color: var(--warn);
+}
+
+.ambt-banner--notice .ambt-banner__icon {
+  margin-top: 0;
+  color: var(--sub);
+}
+
+.ambt-banner--notice .ambt-banner__copy {
+  flex: 1 1 200px;
+}
+
+.ambt-banner--notice .ambt-banner__title {
+  line-height: 1.45;
+}
+
+/* Две кнопки старой версии («Восстановить эту версию», «К текущей версии»)
+ * переносятся группой; причина под погашенной кнопкой — колонкой у продукта. */
+.ambt-banner--notice .ambt-banner__action {
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}

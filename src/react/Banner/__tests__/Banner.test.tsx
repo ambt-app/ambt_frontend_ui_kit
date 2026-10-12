@@ -38,4 +38,24 @@ describe('Banner', () => {
     rerender(<Banner title="Заголовок" action={<button type="button">Восстановить</button>} />);
     expect(screen.getByRole('button', { name: 'Восстановить' })).toBeInTheDocument();
   });
+
+  // K-26: «не правит с 14:20» — рамка --warn, читается вежливо.
+  it('renders the page notice with the attention border', () => {
+    const { rerender } = render(
+      <Banner tone="notice" title="Сейчас правит К. Кузнецова · с 14:05" icon={<span>КК</span>} />,
+    );
+    expect(screen.getByRole('status')).toHaveClass(bannerClassNames.notice);
+    expect(screen.getByRole('status')).not.toHaveClass(bannerClassNames.attention);
+
+    rerender(
+      <Banner
+        tone="notice"
+        attention
+        title="К. Кузнецова не правит с 14:20"
+        action={<button type="button">Забрать правку</button>}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveClass(bannerClassNames.attention);
+    expect(screen.getByRole('button', { name: 'Забрать правку' })).toBeInTheDocument();
+  });
 });

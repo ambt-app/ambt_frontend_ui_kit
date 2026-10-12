@@ -1,0 +1,88 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Крошки над заголовком страницы вики (K-20; `WikiCrumbs.dc.html` :14–47):
+ * `display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;
+ * line-height:1.4;white-space:nowrap;color:var(--sub)`. */
+.ambt-breadcrumbs {
+  min-width: 0;
+  color: var(--sub);
+  font-family: var(--fb);
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.ambt-breadcrumbs__list {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Предки не сжимаются; сжимается текущая — последней, с многоточием (WK-05.5). */
+.ambt-breadcrumbs__item {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ambt-breadcrumbs__item:last-child {
+  flex: 0 1 auto;
+}
+
+/* Сегмент: зона нажатия шире текста (`padding:2px 4px;margin:0 -4px`), а
+ * видимый зазор между словами не растёт. */
+.ambt-breadcrumbs__link,
+.ambt-breadcrumbs__current,
+.ambt-breadcrumbs__more {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.ambt-breadcrumbs__link {
+  color: var(--sub);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ambt-breadcrumbs__current {
+  color: var(--ink);
+  cursor: default;
+}
+
+/* «…» скрытой середины; открыта — подложка --s2 (`WikiCrumbs` :40). */
+.ambt-breadcrumbs__more {
+  flex: none;
+  color: var(--sub);
+  cursor: pointer;
+}
+
+.ambt-breadcrumbs__more--open {
+  background: var(--s2);
+}
+
+/* Кольцо снаружи: у крошек нет рамки, которую оно закрыло бы (`WikiCrumbs` :41). */
+.ambt-breadcrumbs__link:focus-visible,
+.ambt-breadcrumbs__more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ambt-breadcrumbs__separator {
+  flex: none;
+  color: var(--sub);
+}

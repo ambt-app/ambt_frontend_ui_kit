@@ -8,6 +8,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<BannerProps>(), {
   tone: 'info',
+  attention: false,
   title: undefined,
   description: undefined,
 });
@@ -18,6 +19,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveBannerView({
     tone: props.tone,
+    attention: props.attention,
     hasIcon: Boolean(slots.icon),
     hasTitle: Boolean(props.title || slots.title),
     hasDescription: Boolean(props.description || slots.description),

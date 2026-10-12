@@ -46,4 +46,15 @@ describe('Banner (vue)', () => {
     });
     expect(withAction.find(`.${bannerClassNames.action}`).text()).toBe('Восстановить');
   });
+
+  // K-26: «не правит с 14:20» — рамка --warn, читается вежливо.
+  it('renders the page notice with the attention border', () => {
+    const wrapper = mount(Banner, {
+      props: { tone: 'notice', attention: true, title: 'К. Кузнецова не правит с 14:20' },
+    });
+
+    expect(wrapper.attributes('role')).toBe('status');
+    expect(wrapper.classes()).toContain(bannerClassNames.notice);
+    expect(wrapper.classes()).toContain(bannerClassNames.attention);
+  });
 });

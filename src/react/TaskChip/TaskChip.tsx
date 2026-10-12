@@ -1,0 +1,77 @@
+import {
+  TypeBugIcon,
+  TypeEpicIcon,
+  TypeStoryIcon,
+  TypeSubtaskIcon,
+  TypeTaskIcon,
+} from '@ambt-app/icons/react';
+import type { FC } from 'react';
+import { resolveTaskChipLabel, resolveTaskChipView, type TaskChipType } from '../../core';
+import type { TaskChipProps } from './model/types';
+
+const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
+  epic: TypeEpicIcon,
+  story: TypeStoryIcon,
+  task: TypeTaskIcon,
+  bug: TypeBugIcon,
+  subtask: TypeSubtaskIcon,
+};
+
+/**
+ * Чип задачи трекера в тексте страницы (K-25). Логика — в ядре
+ * (`core/TaskChip`), здесь — разметка.
+ *
+ * С `href` — ссылка (откроется задача; `target` и `rel` задаёт потребитель),
+ * её доступное имя — «ключ · название · статус» целиком, даже когда название
+ * на экране обрезано. Без `href` — текст.
+ */
+export const TaskChip: FC<TaskChipProps> = ({
+  taskKey,
+  title,
+  status,
+  statusTone,
+  type,
+  archived,
+  className,
+  href,
+  ...rest
+}) => {
+  const view = resolveTaskChipView({
+    type,
+    statusTone,
+    archived,
+    hasTitle: Boolean(title),
+    hasStatus: Boolean(status),
+    className,
+  });
+  const TypeIcon = type ? TYPE_ICONS[type] : null;
+  const body = (
+    <>
+      {view.showType && TypeIcon ? (
+        <span className={view.typeClassName} aria-hidden="true">
+          <TypeIcon width={14} height={14} />
+        </span>
+      ) : null}
+      <span className={view.keyClassName}>{taskKey}</span>
+      {view.showTitle ? <span className={view.titleClassName}>{title}</span> : null}
+      {view.showStatus ? (
+        <span className={view.statusClassName}>
+          {view.showDot ? <span className={view.dotClassName} aria-hidden="true" /> : null}
+          {status}
+        </span>
+      ) : null}
+    </>
+  );
+  const label = rest['aria-label'] ?? resolveTaskChipLabel({ taskKey, title, status });
+
+  // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
+  // читает его целиком, а имя у безролевого узла не допускается.
+  if (!href) {
+    return <span className={view.rootClassName}>{body}</span>;
+  }
+  return (
+    <a {...rest} href={href} className={view.rootClassName} aria-label={label}>
+      {body}
+    </a>
+  );
+};

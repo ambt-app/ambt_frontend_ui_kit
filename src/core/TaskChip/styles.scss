@@ -1,0 +1,112 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Чип задачи в тексте страницы вики (K-25; `WikiDoc.dc.html` :26):
+ * `display:inline-flex;align-items:center;gap:5px;max-width:100%;
+ * vertical-align:-3px;height:24px;padding:0 7px;border:var(--bw) solid
+ * var(--line);border-radius:var(--rb);background:var(--s2);font-size:13px;
+ * line-height:1`. Стоит в строке текста, поэтому inline и опущен на 3 к базовой. */
+.ambt-task-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--s2);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: -3px;
+}
+
+.ambt-task-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Задача в архиве: пунктир без подложки, ключ и название --sub (WK-09.4). */
+.ambt-task-chip--archived {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ambt-task-chip__type {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--sub);
+}
+
+/* Цвет типа — как у K-18: история --ok, баг --err, эпик --accT, задача и
+ * подзадача --sub (`WikiDoc` :136). */
+.ambt-task-chip__type--story {
+  color: var(--ok);
+}
+
+.ambt-task-chip__type--bug {
+  color: var(--err);
+}
+
+.ambt-task-chip__type--epic {
+  color: var(--accT);
+}
+
+.ambt-task-chip__key {
+  flex: none;
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Предел названия — 220 (1440, 768) и 120 (375): статус справа не уезжает. */
+.ambt-task-chip__title {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-task-chip--archived .ambt-task-chip__key,
+.ambt-task-chip--archived .ambt-task-chip__title {
+  color: var(--sub);
+}
+
+.ambt-task-chip__status {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambt-task-chip__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--rr);
+  background: var(--sub);
+}
+
+.ambt-task-chip__dot--progress {
+  background: var(--accent);
+}
+
+.ambt-task-chip__dot--done {
+  background: var(--ok);
+}
+
+@media (max-width: 767px) {
+  .ambt-task-chip__title {
+    max-width: 120px;
+  }
+}
