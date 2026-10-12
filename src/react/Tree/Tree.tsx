@@ -1,5 +1,13 @@
 import { ArrowIcon, PlusIcon } from '@ambt-app/icons/react';
-import { type FC, type KeyboardEvent, type MouseEvent, useId, useRef, useState } from 'react';
+import {
+  type FC,
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import {
   flattenTree,
   resolveTreeIndent,
@@ -55,11 +63,26 @@ export const Tree: FC<TreeProps> = ({
   const idBase = useId();
   /** Ряд с остановкой Tab после хода стрелкой; `null` — по открытой странице. */
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  /** Предки ряда с остановкой Tab, от родителя к корню, — куда уйти фокусу, если ряд исчезнет. */
+  const focusedAncestors = useRef<string[]>([]);
   const focusedIndex = focusedId === null ? -1 : rows.findIndex((r) => r.item.id === focusedId);
   const tabIndex = focusedIndex >= 0 ? focusedIndex : resolveTreeTabIndex(rows, selectedId);
 
-  const focusRowById = (id: string): void => {
+  /** Запомнить ряд с остановкой Tab и цепочку его предков. */
+  const holdTab = (id: string): void => {
+    const ancestors: string[] = [];
+    let parent = rows.find((row) => row.item.id === id)?.parentId ?? null;
+    while (parent !== null) {
+      ancestors.push(parent);
+      const current: string = parent;
+      parent = rows.find((row) => row.item.id === current)?.parentId ?? null;
+    }
+    focusedAncestors.current = ancestors;
     setFocusedId(id);
+  };
+
+  const focusRowById = (id: string): void => {
+    holdTab(id);
     treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${CSS.escape(id)}"]`)?.focus();
   };
 
@@ -94,6 +117,26 @@ export const Tree: FC<TreeProps> = ({
       onOpen?.(action.id);
     }
   };
+
+  // Ряд с фокусом исчез снаружи — родителя свернули не его шевроном, страницу
+  // убрали из дерева: узел размонтировался, и фокус упал в `body`. Остановка Tab
+  // уходит к ближайшему видимому предку (иначе — к открытой странице или
+  // первому ряду), и фокус — за ней, если он действительно потерян; чужой фокус
+  // вне дерева не трогаем.
+  useEffect(() => {
+    if (focusedId === null || rows.some((row) => row.item.id === focusedId)) {
+      return;
+    }
+    const ancestor = focusedAncestors.current.find((id) => rows.some((row) => row.item.id === id));
+    const fallback = ancestor ?? rows[resolveTreeTabIndex(rows, selectedId)]?.item.id ?? null;
+    const doc = treeRef.current?.ownerDocument ?? document;
+    const lost = doc.activeElement === null || doc.activeElement === doc.body;
+    if (fallback !== null && lost) {
+      focusRowById(fallback);
+    } else {
+      setFocusedId(fallback);
+    }
+  });
 
   const stop = (event: MouseEvent): void => {
     event.stopPropagation();
@@ -174,7 +217,7 @@ export const Tree: FC<TreeProps> = ({
                 tabIndex={holdsTab ? 0 : -1}
                 onFocus={(event) => {
                   if (event.target === event.currentTarget) {
-                    setFocusedId(item.id);
+                    holdTab(item.id);
                   }
                 }}
                 onClick={() => {

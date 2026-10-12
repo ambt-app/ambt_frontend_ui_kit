@@ -112,6 +112,51 @@ describe('Tree (react)', () => {
     expect(onOpen).toHaveBeenLastCalledWith('arch');
   });
 
+  // Ряд с фокусом исчез снаружи (родителя свернули не его шевроном, страницу
+  // убрали) — фокус не падает в документ, а уходит к ближайшему видимому предку.
+  it('moves the focus to the nearest visible ancestor when the focused row goes away', async () => {
+    const user = userEvent.setup();
+    const deep: TreeItem[] = [
+      {
+        id: 'arch',
+        label: 'Архитектура',
+        children: [
+          { id: 'svc', label: 'Сервисы', children: [{ id: 'trk', label: 'svc-tracker' }] },
+        ],
+      },
+      { id: 'proc', label: 'Процессы' },
+    ];
+    const { rerender } = render(
+      <Tree
+        label="Страницы"
+        items={deep}
+        expandedIds={['arch', 'svc']}
+        onToggle={() => undefined}
+      />,
+    );
+    await user.click(item('svc-tracker'));
+    expect(item('svc-tracker')).toHaveFocus();
+
+    // Свернули «Сервисы» снаружи: svc-tracker ушёл — фокус на «Сервисы».
+    rerender(
+      <Tree label="Страницы" items={deep} expandedIds={['arch']} onToggle={() => undefined} />,
+    );
+    expect(item('Сервисы')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(item('Процессы')).toHaveFocus();
+
+    // Страницу убрали из дерева — фокус на первом ряду.
+    rerender(
+      <Tree
+        label="Страницы"
+        items={[deep[0] as TreeItem]}
+        expandedIds={['arch']}
+        onToggle={() => undefined}
+      />,
+    );
+    expect(item('Архитектура')).toHaveFocus();
+  });
+
   it('opens a page on a press and toggles it with the chevron only', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
