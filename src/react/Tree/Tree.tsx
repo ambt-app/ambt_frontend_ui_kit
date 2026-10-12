@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -118,23 +119,63 @@ export const Tree: FC<TreeProps> = ({
     }
   };
 
-  // Ряд с фокусом исчез снаружи — родителя свернули не его шевроном, страницу
-  // убрали из дерева: узел размонтировался, и фокус упал в `body`. Остановка Tab
-  // уходит к ближайшему видимому предку (иначе — к открытой странице или
-  // первому ряду), и фокус — за ней, если он действительно потерян; чужой фокус
-  // вне дерева не трогаем.
+  const rowsShown = view.showTree && rows.length > 0;
+
+  /**
+   * Фокус потерян деревом: ряд с фокусом (или его «+») ушёл из документа —
+   * ряд убрали, родителя свернули, дерево сменилось заглушками или сбоем.
+   * Снимок — в рендере, пока старый узел ещё в документе: после коммита
+   * «узел ушёл» и «фокус и так на `body`» (щелчок по пустому месту, адресная
+   * строка) неотличимы.
+   */
+  const focusLost = useRef(false);
+  const active = treeRef.current?.ownerDocument.activeElement ?? null;
+  const activeRowId =
+    active !== null && treeRef.current?.contains(active)
+      ? (active.closest('[data-tree-id]')?.getAttribute('data-tree-id') ?? null)
+      : null;
+  if (activeRowId !== null && (!rowsShown || !rows.some((row) => row.item.id === activeRowId))) {
+    focusLost.current = true;
+  }
+
+  // Пока дерево ждёт возврата фокуса, человек мог уйти сам — нажать мимо или
+  // перевести фокус в другое место. Тогда возвращать нечего.
   useEffect(() => {
-    if (focusedId === null || rows.some((row) => row.item.id === focusedId)) {
+    const forget = (): void => {
+      focusLost.current = false;
+    };
+    document.addEventListener('pointerdown', forget, true);
+    document.addEventListener('focusin', forget, true);
+    return () => {
+      document.removeEventListener('pointerdown', forget, true);
+      document.removeEventListener('focusin', forget, true);
+    };
+  }, []);
+
+  // Ряд с остановкой Tab исчез снаружи — остановка уходит к ближайшему видимому
+  // предку, иначе к открытой странице или первому ряду. Фокус — туда же, но
+  // только если его потеряло само дерево и он всё ещё на `body`: фокус вне
+  // дерева не трогаем. Пока ряды не на экране (заглушки, сбой), фокус ждёт.
+  useLayoutEffect(() => {
+    let target = focusedId;
+    if (focusedId !== null && !rows.some((row) => row.item.id === focusedId)) {
+      const ancestor = focusedAncestors.current.find((id) =>
+        rows.some((row) => row.item.id === id),
+      );
+      target = ancestor ?? rows[resolveTreeTabIndex(rows, selectedId)]?.item.id ?? null;
+      if (target !== focusedId) {
+        setFocusedId(target);
+      }
+    }
+    if (!focusLost.current || !rowsShown) {
       return;
     }
-    const ancestor = focusedAncestors.current.find((id) => rows.some((row) => row.item.id === id));
-    const fallback = ancestor ?? rows[resolveTreeTabIndex(rows, selectedId)]?.item.id ?? null;
+    focusLost.current = false;
     const doc = treeRef.current?.ownerDocument ?? document;
-    const lost = doc.activeElement === null || doc.activeElement === doc.body;
-    if (fallback !== null && lost) {
-      focusRowById(fallback);
-    } else {
-      setFocusedId(fallback);
+    const onBody = doc.activeElement === null || doc.activeElement === doc.body;
+    const next = target ?? rows[resolveTreeTabIndex(rows, selectedId)]?.item.id ?? null;
+    if (onBody && next !== null) {
+      focusRowById(next);
     }
   });
 
