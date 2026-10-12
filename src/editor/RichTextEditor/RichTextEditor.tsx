@@ -244,6 +244,13 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     editor?.setEditable(view.editable, false);
   }, [editor, view.editable]);
 
+  // Клавиатура выехала или ушла — каретку возвращаем в видимую часть над панелью.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isFocused && keyboard > 0) {
+      editor.commands.scrollIntoView();
+    }
+  }, [editor, keyboard]);
+
   // Меню «/» — всплывающий список по APG: поле называет активный пункт.
   const slashOpen = view.editable && slash !== null;
   const slashOption = slashOpen ? slashBlocks[slashActive] : undefined;
@@ -325,6 +332,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         ]
           .filter(Boolean)
           .join(' ')}
+        // На 375 снизу держится место под панелью и клавиатурой: на iOS окно
+        // раскладки с клавиатурой не сжимается, и без него панель закрыла бы
+        // строку с кареткой.
+        style={
+          view.editable && compact
+            ? { ...rest.style, paddingBottom: keyboard + COMPACT_TOOLBAR }
+            : rest.style
+        }
       >
         {view.showError ? (
           <Banner className={view.errorClassName} tone="danger" title={errorTitle}>

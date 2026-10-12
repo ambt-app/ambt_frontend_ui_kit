@@ -141,6 +141,26 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
     expect(within(toolbar).getByRole('button', { name: 'Ссылка' })).toBeInTheDocument();
   });
 
+  // iOS: окно раскладки с клавиатурой не сжимается — место под панелью и
+  // клавиатурой держит сам редактор.
+  it('keeps the text clear of the keyboard and the short toolbar at 375', () => {
+    vi.stubGlobal('visualViewport', {
+      height: 400,
+      offsetTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal('innerHeight', 700);
+    try {
+      setup({ presentation: 'sheet' });
+      const toolbar = screen.getByRole('toolbar');
+      expect(toolbar.parentElement).toHaveStyle({ bottom: '300px' });
+      expect(field().closest('.ambt-rich-text')).toHaveStyle({ paddingBottom: '348px' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows the shortcuts hint until it is hidden', async () => {
     const onHide = vi.fn();
     const { user } = setup({ shortcutsHint: true, onHideShortcutsHint: onHide });
