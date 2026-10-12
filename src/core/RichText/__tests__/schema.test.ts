@@ -172,6 +172,32 @@ describe('rich text schema (core)', () => {
     ).toEqual(['mention.label', 'mention.id', 'taskRef.key', 'taskRef.content']);
   });
 
+  it('checks marks on inline atoms and refuses them on blocks', () => {
+    const evil = [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }];
+    expect(
+      constructs(
+        doc(
+          p(
+            { type: 'hardBreak', marks: evil },
+            { type: 'mention', attrs: { id: UUID }, marks: evil },
+            { type: 'taskRef', attrs: { key: 'DEV-14' }, marks: [{ type: 'bold' }] },
+          ),
+        ),
+      ),
+    ).toEqual(['link.href', 'link.href']);
+    expect(
+      constructs(
+        doc(
+          { type: 'paragraph', marks: [{ type: 'bold' }] },
+          {
+            type: 'bulletList',
+            content: [{ type: 'listItem', marks: evil, content: [p()] }],
+          },
+        ),
+      ),
+    ).toEqual(['paragraph.marks', 'listItem.marks']);
+  });
+
   it('checks the table shape', () => {
     expect(constructs(doc({ type: 'table', content: [] }))).toEqual(['table.empty']);
     expect(

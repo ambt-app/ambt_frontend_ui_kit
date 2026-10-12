@@ -37,6 +37,11 @@ export const createRichTextExtensions = ({
     link: false,
     heading: false,
     orderedList: false,
+    // Без TrailingNode: он дописывает пустой абзац при первом же щелчке по
+    // документу, который кончается заголовком, картинкой или таблицей, и это
+    // уходило бы в onChange как правка. Встать после последнего блока даёт
+    // Gapcursor.
+    trailingNode: false,
   }),
   RichTextHeading,
   RichTextOrderedList,
