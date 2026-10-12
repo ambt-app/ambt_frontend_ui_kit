@@ -61,6 +61,26 @@ describe('rich text uploads — place of the image', () => {
     expect(findRichTextUpload(editor.state, 'u1')).toBeNull();
   });
 
+  // «Выделить всё» и удаление не теряют загрузку: картинка встаёт, когда придёт.
+  it('keeps the upload when everything around it is deleted', () => {
+    const editor = create();
+    editor.view.dispatch(addRichTextUpload(editor.state.tr, 'u2', 8));
+    editor.commands.selectAll();
+    editor.commands.deleteSelection();
+    expect(findRichTextUpload(editor.state, 'u2')).not.toBeNull();
+
+    const image = editor.schema.nodes.image?.create({
+      attachmentId: IMAGE,
+      width: 'full',
+      caption: null,
+    });
+    const tr = image ? finishRichTextUpload(editor.state, 'u2', image) : null;
+    if (tr) {
+      editor.view.dispatch(tr);
+    }
+    expect(editor.getJSON().content?.map((node) => node.type)).toContain('image');
+  });
+
   // Линия места вставки и место картинки — одна граница блока.
   it('drops a file before a block in its upper half and after it in the lower', () => {
     const editor = create();

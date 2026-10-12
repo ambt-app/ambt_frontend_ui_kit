@@ -203,6 +203,37 @@ describe('RichTextEditor (react) — table cell menu (WK-15.6)', () => {
     element.remove();
   });
 
+  it('removes the table with its last row or column', async () => {
+    const user = userEvent.setup();
+    const element = document.createElement('div');
+    document.body.append(element);
+    const editor = new Editor({
+      element,
+      extensions: createRichTextExtensions({ mention: { current: null } }),
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [
+              { type: 'tableRow', content: [cell('tableHeader', 'A'), cell('tableHeader', 'B')] },
+            ],
+          },
+          { type: 'paragraph', content: [{ type: 'text', text: 'После' }] },
+        ],
+      },
+    });
+    editor.commands.setTextSelection(4);
+    render(
+      <CellMenu editor={editor} labels={mergeRichTextLabels(LABELS)} root={{ current: element }} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Действия с ячейкой' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Удалить строку' }));
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph']);
+    editor.destroy();
+    element.remove();
+  });
+
   it('reads the table at 375 and says where to change it', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

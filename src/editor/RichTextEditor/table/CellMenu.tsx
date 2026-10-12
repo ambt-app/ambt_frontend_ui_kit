@@ -1,10 +1,22 @@
 import { MoreIcon } from '@ambt-app/icons/react';
 import { Menu, MenuItem, Separator } from '@ambt-app/ui-kit/react';
 import type { Editor } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
 import { useEditorState } from '@tiptap/react';
 import { type CSSProperties, type RefObject, useLayoutEffect, useState } from 'react';
 import { richTextClassNames } from '../../../core/RichText';
 import type { RichTextLabels } from '../model/types';
+
+/** Таблица вокруг каретки. */
+const tableAround = (editor: Editor): PMNode | null => {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name === 'table') {
+      return $from.node(depth);
+    }
+  }
+  return null;
+};
 
 export interface CellMenuProps {
   editor: Editor;
@@ -65,13 +77,21 @@ export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
     editor.chain().focus()[command]().run();
   };
 
+  // Последняя строка или столбец — удаляется таблица. Считаем сами:
+  // `can().deleteRow()` prosemirror-tables без `dispatch` всегда `true`.
   const remove = (what: 'Row' | 'Column') => {
     setAnchor(null);
+    const table = tableAround(editor);
+    const rows = table?.childCount ?? 0;
+    const columns = table?.firstChild?.childCount ?? 0;
+    const last = what === 'Row' ? rows <= 1 : columns <= 1;
     const chain = editor.chain().focus();
-    if (what === 'Row') {
-      (editor.can().deleteRow() ? chain.deleteRow() : chain.deleteTable()).run();
+    if (last) {
+      chain.deleteTable().run();
+    } else if (what === 'Row') {
+      chain.deleteRow().run();
     } else {
-      (editor.can().deleteColumn() ? chain.deleteColumn() : chain.deleteTable()).run();
+      chain.deleteColumn().run();
     }
   };
 
