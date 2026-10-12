@@ -1,0 +1,388 @@
+import type {
+  RichTextImageWidth,
+  RichTextIssue,
+  RichTextJSON,
+  RichTextMarkJSON,
+} from './model/types';
+
+/**
+ * Белый список документа вики (ADR-067, решение 6): та же таблица, что у
+ * svc-wiki (`internal/doc`) и MCP. Здесь — проверка JSON без TipTap: тесты
+ * схемы редактора и эталонные фикстуры сверяются с ней, а не с самим TipTap.
+ */
+
+/** Наибольшая вложенность узлов документа. */
+export const RICH_TEXT_MAX_DEPTH = 16;
+
+/** Ссылка — только http(s), до 2048 знаков. */
+export const RICH_TEXT_LINK_MAX = 2048;
+const LINK_HREF = /^https?:\/\/\S+$/;
+
+/** Подпись картинки — до 300 знаков. */
+export const RICH_TEXT_CAPTION_MAX = 300;
+
+/** Язык блока кода: пусто или `[a-z0-9+#-]{1,20}`. */
+const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
+
+/** Ключ задачи трекера: «DEV-14». */
+export const TASK_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}-[1-9]\d{0,17}$/;
+
+/** Идентификатор человека и вложения — UUID в нижнем регистре. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export const RICH_TEXT_IMAGE_WIDTHS = [
+  'full',
+  'small',
+] as const satisfies readonly RichTextImageWidth[];
+
+/** Управляющие символы, кроме перевода строки в блоке кода, — не печатный текст. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: ищем именно управляющие символы
+const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF]/;
+const NON_PRINTABLE_INLINE = /[\n\t]/;
+
+export const isRichTextLinkHref = (href: unknown): href is string =>
+  typeof href === 'string' && href.length <= RICH_TEXT_LINK_MAX && LINK_HREF.test(href);
+
+/** Текст без управляющих символов; `\n` и `\t` — только в блоке кода. */
+export const isPrintableRichText = (text: string, inCode = false): boolean =>
+  !NON_PRINTABLE.test(text) && (inCode || !NON_PRINTABLE_INLINE.test(text));
+
+const BLOCKS = new Set([
+  'paragraph',
+  'heading',
+  'bulletList',
+  'orderedList',
+  'taskList',
+  'blockquote',
+  'codeBlock',
+  'horizontalRule',
+  'table',
+  'image',
+]);
+const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef']);
+const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
+
+type Check = (node: RichTextJSON, path: string, depth: number) => void;
+
+/**
+ * Нарушения белого списка; пустой список — документ проходит. Путь —
+ * `content[2].content[0]`, конструкция — имя узла, метки или атрибута.
+ */
+export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
+  const issues: RichTextIssue[] = [];
+  const fail = (path: string, construct: string): void => {
+    issues.push({ path, construct });
+  };
+
+  const attrsOnly = (
+    node: RichTextJSON,
+    path: string,
+    allowed: readonly string[],
+  ): Record<string, unknown> => {
+    const attrs = node.attrs ?? {};
+    for (const key of Object.keys(attrs)) {
+      if (!allowed.includes(key)) {
+        fail(`${path}.attrs.${key}`, `${node.type}.${key}`);
+      }
+    }
+    return attrs;
+  };
+
+  const children = (node: RichTextJSON): readonly RichTextJSON[] => node.content ?? [];
+
+  const each = (node: RichTextJSON, path: string, depth: number, check: Check): void => {
+    children(node).forEach((child, index) => {
+      check(child, `${path}.content[${index}]`, depth + 1);
+    });
+  };
+
+  const noContent = (node: RichTextJSON, path: string): void => {
+    if (node.content !== undefined && node.content.length > 0) {
+      fail(`${path}.content`, `${node.type}.content`);
+    }
+  };
+
+  const checkMarks = (marks: readonly RichTextMarkJSON[], path: string): void => {
+    const types = marks.map((mark) => mark.type);
+    if (types.includes('code') && types.length > 1) {
+      fail(`${path}.marks`, 'code+mark');
+    }
+    marks.forEach((mark, index) => {
+      const at = `${path}.marks[${index}]`;
+      if (!MARKS.has(mark.type)) {
+        fail(at, mark.type);
+        return;
+      }
+      const attrs = mark.attrs ?? {};
+      const keys = Object.keys(attrs);
+      if (mark.type === 'link') {
+        for (const key of keys.filter((k) => k !== 'href')) {
+          fail(`${at}.attrs.${key}`, `link.${key}`);
+        }
+        if (!isRichTextLinkHref(attrs.href)) {
+          fail(`${at}.attrs.href`, 'link.href');
+        }
+      } else if (keys.length > 0) {
+        fail(`${at}.attrs`, `${mark.type}.attrs`);
+      }
+    });
+  };
+
+  const inline =
+    (inCode: boolean): Check =>
+    (node, path, depth) => {
+      if (depth > RICH_TEXT_MAX_DEPTH) {
+        fail(path, 'depth');
+        return;
+      }
+      if (inCode && node.type !== 'text') {
+        fail(path, `codeBlock.${node.type}`);
+        return;
+      }
+      if (!INLINE.has(node.type)) {
+        fail(path, node.type);
+        return;
+      }
+      switch (node.type) {
+        case 'text': {
+          attrsOnly(node, path, []);
+          if (typeof node.text !== 'string' || node.text.length === 0) {
+            fail(`${path}.text`, 'text.empty');
+          } else if (!isPrintableRichText(node.text, inCode)) {
+            fail(`${path}.text`, 'text.printable');
+          }
+          if (inCode && node.marks !== undefined && node.marks.length > 0) {
+            fail(`${path}.marks`, 'codeBlock.marks');
+          } else {
+            checkMarks(node.marks ?? [], path);
+          }
+          return;
+        }
+        case 'hardBreak':
+          attrsOnly(node, path, []);
+          return;
+        case 'mention': {
+          const { id } = attrsOnly(node, path, ['id']);
+          if (typeof id !== 'string' || !UUID.test(id)) {
+            fail(`${path}.attrs.id`, 'mention.id');
+          }
+          noContent(node, path);
+          return;
+        }
+        case 'taskRef': {
+          const { key } = attrsOnly(node, path, ['key']);
+          if (typeof key !== 'string' || !TASK_KEY_PATTERN.test(key)) {
+            fail(`${path}.attrs.key`, 'taskRef.key');
+          }
+          noContent(node, path);
+          return;
+        }
+      }
+    };
+
+  const paragraph: Check = (node, path, depth) => {
+    if (node.type !== 'paragraph') {
+      fail(path, node.type);
+      return;
+    }
+    attrsOnly(node, path, []);
+    each(node, path, depth, inline(false));
+  };
+
+  const atLeastOne = (node: RichTextJSON, path: string): boolean => {
+    if (children(node).length === 0) {
+      fail(`${path}.content`, `${node.type}.empty`);
+      return false;
+    }
+    return true;
+  };
+
+  const block: Check = (node, path, depth) => {
+    if (depth > RICH_TEXT_MAX_DEPTH) {
+      fail(path, 'depth');
+      return;
+    }
+    if (!BLOCKS.has(node.type)) {
+      fail(path, node.type);
+      return;
+    }
+    switch (node.type) {
+      case 'paragraph':
+        paragraph(node, path, depth);
+        return;
+      case 'heading': {
+        const { level } = attrsOnly(node, path, ['level']);
+        if (level !== 1 && level !== 2 && level !== 3) {
+          fail(`${path}.attrs.level`, 'heading.level');
+        }
+        each(node, path, depth, inline(false));
+        return;
+      }
+      case 'bulletList':
+      case 'orderedList': {
+        const { start } = attrsOnly(node, path, node.type === 'orderedList' ? ['start'] : []);
+        if (
+          node.type === 'orderedList' &&
+          start !== undefined &&
+          !(typeof start === 'number' && Number.isInteger(start) && start >= 0)
+        ) {
+          fail(`${path}.attrs.start`, 'orderedList.start');
+        }
+        if (atLeastOne(node, path)) {
+          each(node, path, depth, (item, at, d) => {
+            if (item.type !== 'listItem') {
+              fail(at, item.type);
+              return;
+            }
+            attrsOnly(item, at, []);
+            const [first, ...rest] = children(item);
+            if (!first) {
+              fail(`${at}.content`, 'listItem.empty');
+              return;
+            }
+            paragraph(first, `${at}.content[0]`, d + 1);
+            rest.forEach((child, index) => {
+              block(child, `${at}.content[${index + 1}]`, d + 1);
+            });
+          });
+        }
+        return;
+      }
+      case 'taskList':
+        attrsOnly(node, path, []);
+        if (atLeastOne(node, path)) {
+          each(node, path, depth, (item, at, d) => {
+            if (item.type !== 'taskItem') {
+              fail(at, item.type);
+              return;
+            }
+            const { checked } = attrsOnly(item, at, ['checked']);
+            if (typeof checked !== 'boolean') {
+              fail(`${at}.attrs.checked`, 'taskItem.checked');
+            }
+            if (atLeastOne(item, at)) {
+              each(item, at, d, paragraph);
+            }
+          });
+        }
+        return;
+      case 'blockquote':
+        attrsOnly(node, path, []);
+        if (atLeastOne(node, path)) {
+          each(node, path, depth, block);
+        }
+        return;
+      case 'codeBlock': {
+        const { language } = attrsOnly(node, path, ['language']);
+        if (
+          language !== undefined &&
+          language !== null &&
+          language !== '' &&
+          !(typeof language === 'string' && CODE_LANGUAGE.test(language))
+        ) {
+          fail(`${path}.attrs.language`, 'codeBlock.language');
+        }
+        each(node, path, depth, inline(true));
+        return;
+      }
+      case 'horizontalRule':
+        attrsOnly(node, path, []);
+        noContent(node, path);
+        return;
+      case 'image': {
+        const { attachmentId, width, caption } = attrsOnly(node, path, [
+          'attachmentId',
+          'width',
+          'caption',
+        ]);
+        if (typeof attachmentId !== 'string' || !UUID.test(attachmentId)) {
+          fail(`${path}.attrs.attachmentId`, 'image.attachmentId');
+        }
+        if (!RICH_TEXT_IMAGE_WIDTHS.some((w) => w === width)) {
+          fail(`${path}.attrs.width`, 'image.width');
+        }
+        if (
+          caption !== undefined &&
+          caption !== null &&
+          !(
+            typeof caption === 'string' &&
+            [...caption].length <= RICH_TEXT_CAPTION_MAX &&
+            isPrintableRichText(caption)
+          )
+        ) {
+          fail(`${path}.attrs.caption`, 'image.caption');
+        }
+        noContent(node, path);
+        return;
+      }
+      case 'table':
+        checkTable(node, path, depth);
+        return;
+    }
+  };
+
+  const checkTable = (node: RichTextJSON, path: string, depth: number): void => {
+    attrsOnly(node, path, []);
+    if (!atLeastOne(node, path)) {
+      return;
+    }
+    let width: number | null = null;
+    children(node).forEach((row, rowIndex) => {
+      const at = `${path}.content[${rowIndex}]`;
+      if (row.type !== 'tableRow') {
+        fail(at, row.type);
+        return;
+      }
+      attrsOnly(row, at, []);
+      const cells = children(row);
+      if (width === null) {
+        width = cells.length;
+      } else if (cells.length !== width) {
+        fail(`${at}.content`, 'table.rectangular');
+      }
+      const cellType = rowIndex === 0 ? 'tableHeader' : 'tableCell';
+      cells.forEach((cell, cellIndex) => {
+        const cellAt = `${at}.content[${cellIndex}]`;
+        if (cell.type !== cellType) {
+          fail(cellAt, `table.${cell.type}`);
+          return;
+        }
+        const { colspan, rowspan, colwidth } = attrsOnly(cell, cellAt, [
+          'colspan',
+          'rowspan',
+          'colwidth',
+        ]);
+        if (colspan !== undefined && colspan !== 1) {
+          fail(`${cellAt}.attrs.colspan`, `${cell.type}.colspan`);
+        }
+        if (rowspan !== undefined && rowspan !== 1) {
+          fail(`${cellAt}.attrs.rowspan`, `${cell.type}.rowspan`);
+        }
+        if (colwidth !== undefined && colwidth !== null) {
+          fail(`${cellAt}.attrs.colwidth`, `${cell.type}.colwidth`);
+        }
+        const content = children(cell);
+        const [only] = content;
+        if (content.length !== 1 || !only) {
+          fail(`${cellAt}.content`, `${cell.type}.content`);
+          return;
+        }
+        paragraph(only, `${cellAt}.content[0]`, depth + 3);
+      });
+    });
+  };
+
+  if (doc.type !== 'doc') {
+    fail('', doc.type);
+    return issues;
+  }
+  attrsOnly(doc, '', []);
+  if (children(doc).length === 0) {
+    fail('content', 'doc.empty');
+    return issues;
+  }
+  children(doc).forEach((child, index) => {
+    block(child, `content[${index}]`, 1);
+  });
+  return issues;
+};

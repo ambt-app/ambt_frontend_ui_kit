@@ -18,7 +18,8 @@
     "noEmit": true,
     "types": ["node"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@ambt-app/ui-kit/react": ["./src/react/index.ts"]
     }
   },
   "include": [

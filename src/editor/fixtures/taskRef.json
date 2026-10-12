@@ -1,0 +1,24 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Задача "
+        },
+        {
+          "type": "taskRef",
+          "attrs": {
+            "key": "DEV-14"
+          }
+        },
+        {
+          "type": "text",
+          "text": " в работе."
+        }
+      ]
+    }
+  ]
+}

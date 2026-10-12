@@ -19,6 +19,9 @@ export default defineConfig({
       // схлопываем его на основной энтри — остаётся один инстанс.
       'react-router/dom': 'react-router',
       '@/': new URL('./src/', import.meta.url).pathname,
+      // Редактор импортирует кит входом `./react` (в сборке — внешний импорт);
+      // под тестом это исходники.
+      '@ambt-app/ui-kit/react': new URL('./src/react/index.ts', import.meta.url).pathname,
     },
     coverage: {
       provider: 'v8',

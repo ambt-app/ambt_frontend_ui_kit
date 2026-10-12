@@ -1,0 +1,21 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "image",
+      "attrs": {
+        "attachmentId": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21",
+        "width": "full",
+        "caption": "Схема потоков"
+      }
+    },
+    {
+      "type": "image",
+      "attrs": {
+        "attachmentId": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21",
+        "width": "small",
+        "caption": null
+      }
+    }
+  ]
+}
