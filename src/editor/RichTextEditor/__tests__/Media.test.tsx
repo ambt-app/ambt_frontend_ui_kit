@@ -125,11 +125,10 @@ describe('RichTextEditor (react) — images (WK-15)', () => {
 
     await act(async () => calls[0]?.resolve({ attachmentId: IMAGE }));
     await waitFor(() => expect(screen.queryByText('схема-потоков-v2.png')).toBeNull());
-    // Картинка встаёт блоком после абзаца; пустой абзац за ней — TrailingNode.
+    // Картинка встаёт блоком после абзаца с кареткой.
     expect(last(onChange).content).toEqual([
       TEXT.content?.[0],
       { type: 'image', attrs: { attachmentId: IMAGE, width: 'full', caption: null } },
-      { type: 'paragraph' },
     ]);
   });
 

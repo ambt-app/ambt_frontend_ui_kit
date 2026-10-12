@@ -55,6 +55,11 @@ export const createRichTextExtensions = ({
     orderedList: false,
     // Линия места вставки при перетаскивании — --accent (WK-15, `img-drop`).
     dropcursor: { color: 'var(--accent)', width: 2 },
+    // Без TrailingNode: он дописывает пустой абзац при первом же щелчке по
+    // документу, который кончается заголовком, картинкой или таблицей, и это
+    // уходило бы в onChange как правка. Встать после последнего блока даёт
+    // Gapcursor.
+    trailingNode: false,
   }),
   RichTextHeading,
   RichTextOrderedList,
