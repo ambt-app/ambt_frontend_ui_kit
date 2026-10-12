@@ -109,9 +109,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
    * Свежие значения для слушателей поля: они вешаются на время открытия, а
    * выдача и обработчики потребителя новые на каждый набранный символ.
    */
-  const latest = useRef({ shown, options, active, count: 0, onSelect, onClose });
+  const latest = useRef({ shown, placed: false, options, active, count: 0, onSelect, onClose });
   latest.current = {
     shown,
+    // Панель видна: у виртуального якоря место «@» найдено (`getRect` дал
+    // прямоугольник). Пока его нет, панель скрыта — и выбирать по невидимому
+    // списку нельзя. Путь поля ввода прежний: его место есть всегда.
+    placed: virtual === null || plan !== null,
     options,
     active,
     count: view.showList ? options.length : 0,
@@ -130,7 +134,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       return false;
     }
     const action = resolveMentionKey(event, { count: current.count, active: current.active });
-    if (!action) {
+    // Скрытая панель (место «@» не найдено) забирает только Esc: Enter остаётся
+    // новой строкой, стрелки — кареткой.
+    if (!action || (!current.placed && action.type !== 'close')) {
       return false;
     }
     event.preventDefault();
