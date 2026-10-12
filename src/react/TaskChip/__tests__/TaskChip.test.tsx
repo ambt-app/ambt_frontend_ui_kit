@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { taskChipClassNames } from '../../../core';
 import { TaskChip } from '../TaskChip';
 
@@ -53,11 +54,28 @@ describe('TaskChip (react)', () => {
     expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
   });
 
-  it('stays plain text without a link', () => {
-    const { container } = render(<TaskChip taskKey="DEV-14" title="Задача" />);
+  // Без ссылки атрибуты и обработчики потребителя не теряются (ревью #103).
+  it('stays plain text without a link and keeps the attributes of the consumer', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { container } = render(
+      <TaskChip taskKey="OPS-7" id="chip" data-testid="chip" onClick={onClick} />,
+    );
 
     expect(screen.queryByRole('link')).toBeNull();
-    expect(container.firstElementChild?.tagName).toBe('SPAN');
-    expect(container).toHaveTextContent('DEV-14Задача');
+    const chip = screen.getByTestId('chip');
+    expect(chip).toBe(container.firstElementChild);
+    expect(chip.tagName).toBe('SPAN');
+    expect(chip).toHaveAttribute('id', 'chip');
+    expect(chip).not.toHaveAttribute('aria-label');
+    expect(chip).toHaveTextContent(/^OPS-7$/);
+    await user.click(chip);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the name of the consumer over the built one', () => {
+    render(<TaskChip href="#" taskKey="DEV-14" title="Задача" aria-label="Задача DEV-14" />);
+
+    expect(screen.getByRole('link', { name: 'Задача DEV-14' })).toBeInTheDocument();
   });
 });

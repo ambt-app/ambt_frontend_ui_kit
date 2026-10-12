@@ -34,6 +34,9 @@ export const TaskChip: FC<TaskChipProps> = ({
   archived,
   className,
   href,
+  target,
+  rel,
+  'aria-label': ariaLabel,
   ...rest
 }) => {
   const view = resolveTaskChipView({
@@ -62,15 +65,26 @@ export const TaskChip: FC<TaskChipProps> = ({
       ) : null}
     </>
   );
-  const label = rest['aria-label'] ?? resolveTaskChipLabel({ taskKey, title, status });
-
   // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
-  // читает его целиком, а имя у безролевого узла не допускается.
+  // читает его целиком, а имя у безролевого узла не допускается — `aria-label`
+  // здесь не ставится. Остальные атрибуты и обработчики — на корень.
   if (!href) {
-    return <span className={view.rootClassName}>{body}</span>;
+    return (
+      <span {...rest} className={view.rootClassName}>
+        {body}
+      </span>
+    );
   }
+  const label = ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status });
   return (
-    <a {...rest} href={href} className={view.rootClassName} aria-label={label}>
+    <a
+      {...rest}
+      href={href}
+      target={target}
+      rel={rel}
+      className={view.rootClassName}
+      aria-label={label}
+    >
       {body}
     </a>
   );
