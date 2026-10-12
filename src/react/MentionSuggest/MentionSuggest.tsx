@@ -109,13 +109,17 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
    * Свежие значения для слушателей поля: они вешаются на время открытия, а
    * выдача и обработчики потребителя новые на каждый набранный символ.
    */
+  /**
+   * Панель видна: у виртуального якоря место «@» найдено (`getRect` дал
+   * прямоугольник). Пока его нет, панель скрыта — выбирать по невидимому
+   * списку нельзя, и поле на него не ссылается. Путь поля ввода прежний: его
+   * место есть всегда.
+   */
+  const placed = virtual === null || plan !== null;
   const latest = useRef({ shown, placed: false, options, active, count: 0, onSelect, onClose });
   latest.current = {
     shown,
-    // Панель видна: у виртуального якоря место «@» найдено (`getRect` дал
-    // прямоугольник). Пока его нет, панель скрыта — и выбирать по невидимому
-    // списку нельзя. Путь поля ввода прежний: его место есть всегда.
-    placed: virtual === null || plan !== null,
+    placed,
     options,
     active,
     count: view.showList ? options.length : 0,
@@ -266,9 +270,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   });
 
   // Поле — всплывающий список по APG: связь со списком и активная строка.
-  // Прежние значения потребителя возвращаются на закрытии.
+  // Прежние значения потребителя возвращаются на закрытии. Скрытая панель
+  // (виртуальный якорь без места «@») — без связи: скринридер не назовёт
+  // строку, которой не видно и которую не выбрать.
+  const linked = shown && placed;
   useLayoutEffect(() => {
-    if (!shown || !element) {
+    if (!linked || !element) {
       return;
     }
     const previous = {
@@ -290,10 +297,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       }
       element.removeAttribute('aria-activedescendant');
     };
-  }, [shown, element, listId]);
+  }, [linked, element, listId]);
 
   useLayoutEffect(() => {
-    if (!shown || !element) {
+    if (!linked || !element) {
       return;
     }
     if (active >= 0) {
@@ -301,7 +308,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     } else {
       element.removeAttribute('aria-activedescendant');
     }
-  }, [shown, element, active, id]);
+  }, [linked, element, active, id]);
 
   // Клавиатура поля. Слушатель на самом поле: нативный, он успевает раньше
   // обработчиков React у потребителя, и забранное нажатие до них не доходит.

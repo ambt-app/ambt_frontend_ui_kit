@@ -484,6 +484,10 @@ describe('MentionSuggest (react) — virtual anchor', () => {
 
     const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
     expect(panel?.style.visibility).toBe('hidden');
+    // Невидимый список поле не называет: ни связи, ни активной строки.
+    expect(editor()).not.toHaveAttribute('aria-controls');
+    expect(editor()).not.toHaveAttribute('aria-autocomplete');
+    expect(editor()).not.toHaveAttribute('aria-activedescendant');
 
     await user.keyboard('{ArrowDown}{Enter}{Tab}');
     expect(onSelect).not.toHaveBeenCalled();
@@ -492,5 +496,21 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     await user.click(editor());
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledWith('escape');
+  });
+
+  // Место «@» нашлось (узел подсказки отрисован) — поле связывается со списком.
+  it('links the editor to the list once it can place the «@»', () => {
+    const { rerender } = render(<Editor rect={null} />);
+    expect(editor()).not.toHaveAttribute('aria-controls');
+
+    rerender(<Editor rect={CARET} />);
+    expect(editor().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
+    expect(editor()).toHaveAttribute('aria-autocomplete', 'list');
+    expect(editor()).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0]?.id);
+
+    rerender(<Editor rect={null} />);
+    expect(editor()).not.toHaveAttribute('aria-controls');
+    expect(editor()).not.toHaveAttribute('aria-autocomplete');
+    expect(editor()).not.toHaveAttribute('aria-activedescendant');
   });
 });

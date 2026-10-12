@@ -92,7 +92,7 @@ const matching = (people: MentionOption[], query: string): MentionOption[] =>
 /**
  * Редактор оформленного текста (ADR-067, решение 7): якорь без поля ввода.
  * Место «@» здесь отдаёт диапазон выделения, а нажатия редактор передаёт
- * ручке подсказки — так её подключит редактор кита 1.19 через подсказку TipTap.
+ * ручке подсказки — так её подключит редактор кита 1.20 через подсказку TipTap.
  */
 const EditorDemo = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: DemoProps) => {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
