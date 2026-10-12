@@ -558,9 +558,11 @@ button.ambt-rich-text__image-picture {
   background: var(--line);
 }
 
-/* 375: сокращённая панель над клавиатурой — кнопки 44 на --sfM, черта сверху. */
+/* 375: сокращённая панель над клавиатурой — кнопки 44 на --sfM, черта сверху.
+ * Место снизу под панель и клавиатуру ставит компонент: высота клавиатуры
+ * известна только в рантайме. */
 .ambt-rich-text--compact {
-  padding-bottom: 48px;
+  scroll-padding-bottom: 48px;
 }
 
 .ambt-rich-text__toolbar-dock {

@@ -18,11 +18,12 @@ import {
   nextRichTextSlashIndex,
   type RichTextJSON,
   type RichTextSlashBlock,
+  type RichTextSlashBlockSpec,
   resolveRichTextView,
   richTextClassNames,
 } from '../../core/RichText';
 import { useSheetPresentation } from '../../react/shared/useSheetPresentation';
-import { runRichTextSlashBlock } from './commands';
+import { canRunRichTextSlashBlock, runRichTextSlashBlock } from './commands';
 import { mergeRichTextLabels, RichTextContext, type RichTextContextValue } from './context';
 import {
   createRichTextExtensions,
@@ -129,20 +130,6 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const tableLock = useRef<string | null>(null);
   const labels = useMemo(() => mergeRichTextLabels(labelsProp), [labelsProp]);
 
-  const slashBlocks = useMemo(
-    () =>
-      slash === null
-        ? []
-        : filterRichTextSlashBlocks({
-            query: slash.query,
-            labels: labels.blocks,
-            compact,
-            available: (id) =>
-              (id !== 'image' || canUpload) && (id !== 'file' || onAttachFile !== undefined),
-          }),
-    [slash, labels, compact, canUpload, onAttachFile],
-  );
-
   const latest = useRef({
     uploadImage,
     canUpload,
@@ -150,7 +137,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onMentionQuery,
     invalid,
     slash,
-    slashBlocks,
+    slashBlocks: [] as RichTextSlashBlockSpec[],
     slashActive,
     labels,
     onInsertImage,
@@ -163,7 +150,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onMentionQuery,
     invalid,
     slash,
-    slashBlocks,
+    slashBlocks: latest.current.slashBlocks,
     slashActive,
     labels,
     onInsertImage,
@@ -301,6 +288,25 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     },
   });
 
+  const slashBlocks = useMemo(
+    () =>
+      slash === null
+        ? []
+        : filterRichTextSlashBlocks({
+            query: slash.query,
+            labels: labels.blocks,
+            compact,
+            available: (id) =>
+              (id !== 'image' || canUpload) &&
+              (id !== 'file' || onAttachFile !== undefined) &&
+              (editor === null || canRunRichTextSlashBlock(editor, id)),
+          }),
+    // Где каретка — читается через editor, а меняется вместе с `slash`.
+    [slash, labels, compact, canUpload, onAttachFile, editor],
+  );
+
+  latest.current.slashBlocks = slashBlocks;
+
   useEffect(() => {
     editor?.setEditable(view.editable, false);
   }, [editor, view.editable]);
@@ -389,6 +395,13 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     event.target.value = '';
   };
 
+  // Клавиатура выехала или ушла — каретку возвращаем в видимую часть над панелью.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isFocused && keyboard > 0) {
+      editor.commands.scrollIntoView();
+    }
+  }, [editor, keyboard]);
+
   // Меню «/» — всплывающий список по APG: поле называет активный пункт.
   const slashOpen = view.editable && slash !== null;
   const slashOption = slashOpen ? slashBlocks[slashActive] : undefined;
@@ -470,6 +483,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         ]
           .filter(Boolean)
           .join(' ')}
+        // На 375 снизу держится место под панелью и клавиатурой: на iOS окно
+        // раскладки с клавиатурой не сжимается, и без него панель закрыла бы
+        // строку с кареткой.
+        style={
+          view.editable && compact
+            ? { ...rest.style, paddingBottom: keyboard + COMPACT_TOOLBAR }
+            : rest.style
+        }
       >
         {view.showError ? (
           <Banner className={view.errorClassName} tone="danger" title={errorTitle}>

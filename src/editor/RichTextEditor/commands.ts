@@ -88,6 +88,48 @@ export const canRunRichTextToggle = (
   return check().run();
 };
 
+/**
+ * Блок (таблица, разделитель) можно поставить здесь: не в таблице (в ячейке —
+ * только абзац), не в блоке кода и не в пункте чек-листа (там только абзацы).
+ * `can().insertTable()` и `can().setHorizontalRule()` TipTap 3.31 всегда `true`:
+ * без `dispatch` они схему не проверяют.
+ */
+export const canInsertRichTextTable = (editor: Editor): boolean =>
+  !editor.isActive('table') && !editor.isActive('codeBlock') && !editor.isActive('taskItem');
+
+/**
+ * Блок меню «/» встаёт здесь. Нельзя — пункта в меню нет: иначе «/…» стёрлось
+ * бы, а блок не появился (цепочка TipTap применяет удаление и при отказе).
+ */
+export const canRunRichTextSlashBlock = (editor: Editor, block: RichTextSlashBlock): boolean => {
+  const can = editor.can().chain();
+  switch (block) {
+    case 'heading1':
+    case 'heading2':
+    case 'heading3':
+      return can.setHeading({ level: Number(block.slice(-1)) as 1 | 2 | 3 }).run();
+    case 'bulletList':
+      return can.toggleBulletList().run();
+    case 'orderedList':
+      return can.toggleOrderedList().run();
+    case 'taskList':
+      return can.toggleTaskList().run();
+    case 'table':
+      return canInsertRichTextTable(editor);
+    case 'codeBlock':
+      return can.setCodeBlock().run();
+    case 'blockquote':
+      return can.setBlockquote().run();
+    // Разделитель, как и таблица, без `dispatch` схему не проверяет и при
+    // вставке уносит черту за ячейку: то же правило места, что у таблицы.
+    case 'horizontalRule':
+      return canInsertRichTextTable(editor);
+    case 'image':
+    case 'file':
+      return true;
+  }
+};
+
 export const insertRichTextTable = (editor: Editor): void => {
   editor.chain().focus().insertTable(TABLE).run();
 };
