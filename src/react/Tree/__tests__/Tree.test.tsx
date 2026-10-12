@@ -438,6 +438,44 @@ describe('Tree (react) — live updates and the focus', () => {
     ];
     rerender(<Page items={moved} expandedIds={['arch', 'proc']} />);
     expect(item('svc-tracker v2')).toHaveFocus();
+
+    // Обратно под «Сервисы»: React переставляет соседей, а не сам ряд.
+    rerender(<Page items={renamed} expandedIds={['arch', 'svc']} />);
+    expect(item('svc-tracker v2')).toHaveFocus();
+
+    // Снова вниз: теперь React переставляет сам ряд (`insertBefore`, в конец —
+    // `appendChild`), а Chrome снимает с него фокус на body без `focusin`.
+    // Фокус возвращает сам React после мутаций коммита (прежний активный узел
+    // ещё в документе). jsdom фокус не снимает — повторяем Chrome вручную.
+    const { appendChild, insertBefore } = Node.prototype;
+    let blurred = 0;
+    const blurMoved = (node: Node): void => {
+      const active = document.activeElement;
+      if (node.isConnected && active instanceof HTMLElement && node.contains(active)) {
+        active.blur();
+        blurred += 1;
+      }
+    };
+    const append = vi.spyOn(Node.prototype, 'appendChild').mockImplementation(function <
+      T extends Node,
+    >(this: Node, node: T): T {
+      blurMoved(node);
+      return appendChild.call(this, node) as T;
+    });
+    const insert = vi.spyOn(Node.prototype, 'insertBefore').mockImplementation(function <
+      T extends Node,
+    >(this: Node, node: T, child: Node | null): T {
+      blurMoved(node);
+      return insertBefore.call(this, node, child) as T;
+    });
+    try {
+      rerender(<Page items={moved} expandedIds={['arch', 'proc']} />);
+    } finally {
+      append.mockRestore();
+      insert.mockRestore();
+    }
+    expect(blurred).toBe(1);
+    expect(item('svc-tracker v2')).toHaveFocus();
   });
 
   // Перенос под свёрнутого родителя — ряд исчез, фокус уходит к прежнему предку.
