@@ -90,6 +90,7 @@ describe('AttachmentRow (react)', () => {
         status="error"
         errorText="Не загрузился"
         retryLabel="Повторить"
+        retryAriaLabel="Повторить загрузку логи-стенда-07-10.zip"
         onRetry={onRetry}
         cancelLabel="Отменить"
         onCancel={() => undefined}
@@ -97,7 +98,10 @@ describe('AttachmentRow (react)', () => {
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('Не загрузился');
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
+    // Имя с файлом: два сбоя подряд не дают двух одинаковых «Повторить».
+    await user.click(
+      screen.getByRole('button', { name: 'Повторить загрузку логи-стенда-07-10.zip' }),
+    );
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Отменить' })).toBeInTheDocument();
   });

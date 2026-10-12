@@ -41,8 +41,24 @@ export const UploadZone: FC<UploadZoneProps> = ({
     }
   };
 
-  const accepts = (event: DragEvent): boolean =>
-    !disabled && hasDraggedFiles(Array.from(event.dataTransfer?.types ?? []));
+  const draggingFiles = (event: DragEvent): boolean =>
+    hasDraggedFiles(Array.from(event.dataTransfer?.types ?? []));
+
+  /**
+   * Тащат файлы — бросок гасится всегда, и у выключенной зоны тоже: иначе
+   * браузер откроет файл в этой вкладке, и несохранённая правка уйдёт вместе
+   * со страницей. Выключенная зона только не принимает: `dropEffect` — `none`.
+   */
+  const holdDrop = (event: DragEvent): boolean => {
+    if (!draggingFiles(event)) {
+      return false;
+    }
+    event.preventDefault();
+    if (disabled && event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'none';
+    }
+    return !disabled;
+  };
 
   if (!view.showZone) {
     return (
@@ -57,24 +73,27 @@ export const UploadZone: FC<UploadZoneProps> = ({
 
   return (
     <div {...rest} className={view.rootClassName}>
+      {/* Не нативный `disabled`: выключенной кнопке Chrome не доставляет события
+          перетаскивания, и бросок на неё нечем было бы погасить. */}
       <button
         type="button"
         className={view.zoneClassName}
-        disabled={disabled}
-        onClick={() => inputRef.current?.click()}
+        aria-disabled={disabled || undefined}
+        onClick={() => {
+          if (!disabled) {
+            inputRef.current?.click();
+          }
+        }}
         onDragEnter={(event) => {
-          if (!accepts(event)) {
+          if (!holdDrop(event)) {
             return;
           }
-          event.preventDefault();
           depth.current += 1;
           setDragOver(true);
         }}
         onDragOver={(event) => {
-          if (accepts(event)) {
-            // Без `preventDefault` браузер не разрешит бросок.
-            event.preventDefault();
-          }
+          // Без `preventDefault` браузер не разрешит бросок, а файл откроет сам.
+          holdDrop(event);
         }}
         onDragLeave={() => {
           depth.current = Math.max(0, depth.current - 1);
@@ -86,7 +105,7 @@ export const UploadZone: FC<UploadZoneProps> = ({
           event.preventDefault();
           depth.current = 0;
           setDragOver(false);
-          if (!disabled) {
+          if (!disabled && draggingFiles(event)) {
             deliver(event.dataTransfer.files);
           }
         }}

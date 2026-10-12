@@ -25,6 +25,12 @@
   cursor: pointer;
 }
 
+/* Выключена (идёт загрузка, страница занята): не открывает выбор и не берёт
+ * брошенное, но остаётся целью броска, чтобы браузер не открыл файл сам. */
+.ambt-upload-zone__zone[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
 .ambt-upload-zone__zone:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

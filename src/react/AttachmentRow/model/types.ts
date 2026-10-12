@@ -49,6 +49,8 @@ export interface AttachmentRowProps extends Omit<LiHTMLAttributes<HTMLLIElement>
   onRetry?: () => void;
   /** По умолчанию: `Retry`. */
   retryLabel?: string;
+  /** «Повторить загрузку логи-стенда-07-10.zip» — строки сбоя различаются по файлу. */
+  retryAriaLabel?: string;
   /** Загрузка и сбой: «Отменить». Без обработчика — нет. */
   onCancel?: () => void;
   /** По умолчанию: `Cancel`. */

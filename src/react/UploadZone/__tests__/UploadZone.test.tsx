@@ -57,6 +57,28 @@ describe('UploadZone (react)', () => {
     expect(onFiles).toHaveBeenCalledWith(files);
   });
 
+  // Выключенная зона не берёт файлы, но бросок гасит: иначе браузер откроет
+  // файл в этой вкладке и унесёт несохранённую правку (ревью #105).
+  it('holds a drop on a disabled zone without taking the files', async () => {
+    const user = userEvent.setup();
+    const onFiles = vi.fn();
+    const { container } = renderZone({ onFiles, disabled: true });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    const open = input ? vi.spyOn(input, 'click') : null;
+    const dataTransfer = { types: ['Files'], files, dropEffect: 'copy' };
+
+    expect(zone()).toHaveAttribute('aria-disabled', 'true');
+    expect(zone()).not.toBeDisabled();
+    expect(fireEvent.dragOver(zone(), { dataTransfer })).toBe(false);
+    expect(dataTransfer.dropEffect).toBe('none');
+    expect(zone()).not.toHaveClass(uploadZoneClassNames.zoneOver);
+    expect(fireEvent.drop(zone(), { dataTransfer })).toBe(false);
+    expect(onFiles).not.toHaveBeenCalled();
+
+    await user.click(zone());
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('ignores dragged text', () => {
     renderZone();
 

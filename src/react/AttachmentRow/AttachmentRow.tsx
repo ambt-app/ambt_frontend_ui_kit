@@ -54,6 +54,7 @@ export const AttachmentRow: FC<AttachmentRowProps> = ({
   errorText = 'Upload failed',
   onRetry,
   retryLabel = 'Retry',
+  retryAriaLabel,
   onCancel,
   cancelLabel = 'Cancel',
   cancelAriaLabel,
@@ -122,7 +123,13 @@ export const AttachmentRow: FC<AttachmentRowProps> = ({
           </Button>
         ) : null}
         {view.showError && onRetry ? (
-          <Button size="small" variant="secondary" tone="default" onClick={onRetry}>
+          <Button
+            size="small"
+            variant="secondary"
+            tone="default"
+            aria-label={retryAriaLabel}
+            onClick={onRetry}
+          >
             {retryLabel}
           </Button>
         ) : null}
