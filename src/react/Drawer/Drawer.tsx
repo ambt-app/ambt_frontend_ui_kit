@@ -35,6 +35,8 @@ const EXIT_FALLBACK_MS = 600;
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
+  side,
+  flush = false,
   title,
   heading,
   subtitle,
@@ -70,6 +72,8 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
    */
   const hasHeading = hasContent(heading);
   const view = resolveDrawerView({
+    side,
+    flush,
     closing,
     hasOverline: hasContent(overline),
     hasHeading,
@@ -274,42 +278,46 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
           setMounted(false);
         }}
       >
-        <div className={view.headerClassName}>
-          {view.showOverline ? (
-            <div className={view.overlineClassName}>
-              {overline}
-              {closeButton}
-            </div>
-          ) : null}
-          <div className={view.infoClassName}>
-            {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
+        {view.showChrome ? null : children}
+
+        {view.showChrome ? (
+          <div className={view.headerClassName}>
+            {view.showOverline ? (
+              <div className={view.overlineClassName}>
+                {overline}
+                {closeButton}
+              </div>
+            ) : null}
+            <div className={view.infoClassName}>
+              {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
                 пропал бы с экрана, оставшись только в имени панели.
                 С полем в `heading` заголовок — `div` с ролью heading того же
                 уровня, а не `h2`: у `h2` модель содержимого только фразовая, а
                 поле правки несёт блочные узлы (корень InlineEdit, подсказка). */}
-            {hasHeading ? (
-              // biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же
-              <div id={titleId} className={view.titleClassName} role="heading" aria-level={2}>
-                {heading}
-              </div>
-            ) : (
-              <h2 id={titleId} className={view.titleClassName}>
-                {title}
-              </h2>
-            )}
-            {subtitle ? (
-              <p id={subtitleId} className={view.subtitleClassName}>
-                {subtitle}
-              </p>
-            ) : null}
+              {hasHeading ? (
+                // biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же
+                <div id={titleId} className={view.titleClassName} role="heading" aria-level={2}>
+                  {heading}
+                </div>
+              ) : (
+                <h2 id={titleId} className={view.titleClassName}>
+                  {title}
+                </h2>
+              )}
+              {subtitle ? (
+                <p id={subtitleId} className={view.subtitleClassName}>
+                  {subtitle}
+                </p>
+              ) : null}
+            </div>
+            {view.showOverline ? null : closeButton}
           </div>
-          {view.showOverline ? null : closeButton}
-        </div>
+        ) : null}
 
-        <div className={view.bodyClassName}>{children}</div>
+        {view.showChrome ? <div className={view.bodyClassName}>{children}</div> : null}
 
         {/* Полоса над подвалом — вне прокрутки тела, как подвал (NF-07). */}
-        {view.showDock ? <div className={view.dockClassName}>{dock}</div> : null}
+        {view.showChrome && view.showDock ? <div className={view.dockClassName}>{dock}</div> : null}
 
         {/* Подвал — после тела и вне его прокрутки: прибит к низу панели.
             [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). */}

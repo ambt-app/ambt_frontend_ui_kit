@@ -157,3 +157,45 @@ describe('Drawer dock styles', () => {
     ).toStrictEqual({ 'margin-top': '0' });
   });
 });
+
+/** Шторка слева (K-31; `WikiScreen.dc.html` :55, WK-03.4). */
+describe('Drawer left styles', () => {
+  it('прижимает панель 320 к краю рейла с рамкой справа и зеркалит кадры', () => {
+    expect(scssDeclarations(rules, `.${drawerClassNames.layerLeft}`)).toStrictEqual({
+      '--ovDir': '-1',
+      'justify-content': 'flex-start',
+    });
+    expect(
+      scssDeclarations(rules, `.${drawerClassNames.layerLeft} > .${drawerClassNames.panel}`),
+    ).toStrictEqual({
+      width: 'min(320px, 100%)',
+      'border-right': 'var(--bw) solid var(--line)',
+      'border-left': '0',
+    });
+  });
+
+  it('снимает поля панели без шапки кита позже мобильного правила', () => {
+    expect(scssDeclarations(rules, `.${drawerClassNames.panelFlush}`)).toStrictEqual({
+      padding: '0',
+    });
+    expect(scssRuleIndex(rules, `.${drawerClassNames.panelFlush}`)).toBeGreaterThan(
+      scssRuleIndex(rules, `@media (max-width: 767px) .${drawerClassNames.panel}`),
+    );
+  });
+});
+
+/** Кадры въезда зеркалит `--ovDir`: 1 у всех оверлеев, −1 у шторки слева. */
+describe('overlay keyframes direction', () => {
+  const keyframes = readScssRules('src/styles/animations.scss');
+  const layout = readScssRules('src/styles/layout.scss');
+
+  it('умножает горизонтальные сдвиги на --ovDir, по умолчанию 1', () => {
+    expect(scssDeclarations(layout, ':root')).toMatchObject({ '--ovDir': '1' });
+    expect(scssDeclarations(keyframes, '@keyframes omTool from')).toMatchObject({
+      transform: 'translateX(calc(32px * var(--ovDir)))',
+    });
+    expect(scssDeclarations(keyframes, '@keyframes omOvOutFrost to')).toMatchObject({
+      transform: 'translateX(calc(28px * var(--ovDir)))',
+    });
+  });
+});

@@ -635,4 +635,32 @@ describe('Drawer dock (react)', () => {
       Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined });
     }
   });
+
+  // K-31: шторка слева без шапки кита — шапку и «Закрыть» рисует содержимое.
+  it('opens on the left without the kit chrome and still closes on Esc', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Drawer
+        open
+        side="left"
+        flush
+        title="Страницы пространства «Разработка»"
+        closeLabel="Закрыть"
+        onClose={onClose}
+      >
+        <nav aria-label="Дерево">Страницы</nav>
+      </Drawer>,
+    );
+
+    const panel = screen.getByRole('region', { name: 'Страницы пространства «Разработка»' });
+    expect(panel).toHaveClass(drawerClassNames.panelFlush);
+    expect(panel.parentElement).toHaveClass(drawerClassNames.layerLeft);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Закрыть/ })).toBeNull();
+    expect(panel.firstElementChild).toBe(screen.getByRole('navigation', { name: 'Дерево' }));
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

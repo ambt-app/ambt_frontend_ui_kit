@@ -1,4 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
+import type { DrawerSide } from '../../../core';
+
+export type { DrawerSide };
 
 /**
  * Хендлеры уровня слоя компонент держит сам: `onMouseDown` и `onClick` вместе
@@ -13,6 +16,18 @@ export interface DrawerProps
   > {
   /** Намерение потребителя. Выход шторка доигрывает сама и только потом исчезает. */
   open: boolean;
+  /**
+   * Сторона: `right` — справа (по умолчанию), `left` — слева от края рейла,
+   * ширина 320 (панель «Страницы» вики на 768, K-31).
+   */
+  side?: DrawerSide;
+  /**
+   * Без шапки, полей и подвала кита: содержимое встаёт в панель как есть и
+   * само рисует шапку с «Закрыть ✕» (дерево вики, K-31). Имя панели —
+   * `title`; `closeLabel`, `overline`, `actions` и `dock` не рисуются. Esc,
+   * затемнение и `onExited` — как у обычной шторки.
+   */
+  flush?: boolean;
   /** Заголовок панели; он же её подпись для скринридера. */
   title: string;
   /**
