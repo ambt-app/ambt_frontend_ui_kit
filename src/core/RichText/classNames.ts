@@ -40,6 +40,8 @@ export const richTextClassNames = {
   uploadError: 'ambt-rich-text__upload-error',
   fileInput: 'ambt-rich-text__file-input',
   cellMenu: 'ambt-rich-text__cell-menu',
+  dropLine: 'ambt-rich-text__drop-line',
+  dropCursor: 'ambt-rich-text__dropcursor',
   tableLock: 'ambt-rich-text__table-lock',
   content: 'ambt-rich-text__content',
   error: 'ambt-rich-text__error',

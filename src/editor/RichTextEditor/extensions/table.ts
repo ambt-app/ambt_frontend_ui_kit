@@ -97,10 +97,21 @@ export const createRichTextTableRules = (lock: RichTextTableLock) =>
               return true;
             }
             const tables = tablesOf(state.doc);
+            const hits = (from: number, to: number): boolean =>
+              tables.some(({ node, pos }) => from < pos + node.nodeSize && to > pos);
             return !tr.steps.some((step) => {
+              // Метки (жирный, ссылка) — шаги без карты позиций: их диапазон —
+              // `from`/`to`, атрибуты узла — `pos`.
+              const { from, to, pos } = step as { from?: number; to?: number; pos?: number };
+              if (from !== undefined && to !== undefined) {
+                return hits(from, Math.max(to, from + 1));
+              }
+              if (pos !== undefined) {
+                return hits(pos, pos + 1);
+              }
               let touches = false;
-              step.getMap().forEach((from, to) => {
-                touches ||= tables.some(({ node, pos }) => from < pos + node.nodeSize && to > pos);
+              step.getMap().forEach((start, end) => {
+                touches ||= hits(start, end);
               });
               return touches;
             });

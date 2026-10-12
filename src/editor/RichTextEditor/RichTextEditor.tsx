@@ -37,6 +37,7 @@ import {
   findRichTextUpload,
   finishRichTextUpload,
   removeRichTextUpload,
+  resolveRichTextDropPos,
   resolveRichTextUploadPos,
 } from './extensions/uploads';
 import { LinkDialog } from './link/LinkDialog';
@@ -223,6 +224,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         slash: slashBridge,
         placeholder: () => latest.current.labels.placeholder,
         uploads: uploadsBridge,
+        canDropFiles: () => latest.current.canUpload,
         tableLock,
       }),
     [],
@@ -259,7 +261,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
           return false;
         }
         event.preventDefault();
-        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        const at =
+          resolveRichTextDropPos(view, { left: event.clientX, top: event.clientY }) ?? undefined;
         startUploadsRef.current(files, at);
         return true;
       },
@@ -353,9 +356,16 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
           width: 'full',
           caption: null,
         });
-        const tr = image ? finishRichTextUpload(editor.state, id, image) : null;
-        if (tr) {
-          editor.view.dispatch(tr);
+        // Не встала (документ успел поменяться так, что места нет) — сбой с
+        // «Повторить», а не вечная полоса.
+        try {
+          const tr = image ? finishRichTextUpload(editor.state, id, image) : null;
+          if (tr) {
+            editor.view.dispatch(tr);
+          }
+        } catch {
+          patch({ status: 'error' });
+          return;
         }
         forgetUpload(id);
       },

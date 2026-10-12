@@ -878,3 +878,18 @@ button.ambt-rich-text__image-picture {
     height: 14px;
   }
 }
+
+/* Линия места вставки файла (WK-15, `img-drop`): 2 --accent на границе блока,
+ * куда встанет картинка. Пока она есть, линия ProseMirror (каретка в тексте)
+ * не рисуется — иначе две линии в разных местах. */
+.ambt-rich-text__drop-line {
+  height: 2px;
+  margin: -1px 0;
+  border-radius: var(--rp);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.ambt-rich-text:has(.ambt-rich-text__drop-line) .ambt-rich-text__dropcursor {
+  display: none;
+}

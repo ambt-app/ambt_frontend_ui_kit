@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RichTextDocument } from '../model/types';
@@ -235,7 +235,8 @@ describe('RichTextEditor (react) — attributes outside the whitelist', () => {
       />,
     );
     expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
-    expect(field()).toHaveAttribute('contenteditable', 'false');
+    // Правка гаснет эффектом после отрисовки сбоя — ждём, а не смотрим сразу.
+    await waitFor(() => expect(field()).toHaveAttribute('contenteditable', 'false'));
     expect(screen.queryByRole('link')).toBeNull();
     expect(field().querySelector('[href]')).toBeNull();
     expect(field()).toHaveTextContent('открыть');

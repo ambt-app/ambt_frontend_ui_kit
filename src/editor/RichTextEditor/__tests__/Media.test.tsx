@@ -218,8 +218,10 @@ describe('RichTextEditor (react) — table cell menu (WK-15.6)', () => {
     expect(await screen.findByText('Таблицу можно изменить с компьютера')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Действия с ячейкой' })).toBeNull();
     act(() => field().focus());
-    // Замена всего документа вместе с таблицей — отклоняется.
-    await user.keyboard('{Control>}a{/Control}y');
+    // Жирный по таблице (шаг метки без карты позиций) и замена всего документа
+    // вместе с таблицей — отклоняются.
+    await user.keyboard('{Control>}a{/Control}{Control>}b{/Control}');
+    await user.keyboard('y');
     expect(onChange).not.toHaveBeenCalled();
     expect(field()).toHaveTextContent('gateway');
   });

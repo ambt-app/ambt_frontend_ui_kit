@@ -1,6 +1,7 @@
 import type { Extensions } from '@tiptap/core';
 import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
+import { richTextClassNames } from '../../../core/RichText';
 import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
 import { RichTextLink } from './link';
@@ -16,7 +17,11 @@ import {
   type RichTextTableLock,
 } from './table';
 import { RichTextTaskRef } from './taskRef';
-import { createRichTextUploads, type RichTextUploadsBridge } from './uploads';
+import {
+  createRichTextFileDrop,
+  createRichTextUploads,
+  type RichTextUploadsBridge,
+} from './uploads';
 
 export type {
   RichTextMentionBridge,
@@ -38,6 +43,8 @@ export interface RichTextExtensionsInput {
   /** Подпись пустой строки читается при каждой отрисовке: подписи меняются без пересоздания. */
   placeholder?: () => string;
   uploads?: { current: RichTextUploadsBridge | null };
+  /** Есть ли загрузка: без неё файл над полем линии места не получает. */
+  canDropFiles?: () => boolean;
   tableLock?: RichTextTableLock;
 }
 
@@ -46,6 +53,7 @@ export const createRichTextExtensions = ({
   slash = { current: null },
   placeholder = () => '',
   uploads = { current: null },
+  canDropFiles = () => false,
   tableLock = { current: null },
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
@@ -54,7 +62,7 @@ export const createRichTextExtensions = ({
     heading: false,
     orderedList: false,
     // Линия места вставки при перетаскивании — --accent (WK-15, `img-drop`).
-    dropcursor: { color: 'var(--accent)', width: 2 },
+    dropcursor: { color: 'var(--accent)', width: 2, class: richTextClassNames.dropCursor },
     // Без TrailingNode: он дописывает пустой абзац при первом же щелчке по
     // документу, который кончается заголовком, картинкой или таблицей, и это
     // уходило бы в onChange как правка. Встать после последнего блока даёт
@@ -72,6 +80,7 @@ export const createRichTextExtensions = ({
   createRichTextTableRules(tableLock),
   RichTextImage,
   createRichTextUploads(uploads),
+  createRichTextFileDrop(canDropFiles),
   createRichTextMention(mention),
   RichTextTaskRef,
   RichTextSanitize,
