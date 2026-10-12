@@ -471,13 +471,26 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(panel?.style.width).toBe('343px');
   });
 
-  // Редактор не знает, где «@» (узел подсказки ещё не отрисован), — панель не видна.
-  it('stays hidden while the editor cannot place the «@»', async () => {
+  // Редактор не знает, где «@» (узел подсказки ещё не отрисован), — панель не
+  // видна и по невидимому списку не выбирает: Enter и стрелки — редактору, Esc
+  // по-прежнему закрывает.
+  it('stays hidden and leaves the keys to the editor while it cannot place the «@»', async () => {
     const user = userEvent.setup();
-    render(<Editor rect={null} />);
+    const onSelect = vi.fn();
+    const onClose = vi.fn();
+    const onEditorKey = vi.fn();
+    render(<Editor rect={null} onSelect={onSelect} onClose={onClose} onEditorKey={onEditorKey} />);
     await user.click(editor());
 
     const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
     expect(panel?.style.visibility).toBe('hidden');
+
+    await user.keyboard('{ArrowDown}{Enter}{Tab}');
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onEditorKey.mock.calls.map(([key]) => key)).toEqual(['ArrowDown', 'Enter', 'Tab']);
+
+    await user.click(editor());
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledWith('escape');
   });
 });
