@@ -8,8 +8,10 @@ import { RichTextEditor } from './RichTextEditor';
  * Оформленный текст вики (K-29; ADR-067, решения 6 и 7) — подпуть `./editor`.
  * Документ — сводная фикстура схемы (`src/editor/fixtures/all.json`): все узлы
  * и метки белого списка. Колонка текста: 720 на 1440 (WikiDoc), 640 на 768,
- * 343 на 375. В правке — панель K-23, подсказка сокращений, меню «/» K-24
- * и окно ссылки (⌘K или «Ссылка» на выделении).
+ * 343 на 375. В правке — панель K-23, подсказка сокращений, меню «/» K-24,
+ * окно ссылки (⌘K или «Ссылка» на выделении), «⋯» ячейки таблицы и загрузка
+ * картинки (панель, «/», перетаскивание, буфер; файл с «fail» в имени не
+ * загрузится — видно «Повторить»).
  */
 
 const PEOPLE: Record<string, string> = {
@@ -102,11 +104,46 @@ const consumer: Pick<
     hintCode: 'код',
     hintQuote: 'цитата',
     hintHide: 'Скрыть',
+    imageUploading: 'Загрузка картинки',
+    imageCancel: 'Отменить',
+    imageFailed: 'Не загрузилась',
+    imageRetry: 'Повторить',
+    tableMenu: 'Действия с ячейкой',
+    table: 'Таблица',
+    tableRowBefore: 'Строка выше',
+    tableRowAfter: 'Строка ниже',
+    tableRowDelete: 'Удалить строку',
+    tableColumnBefore: 'Столбец слева',
+    tableColumnAfter: 'Столбец справа',
+    tableColumnDelete: 'Удалить столбец',
+    tableLocked: 'Таблицу можно изменить с компьютера',
     close: 'Закрыть',
     expand: 'Развернуть',
     collapse: 'Свернуть',
   },
 };
+
+/**
+ * Загрузка «как у потребителя»: 3 с с прогрессом; файл с «fail» в имени не
+ * загружается — видно «Не загрузилась» и «Повторить».
+ */
+const fakeUpload: RichTextEditorProps['uploadImage'] = (file, { signal, onProgress }) =>
+  new Promise((resolve, reject) => {
+    let percent = 0;
+    const timer = window.setInterval(() => {
+      percent += 10;
+      onProgress(percent);
+      if (percent >= 100) {
+        window.clearInterval(timer);
+        if (file.name.includes('fail')) {
+          reject(new Error('upload failed'));
+        } else {
+          resolve({ attachmentId: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21' });
+        }
+      }
+    }, 300);
+    signal.addEventListener('abort', () => window.clearInterval(timer));
+  });
 
 interface PageProps {
   /** Колонка текста страницы. */
@@ -137,7 +174,7 @@ const Page = ({ width, editable, content }: PageProps) => {
         onOpenImage={() => undefined}
         shortcutsHint={hint}
         onHideShortcutsHint={() => setHint(false)}
-        onInsertImage={() => undefined}
+        uploadImage={fakeUpload}
         onAttachFile={() => undefined}
         presentation={width === 343 ? 'sheet' : 'panel'}
         {...consumer}

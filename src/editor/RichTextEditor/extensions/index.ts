@@ -8,10 +8,22 @@ import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
 import { RichTextSanitize } from './sanitize';
 import { createRichTextSlash, type RichTextSlashBridge } from './slash';
-import { RichTextTable, RichTextTableCell, RichTextTableHeader } from './table';
+import {
+  createRichTextTableRules,
+  RichTextTable,
+  RichTextTableCell,
+  RichTextTableHeader,
+  type RichTextTableLock,
+} from './table';
 import { RichTextTaskRef } from './taskRef';
+import { createRichTextUploads, type RichTextUploadsBridge } from './uploads';
 
-export type { RichTextMentionBridge, RichTextSlashBridge };
+export type {
+  RichTextMentionBridge,
+  RichTextSlashBridge,
+  RichTextTableLock,
+  RichTextUploadsBridge,
+};
 
 /**
  * Узлы и метки редактора — белый список ADR-067 (решение 6), и только он:
@@ -25,18 +37,24 @@ export interface RichTextExtensionsInput {
   slash?: { current: RichTextSlashBridge | null };
   /** Подпись пустой строки читается при каждой отрисовке: подписи меняются без пересоздания. */
   placeholder?: () => string;
+  uploads?: { current: RichTextUploadsBridge | null };
+  tableLock?: RichTextTableLock;
 }
 
 export const createRichTextExtensions = ({
   mention,
   slash = { current: null },
   placeholder = () => '',
+  uploads = { current: null },
+  tableLock = { current: null },
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
     link: false,
     heading: false,
     orderedList: false,
+    // Линия места вставки при перетаскивании — --accent (WK-15, `img-drop`).
+    dropcursor: { color: 'var(--accent)', width: 2 },
   }),
   RichTextHeading,
   RichTextOrderedList,
@@ -46,7 +64,9 @@ export const createRichTextExtensions = ({
   RichTextTable,
   RichTextTableHeader,
   RichTextTableCell,
+  createRichTextTableRules(tableLock),
   RichTextImage,
+  createRichTextUploads(uploads),
   createRichTextMention(mention),
   RichTextTaskRef,
   RichTextSanitize,

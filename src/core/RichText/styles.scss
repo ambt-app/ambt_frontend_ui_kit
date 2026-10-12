@@ -757,3 +757,122 @@ button.ambt-rich-text__image-picture {
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Место загрузки картинки (`WikiEditBits` :41–43, WK-15.1…15.2): штриховка 240 с
+ * именем файла; полоса 220×6, «64 %» и «Отменить»; сбой — рамка --err на --s2. */
+.ambt-rich-text__upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 240px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: repeating-linear-gradient(135deg, var(--s2) 0 8px, transparent 8px 16px);
+}
+
+.ambt-rich-text__upload--failed {
+  border-color: var(--err);
+  background: var(--s2);
+}
+
+.ambt-rich-text__upload-name {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+.ambt-rich-text__upload-progress {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ambt-rich-text__upload-bar {
+  width: 220px;
+}
+
+.ambt-rich-text__upload-percent {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+.ambt-rich-text__upload-cancel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.ambt-rich-text__upload-error {
+  color: var(--err);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ambt-rich-text__file-input {
+  display: none;
+}
+
+/* «⋯» ячейки (WikiEditBits :61): 22 на --s2 в правом верхнем углу ячейки. */
+.ambt-rich-text__cell-menu {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: var(--s2);
+  color: var(--ink);
+  cursor: pointer;
+
+  > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &[aria-expanded='true'] {
+    outline: 2px solid var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* 375: под таблицей — «Таблицу можно изменить с компьютера» с замком 14
+ * (WikiDoc :58, `tblLock`). */
+.ambt-rich-text__table-lock {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: -10px 0 16px;
+  color: var(--sub);
+  font-size: 12.5px;
+
+  > svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+}

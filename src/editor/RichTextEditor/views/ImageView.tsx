@@ -21,13 +21,14 @@ const readWidth = (value: unknown): RichTextImageWidth =>
  * Загрузка, сбой загрузки и линия места вставки — декорации редактора, не узел.
  */
 export const ImageView: FC<ReactNodeViewProps> = ({ node, selected, editor, updateAttributes }) => {
-  const { resolveImage, onOpenImage, labels } = useRichTextContext();
+  const { resolveImage, onOpenImage, labels, compact = false } = useRichTextContext();
   const groupName = useId();
   const attachmentId = typeof node.attrs.attachmentId === 'string' ? node.attrs.attachmentId : '';
   const width = readWidth(node.attrs.width);
   const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption : '';
   const image = attachmentId ? (resolveImage?.(attachmentId) ?? null) : null;
-  const editing = editor.isEditable;
+  // На 375 картинка в правке только показывается (WK-12.10).
+  const editing = editor.isEditable && !compact;
   const alt = caption || image?.name || '';
 
   const widthLabel = (value: RichTextImageWidth): string =>

@@ -1,6 +1,7 @@
 import { Banner, MentionSuggest, type MentionSuggestHandle } from '@ambt-app/ui-kit/react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import {
+  type ChangeEvent,
   type CSSProperties,
   type FC,
   useEffect,
@@ -10,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   checkRichTextDocument,
   filterRichTextSlashBlocks,
@@ -29,12 +31,25 @@ import {
 } from './extensions';
 import type { RichTextMentionProps } from './extensions/mention';
 import type { RichTextSlashProps } from './extensions/slash';
+import {
+  addRichTextUpload,
+  findRichTextUpload,
+  finishRichTextUpload,
+  removeRichTextUpload,
+  resolveRichTextUploadPos,
+} from './extensions/uploads';
 import { LinkDialog } from './link/LinkDialog';
 import type { RichTextEditorProps } from './model/types';
 import { SlashMenu } from './slash/SlashMenu';
+import { CellMenu } from './table/CellMenu';
 import { ShortcutsHint } from './toolbar/ShortcutsHint';
 import { Toolbar } from './toolbar/Toolbar';
 import { useKeyboardInset } from './useKeyboardInset';
+import { type RichTextUpload, UploadView } from './views/UploadView';
+
+/** Картинки из перетаскивания, буфера или выбора файла. */
+const imageFiles = (source: { files: FileList | null } | null): File[] =>
+  Array.from(source?.files ?? []).filter((file) => file.type.startsWith('image/'));
 
 type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command'>;
 type SlashState = Pick<RichTextSlashProps, 'clientRect' | 'range' | 'query'>;
@@ -71,7 +86,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   presentation = 'auto',
   shortcutsHint = false,
   onHideShortcutsHint,
-  onInsertImage,
+  uploadImage,
   onAttachFile,
   labels: labelsProp,
   className,
@@ -91,6 +106,27 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const view = resolveRichTextView({ editable, invalid, className });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [uploads, setUploads] = useState<RichTextUpload[]>([]);
+  const uploadElements = useRef(new Map<string, HTMLElement>());
+  const uploadControllers = useRef(new Map<string, AbortController>());
+  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет.
+  const canUpload = uploadImage !== undefined && !compact;
+  const onInsertImage = canUpload ? () => fileInput.current?.click() : undefined;
+  const uploadSeq = useRef(0);
+  /** Узел места загрузки: декорация ProseMirror, React рисует в него порталом. */
+  const uploadsBridge = useRef({
+    element: (id: string): HTMLElement => {
+      let element = uploadElements.current.get(id);
+      if (!element) {
+        element = document.createElement('div');
+        uploadElements.current.set(id, element);
+      }
+      return element;
+    },
+  });
+  /** 375: таблица только читается, под ней — строка-замок (WK-12.10). */
+  const tableLock = useRef<string | null>(null);
   const labels = useMemo(() => mergeRichTextLabels(labelsProp), [labelsProp]);
 
   const slashBlocks = useMemo(
@@ -102,13 +138,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             labels: labels.blocks,
             compact,
             available: (id) =>
-              (id !== 'image' || onInsertImage !== undefined) &&
-              (id !== 'file' || onAttachFile !== undefined),
+              (id !== 'image' || canUpload) && (id !== 'file' || onAttachFile !== undefined),
           }),
-    [slash, labels, compact, onInsertImage, onAttachFile],
+    [slash, labels, compact, canUpload, onAttachFile],
   );
 
   const latest = useRef({
+    uploadImage,
+    canUpload,
     onChange,
     onMentionQuery,
     invalid,
@@ -120,6 +157,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onAttachFile,
   });
   latest.current = {
+    uploadImage,
+    canUpload,
     onChange,
     onMentionQuery,
     invalid,
@@ -196,6 +235,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         mention: mentionBridge,
         slash: slashBridge,
         placeholder: () => latest.current.labels.placeholder,
+        uploads: uploadsBridge,
+        tableLock,
       }),
     [],
   );
@@ -223,6 +264,26 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       },
       // ⌘K / Ctrl+K — окно ссылки, как в панели. Свойства редактора
       // запоминаются при создании, поэтому вызов — через ref на свежую функцию.
+      // Картинка перетаскиванием и из буфера (WK-15): файл грузит потребитель,
+      // в тексте пока — место загрузки. Свои узлы при переносе — как обычно.
+      handleDrop: (view, event, _slice, moved) => {
+        const files = imageFiles(event.dataTransfer);
+        if (moved || !latest.current.canUpload || files.length === 0) {
+          return false;
+        }
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        startUploadsRef.current(files, at);
+        return true;
+      },
+      handlePaste: (_view, event) => {
+        const files = imageFiles(event.clipboardData);
+        if (!latest.current.canUpload || files.length === 0) {
+          return false;
+        }
+        startUploadsRef.current(files);
+        return true;
+      },
       handleKeyDown: (_view, event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
           event.preventDefault();
@@ -243,6 +304,90 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   useEffect(() => {
     editor?.setEditable(view.editable, false);
   }, [editor, view.editable]);
+
+  // Строка-замок таблиц перерисовывается, когда меняется вид правки.
+  const lockLabel = view.editable && compact ? labels.tableLocked : null;
+  tableLock.current = lockLabel;
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) {
+      editor.view.dispatch(editor.state.tr.setMeta('richTextTableLock', lockLabel));
+    }
+  }, [editor, lockLabel]);
+
+  const forgetUpload = (id: string): void => {
+    uploadControllers.current.delete(id);
+    uploadElements.current.delete(id);
+    setUploads((list) => list.filter((upload) => upload.id !== id));
+  };
+
+  /** Загрузка одного файла: прогресс, готово — картинка на месте, сбой — «Повторить». */
+  const runUpload = (id: string, file: File): void => {
+    const upload = latest.current.uploadImage;
+    if (!upload || !editor) {
+      return;
+    }
+    const controller = new AbortController();
+    uploadControllers.current.set(id, controller);
+    const patch = (next: Partial<RichTextUpload>): void =>
+      setUploads((list) => list.map((item) => (item.id === id ? { ...item, ...next } : item)));
+    setUploads((list) => [
+      ...list.filter((item) => item.id !== id),
+      { id, file, status: 'uploading', progress: 0 },
+    ]);
+    upload(file, {
+      signal: controller.signal,
+      onProgress: (percent) => patch({ progress: Math.min(100, Math.max(0, percent)) }),
+    }).then(
+      ({ attachmentId }) => {
+        if (controller.signal.aborted || editor.isDestroyed) {
+          return;
+        }
+        const image = editor.schema.nodes.image?.create({
+          attachmentId,
+          width: 'full',
+          caption: null,
+        });
+        const tr = image ? finishRichTextUpload(editor.state, id, image) : null;
+        if (tr) {
+          editor.view.dispatch(tr);
+        }
+        forgetUpload(id);
+      },
+      () => {
+        if (!controller.signal.aborted) {
+          patch({ status: 'error' });
+        }
+      },
+    );
+  };
+
+  const startUploads = (files: readonly File[], pos?: number): void => {
+    if (!editor || files.length === 0) {
+      return;
+    }
+    const at = resolveRichTextUploadPos(editor.state, pos);
+    for (const file of files) {
+      uploadSeq.current += 1;
+      const id = `upload-${uploadSeq.current}`;
+      editor.view.dispatch(addRichTextUpload(editor.state.tr, id, at));
+      runUpload(id, file);
+    }
+  };
+  const startUploadsRef = useRef(startUploads);
+  startUploadsRef.current = startUploads;
+
+  const cancelUpload = (id: string): void => {
+    uploadControllers.current.get(id)?.abort();
+    if (editor && findRichTextUpload(editor.state, id) !== null) {
+      editor.view.dispatch(removeRichTextUpload(editor.state.tr, id));
+    }
+    forgetUpload(id);
+  };
+
+  const pickFiles = (event: ChangeEvent<HTMLInputElement>): void => {
+    startUploads(imageFiles(event.target));
+    event.target.value = '';
+  };
 
   // Меню «/» — всплывающий список по APG: поле называет активный пункт.
   const slashOpen = view.editable && slash !== null;
@@ -289,8 +434,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   openLinkRef.current = openLink;
 
   const context = useMemo<RichTextContextValue>(
-    () => ({ resolvePerson, resolveTask, resolveImage, onOpenImage, labels }),
-    [resolvePerson, resolveTask, resolveImage, onOpenImage, labels],
+    () => ({ resolvePerson, resolveTask, resolveImage, onOpenImage, labels, compact }),
+    [resolvePerson, resolveTask, resolveImage, onOpenImage, labels, compact],
   );
 
   const mentionAnchor = useMemo(
@@ -338,6 +483,33 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
           <ShortcutsHint labels={labels} onHide={onHideShortcutsHint} />
         ) : null}
         <EditorContent editor={editor} />
+        {canUpload ? (
+          <input
+            ref={fileInput}
+            className={richTextClassNames.fileInput}
+            type="file"
+            accept="image/*"
+            multiple
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={pickFiles}
+          />
+        ) : null}
+        {uploads.map((upload) =>
+          createPortal(
+            <UploadView
+              upload={upload}
+              labels={labels}
+              onCancel={() => cancelUpload(upload.id)}
+              onRetry={() => runUpload(upload.id, upload.file)}
+            />,
+            uploadsBridge.current.element(upload.id),
+            upload.id,
+          ),
+        )}
+        {editor && view.editable && !compact ? (
+          <CellMenu editor={editor} labels={labels} root={root} />
+        ) : null}
         {toolbar && compact ? (
           <div className={richTextClassNames.toolbarDock} style={{ bottom: keyboard }}>
             {toolbar}

@@ -1,5 +1,9 @@
-import type { Attributes } from '@tiptap/core';
+import { type Attributes, Extension } from '@tiptap/core';
 import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { richTextClassNames } from '../../../core/RichText';
 
 /**
  * Таблица (ADR-067, решение 6): прямоугольная, первая строка — заголовки, в
@@ -34,3 +38,112 @@ export const RichTextTableHeader = TableHeader.extend({
     return attributes;
   },
 });
+
+/** Замок 18 — тот же контур, что `LockIcon` из `@ambt-app/icons`. */
+const LOCK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+  '<rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** «Таблицу можно изменить с компьютера» под таблицей (WikiDoc :58, `tblLock`). */
+const lockLine = (label: string): HTMLElement => {
+  const line = document.createElement('div');
+  line.className = richTextClassNames.tableLock;
+  line.contentEditable = 'false';
+  line.innerHTML = LOCK_SVG;
+  line.append(label);
+  return line;
+};
+
+/** Таблицы документа с позициями; внутрь абзацев не заходим. */
+const tablesOf = (doc: PMNode): { node: PMNode; pos: number }[] => {
+  const tables: { node: PMNode; pos: number }[] = [];
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'table') {
+      tables.push({ node, pos });
+      return false;
+    }
+    return !node.isTextblock;
+  });
+  return tables;
+};
+
+/** Узкая правка: подпись строки-замка под таблицей; `null` — правка таблиц открыта. */
+export interface RichTextTableLock {
+  current: string | null;
+}
+
+export const RICH_TEXT_TABLE_KEY = new PluginKey('richTextTable');
+
+/**
+ * Форма таблицы и правка на 375 (ADR-067, решение 6; WK-15, WK-12.10).
+ *
+ * - Первая строка — заголовки, остальные — ячейки, что бы ни сделала команда:
+ *   «Строка выше» над заголовками, удаление первой строки, вставка. Иначе
+ *   документ не прошёл бы белый список.
+ * - На 375 таблица только читается: правка внутри неё отклоняется, под ней —
+ *   «Таблицу можно изменить с компьютера» с замком.
+ */
+export const createRichTextTableRules = (lock: RichTextTableLock) =>
+  Extension.create({
+    name: 'richTextTableRules',
+
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: RICH_TEXT_TABLE_KEY,
+          filterTransaction: (tr, state) => {
+            if (lock.current === null || !tr.docChanged || tr.getMeta('richTextTableFix')) {
+              return true;
+            }
+            const tables = tablesOf(state.doc);
+            return !tr.steps.some((step) => {
+              let touches = false;
+              step.getMap().forEach((from, to) => {
+                touches ||= tables.some(({ node, pos }) => from < pos + node.nodeSize && to > pos);
+              });
+              return touches;
+            });
+          },
+          appendTransaction: (transactions, _old, state) => {
+            if (!transactions.some((tr) => tr.docChanged)) {
+              return null;
+            }
+            const { tableHeader, tableCell } = state.schema.nodes;
+            if (!tableHeader || !tableCell) {
+              return null;
+            }
+            const tr = state.tr;
+            for (const { node, pos } of tablesOf(state.doc)) {
+              node.forEach((row, rowOffset, rowIndex) => {
+                const type = rowIndex === 0 ? tableHeader : tableCell;
+                row.forEach((cell, cellOffset) => {
+                  if (cell.type !== type) {
+                    tr.setNodeMarkup(pos + 1 + rowOffset + 1 + cellOffset, type, cell.attrs);
+                  }
+                });
+              });
+            }
+            return tr.docChanged ? tr.setMeta('richTextTableFix', true) : null;
+          },
+          props: {
+            decorations: (state) => {
+              const label = lock.current;
+              if (label === null) {
+                return DecorationSet.empty;
+              }
+              return DecorationSet.create(
+                state.doc,
+                tablesOf(state.doc).map(({ node, pos }) =>
+                  Decoration.widget(pos + node.nodeSize, () => lockLine(label), {
+                    key: `lock:${label}`,
+                    side: -1,
+                  }),
+                ),
+              );
+            },
+          },
+        }),
+      ];
+    },
+  });

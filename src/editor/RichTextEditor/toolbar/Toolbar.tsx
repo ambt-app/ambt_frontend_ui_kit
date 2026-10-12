@@ -98,7 +98,10 @@ export const Toolbar = ({
       ) as Record<Exclude<RichTextToggle, 'link'>, boolean>,
       // Ссылкой становится выделение (WK-12.17): без него — только правка готовой.
       canLink: !current.state.selection.empty || current.isActive('link'),
-      canTable: current.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+      // Таблица в таблице схема не допускает: в ячейке — только абзац.
+      canTable:
+        !current.isActive('table') &&
+        current.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
     }),
   });
 
