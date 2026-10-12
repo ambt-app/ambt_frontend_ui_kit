@@ -37,6 +37,19 @@ export {
 } from './Appearance';
 
 export {
+  ATTACHMENT_NAME_TAIL,
+  type AttachmentKind,
+  type AttachmentKindInput,
+  type AttachmentNameParts,
+  type AttachmentRowView,
+  type AttachmentRowViewInput,
+  type AttachmentStatus,
+  attachmentRowClassNames,
+  resolveAttachmentKind,
+  resolveAttachmentRowView,
+  splitAttachmentName,
+} from './AttachmentRow';
+export {
   type AvatarSize,
   type AvatarTone,
   type AvatarView,
@@ -196,6 +209,12 @@ export {
   resolveFieldButtonView,
 } from './FieldButton';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
+export {
+  type ImageViewerView,
+  type ImageViewerViewInput,
+  imageViewerClassNames,
+  resolveImageViewerView,
+} from './ImageViewer';
 export {
   fitInlineEditField,
   type InlineEditCommitInput,
@@ -397,6 +416,15 @@ export {
   progressClassNames,
   resolveProgressView,
 } from './Progress';
+export {
+  clampProgress,
+  type ProgressBarSize,
+  type ProgressBarTone,
+  type ProgressBarView,
+  type ProgressBarViewInput,
+  progressBarClassNames,
+  resolveProgressBarView,
+} from './ProgressBar';
 export {
   type RadioView,
   type RadioViewInput,
@@ -619,6 +647,13 @@ export {
   type TreeViewInput,
   treeClassNames,
 } from './Tree';
+export {
+  hasDraggedFiles,
+  resolveUploadZoneView,
+  type UploadZoneView,
+  type UploadZoneViewInput,
+  uploadZoneClassNames,
+} from './UploadZone';
 export {
   nextVersionIndex,
   resolveVersionListView,

@@ -1,0 +1,67 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Зона загрузки (K-21; `WikiDoc.dc.html` :100): `padding:16px;border:var(--bw)
+ * dashed var(--line);border-radius:var(--rc);text-align:center;font-size:13px;
+ * color:var(--sub)`. Вся зона — одна кнопка, «выберите» лишь выделен в ней. */
+.ambt-upload-zone {
+  font-family: var(--fb);
+}
+
+.ambt-upload-zone__zone {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  border: var(--bw) dashed var(--line);
+  border-radius: var(--rc);
+  background: transparent;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Выключена (идёт загрузка, страница занята): не открывает выбор и не берёт
+ * брошенное, но остаётся целью броска, чтобы браузер не открыл файл сам. */
+.ambt-upload-zone__zone[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.ambt-upload-zone__zone:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Файл над зоной (WK-10.8): рамка --accT, тон 12 % --accent, текст чернилами. */
+.ambt-upload-zone__zone--over {
+  border-color: var(--accT);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--ink);
+}
+
+.ambt-upload-zone__action {
+  color: var(--accT);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 375 (WK-12.10): загрузки нет — строка с замком 14 --sub. */
+.ambt-upload-zone__hint {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.ambt-upload-zone__hint-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}

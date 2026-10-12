@@ -1,0 +1,114 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Строка вложения (K-22; `WikiDoc.dc.html` :77–97): `display:flex;
+ * align-items:center;gap:12px;padding:10px 0;border-top:var(--bw) solid
+ * var(--line)`; иконка 20 --sub, имя 13.5/500 с обрезкой посередине, мета 12
+ * --sub, действия — ссылки-капс кита. Строки стоят в списке потребителя. */
+.ambt-attachment-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: var(--bw) solid var(--line);
+  color: var(--ink);
+  font-family: var(--fb);
+  list-style: none;
+}
+
+.ambt-attachment-row__icon {
+  display: flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--sub);
+}
+
+.ambt-attachment-row__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* Загрузка и сбой — шире зазор под полосу и строку сбоя (`WikiDoc` :90). */
+.ambt-attachment-row--uploading .ambt-attachment-row__body,
+.ambt-attachment-row--error .ambt-attachment-row__body {
+  gap: 5px;
+}
+
+/* Обрезка посередине: начало режется многоточием, хвост с расширением цел. */
+.ambt-attachment-row__name {
+  display: flex;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ambt-attachment-row__head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-attachment-row__tail {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Полное имя для скринридера — вне экрана, но в дереве доступности. */
+.ambt-attachment-row__full-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ambt-attachment-row__meta {
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Полоса загрузки до 320 и «1,1 МБ · 64 %» моно справа (`WikiDoc` :92). */
+.ambt-attachment-row__progress {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ambt-attachment-row__progress > .ambt-progress-bar {
+  flex: 1;
+  max-width: 320px;
+}
+
+.ambt-attachment-row__progress-text {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambt-attachment-row__error-text {
+  color: var(--err);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ambt-attachment-row__actions {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+}
