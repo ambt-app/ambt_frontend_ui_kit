@@ -18,6 +18,7 @@ export type {
   LiveResyncSignal,
   LiveSignal,
   LiveTrackerSignal,
+  LiveWikiSignal,
 } from '../core';
 export {
   APPEARANCE_CHANGED_EVENT,
@@ -34,6 +35,7 @@ export {
   isAppearancePreference,
   LICENSE_EVENT,
   LIVE_EVENT,
+  LIVE_WIKI_ACCESS_CHANGED,
   notifyAppearanceChanged,
   notifyGrantsChanged,
   notifyLicense,

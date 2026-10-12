@@ -11,6 +11,7 @@ import {
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
+  resolveMentionVirtualField,
 } from '../logic';
 import type { MentionOption } from '../model/types';
 
@@ -241,6 +242,50 @@ describe('planMentionSuggest', () => {
     expect(plan.maxHeight).toBe(300 - POPOVER_GAP - POPOVER_VIEWPORT_MARGIN);
     // Низ панели — у верха поля в координатах `fixed` (300 + 280 = 580).
     expect(plan.bottom).toBe(750 - 580 + POPOVER_GAP);
+  });
+});
+
+// Редактор оформленного текста (ADR-067, решение 7): «@» — прямоугольник
+// подсказки TipTap, а не номер символа в значении поля.
+describe('resolveMentionVirtualField', () => {
+  const viewport = { width: 1440, height: 900 };
+  // Редактор длиннее окна: от его верха до низа документа.
+  const editor = { left: 320, top: -600, bottom: 2400, width: 720 };
+  const caret = { left: 512, top: 480, bottom: 502, width: 64 };
+
+  it('puts the panel under the «@» over the caret line, not over the whole editor', () => {
+    const { field, caretLeft } = resolveMentionVirtualField(editor, caret);
+    const plan = planMentionSuggest({ field, caretLeft, viewport, presentation: 'panel' });
+
+    expect(plan.left).toBe(512);
+    expect(plan.placement).toBe('top');
+    expect(plan.bottom).toBe(viewport.height - caret.top + POPOVER_GAP);
+  });
+
+  // 375: лист во всю ширину узла, над строкой каретки.
+  it('spans the editor on a narrow screen above the caret line', () => {
+    const narrow = { width: 375, height: 640 };
+    const { field, caretLeft } = resolveMentionVirtualField(
+      { left: 16, top: -200, bottom: 1600, width: 343 },
+      { left: 120, top: 300, bottom: 322, width: 40 },
+    );
+    const plan = planMentionSuggest({ field, caretLeft, viewport: narrow, presentation: 'sheet' });
+
+    expect(plan).toMatchObject({ left: 16, width: 343, placement: 'top' });
+    expect(plan.bottom).toBe(narrow.height - 300 + POPOVER_GAP);
+  });
+
+  // Строка каретки у верха окна — подсказка под ней, а не под концом документа.
+  it('drops below the caret line when there is no room above it', () => {
+    const { field, caretLeft } = resolveMentionVirtualField(editor, {
+      left: 512,
+      top: 40,
+      bottom: 62,
+      width: 64,
+    });
+    const plan = planMentionSuggest({ field, caretLeft, viewport, presentation: 'panel' });
+
+    expect(plan).toMatchObject({ placement: 'bottom', top: 62 + POPOVER_GAP });
   });
 });
 

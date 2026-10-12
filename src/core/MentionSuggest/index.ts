@@ -12,6 +12,7 @@ export {
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
+  resolveMentionVirtualField,
 } from './logic';
 export type {
   MentionFieldRect,

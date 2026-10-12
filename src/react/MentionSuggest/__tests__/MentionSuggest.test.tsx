@@ -2,9 +2,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avatarClassNames, type MentionOption, mentionSuggestClassNames } from '../../../core';
+import {
+  avatarClassNames,
+  type MentionOption,
+  mentionSuggestClassNames,
+  POPOVER_GAP,
+} from '../../../core';
 import { MentionSuggest } from '../MentionSuggest';
-import type { MentionSuggestProps } from '../model/types';
+import type { MentionFieldRect, MentionSuggestHandle, MentionSuggestProps } from '../model/types';
 
 const PEOPLE: MentionOption[] = [
   { value: 'u1', label: 'Д. Соколова', hint: 'd.sokolova@taiga.team', initials: 'ДС' },
@@ -282,5 +287,197 @@ describe('MentionSuggest (react)', () => {
     expect(panel).toHaveClass(mentionSuggestClassNames.rootSheet);
     expect(panel?.style.left).toBe('16px');
     expect(panel?.style.width).toBe('343px');
+  });
+});
+
+/** «@» в редакторе: строка каретки посреди длинного документа. */
+const CARET: MentionFieldRect = { left: 512, top: 480, bottom: 502, width: 64 };
+
+/**
+ * Редактор оформленного текста, как у вики (ADR-067, решение 7): фокус в
+ * `contenteditable`, место «@» отдаёт сам редактор, нажатия он передаёт
+ * подсказке через ручку — как `onKeyDown` подсказки TipTap.
+ */
+const Editor = ({
+  forward = true,
+  rect = CARET,
+  onEditorKey,
+  ...props
+}: Partial<MentionSuggestProps> & {
+  forward?: boolean;
+  rect?: MentionFieldRect | null;
+  onEditorKey?: (key: string) => void;
+}) => {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const handle = useRef<MentionSuggestHandle>(null);
+  const [picked, setPicked] = useState('');
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: contenteditable редактора — оформленный текст, а textarea держит только строку */}
+      <div
+        ref={setElement}
+        role="textbox"
+        aria-label="Текст страницы"
+        aria-multiline="true"
+        contentEditable
+        suppressContentEditableWarning
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (forward && handle.current?.onKeyDown(event.nativeEvent)) {
+            return;
+          }
+          onEditorKey?.(event.key);
+        }}
+      >
+        {picked}
+      </div>
+      <MentionSuggest
+        ref={handle}
+        open={open}
+        anchor={element ? { element, getRect: () => rect } : null}
+        options={PEOPLE}
+        label="Упомянуть участника"
+        onSelect={(option) => {
+          setPicked(option.label);
+          setOpen(false);
+        }}
+        onClose={() => setOpen(false)}
+        {...props}
+      />
+    </>
+  );
+};
+
+const editor = (): HTMLElement => screen.getByRole('textbox', { name: 'Текст страницы' });
+
+describe('MentionSuggest (react) — virtual anchor', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('wires the editor to the list and takes the keys handed over by the editor', async () => {
+    const user = userEvent.setup();
+    const onEditorKey = vi.fn();
+    render(<Editor onEditorKey={onEditorKey} />);
+    await user.click(editor());
+
+    const rows = screen.getAllByRole('option');
+    expect(editor()).toHaveAttribute('aria-autocomplete', 'list');
+    expect(editor().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
+    expect(editor()).toHaveAttribute('aria-activedescendant', rows[0]?.id);
+
+    await user.keyboard('{ArrowDown}');
+    expect(editor()).toHaveAttribute('aria-activedescendant', rows[1]?.id);
+
+    await user.keyboard('{Enter}');
+    expect(editor()).toHaveTextContent('А. Соколов');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    // Забранные нажатия до редактора не дошли.
+    expect(onEditorKey).not.toHaveBeenCalled();
+  });
+
+  // Своего слушателя у виртуального якоря нет: иначе Enter и стрелки
+  // сработали бы дважды — у подсказки и в редакторе.
+  it('does not listen to the keys of the editor on its own', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Editor forward={false} onSelect={onSelect} />);
+    await user.click(editor());
+    const rows = screen.getAllByRole('option');
+
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(editor()).toHaveAttribute('aria-activedescendant', rows[0]?.id);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('closes on Esc and keeps it from the drawer around', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onDocumentKey = vi.fn();
+    document.addEventListener('keydown', onDocumentKey);
+    render(<Editor onClose={onClose} />);
+    await user.click(editor());
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledWith('escape');
+    expect(onDocumentKey).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }));
+    document.removeEventListener('keydown', onDocumentKey);
+  });
+
+  it('lets every key through once it is closed', () => {
+    const handle = { current: null as MentionSuggestHandle | null };
+    const element = document.createElement('div');
+    document.body.append(element);
+    render(
+      <MentionSuggest
+        ref={handle}
+        open={false}
+        anchor={{ element, getRect: () => CARET }}
+        options={PEOPLE}
+        onSelect={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    expect(handle.current?.onKeyDown(event)).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('asks to close once the editor loses the focus', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Editor onClose={onClose} />);
+    await user.click(editor());
+
+    act(() => {
+      editor().blur();
+    });
+
+    expect(onClose).toHaveBeenCalledWith('blur');
+  });
+
+  // От 768 — под «@», над строкой каретки, а не над всем документом.
+  it('stands at the «@» over the caret line', async () => {
+    const user = userEvent.setup();
+    render(<Editor presentation="panel" />);
+    editor().getBoundingClientRect = () =>
+      ({ left: 320, top: -600, bottom: 2400, right: 1040, width: 720, height: 3000 }) as DOMRect;
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel?.style.left).toBe('512px');
+    expect(panel?.style.bottom).toBe(`${window.innerHeight - CARET.top + POPOVER_GAP}px`);
+  });
+
+  // 375: во всю ширину редактора, над строкой каретки.
+  it('spans the editor on a narrow screen', async () => {
+    const user = userEvent.setup();
+    render(<Editor presentation="sheet" />);
+    editor().getBoundingClientRect = () =>
+      ({ left: 16, top: -200, bottom: 1600, right: 359, width: 343, height: 1800 }) as DOMRect;
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel).toHaveClass(mentionSuggestClassNames.rootSheet);
+    expect(panel?.style.left).toBe('16px');
+    expect(panel?.style.width).toBe('343px');
+  });
+
+  // Редактор не знает, где «@» (узел подсказки ещё не отрисован), — панель не видна.
+  it('stays hidden while the editor cannot place the «@»', async () => {
+    const user = userEvent.setup();
+    render(<Editor rect={null} />);
+    await user.click(editor());
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel?.style.visibility).toBe('hidden');
   });
 });

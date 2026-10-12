@@ -40,20 +40,65 @@ export interface LiveTrackerSignal {
   requestId?: string;
 }
 
+/**
+ * Вид кадра вики, который шлёт сам хаб, а не svc-wiki: множество пространств соединения
+ * изменилось или кадр был выброшен, пока оно перечитывалось, — перечитать всё живое вики
+ * (ADR-067, решение 13). У такого кадра только `type` и `kind`.
+ */
+export const LIVE_WIKI_ACCESS_CHANGED = 'access.changed';
+
+/**
+ * Сигнал об объекте вики: ключи конверта `WIKI_EVENTS`, без названий, текста, ключей задач и
+ * состава участников (ADR-067, решение 13). Хаб раздаёт его только соединениям, которым
+ * пространство видно, — фильтр по пространству стоит на шлюзе, а не в браузере. Содержимое
+ * потребитель перечитывает HTTP-запросом: права проверяет гейт, а не канал событий.
+ *
+ * Кадр `access.changed` (`LIVE_WIKI_ACCESS_CHANGED`) несёт только `type` и `kind`; у событий
+ * svc-wiki всегда есть `id`, `spaceId` и `occurredAt`.
+ */
+export interface LiveWikiSignal {
+  type: 'wiki';
+  /** Идентификатор события (он же `Nats-Msg-Id`): повтор того же события — тот же `id`. */
+  id?: string;
+  /**
+   * Вид — токены subject `<сущность>.<действие>`: `page.created` (и копия, и шаблон),
+   * `page.updated`, `page.moved`, `page.trashed`, `page.restored`, `page.purged`,
+   * `page.locked`, `page.unlocked`, `page.lock_taken`, `attachment.created`,
+   * `attachment.deleted`, `space.created`, `space.updated`, `space.members_changed`,
+   * `space.archived`, `space.restored`; от хаба — `access.changed`. Действие над поддеревом —
+   * одно событие на корень. Незнакомый вид слушатель пропускает.
+   */
+  kind: string;
+  /** Пространство события; у переноса — пространство назначения. */
+  spaceId?: string;
+  pageId?: string;
+  /** Пространство «откуда» у переноса страницы (`page.moved`). */
+  fromSpaceId?: string;
+  /** Автор изменения; нет — система (очистка корзины). */
+  actorUserId?: string;
+  /** Время коммита изменения, RFC 3339. */
+  occurredAt?: string;
+  /**
+   * `X-Request-Id` мутации — только в кадрах для соединений самого автора: эхо своей правки
+   * вкладка не перечитывает дважды (ADR-062, решение 11).
+   */
+  requestId?: string;
+}
+
 /** Что-то пропущено (переполнение очереди, переподключение) — перечитать всё живое. */
 export interface LiveResyncSignal {
   type: 'resync';
 }
 
-export type LiveSignal = LiveTrackerSignal | LiveResyncSignal;
+export type LiveSignal = LiveTrackerSignal | LiveWikiSignal | LiveResyncSignal;
 
 declare global {
   interface WindowEventMap {
     /**
      * Живой сигнал от соединения `ambt.live.v1`, которым владеет host (ADR-062, решение 10).
      *
-     * В отличие от `ambt:grants:v1`, в `detail` есть данные — кадр `tracker` или `resync` как он
-     * пришёл. Но это сигнал, а не снапшот: по нему перечитывают, а не обновляют стор из `detail`
+     * В отличие от `ambt:grants:v1`, в `detail` есть данные — кадр `tracker`, `wiki` или `resync`
+     * как он пришёл. Но это сигнал, а не снапшот: по нему перечитывают, а не обновляют стор из `detail`
      * (ADR-006, решение 3; ADR-011). Остальные кадры (`hello`, `ping`, `notify`, `degraded`)
      * host обрабатывает сам и наружу не отдаёт.
      */

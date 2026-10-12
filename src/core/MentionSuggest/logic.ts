@@ -1,6 +1,7 @@
 import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../Popover/logic';
 import { mentionSuggestClassNames } from './classNames';
 import type {
+  MentionFieldRect,
   MentionKeyAction,
   MentionKeyInput,
   MentionOption,
@@ -175,6 +176,23 @@ export const planMentionSuggest = ({
     ...vertical,
   };
 };
+
+/**
+ * Поле для плана у виртуального якоря — редактора оформленного текста (ADR-067,
+ * решение 7): `element` — узел с фокусом и набором, `caret` — прямоугольник «@»
+ * с набранным (`clientRect()` подсказки TipTap).
+ *
+ * Над полем и под ним считается от строки каретки, а не от всего узла: редактор
+ * бывает длиннее окна, и «над полем» уехало бы вместе с началом документа. Лист
+ * (ниже 768) — во всю ширину узла, панель — левым краем под «@».
+ */
+export const resolveMentionVirtualField = (
+  element: MentionFieldRect,
+  caret: MentionFieldRect,
+): { field: MentionFieldRect; caretLeft: number } => ({
+  field: { left: element.left, top: caret.top, bottom: caret.bottom, width: element.width },
+  caretLeft: caret.left - element.left,
+});
 
 /** План — в инлайн-стиль. Без плана панель вставлена, но не видна: ей нечем встать. */
 export const resolveMentionPanelStyle = (

@@ -18,6 +18,7 @@ export type {
   LiveResyncSignal,
   LiveSignal,
   LiveTrackerSignal,
+  LiveWikiSignal,
 } from '../core';
 export {
   APPEARANCE_CHANGED_EVENT,
@@ -34,6 +35,7 @@ export {
   isAppearancePreference,
   LICENSE_EVENT,
   LIVE_EVENT,
+  LIVE_WIKI_ACCESS_CHANGED,
   notifyAppearanceChanged,
   notifyGrantsChanged,
   notifyLicense,
@@ -95,10 +97,13 @@ export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
 export type {
+  MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
+  MentionSuggestHandle,
   MentionSuggestProps,
   MentionSuggestStatus,
+  MentionVirtualAnchor,
 } from './MentionSuggest';
 export { MentionSuggest } from './MentionSuggest';
 export type {
