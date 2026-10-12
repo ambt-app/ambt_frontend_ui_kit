@@ -16,12 +16,15 @@ export const RichTextLink = Link.extend({
       },
     };
   },
+  // Проверка адреса — и при отрисовке: документ приходит JSON-ом мимо
+  // `parseHTML`, и `javascript:` в нём иначе стал бы настоящей ссылкой, по
+  // которой в чтении браузер и перешёл бы. Чужой адрес — текст без ссылки.
   renderHTML({ HTMLAttributes }) {
-    return [
-      'a',
-      mergeAttributes(HTMLAttributes, { target: '_blank', rel: 'noopener noreferrer' }),
-      0,
-    ];
+    const { href, ...rest } = HTMLAttributes;
+    if (!isRichTextLinkHref(href)) {
+      return ['span', rest, 0];
+    }
+    return ['a', mergeAttributes(rest, { href, target: '_blank', rel: 'noopener noreferrer' }), 0];
   },
 }).configure({
   openOnClick: false,

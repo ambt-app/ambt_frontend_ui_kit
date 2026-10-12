@@ -206,6 +206,59 @@ describe('RichTextEditor (react) — nodes', () => {
   });
 });
 
+describe('RichTextEditor (react) — attributes outside the whitelist', () => {
+  // Документ приходит JSON-ом мимо разбора HTML: адрес ссылки и прочие атрибуты
+  // сверяются с белым списком при открытии и при отрисовке.
+  it('never draws a javascript: link and refuses to edit such a document', async () => {
+    const onChange = vi.fn();
+    const evil: RichTextDocument = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+              text: 'открыть',
+            },
+          ],
+        },
+      ],
+    };
+    render(
+      <RichTextEditor
+        content={evil}
+        label="Текст страницы"
+        onChange={onChange}
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+    expect(field()).toHaveAttribute('contenteditable', 'false');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(field().querySelector('[href]')).toBeNull();
+    expect(field()).toHaveTextContent('открыть');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses a heading level the schema does not know', async () => {
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            { type: 'heading', attrs: { level: 5 }, content: [{ type: 'text', text: 'h' }] },
+          ],
+        }}
+        label="Текст страницы"
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+  });
+});
+
 describe('RichTextEditor (react) — mentions', () => {
   it('asks the consumer for people after «@» and inserts the chosen one', async () => {
     const user = userEvent.setup();

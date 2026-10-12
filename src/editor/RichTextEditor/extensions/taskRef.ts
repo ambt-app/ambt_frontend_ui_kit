@@ -6,7 +6,7 @@ import { TaskRefView } from '../views/TaskRefView';
 /** Ключ задачи в тексте: не часть слова — ни буквы, ни цифры, ни «_» и «-» рядом. */
 const KEY = '[A-Z][A-Z0-9]{1,9}-[1-9]\\d{0,17}';
 const TYPED = new RegExp(`(?:^|[^\\p{L}\\p{N}_-])(${KEY})([\\s.,;:!?)\\]»])$`, 'u');
-const PASTED = new RegExp(`(?<![\\p{L}\\p{N}_-])(${KEY})(?![\\p{L}\\p{N}_])`, 'gu');
+const PASTED = new RegExp(`(?<![\\p{L}\\p{N}_-])(${KEY})(?![\\p{L}\\p{N}_-])`, 'gu');
 
 /** Ключ в коде и в ссылке — текст: чипом он стал бы не тем, что написано. */
 const isPlainText = (state: EditorState, from: number, to: number): boolean => {
