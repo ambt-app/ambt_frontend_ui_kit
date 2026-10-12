@@ -1,4 +1,6 @@
+import { ArchiveIcon, HistoryIcon } from '@ambt-app/icons/react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Banner } from './Banner';
@@ -14,7 +16,10 @@ const meta: Meta<typeof Banner> = {
     description: 'Потом задачи и доски удаляются без возможности вернуть.',
   },
   argTypes: {
-    tone: { control: 'inline-radio', options: ['info', 'warning', 'danger', 'neutral'] },
+    tone: {
+      control: 'inline-radio',
+      options: ['info', 'warning', 'danger', 'neutral', 'notice'],
+    },
   },
 };
 
@@ -85,4 +90,64 @@ export const Neutral: Story = {
       'Архив хранится 90 дней с момента архивации, затем доски и задачи удаляются безвозвратно. Восстановить можно в любой момент до удаления — задачи вернутся в свои колонки.',
     icon: <span style={{ fontFamily: 'var(--fm)', fontSize: 11, color: 'var(--warn)' }}>◷</span>,
   },
+};
+
+/** Ширины колонки страницы вики: 1440 — 720, 375 — 343 (поля 16). */
+const PAGE_WIDTHS = [720, 343] as const;
+
+const takeover = (
+  <Button size="small" variant="secondary" tone="default">
+    Забрать правку
+  </Button>
+);
+
+/**
+ * K-26 — плашка над страницей вики (WK-17, WK-19, WK-29.5). Одна форма: слева
+ * аватар 24 или иконка 18, справа кнопки `small`; «не правит» — рамка --warn
+ * (`attention`). Узко кнопки уходят второй строкой.
+ */
+export const Notice: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      {PAGE_WIDTHS.map((width) => (
+        <div key={width} style={{ display: 'flex', flexDirection: 'column', gap: 16, width }}>
+          <Banner
+            tone="notice"
+            icon={<Avatar size={24}>КК</Avatar>}
+            title="Сейчас правит К. Кузнецова · с 14:05"
+          />
+          <Banner
+            tone="notice"
+            attention
+            icon={<Avatar size={24}>КК</Avatar>}
+            title="К. Кузнецова не правит с 14:20"
+            action={takeover}
+          />
+          <Banner
+            tone="notice"
+            icon={<Avatar size={24}>ТА</Avatar>}
+            title="Правка передана: Т. Алиев"
+          />
+          <Banner
+            tone="notice"
+            icon={<HistoryIcon width={18} height={18} />}
+            title="Вы смотрите версию 9 от 26 авг"
+            action={
+              <>
+                <Button size="small">Восстановить эту версию</Button>
+                <Button size="small" variant="secondary" tone="default">
+                  К текущей версии
+                </Button>
+              </>
+            }
+          />
+          <Banner
+            tone="notice"
+            icon={<ArchiveIcon width={18} height={18} />}
+            title="Пространство «Разработка» в архиве — страницы только для чтения"
+          />
+        </div>
+      ))}
+    </div>
+  ),
 };

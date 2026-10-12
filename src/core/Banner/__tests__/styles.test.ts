@@ -69,3 +69,44 @@ describe.each([
     });
   });
 });
+
+/** Плашка над страницей вики (K-26; `WikiPage.dc.html`, WK-17.1…17.14). */
+describe('Banner notice styles', () => {
+  const root = `.${bannerClassNames.notice}`;
+
+  it('кладёт плашку на --s2 с рамкой --line и переносом ряда', () => {
+    expect(scssDeclarations(rules, root)).toStrictEqual({
+      'flex-wrap': 'wrap',
+      gap: '10px 12px',
+      'align-items': 'center',
+      padding: '10px 12px',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--rc)',
+      background: 'var(--s2)',
+    });
+  });
+
+  it('меняет рамку на --warn у «не правит с …» (WK-17.4)', () => {
+    expect(scssDeclarations(rules, `${root}.${bannerClassNames.attention}`)).toStrictEqual({
+      'border-color': 'var(--warn)',
+    });
+  });
+
+  it('держит текст базисом 200 и 13/600/1.45, кнопки — группой с переносом', () => {
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.copy}`)).toStrictEqual({
+      flex: '1 1 200px',
+    });
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.title}`)).toStrictEqual({
+      'line-height': '1.45',
+    });
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.action}`)).toStrictEqual({
+      'flex-wrap': 'wrap',
+      gap: '8px',
+      'align-items': 'flex-start',
+    });
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.icon}`)).toStrictEqual({
+      'margin-top': '0',
+      color: 'var(--sub)',
+    });
+  });
+});

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { taskChipClassNames } from '../classNames';
+import { resolveTaskChipLabel, resolveTaskChipView } from '../logic';
+
+describe('resolveTaskChipView', () => {
+  // WK-09.1: тип, ключ, название, точка и слово.
+  it('shows the type, the title and the status dot of a live task', () => {
+    const view = resolveTaskChipView({
+      type: 'story',
+      statusTone: 'progress',
+      hasTitle: true,
+      hasStatus: true,
+    });
+
+    expect(view.rootClassName).toBe(taskChipClassNames.root);
+    expect(view.typeClassName).toBe(`${taskChipClassNames.type} ${taskChipClassNames.typeStory}`);
+    expect(view.dotClassName).toBe(`${taskChipClassNames.dot} ${taskChipClassNames.dotProgress}`);
+    expect(view).toMatchObject({
+      showType: true,
+      showTitle: true,
+      showStatus: true,
+      showDot: true,
+    });
+  });
+
+  // WK-09.3: нет доступа — только ключ.
+  it('keeps only the key without access to the tracker', () => {
+    expect(resolveTaskChipView({ hasTitle: false, hasStatus: false })).toMatchObject({
+      showType: false,
+      showTitle: false,
+      showStatus: false,
+      showDot: false,
+    });
+  });
+
+  // WK-09.4: пунктир, без иконки и точки, слово «в архиве».
+  it('drops the type and the dot of an archived task', () => {
+    const view = resolveTaskChipView({
+      type: 'task',
+      archived: true,
+      hasTitle: true,
+      hasStatus: true,
+    });
+
+    expect(view.rootClassName).toBe(`${taskChipClassNames.root} ${taskChipClassNames.archived}`);
+    expect(view).toMatchObject({ showType: false, showStatus: true, showDot: false });
+  });
+});
+
+describe('resolveTaskChipLabel', () => {
+  it('reads the key, the whole title and the status', () => {
+    expect(
+      resolveTaskChipLabel({
+        taskKey: 'DEV-14',
+        title: 'Перенести авторизацию на новый шлюз',
+        status: 'В работе',
+      }),
+    ).toBe('DEV-14 · Перенести авторизацию на новый шлюз · В работе');
+    expect(resolveTaskChipLabel({ taskKey: 'OPS-7' })).toBe('OPS-7');
+  });
+});

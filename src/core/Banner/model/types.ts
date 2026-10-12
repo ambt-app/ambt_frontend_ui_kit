@@ -4,12 +4,20 @@
  * `warning` — плашка предупреждения на --s2 с рамкой --warn (предел колонок,
  * :1854). `danger` — плашка отказа в форме модалки на --s2 с рамкой --err
  * (:1746, :1780, :1798), читается сразу. Глиф «!» у обеих передаёт потребитель.
+ * `notice` — плашка над страницей вики (K-26): кто правит, передача правки,
+ * старая версия, пространство в архиве. Слева аватар 24 или иконка 18, справа
+ * кнопки; узко кнопки уходят второй строкой. Рамка --warn — `attention`.
  */
-export type BannerTone = 'info' | 'warning' | 'danger' | 'neutral';
+export type BannerTone = 'info' | 'warning' | 'danger' | 'neutral' | 'notice';
 
 /** Всё, что нужно ядру для расчёта вида баннера, без типов конкретного фреймворка. */
 export interface BannerViewInput {
   tone?: BannerTone;
+  /**
+   * Только у `notice`: рамка --warn вместо --line — «К. Кузнецова не правит
+   * с 14:20» (K-26, WK-17.4). Смысл несут слова, рамка его лишь подчёркивает.
+   */
+  attention?: boolean;
   hasIcon?: boolean;
   hasTitle?: boolean;
   hasDescription?: boolean;

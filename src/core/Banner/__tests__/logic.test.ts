@@ -39,4 +39,18 @@ describe('resolveBannerView', () => {
     expect(view.showDescription).toBe(false);
     expect(view.showAction).toBe(true);
   });
+
+  // K-26: плашка над страницей вики; рамка --warn — только у неё.
+  it('applies the notice tone and its attention border only to it', () => {
+    expect(resolveBannerView({ tone: 'notice' }).rootClassName).toBe(
+      `${bannerClassNames.root} ${bannerClassNames.notice}`,
+    );
+    expect(resolveBannerView({ tone: 'notice', attention: true }).rootClassName).toBe(
+      `${bannerClassNames.root} ${bannerClassNames.notice} ${bannerClassNames.attention}`,
+    );
+    expect(resolveBannerView({ tone: 'neutral', attention: true }).rootClassName).not.toContain(
+      bannerClassNames.attention,
+    );
+    expect(resolveBannerView({ tone: 'notice', attention: true }).role).toBe('status');
+  });
 });

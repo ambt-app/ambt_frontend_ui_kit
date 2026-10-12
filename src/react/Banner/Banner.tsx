@@ -4,6 +4,7 @@ import type { BannerProps } from './model/types';
 
 export const Banner: FC<BannerProps> = ({
   tone = 'info',
+  attention = false,
   title,
   description,
   icon,
@@ -13,6 +14,7 @@ export const Banner: FC<BannerProps> = ({
 }) => {
   const view = resolveBannerView({
     tone,
+    attention,
     hasIcon: Boolean(icon),
     hasTitle: Boolean(title),
     hasDescription: Boolean(description),

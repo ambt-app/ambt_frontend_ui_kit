@@ -62,6 +62,8 @@ export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
 export type { BannerProps, BannerTone } from './Banner';
 export { Banner } from './Banner';
+export type { BreadcrumbItem, BreadcrumbsCollapse, BreadcrumbsProps } from './Breadcrumbs';
+export { Breadcrumbs } from './Breadcrumbs';
 export type {
   ButtonIconPosition,
   ButtonProps,
@@ -164,6 +166,8 @@ export {
 } from './Table';
 export type { TabsDot, TabsItem, TabsProps, TabsVariant } from './Tabs';
 export { Tabs } from './Tabs';
+export type { TaskChipProps, TaskChipStatusTone, TaskChipType } from './TaskChip';
+export { TaskChip } from './TaskChip';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
 export type { TextareaProps } from './Textarea';
@@ -178,3 +182,5 @@ export type {
   ToastViewportProps,
 } from './Toast';
 export { Toast, ToastProvider, ToastViewport } from './Toast';
+export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
+export { VersionList } from './VersionList';
