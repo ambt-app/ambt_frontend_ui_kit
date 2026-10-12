@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import type { MentionOption, MentionSuggestStatus } from '../../core';
 import { Textarea } from '../Textarea';
 import { MentionSuggest } from './MentionSuggest';
+import type { MentionSuggestHandle } from './model/types';
 
 const PEOPLE: MentionOption[] = [
   { value: 'u1', label: 'Д. Соколова', hint: 'd.sokolova@taiga.team', initials: 'ДС' },
@@ -30,10 +31,7 @@ const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: 
   const [at, setAt] = useState<number | null>(null);
 
   const query = at === null ? '' : value.slice(at + 1).toLowerCase();
-  const options = people.filter(
-    (person) =>
-      person.label.toLowerCase().includes(query) || person.hint?.toLowerCase().includes(query),
-  );
+  const options = matching(people, query);
 
   return (
     <div
@@ -84,6 +82,110 @@ const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: 
   );
 };
 
+/** Участники, у которых имя или почта содержат набранное после «@». */
+const matching = (people: MentionOption[], query: string): MentionOption[] =>
+  people.filter(
+    (person) =>
+      person.label.toLowerCase().includes(query) || person.hint?.toLowerCase().includes(query),
+  );
+
+/**
+ * Редактор оформленного текста (ADR-067, решение 7): якорь без поля ввода.
+ * Место «@» здесь отдаёт диапазон выделения, а нажатия редактор передаёт
+ * ручке подсказки — так её подключит редактор кита 1.19 через подсказку TipTap.
+ */
+const EditorDemo = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: DemoProps) => {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const handle = useRef<MentionSuggestHandle>(null);
+  const [mention, setMention] = useState<{ range: Range; query: string } | null>(null);
+
+  // «@» перед кареткой в текущем текстовом узле — диапазон от «@» до каретки.
+  const track = (): void => {
+    const selection = window.getSelection();
+    const node = selection?.focusNode;
+    if (!selection?.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE) {
+      setMention(null);
+      return;
+    }
+    const before = (node.textContent ?? '').slice(0, selection.focusOffset);
+    const match = /(?:^|\s)@(\S*)$/.exec(before);
+    if (!match) {
+      setMention(null);
+      return;
+    }
+    const query = match[1] ?? '';
+    const range = document.createRange();
+    range.setStart(node, selection.focusOffset - query.length - 1);
+    range.setEnd(node, selection.focusOffset);
+    setMention({ range, query: query.toLowerCase() });
+  };
+
+  return (
+    <div style={{ padding: '40px 30px', maxWidth: 720 }}>
+      {/* biome-ignore lint/a11y/useSemanticElements: contenteditable редактора — оформленный текст, а textarea держит только строку */}
+      <div
+        ref={setElement}
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Текст страницы"
+        contentEditable
+        suppressContentEditableWarning
+        tabIndex={0}
+        style={{
+          minHeight: 240,
+          padding: 12,
+          border: 'var(--bw) solid var(--line)',
+          borderRadius: 'var(--rc)',
+          lineHeight: 1.6,
+        }}
+        onInput={track}
+        onClick={track}
+        onKeyUp={(event) => {
+          if (event.key.startsWith('Arrow') && mention === null) {
+            track();
+          }
+        }}
+        onKeyDown={(event) => {
+          handle.current?.onKeyDown(event.nativeEvent);
+        }}
+      >
+        Протокол встречи. Наберите «@» в тексте — подсказка встанет под ним, а на узком экране — над
+        строкой каретки во всю ширину редактора.
+      </div>
+      <MentionSuggest
+        ref={handle}
+        open={mention !== null}
+        anchor={
+          element && mention
+            ? { element, getRect: () => mention.range.getBoundingClientRect() }
+            : null
+        }
+        options={mention ? matching(people, mention.query) : []}
+        status={status}
+        presentation={presentation}
+        label="Упомянуть участника"
+        emptyText="Никого не нашли"
+        errorText="Список участников не загрузился — упомянуть можно позже"
+        loadingText="Загрузка…"
+        onSelect={(option) => {
+          if (mention) {
+            const text = document.createTextNode(`@${option.label} `);
+            mention.range.deleteContents();
+            mention.range.insertNode(text);
+            const after = document.createRange();
+            after.setStartAfter(text);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(after);
+          }
+          setMention(null);
+        }}
+        onClose={() => setMention(null)}
+      />
+    </div>
+  );
+};
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Composer> = {
   title: 'UI/MentionSuggest',
@@ -116,3 +218,16 @@ export const LoadError: Story = { args: { status: 'error' } };
 
 /** Справочник ещё грузится (макетом не задано, решение L3-21). */
 export const Loading: Story = { args: { status: 'loading' } };
+
+/**
+ * Виртуальный якорь (ADR-067, решение 7): редактор вместо поля ввода. Место «@»
+ * отдаёт редактор, клавиши — через ручку `onKeyDown`, над полем и под ним — от
+ * строки каретки.
+ */
+export const VirtualAnchor: Story = { render: (args) => <EditorDemo {...args} /> };
+
+/** То же на 375: лист во всю ширину редактора над строкой каретки. */
+export const VirtualAnchorNarrow: Story = {
+  args: { presentation: 'sheet' },
+  render: (args) => <EditorDemo {...args} />,
+};

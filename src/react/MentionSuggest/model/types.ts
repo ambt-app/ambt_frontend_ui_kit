@@ -1,11 +1,47 @@
+import type { Ref } from 'react';
 import type {
+  MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
   MentionSuggestStatus,
   SheetPresentation,
 } from '../../../core';
 
-export type { MentionOption, MentionSuggestCloseReason, MentionSuggestStatus };
+export type { MentionFieldRect, MentionOption, MentionSuggestCloseReason, MentionSuggestStatus };
+
+/**
+ * Якорь без поля ввода — редактор оформленного текста (ADR-067, решение 7).
+ * Каретку `contenteditable` номером символа не найти: место «@» отдаёт сам
+ * редактор (`clientRect()` подсказки TipTap).
+ */
+export interface MentionVirtualAnchor {
+  /**
+   * Узел с фокусом и набором — `contenteditable` редактора. Ему подсказка ставит
+   * `aria-controls`, `aria-activedescendant` и `aria-autocomplete`, по его уходу
+   * фокуса просит закрыться, его рост и прокрутку отслеживает. Лист ниже 768 —
+   * во всю его ширину.
+   */
+  element: HTMLElement;
+  /**
+   * Прямоугольник «@» с набранным в координатах окна (`DOMRect` подходит).
+   * Читается на каждом замере; `null` — места нет, подсказка вставлена, но не
+   * видна.
+   */
+  getRect: () => MentionFieldRect | null;
+}
+
+/** Ручка подсказки — для якоря без поля ввода. */
+export interface MentionSuggestHandle {
+  /**
+   * Нажатие в узле виртуального якоря. У такого якоря подсказка своего
+   * слушателя клавиш не вешает: редактор сам разбирает нажатия и отдаёт их сюда
+   * (`onKeyDown` подсказки TipTap), иначе Enter и стрелки сработали бы дважды.
+   * `true` — нажатие забрано: у события уже вызваны `preventDefault` и
+   * `stopPropagation`, редактору его не обрабатывать. Подсказка закрыта —
+   * всегда `false`.
+   */
+  onKeyDown: (event: KeyboardEvent) => boolean;
+}
 
 export interface MentionSuggestProps {
   /** Подсказка открыта. Открывает и закрывает потребитель: он разбирает «@». */
@@ -14,13 +50,18 @@ export interface MentionSuggestProps {
    * Поле, у каретки которого стоит подсказка. Фокус остаётся в нём: пока
    * подсказка открыта, она забирает у поля стрелки, Enter, Tab и Esc и ставит
    * ему `aria-controls`, `aria-activedescendant` и `aria-autocomplete="list"`.
+   *
+   * Без поля ввода — виртуальный якорь `{ element, getRect }` (редактор): место
+   * «@» даёт `getRect`, клавиши редактор передаёт через `ref` (`onKeyDown`
+   * ручки), над полем и под ним — от строки каретки, а не от всего узла.
    */
-  anchor: HTMLTextAreaElement | HTMLInputElement | null;
+  anchor: HTMLTextAreaElement | HTMLInputElement | MentionVirtualAnchor | null;
   /**
    * Номер символа «@» в значении поля: от 768 левый край панели встаёт под
    * ним (K-14). Ниже 768 подсказка над полем во всю ширину, номер не нужен.
+   * У виртуального якоря не нужен: место «@» даёт `getRect`. По умолчанию 0.
    */
-  caretIndex: number;
+  caretIndex?: number;
   /** Участники — уже отфильтрованные по набранному. */
   options: readonly MentionOption[];
   /** Выбран участник: Enter, Tab или нажатие на строку. */
@@ -48,4 +89,6 @@ export interface MentionSuggestProps {
   className?: string;
   /** Основа `id` списка и строк. По умолчанию — свой `useId`. */
   id?: string;
+  /** Ручка: нажатия виртуального якоря (`onKeyDown`). Полю ввода не нужна. */
+  ref?: Ref<MentionSuggestHandle>;
 }

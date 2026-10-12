@@ -1,14 +1,17 @@
 import {
   type FC,
   type MouseEvent,
+  useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  type MentionFieldRect,
   type MentionPlan,
   measureFixedOrigin,
   measureMentionLimit,
@@ -21,11 +24,12 @@ import {
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
+  resolveMentionVirtualField,
   resolveSelectDropdownTarget,
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
-import type { MentionSuggestProps } from './model/types';
+import type { MentionSuggestProps, MentionVirtualAnchor } from './model/types';
 
 const samePlan = (a: MentionPlan | null, b: MentionPlan): boolean =>
   a !== null &&
@@ -35,6 +39,10 @@ const samePlan = (a: MentionPlan | null, b: MentionPlan): boolean =>
   a.width === b.width &&
   a.maxWidth === b.maxWidth &&
   a.maxHeight === b.maxHeight;
+
+/** Якорь без поля ввода: место «@» отдаёт редактор, а не номер символа. */
+const isVirtualAnchor = (anchor: MentionSuggestProps['anchor']): anchor is MentionVirtualAnchor =>
+  anchor !== null && 'getRect' in anchor;
 
 /** Нажатие в панели фокус из поля не уводит: набор продолжается, клавиатура не прячется. */
 const keepFieldFocus = (event: MouseEvent): void => {
@@ -50,11 +58,16 @@ const keepFieldFocus = (event: MouseEvent): void => {
  * ей (`resolveMentionKey`) и дальше не идут — ни к обработчикам поля
  * потребителя (⌘/Ctrl+Enter отправки модификатором и так не забирается), ни
  * к шторке, которую Esc иначе закрыл бы. Уход фокуса из поля просит закрыть.
+ *
+ * Виртуальный якорь `{ element, getRect }` — редактор оформленного текста
+ * (ADR-067, решение 7): место «@» даёт `getRect`, а нажатия редактор передаёт
+ * сам через ручку (`ref`, `onKeyDown`) — своего слушателя клавиш у такого
+ * якоря нет.
  */
 export const MentionSuggest: FC<MentionSuggestProps> = ({
   open,
   anchor,
-  caretIndex,
+  caretIndex = 0,
   options,
   onSelect,
   onClose,
@@ -66,6 +79,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   presentation = 'auto',
   className,
   id: idProp,
+  ref,
 }) => {
   const generatedId = useId();
   const id = idProp ?? generatedId;
@@ -73,7 +87,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const optionId = (index: number): string => `${id}-option-${index}`;
   const panelRef = useRef<HTMLDivElement>(null);
   const resolved = useSheetPresentation(presentation);
-  const shown = open && anchor !== null;
+  const virtual = isVirtualAnchor(anchor) ? anchor : null;
+  /** Узел с фокусом: поле ввода или `element` виртуального якоря. */
+  const element: HTMLElement | null = isVirtualAnchor(anchor) ? anchor.element : anchor;
+  const shown = open && element !== null;
   const view = resolveMentionSuggestView({
     presentation: resolved,
     status,
@@ -92,8 +109,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
    * Свежие значения для слушателей поля: они вешаются на время открытия, а
    * выдача и обработчики потребителя новые на каждый набранный символ.
    */
-  const latest = useRef({ options, active, count: 0, onSelect, onClose });
+  const latest = useRef({ shown, placed: false, options, active, count: 0, onSelect, onClose });
   latest.current = {
+    shown,
+    // Панель видна: у виртуального якоря место «@» найдено (`getRect` дал
+    // прямоугольник). Пока его нет, панель скрыта — и выбирать по невидимому
+    // списку нельзя. Путь поля ввода прежний: его место есть всегда.
+    placed: virtual === null || plan !== null,
     options,
     active,
     count: view.showList ? options.length : 0,
@@ -101,9 +123,44 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     onClose,
   };
 
+  /**
+   * Нажатие в поле, пока подсказка открыта: `true` — забрано, дальше не идёт.
+   * Один разбор на оба якоря: у поля ввода его зовёт свой слушатель, у
+   * виртуального — редактор через ручку.
+   */
+  const handleKey = useCallback((event: KeyboardEvent): boolean => {
+    const current = latest.current;
+    if (!current.shown) {
+      return false;
+    }
+    const action = resolveMentionKey(event, { count: current.count, active: current.active });
+    // Скрытая панель (место «@» не найдено) забирает только Esc: Enter остаётся
+    // новой строкой, стрелки — кареткой.
+    if (!action || (!current.placed && action.type !== 'close')) {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (action.type === 'close') {
+      current.onClose('escape');
+      return true;
+    }
+    const option = current.options[action.index];
+    if (option) {
+      if (action.type === 'move') {
+        setActiveValue(option.value);
+      } else {
+        current.onSelect(option);
+      }
+    }
+    return true;
+  }, []);
+
+  useImperativeHandle(ref, () => ({ onKeyDown: handleKey }), [handleKey]);
+
   useLayoutEffect(() => {
-    setPortalTarget(shown ? resolveSelectDropdownTarget(anchor) : null);
-  }, [shown, anchor]);
+    setPortalTarget(shown ? resolveSelectDropdownTarget(element) : null);
+  }, [shown, element]);
 
   // Новое открытие — выбор с первого участника.
   useEffect(() => {
@@ -120,12 +177,25 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
 
   // Место панели: у каретки над полем (от 768) или над полем во всю ширину.
   // Перемер — на ресайзе окна, на сдвиге видимой области (клавиатура iOS), на
-  // прокрутке и на росте самого поля.
+  // прокрутке и на росте самого поля. Виртуальный якорь потребитель передаёт
+  // заново, когда место «@» сдвигается (подсказка TipTap — на каждом
+  // `onUpdate`): новый якорь — новый замер.
   useLayoutEffect(() => {
-    if (!shown || !portalTarget || !anchor) {
+    if (!shown || !portalTarget || !anchor || !element) {
       setPlan(null);
       return;
     }
+    /** Поле для плана; `null` — «@» негде поставить. */
+    const place = (): { field: MentionFieldRect; caretLeft: number } | null => {
+      if (isVirtualAnchor(anchor)) {
+        const caret = anchor.getRect();
+        return caret ? resolveMentionVirtualField(element.getBoundingClientRect(), caret) : null;
+      }
+      return {
+        field: anchor.getBoundingClientRect(),
+        caretLeft: resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left,
+      };
+    };
     raiseSelectDropdown(panelRef.current);
     const measure = (): void => {
       // Видимая полоса — в координатах поля: начало `fixed` плюс сдвиг видимой
@@ -138,9 +208,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         top: visibleTop,
         bottom: visibleTop + (area?.height ?? window.innerHeight),
       };
+      const at = place();
+      if (!at) {
+        setPlan(null);
+        return;
+      }
       const next = planMentionSuggest({
-        field: anchor.getBoundingClientRect(),
-        caretLeft: resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left,
+        ...at,
         viewport: { width: window.innerWidth, height: window.innerHeight },
         presentation: resolved,
         visible,
@@ -152,23 +226,23 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     measure();
     const viewport = window.visualViewport;
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    observer?.observe(anchor);
+    observer?.observe(element);
     // Набор после «@» переносит строку: номер «@» тот же, а место — другое.
     // Рамка поля при этом может не меняться, и наблюдатель молчал бы.
-    anchor.addEventListener('input', measure);
+    element.addEventListener('input', measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     viewport?.addEventListener('resize', measure);
     viewport?.addEventListener('scroll', measure);
     return () => {
       observer?.disconnect();
-      anchor.removeEventListener('input', measure);
+      element.removeEventListener('input', measure);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, caretIndex, resolved, panelWidth]);
+  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
@@ -194,80 +268,70 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   // Поле — всплывающий список по APG: связь со списком и активная строка.
   // Прежние значения потребителя возвращаются на закрытии.
   useLayoutEffect(() => {
-    if (!shown || !anchor) {
+    if (!shown || !element) {
       return;
     }
     const previous = {
-      controls: anchor.getAttribute('aria-controls'),
-      autocomplete: anchor.getAttribute('aria-autocomplete'),
+      controls: element.getAttribute('aria-controls'),
+      autocomplete: element.getAttribute('aria-autocomplete'),
     };
-    anchor.setAttribute('aria-controls', listId);
-    anchor.setAttribute('aria-autocomplete', 'list');
+    element.setAttribute('aria-controls', listId);
+    element.setAttribute('aria-autocomplete', 'list');
     return () => {
       for (const [name, value] of [
         ['aria-controls', previous.controls],
         ['aria-autocomplete', previous.autocomplete],
       ] as const) {
         if (value === null) {
-          anchor.removeAttribute(name);
+          element.removeAttribute(name);
         } else {
-          anchor.setAttribute(name, value);
+          element.setAttribute(name, value);
         }
       }
-      anchor.removeAttribute('aria-activedescendant');
+      element.removeAttribute('aria-activedescendant');
     };
-  }, [shown, anchor, listId]);
+  }, [shown, element, listId]);
 
   useLayoutEffect(() => {
-    if (!shown || !anchor) {
+    if (!shown || !element) {
       return;
     }
     if (active >= 0) {
-      anchor.setAttribute('aria-activedescendant', `${id}-option-${active}`);
+      element.setAttribute('aria-activedescendant', `${id}-option-${active}`);
     } else {
-      anchor.removeAttribute('aria-activedescendant');
+      element.removeAttribute('aria-activedescendant');
     }
-  }, [shown, anchor, active, id]);
+  }, [shown, element, active, id]);
 
   // Клавиатура поля. Слушатель на самом поле: нативный, он успевает раньше
   // обработчиков React у потребителя, и забранное нажатие до них не доходит.
+  // У виртуального якоря слушателя нет — нажатия приходят через ручку.
+  const listensKeys = shown && !virtual;
   useEffect(() => {
-    if (!shown || !anchor) {
+    if (!listensKeys || !element) {
       return;
     }
     const onKeyDown = (event: KeyboardEvent): void => {
-      const current = latest.current;
-      const action = resolveMentionKey(event, { count: current.count, active: current.active });
-      if (!action) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (action.type === 'close') {
-        current.onClose('escape');
-        return;
-      }
-      const option = current.options[action.index];
-      if (!option) {
-        return;
-      }
-      if (action.type === 'move') {
-        setActiveValue(option.value);
-      } else {
-        current.onSelect(option);
-      }
+      handleKey(event);
     };
+    element.addEventListener('keydown', onKeyDown);
+    return () => {
+      element.removeEventListener('keydown', onKeyDown);
+    };
+  }, [listensKeys, element, handleKey]);
+
+  useEffect(() => {
+    if (!shown || !element) {
+      return;
+    }
     const onBlur = (): void => {
       latest.current.onClose('blur');
     };
-    const field: HTMLElement = anchor;
-    field.addEventListener('keydown', onKeyDown);
-    field.addEventListener('blur', onBlur);
+    element.addEventListener('blur', onBlur);
     return () => {
-      field.removeEventListener('keydown', onKeyDown);
-      field.removeEventListener('blur', onBlur);
+      element.removeEventListener('blur', onBlur);
     };
-  }, [shown, anchor]);
+  }, [shown, element]);
 
   if (!shown || !portalTarget) {
     return null;

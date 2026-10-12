@@ -217,10 +217,12 @@ export {
 export { LICENSE_EVENT, notifyLicense } from './License';
 export {
   LIVE_EVENT,
+  LIVE_WIKI_ACCESS_CHANGED,
   type LiveRelated,
   type LiveResyncSignal,
   type LiveSignal,
   type LiveTrackerSignal,
+  type LiveWikiSignal,
   notifyLive,
 } from './Live';
 export {
@@ -249,6 +251,7 @@ export {
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
+  resolveMentionVirtualField,
   type TextCaretPosition,
 } from './MentionSuggest';
 export {
