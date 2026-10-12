@@ -2,6 +2,8 @@ import { drawerClassNames } from './classNames';
 import type { DrawerView, DrawerViewInput } from './model/types';
 
 export const resolveDrawerView = ({
+  side = 'right',
+  flush = false,
   closing,
   hasOverline = false,
   hasHeading = false,
@@ -10,10 +12,17 @@ export const resolveDrawerView = ({
   hasDock = false,
   className,
 }: DrawerViewInput): DrawerView => ({
-  className: [drawerClassNames.layer, closing ? drawerClassNames.layerClosing : '', className]
+  className: [
+    drawerClassNames.layer,
+    side === 'left' ? drawerClassNames.layerLeft : '',
+    closing ? drawerClassNames.layerClosing : '',
+    className,
+  ]
     .filter(Boolean)
     .join(' '),
-  panelClassName: drawerClassNames.panel,
+  panelClassName: flush
+    ? `${drawerClassNames.panel} ${drawerClassNames.panelFlush}`
+    : drawerClassNames.panel,
   headerClassName: [drawerClassNames.header, hasOverline ? drawerClassNames.headerOverline : '']
     .filter(Boolean)
     .join(' '),
@@ -26,12 +35,14 @@ export const resolveDrawerView = ({
   bodyClassName: drawerClassNames.body,
   dockClassName: drawerClassNames.dock,
   showDock: hasDock,
-  labelledByHeading: !hasHeading,
+  // Без шапки называть панель нечем, кроме строки `title`.
+  labelledByHeading: !hasHeading && !flush,
   actionsClassName: drawerClassNames.actions,
   actionsStartClassName: drawerClassNames.actionsStart,
   actionsSpacerClassName: drawerClassNames.actionsSpacer,
-  showActions: hasActions || hasActionsStart,
+  showActions: !flush && (hasActions || hasActionsStart),
   showActionsStart: hasActionsStart,
+  showChrome: !flush,
 });
 
 /**

@@ -1,0 +1,305 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Дерево страниц пространства вики (K-19; `WikiTree.dc.html` :30–59). Оболочка
+ * панели — имя пространства, «⋯», поиск, подпись «Страницы» — у потребителя;
+ * кит рисует ряды, заглушки, сбой и «+ Страница» внизу. Колонка во всю высоту:
+ * ряды прокручиваются, «+ Страница» прибита к низу. */
+.ambt-tree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+/* Ряды — `flex column; gap:1px; padding:4px 0` (`WikiTree` :30). В макете
+ * `overflow:hidden`, но у вики нет предела страниц — ряды прокручиваются. */
+.ambt-tree__tree {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+}
+
+/* Ряд 30: `margin:0 8px; padding:0 4px 0 (4 + уровень·14); gap:2px;
+ * border-radius:var(--ri)` (`WikiTree` :33). Поле слева — инлайном из ядра
+ * (`resolveTreeIndent`), здесь — правое. */
+.ambt-tree__row {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 30px;
+  margin: 0 8px;
+  padding-right: 4px;
+  border-radius: var(--ri);
+  font-size: 13.5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+/* Под курсором и открытая — одна подложка --s2 (`WikiTree` :105). */
+.ambt-tree__row:hover,
+.ambt-tree__row--selected {
+  background: var(--s2);
+}
+
+/* Маркер открытой — у левого края ряда, с уровнем не сдвигается (`WikiTree` :34). */
+.ambt-tree__row--selected::before {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: var(--mw);
+  background: var(--accent);
+  content: '';
+}
+
+/* Кольцо внутрь ряда: ряды стоят вплотную, внешнее налезало бы на соседей. */
+.ambt-tree__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ambt-tree__row--disabled {
+  cursor: default;
+}
+
+/* Клетка раскрытия 20 — и у листа без детей, чтобы названия стояли ровно. */
+.ambt-tree__toggle-cell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+/* Шеврон 14 --sub: раскрыт — вниз, свёрнут — вправо (как `.ambt-menu__chevron`). */
+.ambt-tree__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+}
+
+.ambt-tree__toggle svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
+}
+
+.ambt-tree__toggle--open svg {
+  transform: none;
+}
+
+.ambt-tree__label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ambt-tree__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-tree__row--selected .ambt-tree__title {
+  font-weight: 500;
+}
+
+.ambt-tree__row--disabled .ambt-tree__title {
+  color: var(--sub);
+}
+
+.ambt-tree__note {
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «+» 24 с глифом 14 --sub (`WikiTree` :40). На панели — под курсором и в фокусе
+ * ряда: место за ним держится, и название не прыгает при наведении. */
+.ambt-tree__add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.ambt-tree__add svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ambt-tree__row:hover .ambt-tree__add,
+.ambt-tree__row:focus-within .ambt-tree__add,
+.ambt-tree--add-always .ambt-tree__add {
+  visibility: visible;
+}
+
+.ambt-tree__add:focus-visible,
+.ambt-tree__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Заглушки (WK-03.8): ряд высотой как у дерева, клетка 12×10 и полоса 10. */
+.ambt-tree__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+}
+
+.ambt-tree__skeleton-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  margin: 0 8px;
+  padding-right: 4px;
+}
+
+.ambt-tree__skeleton-cell {
+  width: 12px;
+  height: 10px;
+}
+
+.ambt-tree__skeleton-line {
+  height: 10px;
+}
+
+/* Сбой (WK-03.9): «Не удалось загрузить страницы», пояснение, «Повторить». */
+.ambt-tree__error {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  margin: 4px 16px;
+}
+
+.ambt-tree__error-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ambt-tree__error-text {
+  margin: 0 0 8px;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Подпись загрузки для скринридера — вне экрана, но в дереве доступности. */
+.ambt-tree__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* «+ Страница» внизу панели (`WikiTree` :55–59): линия сверху, кнопка 30. */
+.ambt-tree__footer {
+  flex: none;
+  padding: 6px 0;
+  border-top: var(--bw) solid var(--line);
+}
+
+.ambt-tree__add-root {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  height: 30px;
+  margin: 0 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ri);
+  background: transparent;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ambt-tree__add-root:hover {
+  background: var(--s2);
+}
+
+.ambt-tree__add-root:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Лист 375 (WK-04.9): ряды 44, кегль 15, клетка 24, «+» 36, маркер 24. */
+.ambt-tree--lg .ambt-tree__row {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.ambt-tree--lg .ambt-tree__row--selected::before {
+  top: 10px;
+  bottom: 10px;
+}
+
+.ambt-tree--lg .ambt-tree__toggle-cell {
+  width: 24px;
+  height: 24px;
+}
+
+.ambt-tree--lg .ambt-tree__add {
+  width: 36px;
+  height: 36px;
+}
+
+.ambt-tree--lg .ambt-tree__skeleton-row {
+  height: 44px;
+}
+
+.ambt-tree--lg .ambt-tree__footer {
+  padding: 4px 0 10px;
+}
+
+.ambt-tree--lg .ambt-tree__add-root {
+  height: 44px;
+  font-size: 15px;
+}

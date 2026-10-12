@@ -94,3 +94,23 @@ describe('isDrawerAnimated', () => {
     expect(isDrawerAnimated(null)).toBe(false);
   });
 });
+
+// K-31: шторка слева от края рейла и панель без шапки кита.
+describe('resolveDrawerView — side and flush', () => {
+  it('puts the drawer on the left and keeps the right one as it was', () => {
+    expect(resolveDrawerView({ side: 'left' }).className).toBe(
+      `${drawerClassNames.layer} ${drawerClassNames.layerLeft}`,
+    );
+    expect(resolveDrawerView({}).className).toBe(drawerClassNames.layer);
+  });
+
+  it('drops the kit chrome and names the panel by the title when flush', () => {
+    const view = resolveDrawerView({ flush: true, hasActions: true });
+
+    expect(view.panelClassName).toBe(`${drawerClassNames.panel} ${drawerClassNames.panelFlush}`);
+    expect(view.showChrome).toBe(false);
+    expect(view.showActions).toBe(false);
+    expect(view.labelledByHeading).toBe(false);
+    expect(resolveDrawerView({}).showChrome).toBe(true);
+  });
+});

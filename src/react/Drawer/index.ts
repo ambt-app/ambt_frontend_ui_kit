@@ -1,2 +1,2 @@
 export { Drawer } from './Drawer';
-export type { DrawerProps } from './model/types';
+export type { DrawerProps, DrawerSide } from './model/types';

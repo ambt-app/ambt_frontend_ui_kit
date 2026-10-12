@@ -88,7 +88,7 @@ export type { CommentLinkProps, CommentMentionProps, CommentProps } from './Comm
 export { Comment, CommentLink, CommentMention } from './Comment';
 export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
-export type { DrawerProps } from './Drawer';
+export type { DrawerProps, DrawerSide } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
@@ -182,5 +182,15 @@ export type {
   ToastViewportProps,
 } from './Toast';
 export { Toast, ToastProvider, ToastViewport } from './Toast';
+export type {
+  TreeAddRoot,
+  TreeAddVisibility,
+  TreeItem,
+  TreeLabels,
+  TreeProps,
+  TreeSize,
+  TreeStatus,
+} from './Tree';
+export { Tree } from './Tree';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
 export { VersionList } from './VersionList';

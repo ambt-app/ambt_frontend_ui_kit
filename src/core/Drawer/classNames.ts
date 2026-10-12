@@ -7,7 +7,11 @@
 export const drawerClassNames = {
   layer: 'ambt-drawer',
   layerClosing: 'ambt-drawer--closing',
+  /** Шторка слева от края рейла (K-31). */
+  layerLeft: 'ambt-drawer--left',
   panel: 'ambt-drawer__panel',
+  /** Панель без полей кита: шапку рисует содержимое. */
+  panelFlush: 'ambt-drawer__panel--flush',
   header: 'ambt-drawer__header',
   headerOverline: 'ambt-drawer__header--overline',
   overline: 'ambt-drawer__overline',

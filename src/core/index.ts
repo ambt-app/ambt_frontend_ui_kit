@@ -179,6 +179,7 @@ export {
   resolveCopyFieldView,
 } from './CopyField';
 export {
+  type DrawerSide,
   type DrawerView,
   type DrawerViewInput,
   drawerClassNames,
@@ -598,6 +599,26 @@ export {
   toast,
   toastClassNames,
 } from './Toast';
+export {
+  flattenTree,
+  resolveTreeIndent,
+  resolveTreeKey,
+  resolveTreeRowView,
+  resolveTreeTabIndex,
+  resolveTreeView,
+  TREE_SKELETON_ROWS,
+  type TreeAddVisibility,
+  type TreeItem,
+  type TreeKeyAction,
+  type TreeRow,
+  type TreeRowView,
+  type TreeRowViewInput,
+  type TreeSize,
+  type TreeStatus,
+  type TreeView,
+  type TreeViewInput,
+  treeClassNames,
+} from './Tree';
 export {
   nextVersionIndex,
   resolveVersionListView,

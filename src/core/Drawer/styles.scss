@@ -365,3 +365,26 @@
   padding: 8px 0;
   letter-spacing: 0.08em;
 }
+
+/* Шторка слева (K-31; `WikiScreen.dc.html` :54–55, WK-03.4): панель «Страницы»
+ * вики на 768 выезжает от края рейла. Затемнение — то же, от `--ovL`: рейл не
+ * гаснет. Панель 320 с рамкой справа; кадры входа и выхода зеркалит
+ * `--ovDir`, а `overflow: hidden` слоя срезает перелёт по краю рейла. */
+.ambt-drawer--left {
+  --ovDir: -1;
+
+  justify-content: flex-start;
+
+  > .ambt-drawer__panel {
+    width: min(320px, 100%);
+    border-right: var(--bw) solid var(--line);
+    border-left: 0;
+  }
+}
+
+/* Без шапки и полей кита: шапку с «Закрыть ✕» рисует содержимое. После
+ * мобильного правила панели — специфичность та же, побеждает порядок. */
+.ambt-drawer__panel--flush {
+  padding: 0;
+}
+
