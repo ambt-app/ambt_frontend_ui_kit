@@ -1,0 +1,30 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Полоса одним отрезком (`WikiDoc.dc.html` :92, WK-10.3): дорожка 6 --line со
+ * скруглением --rp, заливка --accent внутри неё. «Место для файлов» (WK-30) — 8. */
+.ambt-progress-bar {
+  display: flex;
+  box-sizing: border-box;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--rp);
+  background: var(--line);
+}
+
+.ambt-progress-bar--8 {
+  height: 8px;
+}
+
+.ambt-progress-bar__fill {
+  border-radius: var(--rp);
+  background: var(--accent);
+}
+
+.ambt-progress-bar__fill--warn {
+  background: var(--warn);
+}
+
+.ambt-progress-bar__fill--err {
+  background: var(--err);
+}

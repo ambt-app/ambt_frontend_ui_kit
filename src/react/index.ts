@@ -56,6 +56,13 @@ export type {
   ActionSheetProps,
 } from './ActionSheet';
 export { ActionSheet, ActionSheetItem } from './ActionSheet';
+export type {
+  AttachmentAction,
+  AttachmentKind,
+  AttachmentRowProps,
+  AttachmentStatus,
+} from './AttachmentRow';
+export { AttachmentRow } from './AttachmentRow';
 export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { Avatar } from './Avatar';
 export type { BadgeProps, BadgeStatus } from './Badge';
@@ -92,6 +99,8 @@ export type { DrawerProps, DrawerSide } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
+export type { ImageViewerProps } from './ImageViewer';
+export { ImageViewer } from './ImageViewer';
 export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
 export { InlineEdit } from './InlineEdit';
 export type { InputProps, InputType, InputVariant } from './Input';
@@ -127,6 +136,8 @@ export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';
 export { Popup, PopupItem } from './Popup';
 export type { ProgressProps } from './Progress';
 export { Progress } from './Progress';
+export type { ProgressBarProps, ProgressBarSize, ProgressBarTone } from './ProgressBar';
+export { ProgressBar } from './ProgressBar';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
 export type {
@@ -192,5 +203,7 @@ export type {
   TreeStatus,
 } from './Tree';
 export { Tree } from './Tree';
+export type { UploadZoneProps } from './UploadZone';
+export { UploadZone } from './UploadZone';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
 export { VersionList } from './VersionList';
