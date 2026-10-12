@@ -79,6 +79,48 @@ describe('rich text schema — fixtures (ADR-067, decision 6)', () => {
   });
 });
 
+describe('rich text schema — no edits the person did not make', () => {
+  // TrailingNode дописывал пустой абзац на любую транзакцию, даже на смену
+  // выделения, если документ кончается не абзацем: щелчок становился правкой.
+  it('keeps a document that ends in a heading as it is when the caret moves', () => {
+    const doc: RichTextJSON = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Итог' }] },
+      ],
+    };
+    const editor = create(doc as JSONContent, { element: document.createElement('div') });
+    // Транзакция без правки — как от щелчка или стрелки.
+    editor.view.dispatch(editor.state.tr.setMeta('click', true));
+    expect(editor.getJSON()).toEqual(doc);
+  });
+});
+
+describe('rich text schema — marks on inline atoms', () => {
+  // Жирный поверх упоминания и ключа задачи ProseMirror ставит и на них.
+  it('keeps bold over a mention and a task chip', () => {
+    const doc: RichTextJSON = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', marks: [{ type: 'bold' }], text: 'Дежурный ' },
+            {
+              type: 'mention',
+              attrs: { id: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11' },
+              marks: [{ type: 'bold' }],
+            },
+            { type: 'taskRef', attrs: { key: 'DEV-14' }, marks: [{ type: 'bold' }] },
+          ],
+        },
+      ],
+    };
+    expect(checkRichTextDocument(doc)).toEqual([]);
+    expect(create(doc as JSONContent).getJSON()).toEqual(doc);
+  });
+});
+
 describe('rich text schema — what the editor refuses', () => {
   it('reports a document with a node outside the whitelist', () => {
     const onContentError = vi.fn();

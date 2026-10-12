@@ -242,6 +242,31 @@ describe('RichTextEditor (react) — attributes outside the whitelist', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('refuses a javascript: link on an inline atom', async () => {
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'mention',
+                  attrs: { id: PERSON },
+                  marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+                },
+              ],
+            },
+          ],
+        }}
+        label="Текст страницы"
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+  });
+
   it('refuses a heading level the schema does not know', async () => {
     render(
       <RichTextEditor

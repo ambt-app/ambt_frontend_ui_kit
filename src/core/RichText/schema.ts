@@ -143,6 +143,12 @@ export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
         fail(path, node.type);
         return;
       }
+      // Метки бывают и у строчных атомов: жирный поверх упоминания ProseMirror
+      // ставит и на него. Правила те же, что у текста, — и ссылка тоже только
+      // http(s).
+      if (node.type !== 'text') {
+        checkMarks(node.marks ?? [], path);
+      }
       switch (node.type) {
         case 'text': {
           attrsOnly(node, path, []);
@@ -372,10 +378,24 @@ export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
     });
   };
 
+  // У блоков, строк и ячеек меток не бывает вовсе.
+  const blockMarks = (node: RichTextJSON, path: string): void => {
+    if (INLINE.has(node.type)) {
+      return;
+    }
+    if (node.marks !== undefined && node.marks.length > 0) {
+      fail(`${path}.marks`, `${node.type}.marks`);
+    }
+    children(node).forEach((child, index) => {
+      blockMarks(child, `${path}.content[${index}]`);
+    });
+  };
+
   if (doc.type !== 'doc') {
     fail('', doc.type);
     return issues;
   }
+  blockMarks(doc, 'doc');
   attrsOnly(doc, '', []);
   if (children(doc).length === 0) {
     fail('content', 'doc.empty');
