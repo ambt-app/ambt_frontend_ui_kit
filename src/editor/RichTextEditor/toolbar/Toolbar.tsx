@@ -25,6 +25,7 @@ import {
   richTextClassNames,
 } from '../../../core/RichText';
 import {
+  canInsertRichTextTable,
   canRunRichTextToggle,
   insertRichTextTable,
   isRichTextToggle,
@@ -98,7 +99,7 @@ export const Toolbar = ({
       ) as Record<Exclude<RichTextToggle, 'link'>, boolean>,
       // Ссылкой становится выделение (WK-12.17): без него — только правка готовой.
       canLink: !current.state.selection.empty || current.isActive('link'),
-      canTable: current.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+      canTable: canInsertRichTextTable(current),
     }),
   });
 
@@ -167,7 +168,11 @@ export const Toolbar = ({
   };
 
   let index = compact ? 0 : 1;
-  const tabIndex = (at: number): 0 | -1 => (at === stop ? 0 : -1);
+  // Остановка Tab — всегда на одной из кнопок: панель могла сократиться (375),
+  // а запомненная кнопка — пропасть.
+  const count = (compact ? 0 : 1) + groups.reduce((sum, group) => sum + group.length, 0);
+  const current = Math.min(stop, count - 1);
+  const tabIndex = (at: number): 0 | -1 => (at === current ? 0 : -1);
 
   return (
     <div

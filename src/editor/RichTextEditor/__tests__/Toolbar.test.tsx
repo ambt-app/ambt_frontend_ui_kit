@@ -100,6 +100,27 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
     ).toHaveFocus();
   });
 
+  // Панель короче без перемонтирования: потребитель убрал «Файл».
+  it('keeps exactly one Tab stop when the toolbar gets shorter', async () => {
+    const user = userEvent.setup();
+    const props = {
+      content: DOC,
+      label: 'Текст страницы',
+      labels: { ...LABELS, actions: { ...LABELS?.actions, file: 'Файл' } },
+      presentation: 'panel' as const,
+    };
+    const { rerender } = render(<RichTextEditor {...props} onAttachFile={() => undefined} />);
+    screen.getByRole('button', { name: 'Стиль текста: Абзац' }).focus();
+    // ← со стиля текста — на последнюю кнопку, «Файл».
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Файл' })).toHaveFocus();
+    rerender(<RichTextEditor {...props} />);
+    const stops = within(screen.getByRole('toolbar'))
+      .getAllByRole('button')
+      .filter((button) => button.getAttribute('tabindex') === '0');
+    expect(stops).toHaveLength(1);
+  });
+
   it('toggles a mark on the selection and shows it pressed', async () => {
     const { user, onChange } = setup();
     await user.click(field());

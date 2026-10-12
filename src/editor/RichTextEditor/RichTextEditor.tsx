@@ -16,11 +16,12 @@ import {
   nextRichTextSlashIndex,
   type RichTextJSON,
   type RichTextSlashBlock,
+  type RichTextSlashBlockSpec,
   resolveRichTextView,
   richTextClassNames,
 } from '../../core/RichText';
 import { useSheetPresentation } from '../../react/shared/useSheetPresentation';
-import { runRichTextSlashBlock } from './commands';
+import { canRunRichTextSlashBlock, runRichTextSlashBlock } from './commands';
 import { mergeRichTextLabels, RichTextContext, type RichTextContextValue } from './context';
 import {
   createRichTextExtensions,
@@ -93,27 +94,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const keyboard = useKeyboardInset(view.editable && compact);
   const labels = useMemo(() => mergeRichTextLabels(labelsProp), [labelsProp]);
 
-  const slashBlocks = useMemo(
-    () =>
-      slash === null
-        ? []
-        : filterRichTextSlashBlocks({
-            query: slash.query,
-            labels: labels.blocks,
-            compact,
-            available: (id) =>
-              (id !== 'image' || onInsertImage !== undefined) &&
-              (id !== 'file' || onAttachFile !== undefined),
-          }),
-    [slash, labels, compact, onInsertImage, onAttachFile],
-  );
-
   const latest = useRef({
     onChange,
     onMentionQuery,
     invalid,
     slash,
-    slashBlocks,
+    slashBlocks: [] as RichTextSlashBlockSpec[],
     slashActive,
     labels,
     onInsertImage,
@@ -124,7 +110,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onMentionQuery,
     invalid,
     slash,
-    slashBlocks,
+    slashBlocks: latest.current.slashBlocks,
     slashActive,
     labels,
     onInsertImage,
@@ -239,6 +225,25 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       latest.current.onChange?.(current.getJSON());
     },
   });
+
+  const slashBlocks = useMemo(
+    () =>
+      slash === null
+        ? []
+        : filterRichTextSlashBlocks({
+            query: slash.query,
+            labels: labels.blocks,
+            compact,
+            available: (id) =>
+              (id !== 'image' || onInsertImage !== undefined) &&
+              (id !== 'file' || onAttachFile !== undefined) &&
+              (editor === null || canRunRichTextSlashBlock(editor, id)),
+          }),
+    // Где каретка — читается через editor, а меняется вместе с `slash`.
+    [slash, labels, compact, onInsertImage, onAttachFile, editor],
+  );
+
+  latest.current.slashBlocks = slashBlocks;
 
   useEffect(() => {
     editor?.setEditable(view.editable, false);
