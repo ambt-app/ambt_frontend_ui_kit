@@ -1,0 +1,314 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { RichTextDocument } from '../model/types';
+import { RichTextEditor } from '../RichTextEditor';
+
+const DOC: RichTextDocument = {
+  type: 'doc',
+  content: [
+    { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Сервисы' }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'svc-tracker держит доски.' }] },
+  ],
+};
+
+const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Текст страницы' });
+
+/**
+ * ProseMirror меряет каретку (`coordsAtPos`, `posAtCoords`), а jsdom раскладки
+ * не знает: у `Range` нет `getClientRects`, у документа — `elementFromPoint`.
+ * Пустые прямоугольники — как у скрытого узла: каретка есть, координат нет.
+ */
+const emptyRects = (): DOMRectList =>
+  Object.assign([] as DOMRect[], { item: () => null }) as unknown as DOMRectList;
+const layout = {
+  rects: Range.prototype.getClientRects,
+  rect: Range.prototype.getBoundingClientRect,
+  point: document.elementFromPoint,
+};
+beforeAll(() => {
+  Range.prototype.getClientRects = emptyRects;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  document.elementFromPoint = () => null;
+});
+afterAll(() => {
+  Range.prototype.getClientRects = layout.rects;
+  Range.prototype.getBoundingClientRect = layout.rect;
+  document.elementFromPoint = layout.point;
+});
+
+describe('RichTextEditor (react)', () => {
+  it('renders the document headings one step under the page title', () => {
+    render(<RichTextEditor content={DOC} label="Текст страницы" />);
+    expect(field()).toHaveAttribute('contenteditable', 'true');
+    expect(field()).toHaveAttribute('aria-multiline', 'true');
+    expect(field().querySelector('h2')).toHaveTextContent('Сервисы');
+    expect(field().querySelector('h1')).toBeNull();
+  });
+
+  it('reports the edited document, but not the opening', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<RichTextEditor content={DOC} label="Текст страницы" onChange={onChange} />);
+    expect(onChange).not.toHaveBeenCalled();
+
+    // Каретку jsdom ставит в начало документа: щелчок без раскладки её не двигает.
+    await user.click(field());
+    await user.keyboard('!');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const edited = onChange.mock.calls[0]?.[0] as RichTextDocument;
+    expect(edited.content?.[0]).toEqual({
+      type: 'heading',
+      attrs: { level: 1 },
+      content: [{ type: 'text', text: '!Сервисы' }],
+    });
+    expect(edited.content?.[1]).toEqual(DOC.content?.[1]);
+  });
+
+  it('reads with the same component', () => {
+    render(<RichTextEditor content={DOC} label="Текст страницы" editable={false} />);
+    expect(field()).toHaveAttribute('contenteditable', 'false');
+  });
+
+  // Документ вне схемы (h5, чужой узел) — сбой без правки: TipTap открыл бы
+  // пустой документ, и правка записала бы его поверх настоящего.
+  it('shows the failure and stays read-only for a document outside the schema', async () => {
+    const onChange = vi.fn();
+    const outside: RichTextDocument = {
+      type: 'doc',
+      content: [{ type: 'callout', content: [{ type: 'text', text: 'Чужой блок' }] }],
+    };
+    render(
+      <RichTextEditor
+        content={outside}
+        label="Текст страницы"
+        onChange={onChange}
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+    expect(field()).toHaveAttribute('contenteditable', 'false');
+    await act(async () => {
+      field().dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+const PERSON = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+const FORMER = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c99';
+const IMAGE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21';
+
+const NODES: RichTextDocument = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'mention', attrs: { id: PERSON } },
+        { type: 'text', text: ' и ' },
+        { type: 'mention', attrs: { id: FORMER } },
+        { type: 'text', text: ': ' },
+        { type: 'taskRef', attrs: { key: 'DEV-14' } },
+        { type: 'text', text: ', ' },
+        { type: 'taskRef', attrs: { key: 'NOPE-1' } },
+        { type: 'text', text: ' ' },
+        {
+          type: 'text',
+          marks: [{ type: 'link', attrs: { href: 'https://ambt.app' } }],
+          text: 'ссылка',
+        },
+      ],
+    },
+    { type: 'image', attrs: { attachmentId: IMAGE, width: 'small', caption: 'Схема потоков' } },
+    {
+      type: 'taskList',
+      content: [
+        {
+          type: 'taskItem',
+          attrs: { checked: false },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Фикстуры' }] }],
+        },
+      ],
+    },
+  ],
+};
+
+const resolvers = {
+  resolvePerson: (id: string) => (id === PERSON ? { label: 'Д. Соколова' } : null),
+  resolveTask: (key: string) =>
+    key === 'DEV-14' ? { title: 'Схема документа', status: 'В работе', href: '/t/DEV-14' } : null,
+  resolveImage: (id: string) => (id === IMAGE ? { src: '/a/schema.png', name: 'схема.png' } : null),
+};
+
+describe('RichTextEditor (react) — nodes', () => {
+  // NodeView React рисуются порталами после монтирования — первый взгляд через `findBy`.
+  it('draws people, task chips, links and images from the consumer', async () => {
+    render(
+      <RichTextEditor
+        content={NODES}
+        label="Текст страницы"
+        editable={false}
+        labels={{ formerPerson: 'Бывший участник' }}
+        {...resolvers}
+      />,
+    );
+    expect(await screen.findByText('@Д. Соколова')).toBeInTheDocument();
+    expect(screen.getByText('@Бывший участник')).toHaveClass('ambt-rich-text__mention--former');
+    expect(screen.getByRole('link', { name: /DEV-14/ })).toHaveAttribute('href', '/t/DEV-14');
+    // Задачи нет — ключ остаётся текстом (WK-09.1).
+    expect(screen.queryByRole('link', { name: /NOPE-1/ })).toBeNull();
+    expect(field()).toHaveTextContent('NOPE-1');
+    const link = screen.getByRole('link', { name: 'ссылка' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const figure = field().querySelector('figure');
+    expect(figure).toHaveClass('ambt-rich-text__image--small');
+    expect(screen.getByRole('img', { name: 'Схема потоков' })).toHaveAttribute(
+      'src',
+      '/a/schema.png',
+    );
+    expect(figure).toHaveTextContent('Схема потоков');
+  });
+
+  it('opens the image in reading and keeps the checklist read-only', async () => {
+    const user = userEvent.setup();
+    const onOpenImage = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={NODES}
+        label="Текст страницы"
+        editable={false}
+        onOpenImage={onOpenImage}
+        onChange={onChange}
+        {...resolvers}
+      />,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Схема потоков' }));
+    expect(onOpenImage).toHaveBeenCalledWith(IMAGE);
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows a deleted image as a placeholder', async () => {
+    render(
+      <RichTextEditor
+        content={NODES}
+        label="Текст страницы"
+        editable={false}
+        labels={{ imageMissing: 'Картинка удалена' }}
+        resolveImage={() => null}
+      />,
+    );
+    expect(await screen.findByRole('img', { name: 'Картинка удалена' })).toBeInTheDocument();
+  });
+});
+
+describe('RichTextEditor (react) — attributes outside the whitelist', () => {
+  // Документ приходит JSON-ом мимо разбора HTML: адрес ссылки и прочие атрибуты
+  // сверяются с белым списком при открытии и при отрисовке.
+  it('never draws a javascript: link and refuses to edit such a document', async () => {
+    const onChange = vi.fn();
+    const evil: RichTextDocument = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+              text: 'открыть',
+            },
+          ],
+        },
+      ],
+    };
+    render(
+      <RichTextEditor
+        content={evil}
+        label="Текст страницы"
+        onChange={onChange}
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+    expect(field()).toHaveAttribute('contenteditable', 'false');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(field().querySelector('[href]')).toBeNull();
+    expect(field()).toHaveTextContent('открыть');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses a javascript: link on an inline atom', async () => {
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'mention',
+                  attrs: { id: PERSON },
+                  marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+                },
+              ],
+            },
+          ],
+        }}
+        label="Текст страницы"
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+  });
+
+  it('refuses a heading level the schema does not know', async () => {
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            { type: 'heading', attrs: { level: 5 }, content: [{ type: 'text', text: 'h' }] },
+          ],
+        }}
+        label="Текст страницы"
+        errorTitle="Документ не открылся"
+      />,
+    );
+    expect(await screen.findByText('Документ не открылся')).toBeInTheDocument();
+  });
+});
+
+describe('RichTextEditor (react) — mentions', () => {
+  it('asks the consumer for people after «@» and inserts the chosen one', async () => {
+    const user = userEvent.setup();
+    const onMentionQuery = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={{ type: 'doc', content: [{ type: 'paragraph' }] }}
+        label="Текст страницы"
+        onChange={onChange}
+        onMentionQuery={onMentionQuery}
+        mentionOptions={[{ value: PERSON, label: 'Д. Соколова', hint: 'd.sokolova@taiga.team' }]}
+        labels={{ mentionList: 'Упомянуть' }}
+        {...resolvers}
+      />,
+    );
+    await user.click(field());
+    await user.keyboard('@со');
+    expect(onMentionQuery).toHaveBeenLastCalledWith('со');
+    expect(screen.getByRole('listbox', { name: 'Упомянуть' })).toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+    expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+    const last = onChange.mock.calls.at(-1)?.[0] as RichTextDocument;
+    expect(JSON.stringify(last)).toContain(`"type":"mention","attrs":{"id":"${PERSON}"}`);
+    expect(screen.getByText('@Д. Соколова')).toBeInTheDocument();
+  });
+});

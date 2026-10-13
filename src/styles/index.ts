@@ -36,6 +36,7 @@ import '../core/Popup/styles.scss';
 import '../core/Progress/styles.scss';
 import '../core/ProgressBar/styles.scss';
 import '../core/Radio/styles.scss';
+import '../core/RichText/styles.scss';
 import '../core/Select/styles.scss';
 import '../core/Separator/styles.scss';
 import '../core/Skeleton/styles.scss';

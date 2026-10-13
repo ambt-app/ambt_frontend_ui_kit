@@ -1,0 +1,86 @@
+import type { MentionOption, MentionSuggestStatus, TaskChipProps } from '@ambt-app/ui-kit/react';
+import type { JSONContent } from '@tiptap/core';
+import type { HTMLAttributes } from 'react';
+import type { RichTextImageWidth } from '../../../core/RichText';
+
+/** Документ — JSON ProseMirror по схеме ADR-067 (решение 6). */
+export type RichTextDocument = JSONContent;
+
+export type { RichTextImageWidth };
+
+/** Человек для упоминания `@[uuid]`: имя строкой. `former` — ушёл из вики. */
+export interface RichTextPerson {
+  label: string;
+  former?: boolean;
+}
+
+/**
+ * Сводка задачи для чипа K-25: всё, кроме ключа. Нет доступа к трекеру —
+ * пустой объект: останется только ключ. Задачи нет — `null`: ключ текстом.
+ */
+export type RichTextTask = Omit<TaskChipProps, 'taskKey'>;
+
+/** Картинка-вложение: адрес и имя файла. Вложения нет — `null`. */
+export interface RichTextImage {
+  src: string;
+  name: string;
+}
+
+/** Подписи редактора. Умолчания кита — английские, свои — из i18n. */
+export interface RichTextLabels {
+  /** Упоминание человека, которого больше нет: «Бывший участник». */
+  formerPerson: string;
+  /** Имя группы ширины картинки: «Ширина картинки». */
+  imageWidth: string;
+  imageWidthFull: string;
+  imageWidthSmall: string;
+  /** Поле подписи картинки: «Подпись — необязательно». */
+  imageCaption: string;
+  /** Вложение картинки удалено: «Картинка удалена». */
+  imageMissing: string;
+  /** Подсказка упоминаний: имя списка и состояния. */
+  mentionList: string;
+  mentionEmpty: string;
+  mentionLoading: string;
+  mentionError: string;
+}
+
+export interface RichTextEditorProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'content'> {
+  /**
+   * Документ при монтировании. Дальше редактор ведёт его сам: новый документ
+   * снаружи (другая версия, чужая правка) — новый `key` у компонента.
+   */
+  content: RichTextDocument | null;
+  /** Доступное имя поля правки: «Текст страницы». */
+  label: string;
+  /** Править можно; `false` — чтение тем же компонентом (решение 7). */
+  editable?: boolean;
+  /**
+   * Документ после правки — только правки человека и только документа в схеме:
+   * открытие страницы и сбой схемы его не вызывают.
+   */
+  onChange?: (document: RichTextDocument) => void;
+  /** Документ вне схемы: заголовок и текст сбоя. */
+  errorTitle?: string;
+  errorText?: string;
+
+  /** Имя человека по `id` упоминания. Справочник ещё грузится — верните заглушку. */
+  resolvePerson?: (id: string) => RichTextPerson | null;
+  /** Сводка задачи по ключу; `null` — задачи нет, ключ остаётся текстом (WK-09.1). */
+  resolveTask?: (key: string) => RichTextTask | null;
+  /** Адрес картинки по `attachmentId`; `null` — вложение удалено. */
+  resolveImage?: (attachmentId: string) => RichTextImage | null;
+  /** Нажатие по картинке в чтении — просмотр K-30 у потребителя. */
+  onOpenImage?: (attachmentId: string) => void;
+
+  /**
+   * Набранное после «@»: потребитель фильтрует справочник и отдаёт
+   * `mentionOptions`. `null` — подсказка закрылась.
+   */
+  onMentionQuery?: (query: string | null) => void;
+  mentionOptions?: readonly MentionOption[];
+  mentionStatus?: MentionSuggestStatus;
+
+  labels?: Partial<RichTextLabels>;
+}

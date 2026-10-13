@@ -19,6 +19,10 @@
       "types": "./dist/vue/index.d.ts",
       "import": "./dist/vue/index.js"
     },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "import": "./dist/editor/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./fonts.css": "./dist/fonts/fonts.css",
     "./package.json": "./package.json"
@@ -104,6 +108,18 @@
     "vue-tsc": "^3.0.0"
   },
   "dependencies": {
-    "@ambt-app/icons": "^0.7.0"
+    "@ambt-app/icons": "^0.7.0",
+    "@floating-ui/dom": "1.8.0",
+    "@tiptap/core": "3.31.4",
+    "@tiptap/extension-heading": "3.31.4",
+    "@tiptap/extension-link": "3.31.4",
+    "@tiptap/extension-list": "3.31.4",
+    "@tiptap/extension-mention": "3.31.4",
+    "@tiptap/extension-table": "3.31.4",
+    "@tiptap/extensions": "3.31.4",
+    "@tiptap/pm": "3.31.4",
+    "@tiptap/react": "3.31.4",
+    "@tiptap/starter-kit": "3.31.4",
+    "@tiptap/suggestion": "3.31.4"
   }
 }

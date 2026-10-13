@@ -1,0 +1,42 @@
+import { richTextClassNames } from './classNames';
+import type {
+  RichTextHeadingLevel,
+  RichTextHeadingTag,
+  RichTextView,
+  RichTextViewInput,
+} from './model/types';
+
+/**
+ * Оформленный текст вики (K-29; ADR-067, решения 6 и 7). Редактор — TipTap в
+ * подпути `./editor`; здесь — классы и правила, которые от TipTap не зависят.
+ */
+
+/** Уровни заголовков документа (решение 6): h4–h6 в схему не входят. */
+export const RICH_TEXT_HEADING_LEVELS = [
+  1, 2, 3,
+] as const satisfies readonly RichTextHeadingLevel[];
+
+/** Заголовок документа в DOM — на ступень ниже заголовка страницы. */
+export const resolveRichTextHeadingTag = (level: RichTextHeadingLevel): RichTextHeadingTag =>
+  level === 1 ? 'h2' : level === 2 ? 'h3' : 'h4';
+
+export const resolveRichTextView = ({
+  editable,
+  invalid,
+  className,
+}: RichTextViewInput): RichTextView => {
+  const canEdit = editable && !invalid;
+  return {
+    rootClassName: [
+      richTextClassNames.root,
+      canEdit ? undefined : richTextClassNames.rootReadOnly,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    contentClassName: richTextClassNames.content,
+    errorClassName: richTextClassNames.error,
+    showError: invalid,
+    editable: canEdit,
+  };
+};

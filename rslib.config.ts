@@ -10,6 +10,9 @@ export default defineConfig({
       // `vue/index` со своим плагином; ядро не меняется.
       'react/index': './src/react/index.ts',
       'vue/index': './src/vue/index.ts',
+      // Редактор оформленного текста (ADR-067, решение 7): свой вход, чтобы TipTap
+      // не попал в `./react` — синглтон, который хост раздаёт всем продуктам.
+      'editor/index': './src/editor/index.ts',
       // Единственный вход со стилями: токены + CSS компонентов → dist/styles.css.
       // Держится отдельно, чтобы CSS не дублировался по фреймворковым входам.
       styles: './src/styles/index.ts',
@@ -30,6 +33,9 @@ export default defineConfig({
   ],
   output: {
     target: 'web',
+    // Редактор берёт компоненты кита входом `./react`, а не исходниками: в
+    // Module Federation это синглтон хоста, и второй копии кита у ремоута нет.
+    externals: ['@ambt-app/ui-kit/react'],
     // Шрифты — не вход сборки, а готовые файлы: fonts.css и WOFF2 едут в
     // dist/fonts/ как есть, и url() в fonts.css остаются относительными. Их
     // разрешит сборщик того, кто импортирует `@ambt-app/ui-kit/fonts.css`, —
