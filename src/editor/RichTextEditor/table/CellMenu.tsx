@@ -1,22 +1,11 @@
 import { MoreIcon } from '@ambt-app/icons/react';
 import { Menu, MenuItem, Separator } from '@ambt-app/ui-kit/react';
 import type { Editor } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import { isInTable, selectedRect } from '@tiptap/pm/tables';
 import { useEditorState } from '@tiptap/react';
 import { type CSSProperties, type RefObject, useLayoutEffect, useState } from 'react';
 import { richTextClassNames } from '../../../core/RichText';
 import type { RichTextLabels } from '../model/types';
-
-/** Таблица вокруг каретки. */
-const tableAround = (editor: Editor): PMNode | null => {
-  const { $from } = editor.state.selection;
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    if ($from.node(depth).type.name === 'table') {
-      return $from.node(depth);
-    }
-  }
-  return null;
-};
 
 export interface CellMenuProps {
   editor: Editor;
@@ -29,8 +18,9 @@ export interface CellMenuProps {
  * «⋯» ячейки таблицы (WK-15.6, `MenuPanel` `wiki-cell`): кнопка в углу ячейки
  * с кареткой, меню «Таблица» — строка выше и ниже, удалить строку · столбец
  * слева и справа, удалить столбец. Первая строка остаётся заголовками — это
- * держит плагин таблицы, что бы ни сделала команда. Последняя строка или
- * столбец удаляют таблицу целиком.
+ * держит плагин таблицы, что бы ни сделала команда. Удаление по всей оси —
+ * последней строки или столбца либо выделения на все строки или столбцы —
+ * удаляет таблицу целиком.
  */
 export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -77,16 +67,21 @@ export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
     editor.chain().focus()[command]().run();
   };
 
-  // Последняя строка или столбец — удаляется таблица. Считаем сами:
-  // `can().deleteRow()` prosemirror-tables без `dispatch` всегда `true`.
+  // Выделение на все строки (или все столбцы) — удаляется таблица: на такой
+  // оси `deleteRow`/`deleteColumn` prosemirror-tables возвращают `false`, а
+  // `can()` без `dispatch` до этой проверки не доходит и всегда `true`.
   const remove = (what: 'Row' | 'Column') => {
     setAnchor(null);
-    const table = tableAround(editor);
-    const rows = table?.childCount ?? 0;
-    const columns = table?.firstChild?.childCount ?? 0;
-    const last = what === 'Row' ? rows <= 1 : columns <= 1;
+    if (!isInTable(editor.state)) {
+      return;
+    }
+    const rect = selectedRect(editor.state);
+    const whole =
+      what === 'Row'
+        ? rect.top === 0 && rect.bottom === rect.map.height
+        : rect.left === 0 && rect.right === rect.map.width;
     const chain = editor.chain().focus();
-    if (last) {
+    if (whole) {
       chain.deleteTable().run();
     } else if (what === 'Row') {
       chain.deleteRow().run();

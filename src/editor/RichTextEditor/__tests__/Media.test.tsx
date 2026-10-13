@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/core';
+import { CellSelection } from '@tiptap/pm/tables';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mergeRichTextLabels } from '../context';
 import { createRichTextExtensions } from '../extensions';
@@ -230,6 +231,69 @@ describe('RichTextEditor (react) — table cell menu (WK-15.6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Действия с ячейкой' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Удалить строку' }));
     expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph']);
+    editor.destroy();
+    element.remove();
+  });
+
+  it('removes the table when the cell selection covers every row or every column', async () => {
+    const user = userEvent.setup();
+    const labels = mergeRichTextLabels({ ...LABELS, tableColumnDelete: 'Удалить столбец' });
+    // Ячейки по порядку: «Сервис», «Порт», «gateway», «8080».
+    for (const [item, from, to] of [
+      ['Удалить строку', 0, 2],
+      ['Удалить столбец', 2, 3],
+    ] as const) {
+      const element = document.createElement('div');
+      document.body.append(element);
+      const editor = new Editor({
+        element,
+        extensions: createRichTextExtensions({ mention: { current: null } }),
+        content: TABLE,
+      });
+      const cells: number[] = [];
+      editor.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
+          cells.push(pos);
+        }
+      });
+      editor.view.dispatch(
+        editor.state.tr.setSelection(
+          CellSelection.create(editor.state.doc, cells[from] as number, cells[to] as number),
+        ),
+      );
+      const view = render(<CellMenu editor={editor} labels={labels} root={{ current: element }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Действия с ячейкой' }));
+      await user.click(await screen.findByRole('menuitem', { name: item }));
+      expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph']);
+      view.unmount();
+      editor.destroy();
+      element.remove();
+    }
+  });
+
+  // Замок на 375 отклоняет правку внутри таблицы, но не вставку на её границе:
+  // Enter в промежутке перед таблицей ставит абзац над ней.
+  it('locks edits inside the table but not on its boundary', () => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    const editor = new Editor({
+      element,
+      extensions: createRichTextExtensions({
+        mention: { current: null },
+        tableLock: { current: 'Таблицу можно изменить с компьютера' },
+      }),
+      content: TABLE,
+    });
+    editor.view.dispatch(editor.state.tr.insertText('x', 4));
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['table', 'paragraph']);
+    expect(editor.getText()).not.toContain('x');
+
+    editor.view.dispatch(editor.state.tr.insert(0, editor.schema.node('paragraph')));
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual([
+      'paragraph',
+      'table',
+      'paragraph',
+    ]);
     editor.destroy();
     element.remove();
   });

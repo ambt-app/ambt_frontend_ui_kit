@@ -97,6 +97,9 @@ export const createRichTextTableRules = (lock: RichTextTableLock) =>
               return true;
             }
             const tables = tablesOf(state.doc);
+            // Вставка нулевой ширины задевает таблицу, только если стоит внутри:
+            // `pos < from < pos + nodeSize`. На границе (Enter в промежутке перед
+            // таблицей) — правка документа вне таблицы.
             const hits = (from: number, to: number): boolean =>
               tables.some(({ node, pos }) => from < pos + node.nodeSize && to > pos);
             return !tr.steps.some((step) => {
@@ -104,7 +107,7 @@ export const createRichTextTableRules = (lock: RichTextTableLock) =>
               // `from`/`to`, атрибуты узла — `pos`.
               const { from, to, pos } = step as { from?: number; to?: number; pos?: number };
               if (from !== undefined && to !== undefined) {
-                return hits(from, Math.max(to, from + 1));
+                return hits(from, to);
               }
               if (pos !== undefined) {
                 return hits(pos, pos + 1);
