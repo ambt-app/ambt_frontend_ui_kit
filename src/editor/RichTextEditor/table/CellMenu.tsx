@@ -3,8 +3,16 @@ import { Menu, MenuItem, Separator } from '@ambt-app/ui-kit/react';
 import type { Editor } from '@tiptap/core';
 import { isInTable, selectedRect } from '@tiptap/pm/tables';
 import { useEditorState } from '@tiptap/react';
-import { type CSSProperties, type RefObject, useLayoutEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { richTextClassNames } from '../../../core/RichText';
+import type { RichTextCellMenuBridge } from '../extensions/table';
 import type { RichTextLabels } from '../model/types';
 
 export interface CellMenuProps {
@@ -12,7 +20,15 @@ export interface CellMenuProps {
   labels: RichTextLabels;
   /** Корень редактора: от него считаются координаты кнопки. */
   root: RefObject<HTMLDivElement | null>;
+  /** Сюда меню кладёт «открыть»: его зовут Shift+F10 и Mod-Alt-Enter в ячейке. */
+  opener?: RichTextCellMenuBridge;
 }
+
+/** Mod у ProseMirror — ⌘ на Apple, Ctrl на остальных. */
+const MOD =
+  typeof navigator !== 'undefined' && /Mac|iP(hone|[oa]d)/.test(navigator.platform)
+    ? 'Meta'
+    : 'Control';
 
 /**
  * «⋯» ячейки таблицы (WK-15.6, `MenuPanel` `wiki-cell`): кнопка в углу ячейки
@@ -22,9 +38,27 @@ export interface CellMenuProps {
  * последней строки или столбца либо выделения на все строки или столбцы —
  * удаляет таблицу целиком.
  */
-export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
+export const CellMenu = ({ editor, labels, root, opener }: CellMenuProps) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [style, setStyle] = useState<CSSProperties | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  // С клавиатуры меню встаёт у той же кнопки «⋯»; кнопки нет — нет и меню.
+  useEffect(() => {
+    if (!opener) {
+      return;
+    }
+    opener.current = () => {
+      if (!button.current) {
+        return false;
+      }
+      setAnchor(button.current);
+      return true;
+    };
+    return () => {
+      opener.current = null;
+    };
+  }, [opener]);
 
   const cell = useEditorState({
     editor,
@@ -93,12 +127,14 @@ export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={richTextClassNames.cellMenu}
         style={style}
         aria-label={labels.tableMenu}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
+        aria-keyshortcuts={`Shift+F10 ${MOD}+Alt+Enter`}
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
       >
@@ -112,7 +148,14 @@ export const CellMenu = ({ editor, labels, root }: CellMenuProps) => {
         closeLabel={labels.close}
         expandLabel={labels.expand}
         collapseLabel={labels.collapse}
-        onClose={() => setAnchor(null)}
+        onClose={(reason) => {
+          setAnchor(null);
+          // Esc меню отдаёт фокус кнопке «⋯», а она вне порядка Tab: возвращаем
+          // каретку в ту же ячейку.
+          if (reason === 'escape') {
+            editor.commands.focus();
+          }
+        }}
       >
         <MenuItem onClick={() => run('addRowBefore')}>{labels.tableRowBefore}</MenuItem>
         <MenuItem onClick={() => run('addRowAfter')}>{labels.tableRowAfter}</MenuItem>

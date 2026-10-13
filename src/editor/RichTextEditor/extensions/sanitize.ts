@@ -7,7 +7,7 @@ const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF]/g;
 const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 
 /** Текст без управляющих символов; вне кода табуляция и перевод строки — пробел. */
-const cleanText = (text: string, inCode: boolean): string => {
+export const cleanText = (text: string, inCode: boolean): string => {
   const kept = text.replace(CONTROL, '');
   return inCode ? kept : kept.replace(/[\t\n\r]/g, ' ');
 };

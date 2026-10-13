@@ -73,6 +73,11 @@ export interface RichTextTableLock {
   current: string | null;
 }
 
+/** Открыть меню ячейки у каретки; `false` — меню нет (каретка не в таблице, 375). */
+export interface RichTextCellMenuBridge {
+  current: (() => boolean) | null;
+}
+
 export const RICH_TEXT_TABLE_KEY = new PluginKey('richTextTable');
 
 /**
@@ -83,10 +88,21 @@ export const RICH_TEXT_TABLE_KEY = new PluginKey('richTextTable');
  *   документ не прошёл бы белый список.
  * - На 375 таблица только читается: правка внутри неё отклоняется, под ней —
  *   «Таблицу можно изменить с компьютера» с замком.
+ * - Shift+F10 и Mod-Alt-Enter в ячейке открывают её меню (`CellMenu`).
  */
-export const createRichTextTableRules = (lock: RichTextTableLock) =>
+export const createRichTextTableRules = (
+  lock: RichTextTableLock,
+  cellMenu: RichTextCellMenuBridge = { current: null },
+) =>
   Extension.create({
     name: 'richTextTableRules',
+
+    // Меню ячейки с клавиатуры (WCAG 2.1.1): Tab в ячейке забирает переход по
+    // ячейкам, поэтому — сочетание контекстного меню.
+    addKeyboardShortcuts() {
+      const open = (): boolean => cellMenu.current?.() ?? false;
+      return { 'Shift-F10': open, 'Mod-Alt-Enter': open };
+    },
 
     addProseMirrorPlugins() {
       return [

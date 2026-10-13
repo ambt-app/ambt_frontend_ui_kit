@@ -11,6 +11,7 @@ import { RichTextSanitize } from './sanitize';
 import { createRichTextSlash, type RichTextSlashBridge } from './slash';
 import {
   createRichTextTableRules,
+  type RichTextCellMenuBridge,
   RichTextTable,
   RichTextTableCell,
   RichTextTableHeader,
@@ -24,6 +25,7 @@ import {
 } from './uploads';
 
 export type {
+  RichTextCellMenuBridge,
   RichTextMentionBridge,
   RichTextSlashBridge,
   RichTextTableLock,
@@ -46,6 +48,7 @@ export interface RichTextExtensionsInput {
   /** Есть ли загрузка: без неё файл над полем линии места не получает. */
   canDropFiles?: () => boolean;
   tableLock?: RichTextTableLock;
+  cellMenu?: RichTextCellMenuBridge;
 }
 
 export const createRichTextExtensions = ({
@@ -55,6 +58,7 @@ export const createRichTextExtensions = ({
   uploads = { current: null },
   canDropFiles = () => false,
   tableLock = { current: null },
+  cellMenu = { current: null },
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
@@ -77,7 +81,7 @@ export const createRichTextExtensions = ({
   RichTextTable,
   RichTextTableHeader,
   RichTextTableCell,
-  createRichTextTableRules(tableLock),
+  createRichTextTableRules(tableLock, cellMenu),
   RichTextImage,
   createRichTextUploads(uploads),
   createRichTextFileDrop(canDropFiles),

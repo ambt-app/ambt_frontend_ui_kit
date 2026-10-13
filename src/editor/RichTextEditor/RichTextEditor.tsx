@@ -108,6 +108,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const view = resolveRichTextView({ editable, invalid, className });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
+  /** Высота сокращённой панели над клавиатурой; без неё — 0. */
+  const dockBottom = view.editable && compact ? COMPACT_TOOLBAR : 0;
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
@@ -129,6 +131,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   });
   /** 375: таблица только читается, под ней — строка-замок (WK-12.10). */
   const tableLock = useRef<string | null>(null);
+  /** Shift+F10 / Mod-Alt-Enter в ячейке — меню ячейки; открывает его `CellMenu`. */
+  const cellMenu = useRef<(() => boolean) | null>(null);
   const labels = useMemo(() => mergeRichTextLabels(labelsProp), [labelsProp]);
 
   const latest = useRef({
@@ -226,6 +230,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         uploads: uploadsBridge,
         canDropFiles: () => latest.current.canUpload,
         tableLock,
+        cellMenu,
       }),
     [],
   );
@@ -251,6 +256,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         'aria-multiline': 'true',
         'aria-label': label,
       },
+      // 375: низ видимой части — над панелью, а не над клавиатурой. ProseMirror
+      // докручивает каретку, только когда она вышла за край (запас 5px), и
+      // строка прямо над клавиатурой оставалась бы под панелью. `useEditor`
+      // передаёт свойства редактору на каждой отрисовке — смена вида доходит.
+      scrollThreshold: { top: 0, right: 0, bottom: dockBottom, left: 0 },
+      scrollMargin: { top: 5, right: 5, bottom: dockBottom + 5, left: 5 },
       // ⌘K / Ctrl+K — окно ссылки, как в панели. Свойства редактора
       // запоминаются при создании, поэтому вызов — через ref на свежую функцию.
       // Картинка перетаскиванием и из буфера (WK-15): файл грузит потребитель,
@@ -539,7 +550,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
           ),
         )}
         {editor && view.editable && !compact ? (
-          <CellMenu editor={editor} labels={labels} root={root} />
+          <CellMenu editor={editor} labels={labels} root={root} opener={cellMenu} />
         ) : null}
         {toolbar && compact ? (
           <div className={richTextClassNames.toolbarDock} style={{ bottom: keyboard }}>
