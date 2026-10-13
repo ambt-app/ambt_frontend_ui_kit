@@ -8,7 +8,8 @@ import { RichTextEditor } from './RichTextEditor';
  * Оформленный текст вики (K-29; ADR-067, решения 6 и 7) — подпуть `./editor`.
  * Документ — сводная фикстура схемы (`src/editor/fixtures/all.json`): все узлы
  * и метки белого списка. Колонка текста: 720 на 1440 (WikiDoc), 640 на 768,
- * 343 на 375. Панель K-23 и меню «/» K-24 — следующим шагом.
+ * 343 на 375. В правке — панель K-23, подсказка сокращений, меню «/» K-24
+ * и окно ссылки (⌘K или «Ссылка» на выделении).
  */
 
 const PEOPLE: Record<string, string> = {
@@ -47,6 +48,63 @@ const consumer: Pick<
     mentionEmpty: 'Никого не нашли. Человек появится здесь, когда впервые откроет вики',
     mentionLoading: 'Загружаем людей…',
     mentionError: 'Не удалось загрузить людей',
+    placeholder: 'Введите «/», чтобы выбрать блок',
+    toolbar: 'Оформление текста',
+    textStyle: 'Стиль текста',
+    textStyles: {
+      paragraph: 'Абзац',
+      heading1: 'Заголовок 1',
+      heading2: 'Заголовок 2',
+      heading3: 'Заголовок 3',
+    },
+    actions: {
+      bold: 'Жирный',
+      italic: 'Курсив',
+      strike: 'Зачёркнутый',
+      code: 'Код в строке',
+      bulletList: 'Маркированный список',
+      orderedList: 'Нумерованный список',
+      taskList: 'Чек-лист',
+      blockquote: 'Цитата',
+      codeBlock: 'Блок кода',
+      table: 'Таблица',
+      link: 'Ссылка',
+      image: 'Картинка',
+      file: 'Файл',
+    },
+    blocksTitle: 'Блоки',
+    blocks: {
+      heading1: 'Заголовок 1',
+      heading2: 'Заголовок 2',
+      heading3: 'Заголовок 3',
+      bulletList: 'Список',
+      orderedList: 'Нумерованный список',
+      taskList: 'Чек-лист',
+      table: 'Таблица',
+      codeBlock: 'Код',
+      blockquote: 'Цитата',
+      horizontalRule: 'Разделитель',
+      image: 'Картинка',
+      file: 'Файл',
+    },
+    blocksEmpty: 'Нет такого блока',
+    link: 'Ссылка',
+    linkAddress: 'Адрес',
+    linkApply: 'Применить',
+    linkRemove: 'Убрать ссылку',
+    linkErrorScheme: 'Адрес должен начинаться с http:// или https://',
+    linkErrorLength: 'Адрес длиннее 2048 знаков',
+    hintLead: 'Быстрее с клавиатуры:',
+    hintHeading: 'заголовок',
+    hintList: 'список',
+    hintOrdered: 'нумерованный',
+    hintChecklist: 'чек-лист',
+    hintCode: 'код',
+    hintQuote: 'цитата',
+    hintHide: 'Скрыть',
+    close: 'Закрыть',
+    expand: 'Развернуть',
+    collapse: 'Свернуть',
   },
 };
 
@@ -60,6 +118,7 @@ interface PageProps {
 /** Страница вики: колонка текста и подсказка упоминаний по набранному. */
 const Page = ({ width, editable, content }: PageProps) => {
   const [query, setQuery] = useState<string | null>(null);
+  const [hint, setHint] = useState(true);
   const options = Object.entries(PEOPLE)
     .filter(([, name]) => query !== null && name.toLowerCase().includes(query.toLowerCase()))
     .map(([value, label]) => ({
@@ -76,6 +135,11 @@ const Page = ({ width, editable, content }: PageProps) => {
         onMentionQuery={setQuery}
         mentionOptions={options}
         onOpenImage={() => undefined}
+        shortcutsHint={hint}
+        onHideShortcutsHint={() => setHint(false)}
+        onInsertImage={() => undefined}
+        onAttachFile={() => undefined}
+        presentation={width === 343 ? 'sheet' : 'panel'}
         {...consumer}
       />
     </div>
@@ -105,6 +169,14 @@ export const Tablet: Story = { args: { width: 640, editable: true } };
 
 /** 375: таблица и код прокручиваются вбок, «Меньше» — во всю ширину. */
 export const Narrow: Story = { args: { width: 343 } };
+
+/** 375, правка: сокращённая панель над клавиатурой, в «/» — только простой текст. */
+export const NarrowEditing: Story = { args: { width: 343, editable: true } };
+
+/** Пустая страница: «Введите «/», чтобы выбрать блок». */
+export const Empty: Story = {
+  args: { editable: true, content: { type: 'doc', content: [{ type: 'paragraph' }] } },
+};
 
 /** Документ вне схемы: сбой без правки (`enableContentCheck`). */
 export const OutsideSchema: Story = {

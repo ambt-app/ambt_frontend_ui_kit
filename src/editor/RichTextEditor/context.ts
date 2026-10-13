@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { RichTextEditorProps, RichTextLabels } from './model/types';
+import type { RichTextEditorProps, RichTextLabels, RichTextLabelsInput } from './model/types';
 
 /** Умолчания подписей — английские: свои потребитель передаёт из i18n. */
 export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
@@ -13,7 +13,73 @@ export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
   mentionEmpty: 'No one found',
   mentionLoading: 'Loading…',
   mentionError: 'Could not load people',
+  placeholder: 'Type “/” to choose a block',
+  toolbar: 'Text formatting',
+  textStyle: 'Text style',
+  textStyles: {
+    paragraph: 'Paragraph',
+    heading1: 'Heading 1',
+    heading2: 'Heading 2',
+    heading3: 'Heading 3',
+  },
+  actions: {
+    bold: 'Bold',
+    italic: 'Italic',
+    strike: 'Strikethrough',
+    code: 'Inline code',
+    bulletList: 'Bulleted list',
+    orderedList: 'Numbered list',
+    taskList: 'Checklist',
+    blockquote: 'Quote',
+    codeBlock: 'Code block',
+    table: 'Table',
+    link: 'Link',
+    image: 'Image',
+    file: 'File',
+  },
+  blocksTitle: 'Blocks',
+  blocks: {
+    heading1: 'Heading 1',
+    heading2: 'Heading 2',
+    heading3: 'Heading 3',
+    bulletList: 'List',
+    orderedList: 'Numbered list',
+    taskList: 'Checklist',
+    table: 'Table',
+    codeBlock: 'Code',
+    blockquote: 'Quote',
+    horizontalRule: 'Divider',
+    image: 'Image',
+    file: 'File',
+  },
+  blocksEmpty: 'No such block',
+  link: 'Link',
+  linkAddress: 'Address',
+  linkApply: 'Apply',
+  linkRemove: 'Remove link',
+  linkErrorScheme: 'The address must start with http:// or https://',
+  linkErrorLength: 'The address is longer than 2048 characters',
+  hintLead: 'Faster from the keyboard:',
+  hintHeading: 'heading',
+  hintList: 'list',
+  hintOrdered: 'numbered',
+  hintChecklist: 'checklist',
+  hintCode: 'code',
+  hintQuote: 'quote',
+  hintHide: 'Hide',
+  close: 'Close',
+  expand: 'Expand',
+  collapse: 'Collapse',
 };
+
+/** Подписи потребителя поверх умолчаний; группы — по пунктам. */
+export const mergeRichTextLabels = (input: RichTextLabelsInput = {}): RichTextLabels => ({
+  ...RICH_TEXT_DEFAULT_LABELS,
+  ...input,
+  textStyles: { ...RICH_TEXT_DEFAULT_LABELS.textStyles, ...input.textStyles },
+  actions: { ...RICH_TEXT_DEFAULT_LABELS.actions, ...input.actions },
+  blocks: { ...RICH_TEXT_DEFAULT_LABELS.blocks, ...input.blocks },
+});
 
 /**
  * Колбэки потребителя для NodeView: узлы рисуются порталами внутри

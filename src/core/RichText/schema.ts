@@ -18,6 +18,9 @@ export const RICH_TEXT_MAX_DEPTH = 16;
 export const RICH_TEXT_LINK_MAX = 2048;
 const LINK_HREF = /^https?:\/\/\S+$/;
 
+/** Наибольший `start` нумерованного списка — как у svc-wiki. */
+export const RICH_TEXT_LIST_START_MAX = 999_999_999;
+
 /** Подпись картинки — до 300 знаков. */
 export const RICH_TEXT_CAPTION_MAX = 300;
 
@@ -230,7 +233,12 @@ export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
         if (
           node.type === 'orderedList' &&
           start !== undefined &&
-          !(typeof start === 'number' && Number.isInteger(start) && start >= 0)
+          !(
+            typeof start === 'number' &&
+            Number.isInteger(start) &&
+            start >= 0 &&
+            start <= RICH_TEXT_LIST_START_MAX
+          )
         ) {
           fail(`${path}.attrs.start`, 'orderedList.start');
         }

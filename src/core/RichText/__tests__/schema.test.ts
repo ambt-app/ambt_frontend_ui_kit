@@ -93,6 +93,15 @@ describe('rich text schema (core)', () => {
     expect(
       constructs(
         doc({
+          type: 'orderedList',
+          attrs: { start: 1_000_000_000 },
+          content: [{ type: 'listItem', content: [p()] }],
+        }),
+      ),
+    ).toEqual(['orderedList.start']);
+    expect(
+      constructs(
+        doc({
           type: 'bulletList',
           content: [{ type: 'listItem', content: [{ type: 'heading', attrs: { level: 1 } }] }],
         }),
