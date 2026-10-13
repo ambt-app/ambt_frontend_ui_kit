@@ -192,6 +192,18 @@ describe('RichTextEditor (react) — nodes', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // TipTap сам `disabled` не ставит: флажок оставался в обходе Tab, и Space
+  // переключал его и тут же откатывал. Режим меняется без пересоздания пунктов.
+  it('takes the checklist checkbox out of reach while reading', async () => {
+    const props = { content: NODES, label: 'Текст страницы', ...resolvers };
+    const { rerender } = render(<RichTextEditor {...props} editable={false} />);
+    expect(await screen.findByRole('checkbox')).toBeDisabled();
+    rerender(<RichTextEditor {...props} editable />);
+    await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled());
+    rerender(<RichTextEditor {...props} editable={false} />);
+    await waitFor(() => expect(screen.getByRole('checkbox')).toBeDisabled());
+  });
+
   it('shows a deleted image as a placeholder', async () => {
     render(
       <RichTextEditor

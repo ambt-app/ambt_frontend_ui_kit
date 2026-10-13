@@ -7,6 +7,7 @@ import {
   richTextClassNames,
 } from '../../../core/RichText';
 import { useRichTextContext } from '../context';
+import { cleanText } from '../extensions/sanitize';
 
 const cls = (...names: (string | false | null | undefined)[]): string =>
   names.filter(Boolean).join(' ');
@@ -90,7 +91,12 @@ export const ImageView: FC<ReactNodeViewProps> = ({ node, selected, editor, upda
             maxLength={RICH_TEXT_CAPTION_MAX}
             placeholder={labels.imageCaption}
             aria-label={labels.imageCaption}
-            onChange={(event) => updateAttributes({ caption: event.target.value || null })}
+            // Поле `type="text"` срезает только переводы строки: табуляцию,
+            // U+2028/2029 и U+FEFF из буфера белый список не примет — правка
+            // выключилась бы при следующем открытии.
+            onChange={(event) =>
+              updateAttributes({ caption: cleanText(event.target.value, false) || null })
+            }
           />
         </div>
       ) : caption ? (

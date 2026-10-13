@@ -185,6 +185,45 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
     }
   });
 
+  // Строка прямо над клавиатурой для ProseMirror ещё в кадре, но под панелью:
+  // докрутка начинается за 48 до низа видимой части и оставляет запас.
+  it('keeps the caret above the short toolbar at 375', async () => {
+    vi.stubGlobal('visualViewport', {
+      width: 375,
+      height: 400,
+      offsetTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal('innerHeight', 700);
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    // Каретка на 370–390: над клавиатурой (400), но под панелью (352).
+    const rect = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => new DOMRect(16, 370, 0, 20);
+    // Прокручивает только окно: у блоков jsdom нет размеров, и без этого
+    // ProseMirror «прокручивал» бы каждого предка.
+    const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    const scrollLeft = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft');
+    const still = { configurable: true, get: () => 0, set: () => undefined };
+    Object.defineProperty(Element.prototype, 'scrollTop', still);
+    Object.defineProperty(Element.prototype, 'scrollLeft', still);
+    try {
+      const { user } = setup({ presentation: 'sheet' });
+      await user.click(field());
+      scrollBy.mockClear();
+      await user.keyboard('x');
+      expect(scrollBy).toHaveBeenLastCalledWith(0, 390 - 400 + 48 + 5);
+    } finally {
+      Range.prototype.getBoundingClientRect = rect;
+      if (scrollTop && scrollLeft) {
+        Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
+        Object.defineProperty(Element.prototype, 'scrollLeft', scrollLeft);
+      }
+      scrollBy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows the shortcuts hint until it is hidden', async () => {
     const onHide = vi.fn();
     const { user } = setup({ shortcutsHint: true, onHideShortcutsHint: onHide });
@@ -195,6 +234,19 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
 });
 
 describe('RichTextEditor (react) — «/» K-24', () => {
+  // Esc обрабатывает сам `@tiptap/suggestion` (`dispatchExit`): меню
+  // закрывается, «/» остаётся текстом.
+  it('closes the menu on Esc and keeps the «/» as text', async () => {
+    const { user, onChange } = setup({ content: EMPTY });
+    await user.click(field());
+    await user.keyboard('/');
+    expect(screen.getByRole('listbox', { name: 'Блоки' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox', { name: 'Блоки' })).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-controls');
+    expect(last(onChange)).toContain('"text":"/"');
+  });
+
   it('lists the blocks after «/», searches and inserts the chosen one', async () => {
     const { user, onChange } = setup({ content: EMPTY });
     await user.click(field());

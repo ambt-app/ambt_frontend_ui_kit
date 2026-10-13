@@ -198,7 +198,9 @@
     }
   }
 
+  /* В чтении флажок `disabled`: вид тот же, без бледности браузера. */
   &[contenteditable='false'] ul[data-type='taskList'] input {
+    opacity: 1;
     cursor: default;
   }
 
@@ -560,9 +562,10 @@ button.ambt-rich-text__image-picture {
 
 /* 375: сокращённая панель над клавиатурой — кнопки 44 на --sfM, черта сверху.
  * Место снизу под панель и клавиатуру ставит компонент: высота клавиатуры
- * известна только в рантайме. */
-.ambt-rich-text--compact {
-  scroll-padding-bottom: 48px;
+ * известна только в рантайме. Каретку над панелью держит ProseMirror
+ * (`scrollThreshold`/`scrollMargin`), фокус поля — `scroll-margin`. */
+.ambt-rich-text--compact .ambt-rich-text__content {
+  scroll-margin-bottom: 48px;
 }
 
 .ambt-rich-text__toolbar-dock {

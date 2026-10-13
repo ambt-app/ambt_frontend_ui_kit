@@ -2,8 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/core';
 import { CellSelection } from '@tiptap/pm/tables';
+import { EditorContent } from '@tiptap/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mergeRichTextLabels } from '../context';
+import { checkRichTextDocument, type RichTextJSON } from '../../../core/RichText';
+import { mergeRichTextLabels, RichTextContext } from '../context';
 import { createRichTextExtensions } from '../extensions';
 import type { RichTextDocument, RichTextEditorProps } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
@@ -163,6 +165,39 @@ describe('RichTextEditor (react) — images (WK-15)', () => {
   });
 });
 
+describe('RichTextEditor (react) — image caption (WK-15.3)', () => {
+  // `type="text"` срезает только переводы строки — остальное отсекает редактор,
+  // иначе следующее открытие отвергло бы документ.
+  it('keeps only what the whitelist accepts in the caption', async () => {
+    const editor = new Editor({
+      extensions: createRichTextExtensions({ mention: { current: null } }),
+      content: {
+        type: 'doc',
+        content: [{ type: 'image', attrs: { attachmentId: IMAGE, width: 'full', caption: null } }],
+      },
+    });
+    const labels = mergeRichTextLabels({ imageCaption: 'Подпись' });
+    render(
+      <RichTextContext.Provider
+        value={{ labels, resolveImage: () => ({ src: '/a/schema.png', name: 'схема.png' }) }}
+      >
+        <EditorContent editor={editor} />
+      </RichTextContext.Provider>,
+    );
+    act(() => {
+      editor.commands.setNodeSelection(0);
+    });
+    const input = await screen.findByRole('textbox', { name: 'Подпись' });
+    fireEvent.change(input, { target: { value: 'a\tb\u2028c\u2029d\uFEFF\u0007e' } });
+    expect(editor.getJSON().content?.[0]?.attrs?.caption).toBe('a bcde');
+    expect(checkRichTextDocument(editor.getJSON() as RichTextJSON)).toEqual([]);
+
+    fireEvent.change(input, { target: { value: '\uFEFF' } });
+    expect(editor.getJSON().content?.[0]?.attrs?.caption).toBeNull();
+    editor.destroy();
+  });
+});
+
 describe('RichTextEditor (react) — table cell menu (WK-15.6)', () => {
   const rows = (doc: RichTextDocument) =>
     doc.content?.[0]?.content?.map((row) =>
@@ -200,6 +235,52 @@ describe('RichTextEditor (react) — table cell menu (WK-15.6)', () => {
       ['tableHeader:Сервис', 'tableHeader:Порт'],
       ['tableCell:gateway', 'tableCell:8080'],
     ]);
+    editor.destroy();
+    element.remove();
+  });
+
+  // Tab в ячейке забирает переход по ячейкам — меню открывает сочетание
+  // контекстного меню, Esc возвращает каретку в ту же ячейку.
+  it('opens the cell menu from the keyboard and gives the caret back', async () => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    const opener: { current: (() => boolean) | null } = { current: null };
+    const editor = new Editor({
+      element,
+      extensions: createRichTextExtensions({ mention: { current: null }, cellMenu: opener }),
+      content: TABLE,
+    });
+    editor.commands.setTextSelection(4);
+    render(
+      <CellMenu
+        editor={editor}
+        labels={mergeRichTextLabels(LABELS)}
+        root={{ current: element }}
+        opener={opener}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Действия с ячейкой' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Shift+F10 Control+Alt+Enter',
+    );
+
+    for (const keys of [
+      { key: 'F10', shiftKey: true },
+      { key: 'Enter', ctrlKey: true, altKey: true },
+    ]) {
+      fireEvent.keyDown(editor.view.dom, keys);
+      const menu = await screen.findByRole('menu', { name: 'Таблица' });
+      await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement));
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('menu', { name: 'Таблица' })).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(editor.view.dom));
+      expect(editor.state.selection.from).toBe(4);
+    }
+
+    // Каретка вне таблицы — сочетание не занято, меню нет.
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    fireEvent.keyDown(editor.view.dom, { key: 'F10', shiftKey: true });
+    expect(screen.queryByRole('menu', { name: 'Таблица' })).toBeNull();
     editor.destroy();
     element.remove();
   });
