@@ -67,6 +67,19 @@ export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
   hintCode: 'code',
   hintQuote: 'quote',
   hintHide: 'Hide',
+  imageUploading: 'Uploading the image',
+  imageCancel: 'Cancel',
+  imageFailed: 'Did not upload',
+  imageRetry: 'Retry',
+  tableMenu: 'Cell actions',
+  table: 'Table',
+  tableRowBefore: 'Row above',
+  tableRowAfter: 'Row below',
+  tableRowDelete: 'Delete row',
+  tableColumnBefore: 'Column left',
+  tableColumnAfter: 'Column right',
+  tableColumnDelete: 'Delete column',
+  tableLocked: 'The table can be changed on a computer',
   close: 'Close',
   expand: 'Expand',
   collapse: 'Collapse',
@@ -92,6 +105,8 @@ export interface RichTextContextValue
     'resolvePerson' | 'resolveTask' | 'resolveImage' | 'onOpenImage'
   > {
   labels: RichTextLabels;
+  /** 375: картинки и таблицы только для просмотра (WK-12.10). */
+  compact?: boolean;
 }
 
 export const RichTextContext = createContext<RichTextContextValue>({

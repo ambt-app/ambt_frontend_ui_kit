@@ -154,7 +154,10 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
   });
 
   it('offers the short toolbar at 375', () => {
-    setup({ presentation: 'sheet', onInsertImage: () => undefined });
+    setup({
+      presentation: 'sheet',
+      uploadImage: async () => ({ attachmentId: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21' }),
+    });
     const toolbar = screen.getByRole('toolbar');
     expect(within(toolbar).queryByRole('button', { name: /Стиль текста/ })).toBeNull();
     expect(within(toolbar).queryByRole('button', { name: 'Таблица' })).toBeNull();

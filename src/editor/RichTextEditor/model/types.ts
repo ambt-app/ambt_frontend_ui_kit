@@ -80,6 +80,22 @@ export interface RichTextLabels {
   hintCode: string;
   hintQuote: string;
   hintHide: string;
+  /** Место загрузки картинки (WK-15.1…15.2). */
+  imageUploading: string;
+  imageCancel: string;
+  imageFailed: string;
+  imageRetry: string;
+  /** Меню ячейки «⋯» (WK-15.6): имя кнопки, заголовок «Таблица», пункты. */
+  tableMenu: string;
+  table: string;
+  tableRowBefore: string;
+  tableRowAfter: string;
+  tableRowDelete: string;
+  tableColumnBefore: string;
+  tableColumnAfter: string;
+  tableColumnDelete: string;
+  /** 375: строка под таблицей «Таблицу можно изменить с компьютера». */
+  tableLocked: string;
   /** Подписи листа (ADR-058): выход и ручка. */
   close: string;
   expand: string;
@@ -132,8 +148,16 @@ export interface RichTextEditorProps
   shortcutsHint?: boolean;
   /** «Скрыть» в подсказке: потребитель запоминает, что её больше не показывать. */
   onHideShortcutsHint?: () => void;
-  /** «Картинка» в панели и «/»: выбор файла и загрузка — у потребителя. Без него пункта нет. */
-  onInsertImage?: () => void;
+  /**
+   * Загрузка картинки в текст — у потребителя (ADR-068): файл из панели, «/»,
+   * перетаскивания или буфера; `onProgress` — 0–100, `signal` — «Отменить».
+   * Узел встаёт в документ после ответа с `attachmentId`; отказ — «Не
+   * загрузилась» и «Повторить». Без него «Картинки» нет нигде; на 375 — тоже.
+   */
+  uploadImage?: (
+    file: File,
+    options: { signal: AbortSignal; onProgress: (percent: number) => void },
+  ) => Promise<{ attachmentId: string }>;
   /** «Файл» в панели и «/»: файл уходит во «Вложения» страницы, а не в текст (WK-10). */
   onAttachFile?: () => void;
 
