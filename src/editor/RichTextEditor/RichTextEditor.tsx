@@ -107,6 +107,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   uploadImage,
   onAttachFile,
   onDropFiles,
+  emptyHints,
   labels: labelsProp,
   className,
   ...rest
@@ -165,6 +166,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onInsertImage,
     onAttachFile,
     onDropFiles,
+    emptyHints,
   });
   latest.current = {
     uploadImage,
@@ -179,6 +181,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onInsertImage,
     onAttachFile,
     onDropFiles,
+    emptyHints,
   };
 
   // Подсказки TipTap живут в плагинах, их состояние — здесь.
@@ -246,6 +249,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         mention: mentionBridge,
         slash: slashBridge,
         placeholder: () => latest.current.labels.placeholder,
+        emptyHints: () => latest.current.emptyHints ?? {},
         uploads: uploadsBridge,
         canDropFiles: () => latest.current.canUpload,
         tableLock,

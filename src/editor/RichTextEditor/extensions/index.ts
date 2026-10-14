@@ -1,12 +1,13 @@
 import type { Extensions } from '@tiptap/core';
-import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 import { richTextClassNames } from '../../../core/RichText';
+import type { RichTextEmptyHints } from '../model/types';
 import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
 import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
+import { createRichTextPlaceholder } from './placeholder';
 import { RichTextSanitize } from './sanitize';
 import { createRichTextSlash, type RichTextSlashBridge } from './slash';
 import {
@@ -44,6 +45,8 @@ export interface RichTextExtensionsInput {
   slash?: { current: RichTextSlashBridge | null };
   /** Подпись пустой строки читается при каждой отрисовке: подписи меняются без пересоздания. */
   placeholder?: () => string;
+  /** Подсказки пустых строк по узлу-родителю — читаются так же, при каждой отрисовке. */
+  emptyHints?: () => RichTextEmptyHints;
   uploads?: { current: RichTextUploadsBridge | null };
   /** Есть ли загрузка: без неё файл над полем линии места не получает. */
   canDropFiles?: () => boolean;
@@ -55,6 +58,7 @@ export const createRichTextExtensions = ({
   mention,
   slash = { current: null },
   placeholder = () => '',
+  emptyHints = () => ({}),
   uploads = { current: null },
   canDropFiles = () => false,
   tableLock = { current: null },
@@ -89,6 +93,7 @@ export const createRichTextExtensions = ({
   RichTextTaskRef,
   RichTextSanitize,
   createRichTextSlash(slash),
-  // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, только в правке.
-  Placeholder.configure({ placeholder, showOnlyCurrent: true }),
+  // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
+  // подсказка узла — и без неё (WK-21.5); только в правке.
+  createRichTextPlaceholder({ placeholder, emptyHints }),
 ];

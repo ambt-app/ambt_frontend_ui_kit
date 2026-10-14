@@ -37,6 +37,15 @@ export interface RichTextImage {
 }
 
 /** Подписи редактора. Умолчания кита — английские, свои — из i18n. */
+/**
+ * Узлы, у пустой строки которых бывает своя подсказка (`emptyHints`): пункт
+ * чек-листа и пункт списка.
+ */
+export type RichTextEmptyHintNode = 'taskItem' | 'listItem';
+
+/** Подсказки пустых строк по узлу-родителю — `RichTextEditorProps.emptyHints`. */
+export type RichTextEmptyHints = Partial<Record<RichTextEmptyHintNode, string>>;
+
 export interface RichTextLabels {
   /** Упоминание человека, которого больше нет: «Бывший участник». */
   formerPerson: string;
@@ -166,6 +175,13 @@ export interface RichTextEditorProps
    * страницы (WK-10, AMBT-118). Без него такие файлы редактор не принимает.
    */
   onDropFiles?: (files: File[]) => void;
+  /**
+   * Подсказки пустых строк по узлу-родителю, видны в правке всегда, а не только
+   * под кареткой: пустой пункт чек-листа — «упомяните задачу ключом, например
+   * DEV-14» (шаблон «Протокол встречи», WK-21.5, AMBT-140). Остальные пустые
+   * строки — с общей подсказкой `labels.placeholder` под кареткой, как прежде.
+   */
+  emptyHints?: RichTextEmptyHints;
 
   labels?: RichTextLabelsInput;
 }
