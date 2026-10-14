@@ -160,6 +160,12 @@ export interface RichTextEditorProps
   ) => Promise<{ attachmentId: string }>;
   /** «Файл» в панели и «/»: файл уходит во «Вложения» страницы, а не в текст (WK-10). */
   onAttachFile?: () => void;
+  /**
+   * Файлы, брошенные в текст правки или вставленные из буфера, которые не встают
+   * в текст картинкой (не картинки или нет `uploadImage`): уходят во «Вложения»
+   * страницы (WK-10, AMBT-118). Без него такие файлы редактор не принимает.
+   */
+  onDropFiles?: (files: File[]) => void;
 
   labels?: RichTextLabelsInput;
 }

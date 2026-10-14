@@ -53,6 +53,22 @@ import { type RichTextUpload, UploadView } from './views/UploadView';
 const imageFiles = (source: { files: FileList | null } | null): File[] =>
   Array.from(source?.files ?? []).filter((file) => file.type.startsWith('image/'));
 
+/**
+ * Брошенные или вставленные файлы: картинки — в текст, если их есть кому грузить
+ * (`uploadImage`), остальное — во «Вложения» через `onDropFiles` (WK-10).
+ */
+const splitDroppedFiles = (
+  source: { files: FileList | null } | null,
+  canUpload: boolean,
+): { images: File[]; others: File[] } => {
+  const images: File[] = [];
+  const others: File[] = [];
+  for (const file of Array.from(source?.files ?? [])) {
+    (canUpload && file.type.startsWith('image/') ? images : others).push(file);
+  }
+  return { images, others };
+};
+
 type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command'>;
 type SlashState = Pick<RichTextSlashProps, 'clientRect' | 'range' | 'query'>;
 
@@ -90,6 +106,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   onHideShortcutsHint,
   uploadImage,
   onAttachFile,
+  onDropFiles,
   labels: labelsProp,
   className,
   ...rest
@@ -147,6 +164,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     labels,
     onInsertImage,
     onAttachFile,
+    onDropFiles,
   });
   latest.current = {
     uploadImage,
@@ -160,6 +178,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     labels,
     onInsertImage,
     onAttachFile,
+    onDropFiles,
   };
 
   // Подсказки TipTap живут в плагинах, их состояние — здесь.
@@ -265,24 +284,43 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       // ⌘K / Ctrl+K — окно ссылки, как в панели. Свойства редактора
       // запоминаются при создании, поэтому вызов — через ref на свежую функцию.
       // Картинка перетаскиванием и из буфера (WK-15): файл грузит потребитель,
-      // в тексте пока — место загрузки. Свои узлы при переносе — как обычно.
+      // в тексте пока — место загрузки. Прочие файлы — во «Вложения» страницы
+      // через `onDropFiles` (WK-10, AMBT-118): раньше они молча пропадали. Свои
+      // узлы при переносе — как обычно.
       handleDrop: (view, event, _slice, moved) => {
-        const files = imageFiles(event.dataTransfer);
-        if (moved || !latest.current.canUpload || files.length === 0) {
+        if (moved) {
+          return false;
+        }
+        const { canUpload: upload, onDropFiles: attach } = latest.current;
+        const { images, others } = splitDroppedFiles(event.dataTransfer, upload);
+        const attached = attach ? others : [];
+        if (images.length === 0 && attached.length === 0) {
           return false;
         }
         event.preventDefault();
-        const at =
-          resolveRichTextDropPos(view, { left: event.clientX, top: event.clientY }) ?? undefined;
-        startUploadsRef.current(files, at);
+        if (images.length > 0) {
+          const at =
+            resolveRichTextDropPos(view, { left: event.clientX, top: event.clientY }) ?? undefined;
+          startUploadsRef.current(images, at);
+        }
+        if (attached.length > 0) {
+          attach?.(attached);
+        }
         return true;
       },
       handlePaste: (_view, event) => {
-        const files = imageFiles(event.clipboardData);
-        if (!latest.current.canUpload || files.length === 0) {
+        const { canUpload: upload, onDropFiles: attach } = latest.current;
+        const { images, others } = splitDroppedFiles(event.clipboardData, upload);
+        const attached = attach ? others : [];
+        if (images.length === 0 && attached.length === 0) {
           return false;
         }
-        startUploadsRef.current(files);
+        if (images.length > 0) {
+          startUploadsRef.current(images);
+        }
+        if (attached.length > 0) {
+          attach?.(attached);
+        }
         return true;
       },
       handleKeyDown: (_view, event) => {
