@@ -278,6 +278,12 @@ describe('RichTextEditor (react) — «/» K-24', () => {
     const menu = list.parentElement as HTMLElement;
 
     expect(menu).toHaveClass(richTextClassNames.slashSheet);
+    // Шесть блоков простого текста кадра: заголовки и три списка.
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((option) => option.id.slice(list.id.length + 1)),
+    ).toEqual(['heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList']);
     expect(menu.querySelector(`.${richTextClassNames.slashTitle}`)).toBeNull();
     expect(menu.querySelector(`.${richTextClassNames.slashShortcut}`)).toBeNull();
   });

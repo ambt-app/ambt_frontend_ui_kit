@@ -48,6 +48,7 @@ describe('rich text blocks (core)', () => {
     expect(filterRichTextSlashBlocks({ query: '  ', labels: LABELS })).toHaveLength(12);
   });
 
+  // WK-13.4 (AMBT-107): на 375 — заголовки и три списка, без кода, цитаты и разделителя.
   it('keeps only plain text blocks at 375 and drops what cannot be inserted', () => {
     expect(ids(filterRichTextSlashBlocks({ query: '', labels: LABELS, compact: true }))).toEqual([
       'heading1',
@@ -56,9 +57,6 @@ describe('rich text blocks (core)', () => {
       'bulletList',
       'orderedList',
       'taskList',
-      'codeBlock',
-      'blockquote',
-      'horizontalRule',
     ]);
     expect(
       ids(
