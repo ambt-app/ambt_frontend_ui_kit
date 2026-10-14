@@ -465,6 +465,16 @@ button.ambt-rich-text__image-picture {
   }
 }
 
+/* Блок кода прокручивается вбок, а не переносит строки (WikiDoc :62). TipTap
+ * (`injectCSS`) дописывает в конец head `.ProseMirror pre { white-space: pre-wrap }`
+ * той же специфичности, что у правила `pre` выше, и побеждает порядком: длинная
+ * строка Go переносилась на 3–4 строки, отступы ломались (AMBT-108). Перебиваем
+ * специфичностью, а не выключаем `injectCSS`: остальные базовые правила
+ * ProseMirror (gapcursor, separator, `contenteditable=false`) редактору нужны. */
+.ambt-rich-text .ambt-rich-text__content pre {
+  white-space: pre;
+}
+
 /* Пустая строка в правке: «Введите «/», чтобы выбрать блок» (WikiDoc :219). */
 .ambt-rich-text__content p.is-empty::before {
   content: attr(data-placeholder);
