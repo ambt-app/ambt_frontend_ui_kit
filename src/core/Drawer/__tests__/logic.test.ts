@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { drawerClassNames } from '../classNames';
-import { hasModalDialogOpen, isDrawerAnimated, resolveDrawerView } from '../logic';
+import {
+  hasModalDialogOpen,
+  isDrawerAnimated,
+  resolveDrawerFocusReturn,
+  resolveDrawerView,
+} from '../logic';
 
 describe('resolveDrawerView', () => {
   it('resolves the layer and its parts', () => {
@@ -112,5 +117,38 @@ describe('resolveDrawerView — side and flush', () => {
     expect(view.showActions).toBe(false);
     expect(view.labelledByHeading).toBe(false);
     expect(resolveDrawerView({}).showChrome).toBe(true);
+  });
+});
+
+describe('resolveDrawerFocusReturn', () => {
+  const opener = (): HTMLButtonElement => {
+    const button = document.createElement('button');
+    document.body.append(button);
+    return button;
+  };
+
+  // Фокус ушёл вместе с панелью — на `body`: возвращаем на кнопку открытия.
+  it('returns the opener when the focus fell to the body', () => {
+    const button = opener();
+    expect(resolveDrawerFocusReturn(button)).toBe(button);
+    button.remove();
+  });
+
+  // Потребитель сам перевёл фокус — не отнимаем.
+  it('leaves a focus that stands on a live node', () => {
+    const button = opener();
+    const other = opener();
+    other.focus();
+    expect(resolveDrawerFocusReturn(button)).toBeNull();
+    button.remove();
+    other.remove();
+  });
+
+  it('skips an opener that left the document, the body itself and nothing', () => {
+    const button = opener();
+    button.remove();
+    expect(resolveDrawerFocusReturn(button)).toBeNull();
+    expect(resolveDrawerFocusReturn(document.body)).toBeNull();
+    expect(resolveDrawerFocusReturn(null)).toBeNull();
   });
 });

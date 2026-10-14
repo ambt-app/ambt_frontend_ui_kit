@@ -12,6 +12,7 @@ import {
   hasContent,
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerFocusReturn,
   resolveDrawerView,
   trackSheetKeyboardInset,
 } from '../../core';
@@ -32,6 +33,8 @@ const EXIT_FALLBACK_MS = 600;
  * НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не
  * закрывает шторку» проверяется селектором `dialog:modal`, и будь шторка сама
  * модальным диалогом, селектор находил бы её — Esc не закрывал бы её никогда.
+ * Диалог она ролью (`role="dialog"`, `aria-modal`), а фокус после выхода
+ * возвращает сама — туда, где он был до открытия.
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -62,6 +65,12 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   mountedRef.current = mounted;
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
+  /**
+   * Что было в фокусе до открытия: туда фокус вернётся после выхода
+   * (`resolveDrawerFocusReturn`). Запоминается один раз на показ — повторное
+   * открытие посреди выхода оставляет прежний узел, ведь фокус уже в панели.
+   */
+  const openerRef = useRef<Element | null>(null);
   const titleId = useId();
   const subtitleId = useId();
   /**
@@ -96,6 +105,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
 
   useEffect(() => {
     if (open) {
+      openerRef.current ??= document.activeElement;
       setMounted(true);
       setClosing(false);
       return;
@@ -152,6 +162,9 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   useEffect(() => {
     if (wasMountedRef.current && !mounted) {
       exitedRef.current?.();
+      // После `onExited`: если потребитель сам перевёл фокус, он и останется.
+      resolveDrawerFocusReturn(openerRef.current)?.focus();
+      openerRef.current = null;
     }
     wasMountedRef.current = mounted;
   }, [mounted]);
@@ -260,9 +273,13 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       onMouseDown={onMouseDown}
       onClick={onLayerClick}
     >
+      {/* Диалог ролью, а не элементом (ADR-030, решение 1): затемнение закрывает
+          страницу, и скринридеру она сейчас ни к чему (WK-03.4). */}
       <section
         ref={panelRef}
         className={view.panelClassName}
+        role="dialog"
+        aria-modal="true"
         tabIndex={-1}
         {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}

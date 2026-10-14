@@ -198,6 +198,7 @@ export {
   drawerClassNames,
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerFocusReturn,
   resolveDrawerView,
 } from './Drawer';
 export {

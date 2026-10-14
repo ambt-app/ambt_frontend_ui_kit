@@ -98,3 +98,26 @@ export const isDrawerAnimated = (panel: Element | null): boolean => {
   }
   return getComputedStyle(panel).animationName !== 'none';
 };
+
+/**
+ * Куда вернуть фокус, когда шторка ушла: на узел, который был в фокусе до
+ * открытия, — обычно её кнопку («Страницы» вики, WK-03.4, AMBT-133). У модалки
+ * это делает `<dialog>`, а шторка сознательно не он (ADR-030, решение 1) и
+ * возвращает фокус сама.
+ *
+ * Только если фокус ушёл вместе с панелью: браузер, у которого сняли узел с
+ * фокусом, отдаёт его `body`. Если к концу выхода фокус стоит на живом узле,
+ * его туда перевёл потребитель (в `onExited` или раньше), и отнимать его
+ * нельзя. И только если тот узел ещё в документе: кнопку могли снять вместе со
+ * списком, который шторка правила.
+ */
+export const resolveDrawerFocusReturn = (opener: Element | null): HTMLElement | null => {
+  if (!opener?.isConnected || opener === opener.ownerDocument.body) {
+    return null;
+  }
+  if (typeof (opener as HTMLElement).focus !== 'function') {
+    return null;
+  }
+  const active = opener.ownerDocument.activeElement;
+  return active === null || active === opener.ownerDocument.body ? (opener as HTMLElement) : null;
+};
