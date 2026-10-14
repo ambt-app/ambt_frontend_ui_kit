@@ -97,3 +97,34 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
+
+/* Лист редактора на 375 (WK-14.6, WikiScreen `kbMention`; AMBT-134): во всю
+ * ширину окна над сокращённой панелью и клавиатурой, как меню «/» — --sfM,
+ * линия сверху, поля 4 0, без скругления. Строки 52 с полями 16 и зазором 12,
+ * плашка 28, имя 15/500, почта моно 12 --sub. */
+.ambt-mention--docked {
+  padding: 4px 0;
+  border: 0;
+  border-top: var(--bw) solid var(--line);
+  border-radius: 0;
+  background: var(--sfM);
+
+  .ambt-mention__option {
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 0;
+  }
+
+  .ambt-mention__label {
+    font-size: 15px;
+  }
+
+  .ambt-mention__hint {
+    font-size: 12px;
+  }
+
+  .ambt-mention__status {
+    padding: 10px 16px;
+  }
+}

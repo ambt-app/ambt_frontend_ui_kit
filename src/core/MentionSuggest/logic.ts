@@ -43,6 +43,7 @@ export const resolveMentionSuggestView = ({
   presentation = 'panel',
   status = 'ready',
   count,
+  docked = false,
   className,
 }: MentionSuggestViewInput): MentionSuggestView => {
   const isSheet = presentation === 'sheet';
@@ -52,6 +53,7 @@ export const resolveMentionSuggestView = ({
     rootClassName: [
       mentionSuggestClassNames.root,
       isSheet ? mentionSuggestClassNames.rootSheet : undefined,
+      isSheet && docked ? mentionSuggestClassNames.rootDocked : undefined,
       className,
     ]
       .filter(Boolean)
@@ -138,7 +140,13 @@ const clamp = (value: number, min: number, max: number): number =>
  * От 768 — у каретки: левый край панели под «@», над полем с зазором поповера
  * (6, `POPOVER_GAP`), ширина по содержимому до 340, к краю окна не ближе 12.
  * Ниже 768 — над полем во всю его ширину (NF-07.5): палец и экранная клавиатура,
- * а каретка там не прицел. Мало места над полем — под ним.
+ * а каретка там не прицел. Мало места над полем — под ним. У редактора
+ * (`prefer: 'bottom'`, WK-14.1) наоборот: под строкой «@», а над ней — только
+ * если снизу тесно.
+ *
+ * Лист редактора на 375 (`dock`, WK-14.6) — во всю ширину окна, прижат к низу
+ * над сокращённой панелью и клавиатурой, как меню «/»; высота — до половины
+ * окна, дальше список прокручивается.
  */
 export const planMentionSuggest = ({
   field,
@@ -148,7 +156,23 @@ export const planMentionSuggest = ({
   visible = { top: 0, bottom: viewport.height },
   origin = { x: 0, y: 0 },
   panelWidth = null,
+  prefer = 'top',
+  dock = null,
 }: MentionPlanInput): MentionPlan => {
+  if (presentation === 'sheet' && dock !== null) {
+    return {
+      left: 0 - origin.x,
+      width: viewport.width,
+      maxWidth: null,
+      top: null,
+      bottom: dock,
+      maxHeight: Math.max(
+        Math.min(viewport.height / 2, viewport.height - dock - POPOVER_VIEWPORT_MARGIN),
+        0,
+      ),
+      placement: 'top',
+    };
+  }
   // Место над полем и под ним — внутри видимой полосы, в координатах поля.
   // Стили панели — в координатах `position: fixed`: сдвиг на начало их
   // координат (`origin`) делает план верным, от какого бы окна ни считал
@@ -156,7 +180,14 @@ export const planMentionSuggest = ({
   const margin = POPOVER_VIEWPORT_MARGIN;
   const above = field.top - POPOVER_GAP - margin - visible.top;
   const below = visible.bottom - field.bottom - POPOVER_GAP - margin;
-  const placement = above >= MENTION_MIN_HEIGHT || above >= below ? 'top' : 'bottom';
+  const placement =
+    prefer === 'bottom'
+      ? below >= MENTION_MIN_HEIGHT || below >= above
+        ? 'bottom'
+        : 'top'
+      : above >= MENTION_MIN_HEIGHT || above >= below
+        ? 'top'
+        : 'bottom';
   const vertical = {
     bottom: placement === 'top' ? viewport.height - (field.top - origin.y) + POPOVER_GAP : null,
     top: placement === 'bottom' ? field.bottom - origin.y + POPOVER_GAP : null,

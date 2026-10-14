@@ -140,6 +140,59 @@ describe('planMentionSuggest', () => {
     });
   });
 
+  // Редактор (WK-14.1, AMBT-148): под строкой «@», если снизу хватает места;
+  // поле комментария по-прежнему раскрывается вверх (тест выше).
+  it('opens under the caret line when it prefers the bottom', () => {
+    const line = { left: 320, top: 300, bottom: 322, width: 720 };
+    const plan = planMentionSuggest({
+      field: line,
+      caretLeft: 192,
+      viewport,
+      presentation: 'panel',
+      prefer: 'bottom',
+    });
+
+    expect(plan.placement).toBe('bottom');
+    expect(plan.top).toBe(line.bottom + POPOVER_GAP);
+    expect(plan.bottom).toBeNull();
+  });
+
+  it('goes over the caret line when the bottom is cramped', () => {
+    const line = { left: 320, top: 820, bottom: 842, width: 720 };
+    const plan = planMentionSuggest({
+      field: line,
+      caretLeft: 0,
+      viewport,
+      presentation: 'panel',
+      prefer: 'bottom',
+    });
+
+    expect(plan.placement).toBe('top');
+  });
+
+  // 375 в редакторе (WK-14.6, AMBT-134): во всю ширину окна над панелью и
+  // клавиатурой, не выше половины окна.
+  it('docks the sheet above the toolbar and the keyboard', () => {
+    const narrow = { width: 375, height: 812 };
+    expect(
+      planMentionSuggest({
+        field: { left: 16, top: 300, bottom: 322, width: 343 },
+        caretLeft: 0,
+        viewport: narrow,
+        presentation: 'sheet',
+        dock: 348,
+      }),
+    ).toEqual({
+      left: 0,
+      width: 375,
+      maxWidth: null,
+      top: null,
+      bottom: 348,
+      maxHeight: 812 / 2,
+      placement: 'top',
+    });
+  });
+
   it('keeps the panel inside the window near its right edge', () => {
     const plan = planMentionSuggest({ field, caretLeft: 800, viewport, presentation: 'panel' });
 

@@ -442,8 +442,9 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(onClose).toHaveBeenCalledWith('blur');
   });
 
-  // От 768 — под «@», над строкой каретки, а не над всем документом.
-  it('stands at the «@» over the caret line', async () => {
+  // От 768 — под «@», под строкой каретки (WK-14.1, AMBT-148): над ней
+  // заголовок и панель инструментов. Считается от строки, а не от документа.
+  it('stands at the «@» under the caret line', async () => {
     const user = userEvent.setup();
     render(<Editor presentation="panel" />);
     editor().getBoundingClientRect = () =>
@@ -453,7 +454,8 @@ describe('MentionSuggest (react) — virtual anchor', () => {
 
     const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
     expect(panel?.style.left).toBe('512px');
-    expect(panel?.style.bottom).toBe(`${window.innerHeight - CARET.top + POPOVER_GAP}px`);
+    expect(panel?.style.top).toBe(`${CARET.bottom + POPOVER_GAP}px`);
+    expect(panel?.style.bottom).toBe('');
   });
 
   // 375: во всю ширину редактора, над строкой каретки.
@@ -469,6 +471,24 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(panel).toHaveClass(mentionSuggestClassNames.rootSheet);
     expect(panel?.style.left).toBe('16px');
     expect(panel?.style.width).toBe('343px');
+  });
+
+  // 375 в редакторе (WK-14.6, AMBT-134): лист во всю ширину окна над
+  // сокращённой панелью и клавиатурой, строки 52.
+  it('docks the sheet above the toolbar with sheetBottom', async () => {
+    const user = userEvent.setup();
+    render(<Editor presentation="sheet" sheetBottom={348} />);
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel).toHaveClass(
+      mentionSuggestClassNames.rootSheet,
+      mentionSuggestClassNames.rootDocked,
+    );
+    expect(panel?.style.left).toBe('0px');
+    expect(panel?.style.width).toBe(`${window.innerWidth}px`);
+    expect(panel?.style.bottom).toBe('348px');
   });
 
   // Редактор не знает, где «@» (узел подсказки ещё не отрисован), — панель не

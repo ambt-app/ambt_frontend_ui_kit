@@ -568,6 +568,9 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             emptyText={labels.mentionEmpty}
             loadingText={labels.mentionLoading}
             errorText={labels.mentionError}
+            // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
+            sheetBottom={compact ? keyboard + COMPACT_TOOLBAR : undefined}
+            presentation={presentation}
             onSelect={(option) => mention?.command({ id: option.value })}
             onClose={() => setMention(null)}
           />
