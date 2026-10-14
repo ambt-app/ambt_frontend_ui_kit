@@ -9,6 +9,7 @@ import {
   resolvePopoverView,
   resolveSelectDropdownTarget,
   resolveSheetHandleView,
+  resolveSheetTitle,
   SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
@@ -69,6 +70,9 @@ import type { PopoverCloseReason, PopoverProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<PopoverProps>(), {
+  // Явное `undefined`: в типе есть `false`, и без умолчания Vue приводил бы
+  // отсутствующий проп к `false` — лист терял бы заголовок у всех потребителей.
+  sheetTitle: undefined,
   presentation: 'auto',
   closeLabel: 'Close',
   expandLabel: 'Expand',
@@ -122,6 +126,8 @@ const view = computed(() => {
     detent: detent.value,
   });
 });
+/** Видимый заголовок листа: `sheetTitle`, без него — `label`; `false` — без заголовка. */
+const title = computed(() => resolveSheetTitle(props.sheetTitle, props.label));
 
 const handle = computed(() =>
   resolveSheetHandleView({
@@ -461,8 +467,12 @@ const onLayerClick = (event: MouseEvent): void => {
         >
           <span :class="handle.handleClassName" aria-hidden="true" />
         </button>
-        <p v-if="view.isSheet" :class="view.sheetTitleClassName" aria-hidden="true">
-          {{ label }}
+        <p
+          v-if="view.isSheet && title.text !== null"
+          :class="view.sheetTitleClassName"
+          aria-hidden="true"
+        >
+          {{ title.text }}
         </p>
         <!-- Подписанный выход (K-09): видимой «Закрыть» у листа нет, а жест и
              затемнение скринридеру на таче недоступны. Кнопка скрыта визуально,

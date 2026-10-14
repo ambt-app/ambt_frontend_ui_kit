@@ -38,6 +38,7 @@ import {
   resolveSelectVariant,
   resolveSelectView,
   resolveSheetHandleView,
+  resolveSheetTitle,
   type SelectDropdownPlan,
   SHEET_EXIT_GLYPH,
   scrollActiveOptionIntoView,
@@ -58,6 +59,7 @@ export const Select: FC<SelectProps> = ({
   defaultValue,
   onChange,
   label,
+  sheetTitle: sheetTitleProp,
   error,
   placeholder,
   disabled = false,
@@ -192,8 +194,12 @@ export const Select: FC<SelectProps> = ({
    * список, как выключенная строка поиска, вне обхода Tab и без автофокуса.
    */
   const listTakesFocus = view.isListFocusable && !view.isDisabled;
-  /** Заголовок листа: подпись поля, иначе его имя. */
-  const sheetTitle = label ?? ariaLabel;
+  /**
+   * Заголовок листа: свой (`sheetTitle`), иначе подпись поля, иначе его имя.
+   * Свой заголовок, отличный от имени, список не подписывает — тогда имя несёт
+   * `aria-label` списка.
+   */
+  const sheetTitle = resolveSheetTitle(sheetTitleProp, label ?? ariaLabel);
 
   // Типы держат это и так, но потребитель на JS их не видит. process.env, а не
   // import.meta.env: как у Button, значение подставляет бандлер потребителя.
@@ -732,9 +738,15 @@ export const Select: FC<SelectProps> = ({
       className={view.listClassName}
       role="listbox"
       // В листе у списка есть видимый заголовок — подпись поля.
-      aria-labelledby={view.isSheet && sheetTitle ? sheetTitleId : undefined}
+      aria-labelledby={view.isSheet && sheetTitle.namesSheet ? sheetTitleId : undefined}
       // Без строки поиска имя и активный пункт несёт сам список: фокус на нём.
-      aria-label={view.isListFocusable ? (ariaLabel ?? label) : undefined}
+      // В листе без подписывающего заголовка (свой `sheetTitle` или `false`) —
+      // тоже: иначе список остался бы без имени.
+      aria-label={
+        view.isListFocusable || (view.isSheet && !sheetTitle.namesSheet)
+          ? (ariaLabel ?? label)
+          : undefined
+      }
       aria-activedescendant={view.isListFocusable ? activeOptionId : undefined}
       aria-disabled={(view.isListFocusable && view.isDisabled) || undefined}
       tabIndex={listTakesFocus ? 0 : undefined}
@@ -955,7 +967,7 @@ export const Select: FC<SelectProps> = ({
    * уводит (`onSheetMouseDown`).
    */
   const renderSheet = () => {
-    const sheetView = resolveActionSheetView({ hasTitle: Boolean(sheetTitle) });
+    const sheetView = resolveActionSheetView({ hasTitle: sheetTitle.text !== null });
     const handle = resolveSheetHandleView({ detent, expandLabel, collapseLabel });
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: обработчики только гасят всплытие и смену фокуса, своего действия у слоя нет; клавиатура у списка — на поле и строке поиска
@@ -988,8 +1000,12 @@ export const Select: FC<SelectProps> = ({
               <span className={handle.handleClassName} aria-hidden="true" />
             </button>
             {sheetView.showTitle ? (
-              <p id={sheetTitleId} className={sheetView.titleClassName}>
-                {sheetTitle}
+              <p
+                id={sheetTitle.namesSheet ? sheetTitleId : undefined}
+                className={sheetView.titleClassName}
+                aria-hidden={sheetTitle.namesSheet ? undefined : true}
+              >
+                {sheetTitle.text}
               </p>
             ) : null}
             {/* Подписанный выход (K-09): затемнение — узел без роли, и

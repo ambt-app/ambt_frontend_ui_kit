@@ -5,6 +5,7 @@ import {
   resolveSheetKeyboardInset,
   resolveSheetMinHeight,
   resolveSheetPresentation,
+  resolveSheetTitle,
   resolveSheetTopInset,
   SHEET_CEILING,
   SHEET_MEDIA_QUERY,
@@ -428,5 +429,32 @@ describe('holdSheetHeight', () => {
     runFrames();
 
     expect(surface.style.minHeight).toBe('min(179px, 92%)');
+  });
+});
+
+describe('resolveSheetTitle', () => {
+  // Без своего заголовка — имя листа, и оно же его подписывает.
+  it('falls back to the name and lets it name the sheet', () => {
+    expect(resolveSheetTitle(undefined, 'Город')).toStrictEqual({
+      text: 'Город',
+      namesSheet: true,
+    });
+  });
+
+  // Свой заголовок для глаз (WK-28.8): имя остаётся за `aria-label`.
+  it('keeps its own title for the eye only', () => {
+    expect(resolveSheetTitle('Роль · Т. Алиев', 'Роль: Т. Алиев')).toStrictEqual({
+      text: 'Роль · Т. Алиев',
+      namesSheet: false,
+    });
+  });
+
+  // Лист, который начинается со своей шапки (WK-03.5), и лист без имени.
+  it('draws no title on false or without a name', () => {
+    expect(resolveSheetTitle(false, 'Страницы')).toStrictEqual({ text: null, namesSheet: false });
+    expect(resolveSheetTitle(undefined, undefined)).toStrictEqual({
+      text: null,
+      namesSheet: false,
+    });
   });
 });

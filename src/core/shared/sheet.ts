@@ -83,6 +83,35 @@ export const sheetClassNames = {
   surfaceExpanded: 'ambt-sheet__surface--expanded',
 } as const;
 
+/** Видимый заголовок листа выбора (`Select`, поповер) — `resolveSheetTitle`. */
+export interface SheetTitleView {
+  /** Текст заголовка; `null` — заголовка в листе нет. */
+  text: string | null;
+  /**
+   * Заголовок совпадает с именем листа и может его подписывать
+   * (`aria-labelledby`). Иначе он только для глаз (`aria-hidden`), а имя несёт
+   * `aria-label`: скринридер не читает две разные подписи подряд.
+   */
+  namesSheet: boolean;
+}
+
+/**
+ * Видимый заголовок листа: свой (`sheetTitle`), без него — имя листа; `false`
+ * — без видимого заголовка, имя остаётся у диалога или списка.
+ *
+ * Свой заголовок нужен, когда для глаз и для слуха подписи разные: лист роли
+ * участника показывает «Роль · Т. Алиев» капсом, а диктор читает «Роль: Т.
+ * Алиев» (WK-28.8). Без заголовка — когда содержимое начинается со своей шапки:
+ * лист «Страницы» вики открывается сразу шапкой пространства (WK-03.5).
+ */
+export const resolveSheetTitle = (
+  sheetTitle: string | false | undefined,
+  name: string | undefined,
+): SheetTitleView => {
+  const text = sheetTitle === false ? null : sheetTitle || name || null;
+  return { text, namesSheet: text !== null && text === name };
+};
+
 /**
  * Знак выхода из листа — тот же «✕», что у крестика модалки по умолчанию.
  * Скринридеру он скрыт: имя кнопке даёт подпись `closeLabel`.

@@ -41,10 +41,12 @@ const renderSheet = (
   {
     open = true,
     presentation = 'sheet',
+    sheetTitle,
     children = <button type="button">Бэклог</button>,
   }: {
     open?: boolean;
     presentation?: PopoverProps['presentation'];
+    sheetTitle?: PopoverProps['sheetTitle'];
     children?: ReactNode;
   } = {},
 ) => {
@@ -56,6 +58,7 @@ const renderSheet = (
       width={280}
       label="Выбор доски"
       presentation={presentation}
+      sheetTitle={sheetTitle}
       onClose={onClose}
     >
       {children}
@@ -228,6 +231,31 @@ describe('Popover sheet (react)', () => {
     expect(title).toHaveTextContent('Выбор доски');
     expect(title).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Выбор доски');
+  });
+
+  // Лист «Страницы» вики открывается шапкой пространства (WK-03.5): видимого
+  // заголовка нет, имя диалога остаётся (AMBT-131).
+  it('drops the visible title on sheetTitle={false} and keeps the dialog name', () => {
+    renderSheet(makeAnchor(), { sheetTitle: false });
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector(`.${actionSheetClassNames.title}`)).toBeNull();
+    expect(dialog).toHaveAccessibleName('Выбор доски');
+    expect(Array.from(dialog.children).map((node) => node.className)).toEqual([
+      `${actionSheetClassNames.grabber} ${sheetClassNames.grabber}`,
+      sheetClassNames.exit,
+      sheetClassNames.content,
+    ]);
+  });
+
+  it('shows its own sheetTitle while the dialog keeps the label as its name', () => {
+    renderSheet(makeAnchor(), { sheetTitle: 'Доски · Разработка' });
+
+    const dialog = screen.getByRole('dialog');
+    const title = dialog.querySelector<HTMLElement>(`.${actionSheetClassNames.title}`);
+    expect(title).toHaveTextContent('Доски · Разработка');
+    expect(title).toHaveAttribute('aria-hidden', 'true');
+    expect(dialog).toHaveAccessibleName('Выбор доски');
   });
 
   // L3-24g: ручка — кнопка положения с подписью действия, а не рисунок.
