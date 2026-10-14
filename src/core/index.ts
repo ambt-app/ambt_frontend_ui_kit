@@ -203,6 +203,7 @@ export {
   isDrawerAnimated,
   resolveDrawerFocusReturn,
   resolveDrawerView,
+  returnDrawerFocus,
 } from './Drawer';
 export {
   type FieldButtonHaspopup,

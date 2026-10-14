@@ -12,8 +12,9 @@ import {
   hasContent,
   hasModalDialogOpen,
   isDrawerAnimated,
-  resolveDrawerFocusReturn,
   resolveDrawerView,
+  resolvePopoverTabTarget,
+  returnDrawerFocus,
   trackSheetKeyboardInset,
 } from '../../core';
 import type { DrawerProps } from './model/types';
@@ -71,6 +72,12 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
    * открытие посреди выхода оставляет прежний узел, ведь фокус уже в панели.
    */
   const openerRef = useRef<Element | null>(null);
+  /**
+   * Отмена отложенного возврата фокуса (`returnDrawerFocus`) — при новом
+   * открытии. При снятии шторки не отменяем: потребитель вправе снять её в
+   * `onExited`, а возврат и так ограничен по времени и чужой фокус не трогает.
+   */
+  const cancelFocusReturnRef = useRef<(() => void) | null>(null);
   const titleId = useId();
   const subtitleId = useId();
   /**
@@ -105,6 +112,8 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
 
   useEffect(() => {
     if (open) {
+      cancelFocusReturnRef.current?.();
+      cancelFocusReturnRef.current = null;
       openerRef.current ??= document.activeElement;
       setMounted(true);
       setClosing(false);
@@ -162,8 +171,9 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   useEffect(() => {
     if (wasMountedRef.current && !mounted) {
       exitedRef.current?.();
-      // После `onExited`: если потребитель сам перевёл фокус, он и останется.
-      resolveDrawerFocusReturn(openerRef.current)?.focus();
+      // После `onExited`: если потребитель сам перевёл фокус, он и останется; а
+      // снятый там `inert` фона дойдёт до DOM коммитом позже — возврат подождёт.
+      cancelFocusReturnRef.current = returnDrawerFocus(openerRef.current);
       openerRef.current = null;
     }
     wasMountedRef.current = mounted;
@@ -281,6 +291,19 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
+        // `aria-modal` обещает, что вне панели ничего нет, — Tab держится в ней
+        // по кругу, как у поповера (тот же расчёт краёв). Вложенный поповер
+        // ведёт свой круг сам: его нажатие уже обработано или пришло не из панели.
+        onKeyDown={(event) => {
+          const panel = panelRef.current;
+          const target = panel
+            ? resolvePopoverTabTarget(event, panel, document.activeElement as HTMLElement | null)
+            : null;
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}
         onAnimationEnd={(event) => {

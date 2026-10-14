@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../classNames';
 import {
   hasModalDialogOpen,
   isDrawerAnimated,
   resolveDrawerFocusReturn,
   resolveDrawerView,
+  returnDrawerFocus,
 } from '../logic';
 
 describe('resolveDrawerView', () => {
@@ -150,5 +151,64 @@ describe('resolveDrawerFocusReturn', () => {
     expect(resolveDrawerFocusReturn(button)).toBeNull();
     expect(resolveDrawerFocusReturn(document.body)).toBeNull();
     expect(resolveDrawerFocusReturn(null)).toBeNull();
+  });
+});
+
+/**
+ * Потребитель снимает `inert` фона в `onExited`, а в DOM это попадает следующей
+ * отрисовкой: фокус ждёт, пока кнопка выйдет из-под `inert` (AMBT-133).
+ */
+describe('returnDrawerFocus', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  const setupInert = () => {
+    const page = document.createElement('div');
+    page.setAttribute('inert', '');
+    const button = document.createElement('button');
+    page.append(button);
+    document.body.append(page);
+    return { page, button };
+  };
+
+  it('focuses the opener at once when nothing holds it', () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+
+    returnDrawerFocus(button);
+
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('waits until the opener leaves an inert subtree', () => {
+    vi.useFakeTimers();
+    const { page, button } = setupInert();
+
+    returnDrawerFocus(button);
+    expect(document.activeElement).toBe(document.body);
+
+    page.removeAttribute('inert');
+    vi.advanceTimersByTime(16);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('gives up after ten steps and can be cancelled', () => {
+    vi.useFakeTimers();
+    const { page, button } = setupInert();
+
+    const cancel = returnDrawerFocus(button);
+    cancel();
+    page.removeAttribute('inert');
+    vi.advanceTimersByTime(1000);
+    expect(document.activeElement).toBe(document.body);
+
+    page.setAttribute('inert', '');
+    returnDrawerFocus(button);
+    vi.advanceTimersByTime(16 * 10);
+    page.removeAttribute('inert');
+    vi.advanceTimersByTime(1000);
+    expect(document.activeElement).toBe(document.body);
   });
 });

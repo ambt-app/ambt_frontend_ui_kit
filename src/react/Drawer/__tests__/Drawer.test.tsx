@@ -738,3 +738,28 @@ describe('Drawer focus return (react)', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
+/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
+describe('Drawer focus trap (react)', () => {
+  it('wraps Tab and Shift+Tab inside the panel', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Снаружи</button>
+        <Drawer open title="Страницы" closeLabel="Закрыть" onClose={vi.fn()}>
+          <button type="button">Первая страница</button>
+          <button type="button">Последняя страница</button>
+        </Drawer>
+      </>,
+    );
+    const close = screen.getByRole('button', { name: /Закрыть/ });
+    const lastPage = screen.getByRole('button', { name: 'Последняя страница' });
+
+    lastPage.focus();
+    await user.tab();
+    expect(close).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(lastPage).toHaveFocus();
+  });
+});

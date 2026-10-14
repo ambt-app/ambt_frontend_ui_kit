@@ -13,8 +13,9 @@ import {
 import {
   hasModalDialogOpen,
   isDrawerAnimated,
-  resolveDrawerFocusReturn,
   resolveDrawerView,
+  resolvePopoverTabTarget,
+  returnDrawerFocus,
 } from '../../core';
 import type { DrawerProps } from './model/types';
 
@@ -119,6 +120,12 @@ const view = computed(() =>
  * открытие посреди выхода оставляет прежний узел, ведь фокус уже в панели.
  */
 let opener: Element | null = null;
+/**
+ * Отмена отложенного возврата фокуса (`returnDrawerFocus`) — при новом
+ * открытии. При снятии шторки не отменяем: потребитель вправе снять её по
+ * `exited`, а возврат и так ограничен по времени и чужой фокус не трогает.
+ */
+let cancelFocusReturn: (() => void) | null = null;
 
 /**
  * Конец выхода: панель и затемнение уходят из документа.
@@ -154,8 +161,9 @@ const finish = (): void => {
       return;
     }
     emit('exited');
-    // После `exited`: если потребитель сам перевёл фокус, он и останется.
-    resolveDrawerFocusReturn(opener)?.focus();
+    // После `exited`: если потребитель сам перевёл фокус, он и останется; а
+    // снятый там `inert` фона дойдёт до DOM проходом позже — возврат подождёт.
+    cancelFocusReturn = returnDrawerFocus(opener);
     opener = null;
   });
 };
@@ -208,6 +216,8 @@ watch(
       // React той же ошибки не допускает по устройству: у него страховка живёт в
       // эффекте по `closing`, и его cleanup снимает таймер сам.
       clearExitTimer();
+      cancelFocusReturn?.();
+      cancelFocusReturn = null;
       opener ??= document.activeElement;
       closing.value = false;
       mounted.value = true;
@@ -233,6 +243,22 @@ const onPanelAnimationEnd = (event: AnimationEvent): void => {
     return;
   }
   finish();
+};
+
+/**
+ * `aria-modal` обещает, что вне панели ничего нет, — Tab держится в ней по
+ * кругу, как у поповера (тот же расчёт краёв). Вложенный поповер уезжает
+ * телепортом, и его нажатия сюда не всплывают.
+ */
+const onPanelKeydown = (event: KeyboardEvent): void => {
+  const panel = panelRef.value;
+  const target = panel
+    ? resolvePopoverTabTarget(event, panel, document.activeElement as HTMLElement | null)
+    : null;
+  if (target) {
+    event.preventDefault();
+    target.focus();
+  }
 };
 
 const onKeydown = (event: KeyboardEvent): void => {
@@ -299,6 +325,7 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-modal="true"
       tabindex="-1"
+      @keydown="onPanelKeydown"
       :aria-labelledby="view.labelledByHeading ? titleId : undefined"
       :aria-label="view.labelledByHeading ? undefined : title"
       :aria-describedby="subtitle ? subtitleId : undefined"

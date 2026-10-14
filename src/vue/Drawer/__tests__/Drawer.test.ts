@@ -542,3 +542,31 @@ describe('Drawer focus return (vue)', () => {
     wrapper.unmount();
   });
 });
+
+/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
+describe('Drawer focus trap (vue)', () => {
+  it('wraps Tab and Shift+Tab inside the panel', async () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Страницы', closeLabel: 'Закрыть' },
+      slots: {
+        default: () => [
+          h('button', { type: 'button', id: 'first-page' }, 'Первая страница'),
+          h('button', { type: 'button', id: 'last-page' }, 'Последняя страница'),
+        ],
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const panel = wrapper.get(`.${drawerClassNames.panel}`);
+    const lastPage = document.getElementById('last-page') as HTMLElement;
+    const close = panel.element.querySelector<HTMLElement>('button') as HTMLElement;
+
+    lastPage.focus();
+    await panel.trigger('keydown', { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+
+    await panel.trigger('keydown', { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(lastPage);
+    wrapper.unmount();
+  });
+});
