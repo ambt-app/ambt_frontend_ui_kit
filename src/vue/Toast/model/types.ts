@@ -1,6 +1,6 @@
-import type { ToastItem, ToastLabels, ToastPosition, ToastType } from '../../../core';
+import type { ToastAction, ToastItem, ToastLabels, ToastPosition, ToastType } from '../../../core';
 
-export type { ToastItem, ToastLabels, ToastPosition, ToastType };
+export type { ToastAction, ToastItem, ToastLabels, ToastPosition, ToastType };
 
 export interface ToastProps {
   type?: ToastType;
@@ -13,6 +13,8 @@ export interface ToastProps {
   closeLabel: string;
   expandLabel: string;
   collapseLabel: string;
+  /** Подпись действия — ссылка под описанием («Отменить», WK-24.5). Без неё ссылки нет. */
+  actionLabel?: string;
 }
 
 export interface ToastViewportProps {

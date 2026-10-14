@@ -143,6 +143,7 @@ export { default as Text } from './Text';
 export type { TextareaProps } from './Textarea';
 export { default as Textarea } from './Textarea';
 export type {
+  ToastAction,
   ToastItem,
   ToastLabels,
   ToastPosition,

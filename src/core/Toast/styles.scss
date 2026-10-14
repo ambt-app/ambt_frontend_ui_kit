@@ -193,8 +193,10 @@
 }
 
 /* Кнопка-ссылка: акцентный текст, на ховере — чернила; статус уже назван
- * полосой и иконкой, красить ещё и ссылку — лишний голос. */
-.ambt-toast__expand {
+ * полосой и иконкой, красить ещё и ссылку — лишний голос. Действие тоста
+ * («Отменить», WK-24.5) стоит в макете на месте «Ещё» тем же видом. */
+.ambt-toast__expand,
+.ambt-toast__action {
   margin: 0;
   padding: 0;
   border: none;
@@ -208,11 +210,13 @@
   text-decoration: underline;
 }
 
-.ambt-toast__expand:hover {
+.ambt-toast__expand:hover,
+.ambt-toast__action:hover {
   color: var(--ink);
 }
 
-.ambt-toast__expand:focus-visible {
+.ambt-toast__expand:focus-visible,
+.ambt-toast__action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

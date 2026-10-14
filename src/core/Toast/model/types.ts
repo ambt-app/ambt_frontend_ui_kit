@@ -2,6 +2,17 @@ export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 export type ToastPosition = 'bottom-right';
 
+/**
+ * Действие тоста — ссылка под описанием: «Отменить» у «Страница в корзине»
+ * (WK-24.5, WK-31.1, AMBT-112). Нажатие зовёт `onClick` и закрывает тост.
+ * Через событие `ambt:toast:v1` функция проходит как есть: хост и ремоуты живут
+ * в одном окне, `detail` не сериализуется.
+ */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 /** Параметры вызова `toast.show(...)` / payload события `ambt:toast:v1`. */
 export interface ToastOptions {
   type?: ToastType;
@@ -11,6 +22,8 @@ export interface ToastOptions {
   duration?: number;
   /** Дедуп + хэндл для `toast.dismiss(key)`. */
   key?: string;
+  /** Действие — ссылка под описанием (см. `ToastAction`). */
+  action?: ToastAction;
 }
 
 /** Локализуемые строки — кит без i18n, как `toggleAriaLabel` у MobileHeader. */
@@ -35,6 +48,7 @@ export interface ToastItem {
   description?: string;
   duration: number;
   key?: string;
+  action?: ToastAction;
   expanded: boolean;
 }
 

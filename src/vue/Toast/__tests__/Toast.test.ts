@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { toastClassNames as cn, toast } from '../../../core';
 import type { ToastItem, ToastLabels } from '../model/types';
@@ -175,6 +175,32 @@ describe('ToastViewport', () => {
 });
 
 describe('ToastProvider', () => {
+  // «Страница в корзине» с «Отменить» (WK-24.5, AMBT-112): нажатие зовёт
+  // действие и закрывает тост.
+  it('runs the action and closes the toast', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(ToastProvider, { props: { labels }, attachTo: document.body });
+
+    toast.show({
+      type: 'success',
+      title: 'Страница в корзине',
+      description: 'Восстановить можно 30 дней',
+      action: { label: 'Отменить', onClick },
+    });
+    await flushPromises();
+    await nextTick();
+
+    const action = document.querySelector<HTMLButtonElement>(`.${cn.action}`);
+    expect(action?.textContent?.trim()).toBe('Отменить');
+    action?.click();
+    await flushPromises();
+    await nextTick();
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(`.${cn.root}`)?.classList.contains(cn.exit)).toBe(true);
+    wrapper.unmount();
+  });
+
   it('shows a toast from toast.show', async () => {
     const wrapper = mount(ToastProvider, {
       props: { labels },

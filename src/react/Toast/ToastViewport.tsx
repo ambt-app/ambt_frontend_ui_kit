@@ -102,6 +102,13 @@ export const ToastViewport: FC<ToastViewportProps> = ({
             closeLabel={labels.close}
             expandLabel={labels.expand}
             collapseLabel={labels.collapse}
+            actionLabel={item.action?.label}
+            onAction={() => {
+              // Сначала действие, потом закрыть: «Отменить» не должен остаться
+              // висеть на экране, пока потребитель отменяет.
+              item.action?.onClick();
+              onDismiss?.(item.id);
+            }}
             onClose={() => onDismiss?.(item.id)}
             onExpandChange={(next) => onExpandChange?.(item.id, next)}
             onPauseTimer={() => onPauseTimer?.(item.id)}

@@ -50,6 +50,7 @@ export class ToastQueue {
     const title = options.title ?? '';
     const description = options.description;
     const key = options.key;
+    const action = options.action;
 
     if (key) {
       const existing = this.items.find((item) => item.key === key);
@@ -59,6 +60,7 @@ export class ToastQueue {
         existing.title = title;
         existing.description = description;
         existing.duration = duration;
+        existing.action = action;
         existing.expanded = false;
         this.emit();
         this.armTimer(existing);
@@ -73,6 +75,7 @@ export class ToastQueue {
       description,
       duration,
       key,
+      action,
       expanded: false,
     };
 

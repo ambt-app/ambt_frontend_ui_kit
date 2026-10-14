@@ -25,4 +25,5 @@ export const toastClassNames = {
   description: 'ambt-toast__description',
   descriptionClamped: 'ambt-toast__description--clamped',
   expand: 'ambt-toast__expand',
+  action: 'ambt-toast__action',
 } as const;

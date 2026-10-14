@@ -613,6 +613,7 @@ export {
   syncToastTopLayer,
   TOAST_DISMISS_EVENT,
   TOAST_SHOW_EVENT,
+  type ToastAction,
   type ToastItem,
   type ToastLabels,
   type ToastOptions,

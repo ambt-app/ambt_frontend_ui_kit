@@ -248,6 +248,42 @@ describe('ToastProvider', () => {
     await user.click(within(region).getByRole('button', { name: 'Close' }));
   });
 
+  // «Страница в корзине» с «Отменить» (WK-24.5, AMBT-112): нажатие зовёт
+  // действие и закрывает тост.
+  it('runs the action and closes the toast', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<ToastProvider labels={labels} />);
+
+    act(() => {
+      toast.show({
+        type: 'success',
+        title: 'Страница в корзине',
+        description: 'Восстановить можно 30 дней',
+        action: { label: 'Отменить', onClick },
+      });
+    });
+
+    const region = await screen.findByRole('region', { name: 'Notifications' });
+    const action = within(region).getByRole('button', { name: 'Отменить' });
+    expect(action).toHaveClass(cn.action);
+
+    await user.click(action);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(within(region).getByRole('status')).toHaveClass(cn.exit);
+  });
+
+  it('shows the action under a title without description', async () => {
+    render(<ToastProvider labels={labels} />);
+
+    act(() => {
+      toast.show({ title: 'Перемещено', action: { label: 'Отменить', onClick: vi.fn() } });
+    });
+
+    expect(await screen.findByRole('button', { name: 'Отменить' })).toBeInTheDocument();
+    expect(document.querySelector(`.${cn.description}`)).toBeNull();
+  });
+
   it('substitutes defaultTitle when title is omitted', async () => {
     render(<ToastProvider labels={labels} />);
 

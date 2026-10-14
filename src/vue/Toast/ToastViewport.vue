@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, normalizeClass, ref, useAttrs, watchPostEffect } from 'vue';
 import { resolveToastViewportView, syncToastTopLayer } from '../../core';
-import type { ToastViewportProps } from './model/types';
+import type { ToastItem, ToastViewportProps } from './model/types';
 import Toast from './Toast.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -21,6 +21,15 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+
+/**
+ * Сначала действие, потом закрыть: «Отменить» не должен остаться висеть на
+ * экране, пока потребитель отменяет.
+ */
+const runAction = (item: ToastItem): void => {
+  item.action?.onClick();
+  emit('dismiss', item.id);
+};
 const listRef = ref<HTMLElement | null>(null);
 
 // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
@@ -99,6 +108,8 @@ const onKeyDown = (event: KeyboardEvent) => {
       :close-label="labels.close"
       :expand-label="labels.expand"
       :collapse-label="labels.collapse"
+      :action-label="item.action?.label"
+      @action="runAction(item)"
       @close="emit('dismiss', item.id)"
       @expand-change="(expanded) => emit('expand-change', item.id, expanded)"
       @pause="emit('pause', item.id)"

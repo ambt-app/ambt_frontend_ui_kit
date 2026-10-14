@@ -23,6 +23,23 @@ describe('ToastQueue', () => {
     return { queue, snapshots, latest: () => snapshots[snapshots.length - 1] ?? [] };
   };
 
+  // Действие тоста (AMBT-112) едет в элемент очереди и обновляется при дедупе.
+  it('keeps the action of a toast and replaces it on a dedupe', () => {
+    const { queue, latest } = createQueue();
+    const first = { label: 'Отменить', onClick: vi.fn() };
+    const second = { label: 'Вернуть', onClick: vi.fn() };
+
+    queue.push({ title: 'Страница в корзине', key: 'trash', action: first });
+    expect(latest()[0]?.action).toBe(first);
+
+    queue.push({ title: 'Страница в корзине', key: 'trash', action: second });
+    expect(latest()).toHaveLength(1);
+    expect(latest()[0]?.action).toBe(second);
+
+    queue.push({ title: 'Страница в корзине', key: 'trash' });
+    expect(latest()[0]?.action).toBeUndefined();
+  });
+
   it('pushes items with defaults and auto-dismisses after duration', () => {
     const { queue, latest } = createQueue({ duration: 1000 });
 
