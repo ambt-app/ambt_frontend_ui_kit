@@ -18,6 +18,7 @@ const joinClasses = (...names: (string | null | undefined | false)[]): string =>
 
 export const resolveModalView = ({
   size = 'default',
+  sheetActions = 'end',
   hasActions = false,
   hasActionsStart = false,
   hasMeta = false,
@@ -54,7 +55,10 @@ export const resolveModalView = ({
   closeClassName: joinClasses(modalClassNames.close, hasCloseText && modalClassNames.closeText),
   bodyClassName: joinClasses(modalClassNames.body, hasDescription && modalClassNames.bodyDescribed),
   descriptionClassName: modalClassNames.description,
-  actionsClassName: modalClassNames.actions,
+  actionsClassName: joinClasses(
+    modalClassNames.actions,
+    sheetActions === 'fill' && modalClassNames.actionsFill,
+  ),
   actionsStartClassName: modalClassNames.actionsStart,
   actionsSpacerClassName: modalClassNames.actionsSpacer,
   showMeta: hasMeta,

@@ -350,6 +350,7 @@ export type {
   ModalInitialFocus,
   ModalMetaTone,
   ModalOverflowState,
+  ModalSheetActions,
   ModalSize,
   ModalView,
   ModalViewInput,

@@ -31,6 +31,7 @@ export const modalClassNames = {
   bodyDescribed: 'ambt-modal__body--described',
   description: 'ambt-modal__description',
   actions: 'ambt-modal__actions',
+  actionsFill: 'ambt-modal__actions--fill',
   actionsStart: 'ambt-modal__actions-start',
   actionsSpacer: 'ambt-modal__actions-spacer',
 } as const;

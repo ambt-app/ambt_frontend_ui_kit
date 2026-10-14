@@ -21,6 +21,24 @@ describe('Modal footer styles', () => {
     });
   });
 
+  // Подвал листа формы (WikiModal sheet, WK-21.3, AMBT-143) — только вариантом:
+  // базовый подвал листа остаётся с кнопками справа (ConfirmModal, WK-29.3).
+  it('делит ширину между кнопками в листе только у варианта fill', () => {
+    const sheet = '@media (max-width: 767px)';
+    expect(scssDeclarations(rules, `${sheet} .${modalClassNames.actionsFill}`)).toStrictEqual({
+      'flex-wrap': 'nowrap',
+      padding: '12px 16px 16px',
+      'border-top': 'var(--bw) solid var(--line)',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `${sheet} .${modalClassNames.actionsFill} > .${buttonClassNames.root}`,
+      ),
+    ).toStrictEqual({ flex: '1 1 0', 'min-width': '0', 'min-height': '44px' });
+    expect(scssDeclarations(rules, `${sheet} .${modalClassNames.actions}`)).toStrictEqual({});
+  });
+
   it('держит в левой группе тот же ряд, что у подвала (прототип :1188)', () => {
     expect(scssDeclarations(rules, `.${modalClassNames.actionsStart}`)).toStrictEqual({
       display: 'flex',
