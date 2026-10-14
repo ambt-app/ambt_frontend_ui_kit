@@ -80,11 +80,14 @@ export {
   type BreadcrumbSegment,
   type BreadcrumbsCollapse,
   type BreadcrumbsLayout,
+  type BreadcrumbsOverflow,
+  type BreadcrumbsOverflowInput,
   type BreadcrumbsView,
   type BreadcrumbsViewInput,
   breadcrumbsClassNames,
   isPlainBreadcrumbClick,
   resolveBreadcrumbs,
+  resolveBreadcrumbsOverflow,
   resolveBreadcrumbsView,
 } from './Breadcrumbs';
 export {

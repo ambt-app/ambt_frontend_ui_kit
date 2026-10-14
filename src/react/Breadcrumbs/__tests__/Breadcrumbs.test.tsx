@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { breadcrumbsClassNames } from '../../../core';
 import { Breadcrumbs } from '../Breadcrumbs';
 import type { BreadcrumbItem } from '../model/types';
@@ -102,5 +103,126 @@ describe('Breadcrumbs (react)', () => {
 
     expect(screen.queryByRole('button', { name: 'Show the full path' })).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+});
+
+/**
+ * WK-05: «Не помещается в строку — середина сворачивается»; правило не про
+ * ширину окна (AMBT-105). jsdom раскладку не считает: ширины строки и списка
+ * подставлены — 200 на сегмент, строка `navWidth`.
+ */
+describe('Breadcrumbs overflow (react)', () => {
+  const DEEP: BreadcrumbItem[] = [
+    { id: 'l1', label: 'Уровень 1', href: '/wiki/p/39' },
+    { id: 'l2', label: 'Уровень 2', href: '/wiki/p/40' },
+    { id: 'l3', label: 'Уровень 3', href: '/wiki/p/41' },
+    { id: 'l4', label: 'Уровень 4', href: '/wiki/p/42' },
+    { id: 'l5', label: 'Уровень 5', href: '/wiki/p/43' },
+    { id: 'l6', label: 'Уровень 6' },
+  ];
+  let navWidth = 0;
+  const observers = new Set<() => void>();
+  const resize = (width: number): void => {
+    navWidth = width;
+    act(() => {
+      for (const callback of observers) {
+        callback();
+      }
+    });
+  };
+
+  beforeEach(() => {
+    navWidth = 1000;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'NAV' ? navWidth : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'OL' ? this.children.length * 200 : 0;
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly callback: () => void;
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe(): void {
+          observers.add(this.callback);
+        }
+        disconnect(): void {
+          observers.delete(this.callback);
+        }
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    observers.clear();
+  });
+
+  const renderDeep = (props: Partial<Parameters<typeof Breadcrumbs>[0]> = {}) =>
+    render(
+      <Breadcrumbs
+        items={DEEP}
+        label="Путь к странице"
+        moreLabel="Показать весь путь"
+        onNavigate={() => undefined}
+        {...props}
+      />,
+    );
+
+  it('folds the middle of a path that does not fit the line', () => {
+    renderDeep();
+
+    expect(screen.getByRole('button', { name: 'Показать весь путь' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('keeps a path that fits whole', () => {
+    navWidth = 1400;
+    renderDeep();
+
+    expect(screen.queryByRole('button', { name: 'Показать весь путь' })).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+  });
+
+  // Место появилось — путь разворачивается; снова тесно — сворачивается.
+  it('follows the width of the line both ways', () => {
+    renderDeep();
+
+    resize(1300);
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+
+    resize(900);
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  // Другой путь мерится заново, с середины во всю длину.
+  it('measures a new path from scratch', () => {
+    const { rerender } = renderDeep();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+
+    rerender(
+      <Breadcrumbs
+        items={DEEP.slice(2)}
+        label="Путь к странице"
+        moreLabel="Показать весь путь"
+        onNavigate={() => undefined}
+      />,
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Показать весь путь' })).toBeNull();
+  });
+
+  it('leaves the path whole with collapse never', () => {
+    renderDeep({ collapse: 'never' });
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
   });
 });

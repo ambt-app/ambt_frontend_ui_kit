@@ -1,7 +1,8 @@
-import { type FC, type MouseEvent, type ReactNode, useState } from 'react';
+import { type FC, type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import {
   isPlainBreadcrumbClick,
   resolveBreadcrumbs,
+  resolveBreadcrumbsOverflow,
   resolveBreadcrumbsView,
   SHEET_MEDIA_QUERY,
 } from '../../core';
@@ -29,7 +30,56 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   ...rest
 }) => {
   const narrow = useMediaQueryMatch(SHEET_MEDIA_QUERY, collapse === 'auto');
-  const collapsed = collapse === 'always' || (collapse === 'auto' && narrow);
+  /**
+   * Путь не помещается в строку (WK-05, AMBT-105) — вывод замера, привязанный к
+   * пути: другой путь мерится заново, с середины во всю длину.
+   */
+  const pathKey = items.map((item) => `${item.id}\u0000${item.label}`).join('\u0001');
+  const [overflow, setOverflow] = useState({ path: '', overflowing: false });
+  const overflowing = overflow.path === pathKey && overflow.overflowing;
+  const collapsed = collapse === 'always' || (collapse === 'auto' && (narrow || overflowing));
+  const navRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  /** Ширина всего пути с последнего замера — для сравнения, пока середина свёрнута. */
+  const fullWidthRef = useRef({ path: '', width: 0 });
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
+
+  // До отрисовки кадра: иначе длинный путь на миг вылезал бы за колонку. Строка
+  // меряется на каждой смене свёртки и при изменении ширины `nav`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `collapsed` — повод перемерить, в теле читается из ссылки
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const list = listRef.current;
+    if (collapse !== 'auto' || !nav || !list) {
+      return;
+    }
+    const measure = (): void => {
+      const known = fullWidthRef.current;
+      const next = resolveBreadcrumbsOverflow({
+        showsFullPath: !collapsedRef.current,
+        listWidth: list.scrollWidth,
+        navWidth: nav.clientWidth,
+        fullWidth: known.path === pathKey ? known.width : 0,
+      });
+      if (!next) {
+        return;
+      }
+      fullWidthRef.current = { path: pathKey, width: next.fullWidth };
+      setOverflow((previous) =>
+        previous.path === pathKey && previous.overflowing === next.overflowing
+          ? previous
+          : { path: pathKey, overflowing: next.overflowing },
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [collapse, collapsed, pathKey]);
   const { segments, hidden } = resolveBreadcrumbs(items, collapsed);
   const view = resolveBreadcrumbsView({ className });
   const [moreAnchor, setMoreAnchor] = useState<HTMLButtonElement | null>(null);
@@ -45,8 +95,8 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   };
 
   return (
-    <nav {...rest} aria-label={label} className={view.rootClassName}>
-      <ol className={view.listClassName}>
+    <nav {...rest} ref={navRef} aria-label={label} className={view.rootClassName}>
+      <ol ref={listRef} className={view.listClassName}>
         {segments.map((segment, index) => {
           const last = index === segments.length - 1;
           let body: ReactNode;
