@@ -9,8 +9,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error' | 'link'
  * вместо 9 / 14 и 8. Кнопки мобильной шапки доски («Фильтры · N», «Ещё»,
  * «+ Новая задача», кадр TW-03.10) с полями `normal` не влезают в 375. `small`
  * мельче кадра — кегль 12.
+ *
+ * `touch` — `normal` с тач-целью 44 на узком экране (<768): кнопки
+ * администратора на главной вики, WK-01.2 («цель 44»). На 768 и шире — ровно
+ * `normal`; литерал 44 живёт в ките, а не в продукте (ADR-031).
  */
-export type ButtonSize = 'small' | 'compact' | 'normal' | 'large';
+export type ButtonSize = 'small' | 'compact' | 'normal' | 'large' | 'touch';
 
 export type ButtonIconPosition = 'left' | 'right';
 

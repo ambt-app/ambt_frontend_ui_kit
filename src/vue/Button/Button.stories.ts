@@ -31,7 +31,7 @@ const meta = {
     dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
-      options: ['small', 'compact', 'normal', 'large'],
+      options: ['small', 'compact', 'normal', 'large', 'touch'],
     },
     iconPosition: {
       control: 'inline-radio',
