@@ -69,6 +69,24 @@ export const WithActions: Story = {
 };
 
 /**
+ * Подвал листа формы (`sheetActions="fill"`, WK-21.3, AMBT-143): на <768 кнопки
+ * делят ширину поровну, высота 44, линия сверху. На десктопе — как `WithActions`.
+ */
+export const SheetActionsFill: Story = {
+  args: {
+    ...Default.args,
+    title: 'Новое пространство',
+    sheetActions: 'fill',
+    actions: (
+      <>
+        <Button variant="secondary">Отмена</Button>
+        <Button variant="primary">Создать пространство</Button>
+      </>
+    ),
+  },
+};
+
+/**
  * Гард несохранённых изменений (прототип :1213–1226): ссылка-действие слева в
  * подвале — `actionsStart`, «Вернуться» и «Сохранить» справа. Текст — описанием:
  * 13.5/1.5 в 10px от заголовка (:1217). Крестик остаётся, как у любой модалки
