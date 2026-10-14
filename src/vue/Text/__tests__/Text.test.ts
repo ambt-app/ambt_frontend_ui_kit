@@ -22,15 +22,18 @@ describe('Text', () => {
     expect(wrapper.classes()).toContain(textClassNames['display-h1']);
   });
 
-  it.each(['body-title-medium', 'body-title-accent', 'body-item-medium', 'mono-caps'] as const)(
-    'ступень %s доезжает до разметки',
-    (variant) => {
-      const wrapper = mount(Text, { props: { variant }, slots: { default: 'Маркетинг' } });
+  it.each([
+    'body-title-medium',
+    'body-title-accent',
+    'body-item-medium',
+    'body-caption',
+    'mono-caps',
+  ] as const)('ступень %s доезжает до разметки', (variant) => {
+    const wrapper = mount(Text, { props: { variant }, slots: { default: 'Маркетинг' } });
 
-      expect(wrapper.classes()).toContain(textClassNames.root);
-      expect(wrapper.classes()).toContain(textClassNames[variant]);
-    },
-  );
+    expect(wrapper.classes()).toContain(textClassNames.root);
+    expect(wrapper.classes()).toContain(textClassNames[variant]);
+  });
 
   it('класс потребителя добавляется к собственным', () => {
     const wrapper = mount(Text, {
