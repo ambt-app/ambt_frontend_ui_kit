@@ -1,6 +1,11 @@
-import type { ModalInitialFocus, ModalMetaTone, ModalSize } from '../../../core/Modal';
+import type {
+  ModalInitialFocus,
+  ModalMetaTone,
+  ModalSheetActions,
+  ModalSize,
+} from '../../../core/Modal';
 
-export type { ModalInitialFocus, ModalMetaTone, ModalSize };
+export type { ModalInitialFocus, ModalMetaTone, ModalSheetActions, ModalSize };
 
 /**
  * Слоты: `default` — тело; `description` — описание подтверждения под заголовком
@@ -68,6 +73,15 @@ export interface ModalProps {
    * поля и рамку. На мобиле лист снизу всегда во всю ширину.
    */
   size?: ModalSize;
+  /**
+   * Подвал, пока модалка листом снизу (<768): `end` — кнопки у правого края, как
+   * на десктопе (подтверждения, WK-29.3); `fill` — линия сверху и кнопки во всю
+   * ширину поровну, высотой 44 (окна-формы вики, WK-21.3). Кнопки — прямые
+   * дети `actions`. На десктопе одно и то же.
+   *
+   * По умолчанию: `end`.
+   */
+  sheetActions?: ModalSheetActions;
   /**
    * Подписи ручки листа. У них, в отличие от `closeLabel` и `closeText`, есть умолчания:
    * ручка появилась в ките позже, и требовать её подписи значило бы сломать

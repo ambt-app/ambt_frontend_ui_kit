@@ -15,6 +15,7 @@ describe('Text styles', () => {
     ['body-title-medium', '16px', '500'],
     ['body-title-accent', '16px', '600'],
     ['body-item-medium', '13.5px', '500'],
+    ['body-caption', '11.5px', '400'],
   ])('%s набран %s/%s на --fb с интерлиньяжем 1.4', (variant, size, weight) => {
     expect(scssDeclarations(rules, `.${textClassNames[variant]}`)).toStrictEqual({
       'font-family': 'var(--fb)',

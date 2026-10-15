@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { richTextClassNames } from '../../../core/RichText';
 import type { RichTextDocument, RichTextEditorProps } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
 
@@ -265,6 +266,36 @@ describe('RichTextEditor (react) — «/» K-24', () => {
     expect(screen.queryByRole('listbox', { name: 'Блоки' })).toBeNull();
     expect(last(onChange)).toContain('{"type":"heading","attrs":{"level":2}}');
     expect(last(onChange)).not.toContain('/заг');
+  });
+
+  // WK-13.4 (AMBT-107): на 375 у листа «/» нет видимой подписи «Блоки» и
+  // сокращений Markdown — имя остаётся у списка.
+  it('drops the title and the shortcuts from the sheet at 375', async () => {
+    const { user } = setup({ content: EMPTY, presentation: 'sheet' });
+    await user.click(field());
+    await user.keyboard('/');
+    const list = screen.getByRole('listbox', { name: 'Блоки' });
+    const menu = list.parentElement as HTMLElement;
+
+    expect(menu).toHaveClass(richTextClassNames.slashSheet);
+    // Шесть блоков простого текста кадра: заголовки и три списка.
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((option) => option.id.slice(list.id.length + 1)),
+    ).toEqual(['heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList']);
+    expect(menu.querySelector(`.${richTextClassNames.slashTitle}`)).toBeNull();
+    expect(menu.querySelector(`.${richTextClassNames.slashShortcut}`)).toBeNull();
+  });
+
+  it('keeps the title and the shortcuts in the panel', async () => {
+    const { user } = setup({ content: EMPTY });
+    await user.click(field());
+    await user.keyboard('/');
+    const menu = screen.getByRole('listbox', { name: 'Блоки' }).parentElement as HTMLElement;
+
+    expect(menu.querySelector(`.${richTextClassNames.slashTitle}`)).toHaveTextContent('Блоки');
+    expect(menu.querySelectorAll(`.${richTextClassNames.slashShortcut}`).length).toBeGreaterThan(0);
   });
 
   it('says when no block matches', async () => {

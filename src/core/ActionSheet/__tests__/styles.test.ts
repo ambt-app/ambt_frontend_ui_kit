@@ -67,6 +67,14 @@ describe('ActionSheetItem styles', () => {
     });
   });
 
+  // В свёрнутом листе меню список — flex-колонка с прокруткой: пункт без
+  // `flex: none` ужимался до ~44 вместо прокрутки (WK-08.3, AMBT-132).
+  it('keeps items at full height in a collapsed sheet', () => {
+    expect(scssDeclarations(rules, `.${actionSheetClassNames.item}`)).toMatchObject({
+      flex: 'none',
+    });
+  });
+
   // Две строки колонки растут при переносе подсказки и при увеличенном только
   // тексте, а px-высота пункта — нет: колонка вылезла бы на соседние пункты. Пункт
   // с подсказкой растёт от 56; поля 7 оставляют его ровно 56 на 100% (расчёт у

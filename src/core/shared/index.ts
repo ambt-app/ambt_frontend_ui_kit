@@ -20,6 +20,7 @@ export {
   resolveSheetKeyboardInset,
   resolveSheetMinHeight,
   resolveSheetPresentation,
+  resolveSheetTitle,
   resolveSheetTopInset,
   SHEET_CEILING,
   SHEET_COLLAPSED_CEILING,
@@ -28,6 +29,7 @@ export {
   type SheetHoldOptions,
   type SheetPresentation,
   type SheetResolvedPresentation,
+  type SheetTitleView,
   sheetClassNames,
   trackSheetKeyboardInset,
 } from './sheet';

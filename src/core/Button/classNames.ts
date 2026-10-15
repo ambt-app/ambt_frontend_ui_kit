@@ -20,6 +20,7 @@ export const buttonClassNames = {
   compact: 'ambt-button--compact',
   normal: 'ambt-button--normal',
   large: 'ambt-button--large',
+  touch: 'ambt-button--touch',
   iconOnly: 'ambt-button--icon-only',
   loading: 'ambt-button--loading',
   icon: 'ambt-button__icon',

@@ -325,3 +325,105 @@ describe('RichTextEditor (react) — mentions', () => {
     expect(screen.getByText('@Д. Соколова')).toBeInTheDocument();
   });
 });
+
+/**
+ * Подсказка пустого пункта чек-листа в шаблоне «Протокол встречи» (WK-21.5,
+ * AMBT-140): своя подсказка узла видна без каретки, общая — только под ней.
+ */
+describe('RichTextEditor (react) — empty hints', () => {
+  const PROTOCOL: RichTextDocument = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph' },
+      {
+        type: 'taskList',
+        content: [
+          { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph' }] },
+        ],
+      },
+      { type: 'paragraph' },
+    ],
+  };
+  const HINT = 'упомяните задачу ключом, например DEV-14';
+  const placeholders = (): (string | null)[] =>
+    Array.from(field().querySelectorAll('p')).map((p) => p.getAttribute('data-placeholder'));
+
+  it('shows the hint of a checklist item without the caret and the common one under it', () => {
+    render(
+      <RichTextEditor
+        content={PROTOCOL}
+        label="Текст страницы"
+        labels={{ placeholder: 'Введите «/», чтобы выбрать блок' }}
+        emptyHints={{ taskItem: HINT }}
+      />,
+    );
+
+    // Каретка — в первой строке: у неё общая подсказка, у пункта — своя, у
+    // последней строки подсказки нет.
+    expect(placeholders()).toEqual(['Введите «/», чтобы выбрать блок', HINT, null]);
+  });
+
+  it('keeps the checklist item quiet without emptyHints', () => {
+    render(
+      <RichTextEditor
+        content={PROTOCOL}
+        label="Текст страницы"
+        labels={{ placeholder: 'Введите «/», чтобы выбрать блок' }}
+      />,
+    );
+
+    expect(placeholders()).toEqual(['Введите «/», чтобы выбрать блок', null, null]);
+  });
+
+  it('shows no hints in reading', () => {
+    render(
+      <RichTextEditor
+        content={PROTOCOL}
+        label="Текст страницы"
+        editable={false}
+        emptyHints={{ taskItem: HINT }}
+      />,
+    );
+
+    expect(placeholders()).toEqual([null, null, null]);
+  });
+});
+
+/**
+ * Блок кода в чтении прокручивается вбок (AMBT-108) — до него доходит
+ * клавиатура: фокус, роль `region` и имя (WCAG 2.1.1, ревью #112).
+ */
+describe('RichTextEditor (react) — code block in reading', () => {
+  const CODE: RichTextDocument = {
+    type: 'doc',
+    content: [
+      {
+        type: 'codeBlock',
+        attrs: { language: 'go' },
+        content: [{ type: 'text', text: 'func main() { veryLongLine() }' }],
+      },
+    ],
+  };
+
+  it('makes the code block a focusable region in reading', () => {
+    render(
+      <RichTextEditor
+        content={CODE}
+        label="Текст страницы"
+        editable={false}
+        labels={{ actions: { codeBlock: 'Блок кода' } }}
+      />,
+    );
+
+    const code = screen.getByRole('region', { name: 'Блок кода' });
+    expect(code.tagName).toBe('PRE');
+    expect(code).toHaveAttribute('tabindex', '0');
+  });
+
+  it('leaves the code block to the editor in editing', () => {
+    render(<RichTextEditor content={CODE} label="Текст страницы" />);
+
+    expect(field().querySelector('pre')).not.toHaveAttribute('tabindex');
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});

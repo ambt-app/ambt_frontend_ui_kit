@@ -1,7 +1,7 @@
 import type { HTMLAttributes, OlHTMLAttributes } from 'react';
-import type { ToastItem, ToastLabels, ToastPosition, ToastType } from '../../../core';
+import type { ToastAction, ToastItem, ToastLabels, ToastPosition, ToastType } from '../../../core';
 
-export type { ToastItem, ToastLabels, ToastPosition, ToastType };
+export type { ToastAction, ToastItem, ToastLabels, ToastPosition, ToastType };
 
 /** Презентационный тост — без очереди и таймеров. */
 export interface ToastProps extends HTMLAttributes<HTMLLIElement> {
@@ -16,7 +16,11 @@ export interface ToastProps extends HTMLAttributes<HTMLLIElement> {
   closeLabel: string;
   expandLabel: string;
   collapseLabel: string;
+  /** Подпись действия — ссылка под описанием («Отменить», WK-24.5). Без неё ссылки нет. */
+  actionLabel?: string;
   onClose?: () => void;
+  /** Нажатие действия (`actionLabel`). Закрыть тост — забота вызывающего: так делает `ToastViewport`. */
+  onAction?: () => void;
   onExpandChange?: (expanded: boolean) => void;
   onPauseTimer?: () => void;
   onResumeTimer?: () => void;
@@ -30,6 +34,11 @@ export interface ToastViewportProps extends Omit<OlHTMLAttributes<HTMLOListEleme
   exitingIds?: ReadonlySet<string>;
   enteringIds?: ReadonlySet<string>;
   onDismiss?: (id: string) => void;
+  /**
+   * Нажато действие тоста: запустить и закрыть — `ToastQueue.runAction` (так
+   * делает `ToastProvider`). У уходящего тоста не зовётся.
+   */
+  onAction?: (id: string) => void;
   onExpandChange?: (id: string, expanded: boolean) => void;
   onPauseTimer?: (id: string) => void;
   onResumeTimer?: (id: string) => void;

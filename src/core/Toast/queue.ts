@@ -50,6 +50,7 @@ export class ToastQueue {
     const title = options.title ?? '';
     const description = options.description;
     const key = options.key;
+    const action = options.action;
 
     if (key) {
       const existing = this.items.find((item) => item.key === key);
@@ -59,6 +60,7 @@ export class ToastQueue {
         existing.title = title;
         existing.description = description;
         existing.duration = duration;
+        existing.action = action;
         existing.expanded = false;
         this.emit();
         this.armTimer(existing);
@@ -73,6 +75,7 @@ export class ToastQueue {
       description,
       duration,
       key,
+      action,
       expanded: false,
     };
 
@@ -99,6 +102,27 @@ export class ToastQueue {
       return;
     }
     this.removeById(item.id);
+  }
+
+  /**
+   * Нажато действие тоста (`ToastOptions.action`): зовёт `onClick` и закрывает
+   * тост. Закрывает, только если элемент очереди всё ещё держит то же действие:
+   * `onClick` вправе сам показать тост с тем же `key` («Страница восстановлена»
+   * после «Отменить»), дедуп перепишет этот же элемент — и закрытие по id
+   * убрало бы новый тост, не дав его увидеть. Элемента уже нет (уходит) — ничего.
+   */
+  runAction(id: string): void {
+    if (this.destroyed) {
+      return;
+    }
+    const action = this.items.find((entry) => entry.id === id)?.action;
+    if (!action) {
+      return;
+    }
+    action.onClick();
+    if (this.items.find((entry) => entry.id === id)?.action === action) {
+      this.removeById(id);
+    }
   }
 
   dismissById(id: string): void {

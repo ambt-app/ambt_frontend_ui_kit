@@ -11,6 +11,7 @@ const variantClass: Record<TextVariant, string> = {
   'body-title-medium': textClassNames['body-title-medium'],
   'body-title-accent': textClassNames['body-title-accent'],
   'body-item-medium': textClassNames['body-item-medium'],
+  'body-caption': textClassNames['body-caption'],
   'mono-label': textClassNames['mono-label'],
   'mono-small': textClassNames['mono-small'],
   'mono-caps': textClassNames['mono-caps'],

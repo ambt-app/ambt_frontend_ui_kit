@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPlainBreadcrumbClick, resolveBreadcrumbs } from '../logic';
+import { isPlainBreadcrumbClick, resolveBreadcrumbs, resolveBreadcrumbsOverflow } from '../logic';
 import type { BreadcrumbItem } from '../model/types';
 
 const PATH: BreadcrumbItem[] = [
@@ -53,5 +53,59 @@ describe('isPlainBreadcrumbClick', () => {
     expect(isPlainBreadcrumbClick({ ...plain, metaKey: true })).toBe(false);
     expect(isPlainBreadcrumbClick({ ...plain, ctrlKey: true })).toBe(false);
     expect(isPlainBreadcrumbClick({ ...plain, button: 1 })).toBe(false);
+  });
+});
+
+describe('resolveBreadcrumbsOverflow', () => {
+  // Нарисован весь путь — меряется он сам и запоминается его ширина.
+  it('measures the whole path while it is drawn', () => {
+    expect(
+      resolveBreadcrumbsOverflow({
+        showsFullPath: true,
+        listWidth: 1009,
+        navWidth: 720,
+        fullWidth: 0,
+      }),
+    ).toStrictEqual({ overflowing: true, fullWidth: 1009 });
+    expect(
+      resolveBreadcrumbsOverflow({
+        showsFullPath: true,
+        listWidth: 600,
+        navWidth: 720,
+        fullWidth: 0,
+      }),
+    ).toStrictEqual({ overflowing: false, fullWidth: 600 });
+  });
+
+  // Середина свёрнута — со строкой сравнивается запомненная ширина всего пути.
+  it('compares the remembered width while the middle is folded', () => {
+    expect(
+      resolveBreadcrumbsOverflow({
+        showsFullPath: false,
+        listWidth: 400,
+        navWidth: 1100,
+        fullWidth: 1009,
+      }),
+    ).toStrictEqual({ overflowing: false, fullWidth: 1009 });
+    expect(
+      resolveBreadcrumbsOverflow({
+        showsFullPath: false,
+        listWidth: 400,
+        navWidth: 900,
+        fullWidth: 1009,
+      }),
+    ).toStrictEqual({ overflowing: true, fullWidth: 1009 });
+  });
+
+  // Строка нулевой ширины — крошки скрыты: не замер.
+  it('skips a line of zero width', () => {
+    expect(
+      resolveBreadcrumbsOverflow({
+        showsFullPath: true,
+        listWidth: 1009,
+        navWidth: 0,
+        fullWidth: 0,
+      }),
+    ).toBeNull();
   });
 });

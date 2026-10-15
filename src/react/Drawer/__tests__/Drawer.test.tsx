@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
+import { Popover } from '../../Popover/Popover';
 import { Select } from '../../Select/Select';
 import { Drawer } from '../Drawer';
 
@@ -119,6 +120,16 @@ describe('Drawer (react)', () => {
 
     expect(container.querySelector('dialog')).toBeNull();
     expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
+  });
+
+  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133).
+  it('is a modal dialog by role', () => {
+    renderDrawer(true);
+
+    expect(screen.getByRole('dialog', { name: 'Организация' })).toHaveAttribute(
+      'aria-modal',
+      'true',
+    );
   });
 
   it('names the panel by its heading', () => {
@@ -324,7 +335,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
 
     await userEvent.type(field, ' с BOM');
 
-    expect(screen.getByRole('region', { name: 'Починить импорт CSV' })).toBe(panel);
+    expect(screen.getByRole('dialog', { name: 'Починить импорт CSV' })).toBe(panel);
   });
 
   it('keeps the visible title as the name without a heading', () => {
@@ -653,7 +664,7 @@ describe('Drawer dock (react)', () => {
       </Drawer>,
     );
 
-    const panel = screen.getByRole('region', { name: 'Страницы пространства «Разработка»' });
+    const panel = screen.getByRole('dialog', { name: 'Страницы пространства «Разработка»' });
     expect(panel).toHaveClass(drawerClassNames.panelFlush);
     expect(panel.parentElement).toHaveClass(drawerClassNames.layerLeft);
     expect(screen.queryByRole('heading')).toBeNull();
@@ -662,5 +673,128 @@ describe('Drawer dock (react)', () => {
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Возврат фокуса после выхода (WK-03.4, AMBT-133): шторка не `<dialog>`, и
+ * платформа фокус не вернёт — без кита он оставался на `body`.
+ */
+describe('Drawer focus return (react)', () => {
+  const Pages = ({
+    open,
+    onExited,
+    withOpener = true,
+  }: {
+    open: boolean;
+    onExited?: () => void;
+    withOpener?: boolean;
+  }) => (
+    <>
+      {withOpener ? <button type="button">Страницы</button> : null}
+      <button type="button">Другое</button>
+      <Drawer
+        open={open}
+        title="Страницы"
+        closeLabel="Закрыть"
+        onClose={vi.fn()}
+        onExited={onExited}
+      >
+        <p>Дерево</p>
+      </Drawer>
+    </>
+  );
+
+  it('returns the focus to what held it before the drawer opened', () => {
+    const { rerender } = render(<Pages open={false} />);
+    screen.getByRole('button', { name: 'Страницы' }).focus();
+
+    rerender(<Pages open />);
+    expect(screen.getByRole('dialog')).toHaveFocus();
+
+    rerender(<Pages open={false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Страницы' })).toHaveFocus();
+  });
+
+  it('leaves the focus the consumer moved on exit', () => {
+    const onExited = (): void => screen.getByRole('button', { name: 'Другое' }).focus();
+    const { rerender } = render(<Pages open={false} onExited={onExited} />);
+    screen.getByRole('button', { name: 'Страницы' }).focus();
+
+    rerender(<Pages open onExited={onExited} />);
+    rerender(<Pages open={false} onExited={onExited} />);
+
+    expect(screen.getByRole('button', { name: 'Другое' })).toHaveFocus();
+  });
+
+  it('does not reach for an opener that has left the document', () => {
+    const { rerender } = render(<Pages open={false} />);
+    screen.getByRole('button', { name: 'Страницы' }).focus();
+
+    rerender(<Pages open />);
+    rerender(<Pages open withOpener={false} />);
+    rerender(<Pages open={false} withOpener={false} />);
+
+    expect(document.body).toHaveFocus();
+  });
+});
+
+/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
+describe('Drawer focus trap (react)', () => {
+  it('wraps Tab and Shift+Tab inside the panel', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Снаружи</button>
+        <Drawer open title="Страницы" closeLabel="Закрыть" onClose={vi.fn()}>
+          <button type="button">Первая страница</button>
+          <button type="button">Последняя страница</button>
+        </Drawer>
+      </>,
+    );
+    const close = screen.getByRole('button', { name: /Закрыть/ });
+    const lastPage = screen.getByRole('button', { name: 'Последняя страница' });
+
+    lastPage.focus();
+    await user.tab();
+    expect(close).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(lastPage).toHaveFocus();
+  });
+
+  // Поповер в шторке уезжает порталом, но его нажатия всплывают по дереву React
+  // до панели. Его круг Tab — его дело: шторка фокус к себе не тянет (ревью #111).
+  it('leaves Tab of a nested popover to the popover', async () => {
+    const user = userEvent.setup();
+    const WithPopover = () => {
+      const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+      return (
+        <Drawer open title="Страницы" closeLabel="Закрыть" onClose={vi.fn()}>
+          <button ref={setAnchor} type="button">
+            Действия
+          </button>
+          <Popover
+            open={anchor !== null}
+            anchor={anchor}
+            width={280}
+            label="Действия со страницей"
+            presentation="panel"
+            onClose={vi.fn()}
+          >
+            <button type="button">Переименовать</button>
+            <button type="button">В корзину</button>
+          </Popover>
+        </Drawer>
+      );
+    };
+    render(<WithPopover />);
+    const trash = await screen.findByRole('button', { name: 'В корзину' });
+
+    trash.focus();
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Переименовать' })).toHaveFocus();
   });
 });

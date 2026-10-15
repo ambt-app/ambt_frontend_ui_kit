@@ -172,6 +172,19 @@ describe('Modal (vue)', () => {
     expect(withActions.find(`.${modalClassNames.actions}`).exists()).toBe(true);
   });
 
+  // Окна-формы вики: в листе кнопки делят ширину (WK-21.3, AMBT-143).
+  it('marks the footer to fill the sheet on sheetActions fill', () => {
+    const wrapper = mount(Modal, {
+      props: { open: true, title: 'Новая страница', closeLabel: 'Закрыть', sheetActions: 'fill' },
+      slots: { actions: '<button type="button">Отмена</button>' },
+      attachTo: document.body,
+    });
+    expect(wrapper.get(`.${modalClassNames.actions}`).classes()).toContain(
+      modalClassNames.actionsFill,
+    );
+    wrapper.unmount();
+  });
+
   // Подвал гарда (прототип :1188–1192): ссылка-действие слева, распорка, кнопки
   // справа. Крестик у модалки остаётся (ADR-028, решение 4).
   it('lays the start group out before a spacer and the actions', () => {

@@ -155,3 +155,21 @@ describe('Button compact size', () => {
     );
   });
 });
+
+/**
+ * Touch (AMBT-155, WK-01.2): Normal с тач-целью 44 только ниже 768; кнопка-иконка
+ * — квадрат 44. Своих полей и кегля нет — они Normal.
+ */
+describe('Button touch size', () => {
+  const narrow = '@media (max-width: 767px)';
+
+  it('grows to 44 below 768 and stays Normal above', () => {
+    expect(scssDeclarations(rules, `${narrow} .${buttonClassNames.touch}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+    expect(scssDeclarations(rules, `.${buttonClassNames.touch}`)).toStrictEqual({});
+    expect(
+      scssDeclarations(rules, `${narrow} .${buttonClassNames.touch}.${buttonClassNames.iconOnly}`),
+    ).toStrictEqual({ width: '44px', height: '44px' });
+  });
+});

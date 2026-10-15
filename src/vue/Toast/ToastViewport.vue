@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, normalizeClass, ref, useAttrs, watchPostEffect } from 'vue';
 import { resolveToastViewportView, syncToastTopLayer } from '../../core';
-import type { ToastViewportProps } from './model/types';
+import type { ToastItem, ToastViewportProps } from './model/types';
 import Toast from './Toast.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<ToastViewportProps>(), {
 
 const emit = defineEmits<{
   dismiss: [id: string];
+  /** Нажато действие тоста (`ToastQueue.runAction`). */
+  action: [id: string];
   'expand-change': [id: string, expanded: boolean];
   pause: [id: string];
   resume: [id: string];
@@ -21,6 +23,18 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+
+/**
+ * Нажато действие: запустить и закрыть решает очередь (`ToastQueue.runAction`,
+ * так делает `ToastProvider`). Уходящий тост ещё виден 150 мс — второе нажатие
+ * не повторяет действие.
+ */
+const onAction = (item: ToastItem): void => {
+  if (exitingSet.value.has(item.id)) {
+    return;
+  }
+  emit('action', item.id);
+};
 const listRef = ref<HTMLElement | null>(null);
 
 // Верхний слой — см. syncToastTopLayer: без него тост из модалки не виден.
@@ -99,6 +113,8 @@ const onKeyDown = (event: KeyboardEvent) => {
       :close-label="labels.close"
       :expand-label="labels.expand"
       :collapse-label="labels.collapse"
+      :action-label="item.action?.label"
+      @action="onAction(item)"
       @close="emit('dismiss', item.id)"
       @expand-change="(expanded) => emit('expand-change', item.id, expanded)"
       @pause="emit('pause', item.id)"

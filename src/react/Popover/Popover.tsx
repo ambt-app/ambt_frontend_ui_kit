@@ -19,6 +19,7 @@ import {
   resolvePopoverView,
   resolveSelectDropdownTarget,
   resolveSheetHandleView,
+  resolveSheetTitle,
   SHEET_EXIT_GLYPH,
   shouldPopoverTakeEscape,
   shouldReturnPopoverFocus,
@@ -79,6 +80,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
   anchor,
   width,
   label,
+  sheetTitle,
   onClose,
   initialFocus,
   presentation = 'auto',
@@ -124,6 +126,7 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
     onDismiss: () => closeRef.current('outside'),
   });
   const view = resolvePopoverView({ className, presentation: resolved, detent });
+  const title = resolveSheetTitle(sheetTitle, label);
   const handle = resolveSheetHandleView({ detent, expandLabel, collapseLabel });
 
   // Цель портала берётся от якоря и только на открытии. Эффект стоит ПЕРВЫМ:
@@ -400,9 +403,9 @@ export const Popover: FC<PropsWithChildren<PopoverProps>> = ({
             <span className={handle.handleClassName} aria-hidden="true" />
           </button>
         ) : null}
-        {view.isSheet ? (
+        {view.isSheet && title.text !== null ? (
           <p className={view.sheetTitleClassName} aria-hidden="true">
-            {label}
+            {title.text}
           </p>
         ) : null}
         {/* Подписанный выход (K-09): видимой «Закрыть» у листа нет, а жест и

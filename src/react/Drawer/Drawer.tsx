@@ -13,6 +13,8 @@ import {
   hasModalDialogOpen,
   isDrawerAnimated,
   resolveDrawerView,
+  resolvePopoverTabTarget,
+  returnDrawerFocus,
   trackSheetKeyboardInset,
 } from '../../core';
 import type { DrawerProps } from './model/types';
@@ -32,6 +34,8 @@ const EXIT_FALLBACK_MS = 600;
  * НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не
  * закрывает шторку» проверяется селектором `dialog:modal`, и будь шторка сама
  * модальным диалогом, селектор находил бы её — Esc не закрывал бы её никогда.
+ * Диалог она ролью (`role="dialog"`, `aria-modal`), а фокус после выхода
+ * возвращает сама — туда, где он был до открытия.
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -62,6 +66,18 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   mountedRef.current = mounted;
   /** Нажатие пришло на затемнение, а не в панель — см. `onMouseDown`. */
   const pressedOnBackdrop = useRef(false);
+  /**
+   * Что было в фокусе до открытия: туда фокус вернётся после выхода
+   * (`resolveDrawerFocusReturn`). Запоминается один раз на показ — повторное
+   * открытие посреди выхода оставляет прежний узел, ведь фокус уже в панели.
+   */
+  const openerRef = useRef<Element | null>(null);
+  /**
+   * Отмена отложенного возврата фокуса (`returnDrawerFocus`) — при новом
+   * открытии. При снятии шторки не отменяем: потребитель вправе снять её в
+   * `onExited`, а возврат и так ограничен по времени и чужой фокус не трогает.
+   */
+  const cancelFocusReturnRef = useRef<(() => void) | null>(null);
   const titleId = useId();
   const subtitleId = useId();
   /**
@@ -96,6 +112,9 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
 
   useEffect(() => {
     if (open) {
+      cancelFocusReturnRef.current?.();
+      cancelFocusReturnRef.current = null;
+      openerRef.current ??= document.activeElement;
       setMounted(true);
       setClosing(false);
       return;
@@ -152,6 +171,10 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   useEffect(() => {
     if (wasMountedRef.current && !mounted) {
       exitedRef.current?.();
+      // После `onExited`: если потребитель сам перевёл фокус, он и останется; а
+      // снятый там `inert` фона дойдёт до DOM коммитом позже — возврат подождёт.
+      cancelFocusReturnRef.current = returnDrawerFocus(openerRef.current);
+      openerRef.current = null;
     }
     wasMountedRef.current = mounted;
   }, [mounted]);
@@ -260,10 +283,27 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       onMouseDown={onMouseDown}
       onClick={onLayerClick}
     >
+      {/* Диалог ролью, а не элементом (ADR-030, решение 1): затемнение закрывает
+          страницу, и скринридеру она сейчас ни к чему (WK-03.4). */}
       <section
         ref={panelRef}
         className={view.panelClassName}
+        role="dialog"
+        aria-modal="true"
         tabIndex={-1}
+        // `aria-modal` обещает, что вне панели ничего нет, — Tab держится в ней
+        // по кругу, как у поповера (тот же расчёт краёв). Вложенный поповер
+        // ведёт свой круг сам: его нажатие уже обработано или пришло не из панели.
+        onKeyDown={(event) => {
+          const panel = panelRef.current;
+          const target = panel
+            ? resolvePopoverTabTarget(event, panel, document.activeElement as HTMLElement | null)
+            : null;
+          if (target) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
         {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}
         onAnimationEnd={(event) => {

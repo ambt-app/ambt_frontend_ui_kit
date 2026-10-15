@@ -128,7 +128,13 @@ export type {
   MenuVariant,
 } from './Menu';
 export { Menu, MenuItem, useContextMenuPoint } from './Menu';
-export type { ModalInitialFocus, ModalMetaTone, ModalProps, ModalSize } from './Modal';
+export type {
+  ModalInitialFocus,
+  ModalMetaTone,
+  ModalProps,
+  ModalSheetActions,
+  ModalSize,
+} from './Modal';
 export { Modal } from './Modal';
 export type { PopoverCloseReason, PopoverProps } from './Popover';
 export { Popover } from './Popover';
@@ -184,6 +190,7 @@ export { Text } from './Text';
 export type { TextareaProps } from './Textarea';
 export { Textarea } from './Textarea';
 export type {
+  ToastAction,
   ToastItem,
   ToastLabels,
   ToastPosition,

@@ -14,8 +14,9 @@ export interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, 'onS
    */
   onNavigate: (id: string) => void;
   /**
-   * Свёртка середины: `auto` — ниже 768, `always`, `never`. Сворачивается только
-   * путь длиннее трёх. По умолчанию `auto`.
+   * Свёртка середины: `auto` — ниже 768 и когда путь не помещается в строку
+   * (меряется по ширине `nav`), `always`, `never`. Сворачивается только путь
+   * длиннее трёх. По умолчанию `auto`.
    */
   collapse?: BreadcrumbsCollapse;
   /** Подпись «…» для скринридера. По умолчанию: `Show the full path`. */

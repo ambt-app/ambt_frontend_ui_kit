@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<ToastProps>(), {
 const emit = defineEmits<{
   close: [];
   'expand-change': [expanded: boolean];
+  /** Нажатие действия (`actionLabel`); закрывает тост вызывающий — как `ToastViewport`. */
+  action: [];
   pause: [];
   resume: [];
   'exit-complete': [];
@@ -149,8 +151,12 @@ const onAnimationEnd = (event: AnimationEvent) => {
           <CloseIcon :width="16" :height="16" aria-hidden="true" />
         </button>
       </div>
-      <div v-if="view.showDescription" :class="cn.descriptionWrap">
-        <p ref="descriptionRef" :class="descriptionClassName">{{ description }}</p>
+      <!-- Действие — ссылкой под описанием, на месте «Ещё» (WK-24.5); тост без
+           описания держит под заголовком одну ссылку. -->
+      <div v-if="view.showDescription || actionLabel" :class="cn.descriptionWrap">
+        <p v-if="view.showDescription" ref="descriptionRef" :class="descriptionClassName">
+          {{ description }}
+        </p>
         <button
           v-if="view.showExpandToggle"
           type="button"
@@ -158,6 +164,9 @@ const onAnimationEnd = (event: AnimationEvent) => {
           @click="onToggleExpand"
         >
           {{ expandLabelText }}
+        </button>
+        <button v-if="actionLabel" type="button" :class="cn.action" @click="emit('action')">
+          {{ actionLabel }}
         </button>
       </div>
     </div>

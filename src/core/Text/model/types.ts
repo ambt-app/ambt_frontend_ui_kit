@@ -1,7 +1,7 @@
 /**
- * Двенадцать стилей типографики: семь из Ambt–v1, вторичный слой 12.5px и четыре
+ * Тринадцать стилей типографики: семь из Ambt–v1, вторичный слой 12.5px, четыре
  * ступени из прототипа — имя сущности 16/500 и 16/600, имя в строке 13.5/500 и
- * моно-капс 10.5.
+ * моно-капс 10.5 — и подпись 11.5 под органом управления (WK-17.1).
  */
 export type TextVariant =
   | 'display-h1'
@@ -13,6 +13,7 @@ export type TextVariant =
   | 'body-title-medium'
   | 'body-title-accent'
   | 'body-item-medium'
+  | 'body-caption'
   | 'mono-label'
   | 'mono-small'
   | 'mono-caps';

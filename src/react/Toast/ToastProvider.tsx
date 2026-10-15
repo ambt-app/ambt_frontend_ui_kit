@@ -114,6 +114,10 @@ export const ToastProvider: FC<ToastProviderProps> = ({
     queueRef.current?.dismissById(id);
   }, []);
 
+  const runAction = useCallback((id: string) => {
+    queueRef.current?.runAction(id);
+  }, []);
+
   const onExitComplete = useCallback((id: string) => {
     setVisible((current) => current.filter((item) => item.id !== id));
   }, []);
@@ -150,6 +154,7 @@ export const ToastProvider: FC<ToastProviderProps> = ({
       exitingIds={exitingIds}
       enteringIds={enteringIds}
       onDismiss={dismissById}
+      onAction={runAction}
       onExpandChange={onExpandChange}
       onPauseTimer={onPause}
       onResumeTimer={onResume}

@@ -10,6 +10,14 @@ describe('resolveModalView', () => {
     expect(view.showActions).toBe(false);
   });
 
+  // Подвал листа формы во всю ширину — только по просьбе (WK-21.3, AMBT-143).
+  it('marks the footer to fill the sheet only for sheetActions fill', () => {
+    expect(resolveModalView({}).actionsClassName).toBe(modalClassNames.actions);
+    expect(resolveModalView({ sheetActions: 'fill' }).actionsClassName).toBe(
+      `${modalClassNames.actions} ${modalClassNames.actionsFill}`,
+    );
+  });
+
   it('applies the size modifier and appends the consumer className last', () => {
     const view = resolveModalView({ size: 'wide', className: 'org-modal' });
 

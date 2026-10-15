@@ -1,6 +1,8 @@
 export type {
   RichTextDocument,
   RichTextEditorProps,
+  RichTextEmptyHintNode,
+  RichTextEmptyHints,
   RichTextImage,
   RichTextImageWidth,
   RichTextLabels,

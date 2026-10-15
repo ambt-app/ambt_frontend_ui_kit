@@ -100,9 +100,12 @@ export const SlashMenu = ({
         .join(' ')}
       style={style}
     >
-      <span className={richTextClassNames.slashTitle} aria-hidden="true">
-        {labels.blocksTitle}
-      </span>
+      {/* На 375 подписи «Блоки» нет: имя у списка (WK-13.4). */}
+      {compact ? null : (
+        <span className={richTextClassNames.slashTitle} aria-hidden="true">
+          {labels.blocksTitle}
+        </span>
+      )}
       <div id={id} role="listbox" aria-label={labels.blocksTitle}>
         {blocks.map((block, index) => {
           const Icon = ICONS[block.id];
@@ -122,7 +125,8 @@ export const SlashMenu = ({
                 {Icon ? <Icon aria-hidden /> : GLYPHS[block.id]}
               </span>
               <span className={richTextClassNames.slashLabel}>{labels.blocks[block.id]}</span>
-              {block.shortcut ? (
+              {/* Сокращения Markdown на 375 не показываем: их не набрать пальцем. */}
+              {block.shortcut && !compact ? (
                 <span className={richTextClassNames.slashShortcut} aria-hidden="true">
                   {block.shortcut}
                 </span>

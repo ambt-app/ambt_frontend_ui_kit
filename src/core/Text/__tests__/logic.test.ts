@@ -13,6 +13,7 @@ const variants: TextVariant[] = [
   'body-title-medium',
   'body-title-accent',
   'body-item-medium',
+  'body-caption',
   'mono-label',
   'mono-small',
   'mono-caps',
