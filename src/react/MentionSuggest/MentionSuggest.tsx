@@ -262,9 +262,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   // панель прижалась бы по пустой плашке.
   // biome-ignore lint/correctness/useExhaustiveDependencies: выдача, состояние и текст статуса в теле не читаются, но меняют строки, по которым мерим
   useLayoutEffect(() => {
-    setLimit(shown ? measureMentionLimit(panelRef.current) : null);
+    // Прижатый лист (WK-14.6) мерится как меню «/»: до половины окна и видимой
+    // полосы (план), без предела в пять строк — иначе на высоком телефоне он
+    // так и не дорастал бы до своей высоты (ревью #113).
+    setLimit(shown && dock === null ? measureMentionLimit(panelRef.current) : null);
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan, liveReady]);
+  }, [shown, options, status, plan, liveReady, dock]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {

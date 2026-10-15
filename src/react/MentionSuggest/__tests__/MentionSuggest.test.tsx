@@ -7,6 +7,7 @@ import {
   type MentionOption,
   mentionSuggestClassNames,
   POPOVER_GAP,
+  POPOVER_VIEWPORT_MARGIN,
 } from '../../../core';
 import { MentionSuggest } from '../MentionSuggest';
 import type { MentionFieldRect, MentionSuggestHandle, MentionSuggestProps } from '../model/types';
@@ -489,6 +490,41 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(panel?.style.left).toBe('0px');
     expect(panel?.style.width).toBe(`${window.innerWidth}px`);
     expect(panel?.style.bottom).toBe('348px');
+  });
+
+  // Прижатый лист мерится как меню «/» — до половины окна, без предела в пять
+  // строк: на высоком телефоне иначе так и не дорастал бы (ревью #113).
+  it('drops the five-row limit for the docked sheet', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      value: `u${index}`,
+      label: `Участник ${index}`,
+      initials: 'УЧ',
+    }));
+    // Строка 52: пятая кончается на 260 — так мерил бы предел в пять строк.
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const rows = Array.from(this.parentElement?.children ?? []);
+      const index = this.getAttribute('role') === 'option' ? rows.indexOf(this) : -1;
+      return {
+        top: 0,
+        bottom: index < 0 ? 0 : (index + 1) * 52,
+        left: 0,
+        right: 0,
+        width: 0,
+        height: 0,
+      } as DOMRect;
+    });
+    render(<Editor presentation="sheet" sheetBottom={348} options={many} />);
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel?.style.maxHeight).toBe(
+      `${Math.min(window.innerHeight / 2, window.innerHeight - 348 - POPOVER_VIEWPORT_MARGIN)}px`,
+    );
+    rect.mockRestore();
   });
 
   // Редактор не знает, где «@» (узел подсказки ещё не отрисован), — панель не
