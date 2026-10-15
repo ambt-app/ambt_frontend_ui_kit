@@ -439,6 +439,8 @@ describe('resolveSheetTitle', () => {
       text: 'Город',
       namesSheet: true,
     });
+    // Пустая строка — как без пропа: убрать заголовок можно только `false`.
+    expect(resolveSheetTitle('', 'Город')).toStrictEqual({ text: 'Город', namesSheet: true });
   });
 
   // Свой заголовок для глаз (WK-28.8): имя остаётся за `aria-label`.

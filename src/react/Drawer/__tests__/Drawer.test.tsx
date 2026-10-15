@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { drawerClassNames } from '../../../core/Drawer';
+import { Popover } from '../../Popover/Popover';
 import { Select } from '../../Select/Select';
 import { Drawer } from '../Drawer';
 
@@ -761,5 +762,39 @@ describe('Drawer focus trap (react)', () => {
 
     await user.tab({ shift: true });
     expect(lastPage).toHaveFocus();
+  });
+
+  // Поповер в шторке уезжает порталом, но его нажатия всплывают по дереву React
+  // до панели. Его круг Tab — его дело: шторка фокус к себе не тянет (ревью #111).
+  it('leaves Tab of a nested popover to the popover', async () => {
+    const user = userEvent.setup();
+    const WithPopover = () => {
+      const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+      return (
+        <Drawer open title="Страницы" closeLabel="Закрыть" onClose={vi.fn()}>
+          <button ref={setAnchor} type="button">
+            Действия
+          </button>
+          <Popover
+            open={anchor !== null}
+            anchor={anchor}
+            width={280}
+            label="Действия со страницей"
+            presentation="panel"
+            onClose={vi.fn()}
+          >
+            <button type="button">Переименовать</button>
+            <button type="button">В корзину</button>
+          </Popover>
+        </Drawer>
+      );
+    };
+    render(<WithPopover />);
+    const trash = await screen.findByRole('button', { name: 'В корзину' });
+
+    trash.focus();
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Переименовать' })).toHaveFocus();
   });
 });
