@@ -388,3 +388,42 @@ describe('RichTextEditor (react) — empty hints', () => {
     expect(placeholders()).toEqual([null, null, null]);
   });
 });
+
+/**
+ * Блок кода в чтении прокручивается вбок (AMBT-108) — до него доходит
+ * клавиатура: фокус, роль `region` и имя (WCAG 2.1.1, ревью #112).
+ */
+describe('RichTextEditor (react) — code block in reading', () => {
+  const CODE: RichTextDocument = {
+    type: 'doc',
+    content: [
+      {
+        type: 'codeBlock',
+        attrs: { language: 'go' },
+        content: [{ type: 'text', text: 'func main() { veryLongLine() }' }],
+      },
+    ],
+  };
+
+  it('makes the code block a focusable region in reading', () => {
+    render(
+      <RichTextEditor
+        content={CODE}
+        label="Текст страницы"
+        editable={false}
+        labels={{ actions: { codeBlock: 'Блок кода' } }}
+      />,
+    );
+
+    const code = screen.getByRole('region', { name: 'Блок кода' });
+    expect(code.tagName).toBe('PRE');
+    expect(code).toHaveAttribute('tabindex', '0');
+  });
+
+  it('leaves the code block to the editor in editing', () => {
+    render(<RichTextEditor content={CODE} label="Текст страницы" />);
+
+    expect(field().querySelector('pre')).not.toHaveAttribute('tabindex');
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});

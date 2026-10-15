@@ -53,6 +53,10 @@ import { type RichTextUpload, UploadView } from './views/UploadView';
 const imageFiles = (source: { files: FileList | null } | null): File[] =>
   Array.from(source?.files ?? []).filter((file) => file.type.startsWith('image/'));
 
+/** В буфере есть текст — HTML или простой: вставка текста, а не файла. */
+const hasClipboardText = (data: DataTransfer | null): boolean =>
+  Boolean(data?.getData('text/html') || data?.getData('text/plain'));
+
 /**
  * Брошенные или вставленные файлы: картинки — в текст, если их есть кому грузить
  * (`uploadImage`), остальное — во «Вложения» через `onDropFiles` (WK-10).
@@ -250,6 +254,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         slash: slashBridge,
         placeholder: () => latest.current.labels.placeholder,
         emptyHints: () => latest.current.emptyHints ?? {},
+        codeBlockLabel: () => latest.current.labels.actions.codeBlock,
         uploads: uploadsBridge,
         canDropFiles: () => latest.current.canUpload,
         tableLock,
@@ -315,7 +320,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       handlePaste: (_view, event) => {
         const { canUpload: upload, onDropFiles: attach } = latest.current;
         const { images, others } = splitDroppedFiles(event.clipboardData, upload);
-        const attached = attach ? others : [];
+        // Во «Вложения» — только буфер без текста. Фрагмент Word или Excel несёт
+        // и HTML, и его снимок картинкой: это вставка текста, а не файла, и
+        // таблица должна встать в документ (ревью #112).
+        const attached = attach && !hasClipboardText(event.clipboardData) ? others : [];
         if (images.length === 0 && attached.length === 0) {
           return false;
         }

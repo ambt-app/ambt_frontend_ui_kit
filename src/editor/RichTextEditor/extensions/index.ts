@@ -8,6 +8,7 @@ import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
 import { createRichTextPlaceholder } from './placeholder';
+import { createRichTextReadingCode } from './readingCode';
 import { RichTextSanitize } from './sanitize';
 import { createRichTextSlash, type RichTextSlashBridge } from './slash';
 import {
@@ -47,6 +48,8 @@ export interface RichTextExtensionsInput {
   placeholder?: () => string;
   /** Подсказки пустых строк по узлу-родителю — читаются так же, при каждой отрисовке. */
   emptyHints?: () => RichTextEmptyHints;
+  /** Имя блока кода в чтении («Блок кода») — область с фокусом для прокрутки вбок. */
+  codeBlockLabel?: () => string;
   uploads?: { current: RichTextUploadsBridge | null };
   /** Есть ли загрузка: без неё файл над полем линии места не получает. */
   canDropFiles?: () => boolean;
@@ -59,6 +62,7 @@ export const createRichTextExtensions = ({
   slash = { current: null },
   placeholder = () => '',
   emptyHints = () => ({}),
+  codeBlockLabel = () => 'Code block',
   uploads = { current: null },
   canDropFiles = () => false,
   tableLock = { current: null },
@@ -96,4 +100,5 @@ export const createRichTextExtensions = ({
   // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
   // подсказка узла — и без неё (WK-21.5); только в правке.
   createRichTextPlaceholder({ placeholder, emptyHints }),
+  createRichTextReadingCode(codeBlockLabel),
 ];

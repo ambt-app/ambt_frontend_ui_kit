@@ -158,6 +158,38 @@ describe('RichTextEditor (react) — dropped files (WK-10)', () => {
     position.mockRestore();
   });
 
+  // Фрагмент Word или Excel: HTML и его снимок картинкой — это вставка текста,
+  // во «Вложения» ничего не уходит (ревью #112).
+  it('leaves a paste with text to the editor', () => {
+    const onDropFiles = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={TEXT}
+        label="Текст страницы"
+        presentation="panel"
+        onDropFiles={onDropFiles}
+        onChange={onChange}
+      />,
+    );
+    const files = [png('снимок.png')];
+    const clipboardData = {
+      files: Object.assign(files, { item: (index: number) => files[index] ?? null }),
+      types: ['text/html', 'text/plain', 'Files'],
+      getData: (type: string) =>
+        type === 'text/html'
+          ? '<p>Сервис · Порт</p>'
+          : type === 'text/plain'
+            ? 'Сервис · Порт'
+            : '',
+    };
+
+    fireEvent.paste(field(), { clipboardData });
+
+    expect(onDropFiles).not.toHaveBeenCalled();
+    expect(JSON.stringify(last(onChange))).toContain('Сервис · Порт');
+  });
+
   // Без `uploadImage` картинке в тексте не встать — она тоже идёт во «Вложения».
   it('sends images to onDropFiles when there is no uploadImage', () => {
     const onDropFiles = vi.fn();
