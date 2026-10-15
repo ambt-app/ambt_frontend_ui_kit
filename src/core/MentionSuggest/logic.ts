@@ -160,6 +160,10 @@ export const planMentionSuggest = ({
   dock = null,
 }: MentionPlanInput): MentionPlan => {
   if (presentation === 'sheet' && dock !== null) {
+    // Над листом — только видимая полоса: iOS сдвигает видимую область вниз
+    // (`visualViewport.offsetTop`), и эта полоса сверху — не место под список.
+    // Без вычета верхние строки, вместе с активной, уходили за край экрана.
+    const hiddenAbove = Math.max(visible.top - origin.y, 0);
     return {
       left: 0 - origin.x,
       width: viewport.width,
@@ -167,7 +171,10 @@ export const planMentionSuggest = ({
       top: null,
       bottom: dock,
       maxHeight: Math.max(
-        Math.min(viewport.height / 2, viewport.height - dock - POPOVER_VIEWPORT_MARGIN),
+        Math.min(
+          viewport.height / 2,
+          viewport.height - dock - hiddenAbove - POPOVER_VIEWPORT_MARGIN,
+        ),
         0,
       ),
       placement: 'top',

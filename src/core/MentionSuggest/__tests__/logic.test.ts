@@ -193,6 +193,22 @@ describe('planMentionSuggest', () => {
     });
   });
 
+  // iOS сдвинула видимую область на 240 (клавиатура открыта, страница
+  // прокручена к каретке): верх листа не выше видимой полосы (ревью #113).
+  it('keeps the docked sheet inside the visible band when the viewport is panned', () => {
+    const narrow = { width: 375, height: 812 };
+    const plan = planMentionSuggest({
+      field: { left: 16, top: 300, bottom: 322, width: 343 },
+      caretLeft: 0,
+      viewport: narrow,
+      presentation: 'sheet',
+      dock: 348,
+      visible: { top: 240, bottom: 240 + 224 },
+    });
+
+    expect(plan.maxHeight).toBe(812 - 348 - 240 - POPOVER_VIEWPORT_MARGIN);
+  });
+
   it('keeps the panel inside the window near its right edge', () => {
     const plan = planMentionSuggest({ field, caretLeft: 800, viewport, presentation: 'panel' });
 
