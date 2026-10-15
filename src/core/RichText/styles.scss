@@ -399,6 +399,9 @@ button.ambt-rich-text__image-picture {
 /* «Во всю ширину» / «Меньше»: сегменты моно 11 на --s2, выбранный — на
  * --surface с тенью (WikiEditBits :46). */
 .ambt-rich-text__image-widths {
+  /* Блок отсчёта скрытой подписи внутри: без него она отсчитывается от окна,
+   * выходит из-под overflow прокручиваемого предка и растягивает документ (AMBT-97). */
+  position: relative;
   display: flex;
   gap: 2px;
   margin: 0;

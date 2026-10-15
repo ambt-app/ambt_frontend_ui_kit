@@ -1244,6 +1244,47 @@ describe('Select sheet', () => {
     expect(listbox()?.getAttribute('aria-labelledby')).toBe(title?.id);
   });
 
+  // Лист роли участника (WK-28.8, AMBT-160): глазу — «Роль · Т. Алиев» капсом,
+  // диктору — имя списка «Роль: Т. Алиев». Заголовок список не подписывает.
+  it('shows its own sheetTitle and keeps aria-label as the name of the list', async () => {
+    mount(Select, {
+      props: {
+        sheetTitle: 'Роль · Т. Алиев',
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attrs: { 'aria-label': 'Роль: Т. Алиев' },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    const title = sheetLayer()?.querySelector(`.${actionSheetClassNames.title}`);
+    expect(title?.textContent?.trim()).toBe('Роль · Т. Алиев');
+    expect(title?.getAttribute('aria-hidden')).toBe('true');
+    expect(title?.hasAttribute('id')).toBe(false);
+    expect(listbox()?.hasAttribute('aria-labelledby')).toBe(false);
+    expect(listbox()?.getAttribute('aria-label')).toBe('Роль: Т. Алиев');
+  });
+
+  it('drops the visible title on sheetTitle false and keeps the list named', async () => {
+    mount(Select, {
+      props: {
+        label: 'Город',
+        sheetTitle: false,
+        options,
+        presentation: 'sheet' as const,
+        defaultOpen: true,
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+
+    expect(sheetLayer()?.querySelector(`.${actionSheetClassNames.title}`)).toBeNull();
+    expect(listbox()?.hasAttribute('aria-labelledby')).toBe(false);
+    expect(listbox()?.getAttribute('aria-label')).toBe('Город');
+  });
+
   // Без подписи и имени заголовка нет — и ссылки списка на несуществующий узел тоже.
   it('draws no title and no dangling reference without a name', async () => {
     mount(Select, {

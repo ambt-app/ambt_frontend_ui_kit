@@ -1000,6 +1000,35 @@ describe('Popover sheet (vue)', () => {
     expect(content?.textContent?.trim()).toBe('Бэклог');
   });
 
+  // Лист «Страницы» вики открывается шапкой пространства (WK-03.5): видимого
+  // заголовка нет, имя диалога остаётся (AMBT-131).
+  it.each([
+    [false, null],
+    ['Доски · Разработка', 'Доски · Разработка'],
+  ] as const)(
+    'shows the sheet title %s as %s and keeps the dialog name',
+    async (sheetTitle, text) => {
+      mount(Popover, {
+        props: {
+          open: true,
+          anchor: makeAnchor(),
+          width: 280,
+          label: 'Выбор доски',
+          presentation: 'sheet' as const,
+          sheetTitle,
+        },
+        slots: { default: () => h('button', { type: 'button' }, 'Бэклог') },
+        attachTo: document.body,
+      });
+      await flushPromises();
+
+      const dialog = dialogOf() as HTMLElement;
+      const title = dialog.querySelector<HTMLElement>(`.${actionSheetClassNames.title}`);
+      expect(title?.textContent?.trim() ?? null).toBe(text);
+      expect(dialog.getAttribute('aria-label')).toBe('Выбор доски');
+    },
+  );
+
   // Лист прижат к низу экрана: ни координат, ни ширины, ни `visibility: hidden`.
   it('leaves no coordinates on the sheet, on resize too', async () => {
     await mountSheet(() => h('button', { type: 'button' }, 'Бэклог'));

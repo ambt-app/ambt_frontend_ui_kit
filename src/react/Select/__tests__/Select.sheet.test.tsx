@@ -229,6 +229,39 @@ describe('Select sheet', () => {
     expect(screen.getByRole('listbox', { name: 'Статус' })).toBeInTheDocument();
   });
 
+  // Лист роли участника (WK-28.8, AMBT-160): глазу — «Роль · Т. Алиев» капсом,
+  // диктору — имя списка «Роль: Т. Алиев». Заголовок список не подписывает.
+  it('shows its own sheetTitle and keeps aria-label as the name of the list', async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        aria-label="Роль: Т. Алиев"
+        sheetTitle="Роль · Т. Алиев"
+        options={options}
+        presentation="sheet"
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Роль: Т. Алиев' }));
+
+    const title = layerOf()?.querySelector(`.${actionSheetClassNames.title}`);
+    expect(title).toHaveTextContent('Роль · Т. Алиев');
+    expect(title).toHaveAttribute('aria-hidden', 'true');
+    expect(title).not.toHaveAttribute('id');
+    const listbox = screen.getByRole('listbox', { name: 'Роль: Т. Алиев' });
+    expect(listbox).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('drops the visible title on sheetTitle={false} and keeps the list named', async () => {
+    const user = userEvent.setup();
+    render(<Select label="City" sheetTitle={false} options={options} presentation="sheet" />);
+
+    await user.click(screen.getByRole('combobox'));
+
+    expect(layerOf()?.querySelector(`.${actionSheetClassNames.title}`)).toBeNull();
+    expect(screen.getByRole('listbox', { name: 'City' })).not.toHaveAttribute('aria-labelledby');
+  });
+
   it('draws no title and no dangling reference without a name', async () => {
     const user = userEvent.setup();
     render(<Select options={options} presentation="sheet" />);

@@ -98,3 +98,67 @@ export const isDrawerAnimated = (panel: Element | null): boolean => {
   }
   return getComputedStyle(panel).animationName !== 'none';
 };
+
+/**
+ * Куда вернуть фокус, когда шторка ушла: на узел, который был в фокусе до
+ * открытия, — обычно её кнопку («Страницы» вики, WK-03.4, AMBT-133). У модалки
+ * это делает `<dialog>`, а шторка сознательно не он (ADR-030, решение 1) и
+ * возвращает фокус сама.
+ *
+ * Только если фокус ушёл вместе с панелью: браузер, у которого сняли узел с
+ * фокусом, отдаёт его `body`. Если к концу выхода фокус стоит на живом узле,
+ * его туда перевёл потребитель (в `onExited` или раньше), и отнимать его
+ * нельзя. И только если тот узел ещё в документе: кнопку могли снять вместе со
+ * списком, который шторка правила.
+ */
+export const resolveDrawerFocusReturn = (opener: Element | null): HTMLElement | null => {
+  if (!opener?.isConnected || opener === opener.ownerDocument.body) {
+    return null;
+  }
+  if (typeof (opener as HTMLElement).focus !== 'function') {
+    return null;
+  }
+  const active = opener.ownerDocument.activeElement;
+  return active === null || active === opener.ownerDocument.body ? (opener as HTMLElement) : null;
+};
+
+/** Сколько раз ждать, пока кнопка открытия выйдет из `inert` (~16 мс на раз). */
+const FOCUS_RETURN_ATTEMPTS = 10;
+const FOCUS_RETURN_STEP_MS = 16;
+
+/**
+ * Вернуть фокус после выхода шторки (`resolveDrawerFocusReturn`) — когда кнопка
+ * открытия снова может его принять.
+ *
+ * Потребитель держит `inert` фона до `onExited` и снимает его там же, но в DOM
+ * это попадёт только со следующей отрисовкой: React применяет `setInert(false)`
+ * следующим коммитом, Vue — следующим проходом. А `focus()` узла внутри
+ * `inert` молча ничего не делает. Поэтому, пока кнопка под `inert`, ждём шаг и
+ * пробуем снова — не дольше десяти шагов; если за это время фокус перевёл
+ * кто-то другой или кнопку сняли, возвращать нечего. Отдаёт отмену: шторку
+ * открыли снова или сняли.
+ */
+export const returnDrawerFocus = (opener: Element | null): (() => void) => {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const attempt = (left: number): void => {
+    timer = null;
+    const target = resolveDrawerFocusReturn(opener);
+    if (!target) {
+      return;
+    }
+    if (target.closest('[inert]') !== null) {
+      if (left > 0) {
+        timer = setTimeout(() => attempt(left - 1), FOCUS_RETURN_STEP_MS);
+      }
+      return;
+    }
+    target.focus();
+  };
+  attempt(FOCUS_RETURN_ATTEMPTS);
+  return () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+};

@@ -38,6 +38,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ModalProps>(), {
   size: 'default',
+  sheetActions: 'end',
   metaTone: 'muted',
   expandLabel: 'Развернуть',
   collapseLabel: 'Свернуть',
@@ -114,6 +115,7 @@ const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveModalView({
     size: props.size,
+    sheetActions: props.sheetActions,
     hasActions: passedSlots.value.actions,
     hasActionsStart: passedSlots.value.actionsStart,
     hasMeta: passedSlots.value.meta,

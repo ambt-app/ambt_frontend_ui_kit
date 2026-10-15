@@ -25,9 +25,20 @@ export type ModalSize = 'narrow' | 'default' | 'medium' | 'wide';
  */
 export type ModalMetaTone = 'muted' | 'warning';
 
+/**
+ * Подвал модалки, пока она листом снизу (<768). `end` — кнопки по ширине текста
+ * у правого края, как на десктопе: так у подтверждений (ConfirmModal,
+ * «Архивировать пространство», WK-29.3). `fill` — подвал листа формы: линия
+ * --line сверху, поля 12 16 16, кнопки делят ширину поровну и растут до 44
+ * (WikiModal sheet; WK-21.3, WK-22.5, WK-23.3, WK-27.6). На десктопе — одно и то же.
+ */
+export type ModalSheetActions = 'end' | 'fill';
+
 /** Всё, что нужно ядру для расчёта вида модалки, без типов конкретного фреймворка. */
 export interface ModalViewInput {
   size?: ModalSize;
+  /** Подвал в листе снизу — см. `ModalSheetActions`. По умолчанию `end`. */
+  sheetActions?: ModalSheetActions;
   /** Подвал с кнопками необязателен: у подтверждения он есть, у формы просмотра — нет. */
   hasActions?: boolean;
   /**

@@ -9,8 +9,9 @@ export interface BreadcrumbItem {
 }
 
 /**
- * Свёртка середины: `auto` — ниже 768 (WK-05.5), `always`, `never`. Сворачивается
- * только путь длиннее трёх: «первая · … · две последние» (WK-05.2).
+ * Свёртка середины: `auto` — ниже 768 (WK-05.5) и когда путь не помещается в
+ * строку (WK-05, AMBT-105), `always`, `never`. Сворачивается только путь
+ * длиннее трёх: «первая · … · две последние» (WK-05.2).
  */
 export type BreadcrumbsCollapse = 'auto' | 'always' | 'never';
 
@@ -38,4 +39,23 @@ export interface BreadcrumbsView {
   moreClassName: string;
   moreOpenClassName: string;
   separatorClassName: string;
+}
+
+/** Замер строки крошек — `resolveBreadcrumbsOverflow`. */
+export interface BreadcrumbsOverflowInput {
+  /** Сейчас нарисован весь путь, без «…»: только его ширину и можно мерить. */
+  showsFullPath: boolean;
+  /** Ширина содержимого списка (`scrollWidth`). */
+  listWidth: number;
+  /** Ширина строки крошек (`clientWidth`). */
+  navWidth: number;
+  /** Ширина всего пути с прошлого замера; 0 — путь ещё не мерили. */
+  fullWidth: number;
+}
+
+export interface BreadcrumbsOverflow {
+  /** Весь путь в строку не помещается — середину сворачиваем. */
+  overflowing: boolean;
+  /** Ширина всего пути — для следующего замера, пока середина свёрнута. */
+  fullWidth: number;
 }

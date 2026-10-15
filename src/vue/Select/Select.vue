@@ -35,6 +35,7 @@ import {
   resolveSelectVariant,
   resolveSelectView,
   resolveSheetHandleView,
+  resolveSheetTitle,
   type SelectDropdownPlan,
   type SelectOption,
   SHEET_EXIT_GLYPH,
@@ -56,6 +57,8 @@ const props = withDefaults(defineProps<SelectProps>(), {
   disabled: false,
   // Иначе Vue Boolean-проп без значения станет `false`.
   open: undefined,
+  // То же: в типе есть `false`, и без умолчания лист терял бы заголовок.
+  sheetTitle: undefined,
   defaultOpen: false,
   modelValue: undefined,
   defaultValue: undefined,
@@ -262,11 +265,19 @@ const activeOptionId = computed(() => {
 // имя нужно тому элементу, который получает фокус.
 const ariaLabel = computed(() => attrs['aria-label'] as string | undefined);
 
-/** Заголовок листа: подпись поля, иначе его имя. */
-const sheetTitle = computed(() => props.label ?? ariaLabel.value);
+/**
+ * Заголовок листа: свой (`sheetTitle`), иначе подпись поля, иначе его имя.
+ * Свой заголовок, отличный от имени, список не подписывает — тогда имя несёт
+ * `aria-label` списка.
+ */
+const sheetTitle = computed(() =>
+  resolveSheetTitle(props.sheetTitle, props.label ?? ariaLabel.value),
+);
 
 /** Оформление листа — `ActionSheet`: ручка и заголовок, если есть что в нём писать. */
-const sheetView = computed(() => resolveActionSheetView({ hasTitle: Boolean(sheetTitle.value) }));
+const sheetView = computed(() =>
+  resolveActionSheetView({ hasTitle: sheetTitle.value.text !== null }),
+);
 const sheetHandle = computed(() =>
   resolveSheetHandleView({
     detent: sheetDetent.value,
@@ -1104,8 +1115,13 @@ const optionClass = (option: SelectOption, index: number) =>
               >
                 <span :class="sheetHandle.handleClassName" aria-hidden="true" />
               </button>
-              <p v-if="sheetView.showTitle" :id="sheetTitleId" :class="sheetView.titleClassName">
-                {{ sheetTitle }}
+              <p
+                v-if="sheetView.showTitle"
+                :id="sheetTitle.namesSheet ? sheetTitleId : undefined"
+                :class="sheetView.titleClassName"
+                :aria-hidden="sheetTitle.namesSheet ? undefined : true"
+              >
+                {{ sheetTitle.text }}
               </p>
               <!-- Подписанный выход (K-09): затемнение — узел без роли, и
                    скринридеру на таче лист иначе закрыть нечем. Кнопка скрыта
@@ -1132,14 +1148,17 @@ const optionClass = (option: SelectOption, index: number) =>
                   @keydown="onTriggerKeyDown"
                   @click.stop="setOpen(true)"
                 />
-                <!-- В листе у списка есть видимый заголовок — подпись поля.
+                <!-- В листе у списка есть видимый заголовок — подпись поля. Свой
+                     заголовок (`sheetTitle`) список не подписывает: имя несёт
+                     aria-label, иначе диктор прочёл бы не то, что задумано.
                      @activate не слушаем, как у встроенного: тап на таче шлёт и
                      эмуляцию наведения, и тапнутый пункт multi оставался бы с
                      подложкой --s2 — «залипшая» подсветка, от которой лист
                      отказался (ADR-058). -->
                 <SelectListbox
                   :listbox-id="listboxId"
-                  :labelledby="sheetView.showTitle ? sheetTitleId : undefined"
+                  :labelledby="sheetTitle.namesSheet ? sheetTitleId : undefined"
+                  :aria-label="sheetTitle.namesSheet ? undefined : (ariaLabel ?? label)"
                   :option-id-prefix="`${id}-option-`"
                   :options="filteredOptions"
                   :view="view"
