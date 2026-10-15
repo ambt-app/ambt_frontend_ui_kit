@@ -209,6 +209,25 @@ describe('planMentionSuggest', () => {
     expect(plan.maxHeight).toBe(812 - 348 - 240 - POPOVER_VIEWPORT_MARGIN);
   });
 
+  // `dock` — отступ от низа окна раскладки, уже в fixed-координатах: сдвиг
+  // начала координат (`origin`, Safari) его не меняет (ревью #113).
+  it('keeps the docked sheet at the dock whatever the fixed origin', () => {
+    const narrow = { width: 375, height: 812 };
+    const plan = planMentionSuggest({
+      field: { left: 16, top: 60, bottom: 82, width: 343 },
+      caretLeft: 0,
+      viewport: narrow,
+      presentation: 'sheet',
+      dock: 348,
+      visible: { top: 240, bottom: 240 + 224 },
+      origin: { x: 0, y: 240 },
+    });
+
+    expect(plan.bottom).toBe(348);
+    expect(plan.left).toBe(0);
+    expect(plan.maxHeight).toBe(812 / 2);
+  });
+
   it('keeps the panel inside the window near its right edge', () => {
     const plan = planMentionSuggest({ field, caretLeft: 800, viewport, presentation: 'panel' });
 
