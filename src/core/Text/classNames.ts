@@ -15,6 +15,7 @@ export const textClassNames = {
   'body-title-medium': 'ambt-text--body-title-medium',
   'body-title-accent': 'ambt-text--body-title-accent',
   'body-item-medium': 'ambt-text--body-item-medium',
+  'body-caption': 'ambt-text--body-caption',
   'mono-label': 'ambt-text--mono-label',
   'mono-small': 'ambt-text--mono-small',
   'mono-caps': 'ambt-text--mono-caps',

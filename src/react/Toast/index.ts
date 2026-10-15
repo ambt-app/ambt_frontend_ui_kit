@@ -1,4 +1,5 @@
 export type {
+  ToastAction,
   ToastItem,
   ToastLabels,
   ToastPosition,

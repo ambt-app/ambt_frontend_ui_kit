@@ -2,6 +2,7 @@ export { toastClassNames } from './classNames';
 export { resolveToastView, resolveToastViewportView } from './logic';
 export { TOAST_DISMISS_EVENT, TOAST_SHOW_EVENT } from './model/events';
 export type {
+  ToastAction,
   ToastItem,
   ToastLabels,
   ToastOptions,

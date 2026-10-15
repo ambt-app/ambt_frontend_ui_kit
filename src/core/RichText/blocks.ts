@@ -65,7 +65,13 @@ export interface RichTextSlashBlockSpec {
   id: RichTextSlashBlock;
   /** Сокращение Markdown справа; у таблицы, разделителя, картинки и файла — нет. */
   shortcut: string | null;
-  /** Блок простого текста — есть и на 375 (WK-13, решение владельца 09.10). */
+  /**
+   * Блок простого текста — есть в меню «/» на 375: заголовки и три списка
+   * (WK-13.4, WikiScreen `kbSlashItems`; AMBT-107). Признак — только про состав
+   * меню: код, цитату и разделитель на 375 не вставляют из «/», но уже
+   * вставленные правятся как обычно. Таблицы и вложения на 375 — только
+   * просмотр (ADR-067, решение владельца 09.10), это держит `tableLock`, а не он.
+   */
   plain: boolean;
 }
 
@@ -77,9 +83,9 @@ export const RICH_TEXT_SLASH_BLOCKS: readonly RichTextSlashBlockSpec[] = [
   { id: 'orderedList', shortcut: '1.', plain: true },
   { id: 'taskList', shortcut: '[]', plain: true },
   { id: 'table', shortcut: null, plain: false },
-  { id: 'codeBlock', shortcut: '```', plain: true },
-  { id: 'blockquote', shortcut: '>', plain: true },
-  { id: 'horizontalRule', shortcut: null, plain: true },
+  { id: 'codeBlock', shortcut: '```', plain: false },
+  { id: 'blockquote', shortcut: '>', plain: false },
+  { id: 'horizontalRule', shortcut: null, plain: false },
   { id: 'image', shortcut: null, plain: false },
   { id: 'file', shortcut: null, plain: false },
 ];

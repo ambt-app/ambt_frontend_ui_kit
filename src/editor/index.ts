@@ -8,6 +8,8 @@ export { checkRichTextDocument } from '../core/RichText';
 export type {
   RichTextDocument,
   RichTextEditorProps,
+  RichTextEmptyHintNode,
+  RichTextEmptyHints,
   RichTextImage,
   RichTextImageWidth,
   RichTextLabels,

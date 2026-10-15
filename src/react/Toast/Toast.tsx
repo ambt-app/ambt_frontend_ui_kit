@@ -34,7 +34,9 @@ export const Toast: FC<ToastProps & { onExitComplete?: () => void }> = ({
   closeLabel,
   expandLabel,
   collapseLabel,
+  actionLabel,
   onClose,
+  onAction,
   onExpandChange,
   onPauseTimer,
   onResumeTimer,
@@ -147,16 +149,20 @@ export const Toast: FC<ToastProps & { onExitComplete?: () => void }> = ({
             <CloseIcon width={16} height={16} aria-hidden />
           </button>
         </div>
-        {view.showDescription ? (
+        {/* Действие — ссылкой под описанием, на месте «Ещё» (WK-24.5); тост без
+            описания держит под заголовком одну ссылку. */}
+        {view.showDescription || actionLabel ? (
           <div className={cn.descriptionWrap}>
-            <p
-              ref={descriptionRef}
-              className={[cn.description, expanded ? null : cn.descriptionClamped]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {description}
-            </p>
+            {view.showDescription ? (
+              <p
+                ref={descriptionRef}
+                className={[cn.description, expanded ? null : cn.descriptionClamped]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {description}
+              </p>
+            ) : null}
             {view.showExpandToggle ? (
               <button
                 type="button"
@@ -164,6 +170,11 @@ export const Toast: FC<ToastProps & { onExitComplete?: () => void }> = ({
                 onClick={() => onExpandChange?.(!expanded)}
               >
                 {expandLabelText}
+              </button>
+            ) : null}
+            {actionLabel ? (
+              <button type="button" className={cn.action} onClick={onAction}>
+                {actionLabel}
               </button>
             ) : null}
           </div>

@@ -16,6 +16,7 @@ export const ToastViewport: FC<ToastViewportProps> = ({
   exitingIds,
   enteringIds,
   onDismiss,
+  onAction,
   onExpandChange,
   onPauseTimer,
   onResumeTimer,
@@ -102,6 +103,9 @@ export const ToastViewport: FC<ToastViewportProps> = ({
             closeLabel={labels.close}
             expandLabel={labels.expand}
             collapseLabel={labels.collapse}
+            actionLabel={item.action?.label}
+            // Уходящий тост ещё виден 150 мс: второе нажатие не повторяет действие.
+            onAction={exiting ? undefined : () => onAction?.(item.id)}
             onClose={() => onDismiss?.(item.id)}
             onExpandChange={(next) => onExpandChange?.(item.id, next)}
             onPauseTimer={() => onPauseTimer?.(item.id)}
