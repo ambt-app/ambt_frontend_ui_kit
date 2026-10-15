@@ -40,6 +40,39 @@ describe('ToastQueue', () => {
     expect(latest()[0]?.action).toBeUndefined();
   });
 
+  // Ревью #112: действие закрывает тост, но не тот, что показал сам `onClick`
+  // с тем же `key` (дедуп переписывает элемент и держит его id).
+  it('runs the action and closes the toast unless the action replaced it', () => {
+    const { queue, latest } = createQueue();
+    const undo = vi.fn();
+    queue.push({
+      title: 'Страница в корзине',
+      key: 'trash',
+      action: { label: 'Отменить', onClick: undo },
+    });
+    const id = latest()[0]?.id as string;
+
+    queue.runAction(id);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(latest()).toHaveLength(0);
+
+    queue.push({
+      title: 'Страница в корзине',
+      key: 'trash',
+      action: {
+        label: 'Отменить',
+        onClick: () => queue.push({ title: 'Страница восстановлена', key: 'trash' }),
+      },
+    });
+    queue.runAction(latest()[0]?.id as string);
+    expect(latest()).toHaveLength(1);
+    expect(latest()[0]?.title).toBe('Страница восстановлена');
+
+    // Элемента без действия или уже ушедшего — не трогаем.
+    queue.runAction('missing');
+    expect(latest()).toHaveLength(1);
+  });
+
   it('pushes items with defaults and auto-dismisses after duration', () => {
     const { queue, latest } = createQueue({ duration: 1000 });
 

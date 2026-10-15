@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<ToastViewportProps>(), {
 
 const emit = defineEmits<{
   dismiss: [id: string];
+  /** Нажато действие тоста (`ToastQueue.runAction`). */
+  action: [id: string];
   'expand-change': [id: string, expanded: boolean];
   pause: [id: string];
   resume: [id: string];
@@ -23,12 +25,15 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 
 /**
- * Сначала действие, потом закрыть: «Отменить» не должен остаться висеть на
- * экране, пока потребитель отменяет.
+ * Нажато действие: запустить и закрыть решает очередь (`ToastQueue.runAction`,
+ * так делает `ToastProvider`). Уходящий тост ещё виден 150 мс — второе нажатие
+ * не повторяет действие.
  */
-const runAction = (item: ToastItem): void => {
-  item.action?.onClick();
-  emit('dismiss', item.id);
+const onAction = (item: ToastItem): void => {
+  if (exitingSet.value.has(item.id)) {
+    return;
+  }
+  emit('action', item.id);
 };
 const listRef = ref<HTMLElement | null>(null);
 
@@ -109,7 +114,7 @@ const onKeyDown = (event: KeyboardEvent) => {
       :expand-label="labels.expand"
       :collapse-label="labels.collapse"
       :action-label="item.action?.label"
-      @action="runAction(item)"
+      @action="onAction(item)"
       @close="emit('dismiss', item.id)"
       @expand-change="(expanded) => emit('expand-change', item.id, expanded)"
       @pause="emit('pause', item.id)"

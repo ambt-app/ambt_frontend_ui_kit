@@ -201,6 +201,44 @@ describe('ToastProvider', () => {
     wrapper.unmount();
   });
 
+  // Ревью #112: тост, показанный действием с тем же `key`, остаётся; второе
+  // нажатие по уходящему не повторяет действие.
+  it('keeps a toast the action shows with the same key and ignores a second press', async () => {
+    const onClick = vi.fn(() => {
+      toast.show({ type: 'success', title: 'Страница восстановлена', key: 'trash' });
+    });
+    const wrapper = mount(ToastProvider, { props: { labels }, attachTo: document.body });
+
+    toast.show({
+      title: 'Страница в корзине',
+      key: 'trash',
+      action: { label: 'Отменить', onClick },
+    });
+    await flushPromises();
+    await nextTick();
+    const action = document.querySelector<HTMLButtonElement>(`.${cn.action}`);
+    action?.click();
+    await flushPromises();
+    await nextTick();
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(`.${cn.viewport}`)?.textContent).toContain(
+      'Страница восстановлена',
+    );
+
+    toast.clear();
+    toast.show({ title: 'Ещё раз', action: { label: 'Вернуть', onClick } });
+    await flushPromises();
+    await nextTick();
+    const again = document.querySelector<HTMLButtonElement>(`.${cn.action}`);
+    again?.click();
+    await flushPromises();
+    await nextTick();
+    again?.click();
+    expect(onClick).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
   it('shows a toast from toast.show', async () => {
     const wrapper = mount(ToastProvider, {
       props: { labels },

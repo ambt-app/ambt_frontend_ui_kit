@@ -273,6 +273,44 @@ describe('ToastProvider', () => {
     expect(within(region).getByRole('status')).toHaveClass(cn.exit);
   });
 
+  // Ревью #112: «Отменить» показывает «Страница восстановлена» тем же `key` —
+  // новый тост остаётся, а второе нажатие по уходящему не повторяет действие.
+  it('keeps a toast the action shows with the same key', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn(() => {
+      toast.show({ type: 'success', title: 'Страница восстановлена', key: 'trash' });
+    });
+    render(<ToastProvider labels={labels} />);
+
+    act(() => {
+      toast.show({
+        title: 'Страница в корзине',
+        key: 'trash',
+        action: { label: 'Отменить', onClick },
+      });
+    });
+    await user.click(await screen.findByRole('button', { name: 'Отменить' }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Страница восстановлена')).toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveClass(cn.exit);
+  });
+
+  it('ignores a second press on an exiting toast', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<ToastProvider labels={labels} />);
+
+    act(() => {
+      toast.show({ title: 'Страница в корзине', action: { label: 'Отменить', onClick } });
+    });
+    const action = await screen.findByRole('button', { name: 'Отменить' });
+    await user.click(action);
+    await user.click(action);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the action under a title without description', async () => {
     render(<ToastProvider labels={labels} />);
 

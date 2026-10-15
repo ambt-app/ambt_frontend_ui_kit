@@ -34,6 +34,11 @@ export interface ToastViewportProps extends Omit<OlHTMLAttributes<HTMLOListEleme
   exitingIds?: ReadonlySet<string>;
   enteringIds?: ReadonlySet<string>;
   onDismiss?: (id: string) => void;
+  /**
+   * Нажато действие тоста: запустить и закрыть — `ToastQueue.runAction` (так
+   * делает `ToastProvider`). У уходящего тоста не зовётся.
+   */
+  onAction?: (id: string) => void;
   onExpandChange?: (id: string, expanded: boolean) => void;
   onPauseTimer?: (id: string) => void;
   onResumeTimer?: (id: string) => void;

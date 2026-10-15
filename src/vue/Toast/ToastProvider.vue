@@ -103,6 +103,10 @@ const onDismiss = (id: string) => {
   queue.value?.dismissById(id);
 };
 
+const onAction = (id: string) => {
+  queue.value?.runAction(id);
+};
+
 const onExitComplete = (id: string) => {
   visible.value = visible.value.filter((item) => item.id !== id);
 };
@@ -134,6 +138,7 @@ const onResume = (id: string) => {
       :exiting-ids="exitingIds"
       :entering-ids="enteringIds"
       @dismiss="onDismiss"
+      @action="onAction"
       @expand-change="onExpandChange"
       @pause="onPause"
       @resume="onResume"
