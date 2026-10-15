@@ -150,13 +150,14 @@ describe('Drawer (vue)', () => {
     expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(true);
   });
 
-  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133).
-  it('is a modal dialog by role', () => {
+  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133),
+  // но немодальный: фокус не запирает (ADR-013, решение 2; ADR-027).
+  it('is a non-modal dialog by role', () => {
     const wrapper = mountDrawer();
     const panel = wrapper.find(`.${drawerClassNames.panel}`);
 
     expect(panel.attributes('role')).toBe('dialog');
-    expect(panel.attributes('aria-modal')).toBe('true');
+    expect(panel.attributes('aria-modal')).toBeUndefined();
     wrapper.unmount();
   });
 
@@ -543,29 +544,27 @@ describe('Drawer focus return (vue)', () => {
   });
 });
 
-/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
-describe('Drawer focus trap (vue)', () => {
-  it('wraps Tab and Shift+Tab inside the panel', async () => {
+/**
+ * Шторка фокус не запирает (ADR-013, решение 2; ADR-027): Tab с последнего
+ * органа управления панели уходит дальше по странице, шторка его не перехватывает.
+ */
+describe('Drawer focus (vue)', () => {
+  it('leaves Tab on the last control to the page', async () => {
     const wrapper = mount(Drawer, {
       props: { open: true, title: 'Страницы', closeLabel: 'Закрыть' },
       slots: {
-        default: () => [
-          h('button', { type: 'button', id: 'first-page' }, 'Первая страница'),
-          h('button', { type: 'button', id: 'last-page' }, 'Последняя страница'),
-        ],
+        default: () => h('button', { type: 'button', id: 'last-page' }, 'Последняя страница'),
       },
       attachTo: document.body,
     });
     await flushPromises();
-    const panel = wrapper.get(`.${drawerClassNames.panel}`);
     const lastPage = document.getElementById('last-page') as HTMLElement;
-    const close = panel.element.querySelector<HTMLElement>('button') as HTMLElement;
-
     lastPage.focus();
-    await panel.trigger('keydown', { key: 'Tab' });
-    expect(document.activeElement).toBe(close);
 
-    await panel.trigger('keydown', { key: 'Tab', shiftKey: true });
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    lastPage.dispatchEvent(tab);
+
+    expect(tab.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(lastPage);
     wrapper.unmount();
   });
