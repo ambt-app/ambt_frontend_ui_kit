@@ -2,6 +2,8 @@ import { breadcrumbsClassNames } from './classNames';
 import type {
   BreadcrumbItem,
   BreadcrumbsLayout,
+  BreadcrumbsOverflow,
+  BreadcrumbsOverflowInput,
   BreadcrumbsView,
   BreadcrumbsViewInput,
 } from './model/types';
@@ -40,6 +42,32 @@ export const resolveBreadcrumbs = (
     ],
     hidden,
   };
+};
+
+/**
+ * Не помещается ли путь в строку (WK-05: «Не помещается в строку — середина
+ * сворачивается»). Правило про строку, а не про ширину окна: на 1440 глубокий
+ * путь вылезал за колонку и давал `main` горизонтальную прокрутку (AMBT-105).
+ *
+ * Мерить можно только весь путь. Его ширину адаптер запоминает и, пока
+ * середина свёрнута, сравнивает уже её со строкой: так путь разворачивается
+ * обратно, когда место появилось, и не дёргается туда-сюда на границе. Строка
+ * нулевой ширины (крошки скрыты, шторка ещё не раскрылась) — не замер: `null`,
+ * ничего не меняем.
+ */
+export const resolveBreadcrumbsOverflow = ({
+  showsFullPath,
+  listWidth,
+  navWidth,
+  fullWidth,
+}: BreadcrumbsOverflowInput): BreadcrumbsOverflow | null => {
+  if (navWidth <= 0) {
+    return null;
+  }
+  if (showsFullPath) {
+    return { overflowing: listWidth > navWidth, fullWidth: listWidth };
+  }
+  return { overflowing: fullWidth > navWidth, fullWidth };
 };
 
 export const resolveBreadcrumbsView = ({ className }: BreadcrumbsViewInput): BreadcrumbsView => ({

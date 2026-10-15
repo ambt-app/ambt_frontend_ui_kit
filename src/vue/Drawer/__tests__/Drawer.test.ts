@@ -150,6 +150,16 @@ describe('Drawer (vue)', () => {
     expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(true);
   });
 
+  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133).
+  it('is a modal dialog by role', () => {
+    const wrapper = mountDrawer();
+    const panel = wrapper.find(`.${drawerClassNames.panel}`);
+
+    expect(panel.attributes('role')).toBe('dialog');
+    expect(panel.attributes('aria-modal')).toBe('true');
+    wrapper.unmount();
+  });
+
   it('names the panel by its heading', () => {
     const wrapper = mountDrawer();
     const panel = wrapper.find(`.${drawerClassNames.panel}`);
@@ -456,5 +466,107 @@ describe('Drawer (vue) — закрытие по затемнению', () => {
     await layer.trigger('click');
 
     expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+});
+
+/**
+ * Возврат фокуса после выхода (WK-03.4, AMBT-133): шторка не `<dialog>`, и
+ * платформа фокус не вернёт — без кита он оставался на `body`.
+ */
+describe('Drawer focus return (vue)', () => {
+  const Pages = defineComponent({
+    props: {
+      open: { type: Boolean, required: true },
+      withOpener: { type: Boolean, default: true },
+      onExited: { type: Function, default: undefined },
+    },
+    setup(props) {
+      return () => [
+        props.withOpener ? h('button', { type: 'button', id: 'opener' }, 'Страницы') : null,
+        h('button', { type: 'button', id: 'other' }, 'Другое'),
+        h(
+          Drawer,
+          {
+            open: props.open,
+            title: 'Страницы',
+            closeLabel: 'Закрыть',
+            onExited: () => props.onExited?.(),
+          },
+          { default: () => 'Дерево' },
+        ),
+      ];
+    },
+  });
+  const byId = (id: string): HTMLElement | null => document.getElementById(id);
+
+  it('returns the focus to what held it before the drawer opened', async () => {
+    const wrapper = mount(Pages, { props: { open: false }, attachTo: document.body });
+    byId('opener')?.focus();
+
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    expect(document.activeElement?.getAttribute('role')).toBe('dialog');
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(byId('opener'));
+    wrapper.unmount();
+  });
+
+  it('leaves the focus the consumer moved on exit', async () => {
+    const onExited = (): void => byId('other')?.focus();
+    const wrapper = mount(Pages, { props: { open: false, onExited }, attachTo: document.body });
+    byId('opener')?.focus();
+
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(document.activeElement).toBe(byId('other'));
+    wrapper.unmount();
+  });
+
+  it('does not reach for an opener that has left the document', async () => {
+    const wrapper = mount(Pages, { props: { open: false }, attachTo: document.body });
+    byId('opener')?.focus();
+
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    await wrapper.setProps({ withOpener: false });
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+
+    expect(document.activeElement).toBe(document.body);
+    wrapper.unmount();
+  });
+});
+
+/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
+describe('Drawer focus trap (vue)', () => {
+  it('wraps Tab and Shift+Tab inside the panel', async () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Страницы', closeLabel: 'Закрыть' },
+      slots: {
+        default: () => [
+          h('button', { type: 'button', id: 'first-page' }, 'Первая страница'),
+          h('button', { type: 'button', id: 'last-page' }, 'Последняя страница'),
+        ],
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const panel = wrapper.get(`.${drawerClassNames.panel}`);
+    const lastPage = document.getElementById('last-page') as HTMLElement;
+    const close = panel.element.querySelector<HTMLElement>('button') as HTMLElement;
+
+    lastPage.focus();
+    await panel.trigger('keydown', { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+
+    await panel.trigger('keydown', { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(lastPage);
+    wrapper.unmount();
   });
 });

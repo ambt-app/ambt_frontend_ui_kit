@@ -204,6 +204,25 @@ describe('Modal (react)', () => {
     expect(withActions.container.querySelector(`.${modalClassNames.actions}`)).not.toBeNull();
   });
 
+  // Окна-формы вики: в листе кнопки делят ширину (WK-21.3, AMBT-143).
+  it('marks the footer to fill the sheet on sheetActions fill', () => {
+    const { container } = render(
+      <Modal
+        open
+        title="Новая страница"
+        closeLabel="Закрыть"
+        sheetActions="fill"
+        actions={<button type="button">Отмена</button>}
+        onClose={vi.fn()}
+      >
+        <p>Содержимое</p>
+      </Modal>,
+    );
+    expect(container.querySelector(`.${modalClassNames.actions}`)).toHaveClass(
+      modalClassNames.actionsFill,
+    );
+  });
+
   // Подвал гарда (прототип :1188–1192): ссылка-действие слева, распорка, кнопки
   // справа. Крестик у модалки остаётся (ADR-028, решение 4): он, Esc и
   // затемнение значат «Вернуться».

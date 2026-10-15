@@ -80,11 +80,14 @@ export {
   type BreadcrumbSegment,
   type BreadcrumbsCollapse,
   type BreadcrumbsLayout,
+  type BreadcrumbsOverflow,
+  type BreadcrumbsOverflowInput,
   type BreadcrumbsView,
   type BreadcrumbsViewInput,
   breadcrumbsClassNames,
   isPlainBreadcrumbClick,
   resolveBreadcrumbs,
+  resolveBreadcrumbsOverflow,
   resolveBreadcrumbsView,
 } from './Breadcrumbs';
 export {
@@ -198,7 +201,9 @@ export {
   drawerClassNames,
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerFocusReturn,
   resolveDrawerView,
+  returnDrawerFocus,
 } from './Drawer';
 export {
   type FieldButtonHaspopup,
@@ -346,6 +351,7 @@ export type {
   ModalInitialFocus,
   ModalMetaTone,
   ModalOverflowState,
+  ModalSheetActions,
   ModalSize,
   ModalView,
   ModalViewInput,
@@ -527,6 +533,7 @@ export {
   resolveSheetMinHeight,
   resolveSheetPresentation,
   resolveSheetRelease,
+  resolveSheetTitle,
   resolveSheetTopInset,
   type SelectionSlotView,
   SHEET_CEILING,
@@ -548,6 +555,7 @@ export {
   type SheetRelease,
   type SheetReleaseInput,
   type SheetResolvedPresentation,
+  type SheetTitleView,
   selectForManualCopy,
   selectionClassNames,
   sheetClassNames,

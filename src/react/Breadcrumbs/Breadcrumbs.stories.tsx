@@ -63,3 +63,28 @@ export const Narrow: Story = {
     ),
   ],
 };
+
+/** WK-07.1 «Уровень 1…6»: глубокий путь шире колонки. */
+const DEEP: BreadcrumbItem[] = [
+  { id: 'l1', label: 'Разработка · Уровень 1', href: '#l1' },
+  { id: 'l2', label: 'Уровень 2 · Платформа', href: '#l2' },
+  { id: 'l3', label: 'Уровень 3 · Инфраструктура', href: '#l3' },
+  { id: 'l4', label: 'Уровень 4 · Резервные копии', href: '#l4' },
+  { id: 'l5', label: 'Уровень 5 · Регламенты', href: '#l5' },
+  { id: 'l6', label: 'Уровень 6 · Проверка восстановления из резервной копии' },
+];
+
+/**
+ * WK-05 (AMBT-105): `auto` сворачивает середину и на широком экране, когда путь не
+ * помещается в строку, — потяните край рамки, и путь развернётся.
+ */
+export const Overflow: Story = {
+  args: { collapse: 'auto', items: DEEP },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 720, maxWidth: '100%', resize: 'horizontal', overflow: 'hidden' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

@@ -3,6 +3,7 @@ export {
   BREADCRUMBS_COLLAPSE_MIN,
   isPlainBreadcrumbClick,
   resolveBreadcrumbs,
+  resolveBreadcrumbsOverflow,
   resolveBreadcrumbsView,
 } from './logic';
 export type {
@@ -10,6 +11,8 @@ export type {
   BreadcrumbSegment,
   BreadcrumbsCollapse,
   BreadcrumbsLayout,
+  BreadcrumbsOverflow,
+  BreadcrumbsOverflowInput,
   BreadcrumbsView,
   BreadcrumbsViewInput,
 } from './model/types';

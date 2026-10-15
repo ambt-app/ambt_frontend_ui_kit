@@ -38,6 +38,7 @@ export const Modal: FC<ModalProps> = ({
   closeLabel,
   closeText,
   size = 'default',
+  sheetActions = 'end',
   expandLabel = 'Развернуть',
   collapseLabel = 'Свернуть',
   actions,
@@ -97,6 +98,7 @@ export const Modal: FC<ModalProps> = ({
   // слотов во Vue, где `<template v-if>` убирает слот целиком.
   const view = resolveModalView({
     size,
+    sheetActions,
     hasActions: hasContent(actions),
     hasActionsStart: hasContent(actionsStart),
     hasMeta: hasContent(meta),
