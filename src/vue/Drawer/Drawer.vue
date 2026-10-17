@@ -14,7 +14,6 @@ import {
   hasModalDialogOpen,
   isDrawerAnimated,
   resolveDrawerView,
-  resolvePopoverTabTarget,
   returnDrawerFocus,
 } from '../../core';
 import type { DrawerProps } from './model/types';
@@ -245,22 +244,6 @@ const onPanelAnimationEnd = (event: AnimationEvent): void => {
   finish();
 };
 
-/**
- * `aria-modal` обещает, что вне панели ничего нет, — Tab держится в ней по
- * кругу, как у поповера (тот же расчёт краёв). Вложенный поповер уезжает
- * телепортом, и его нажатия сюда не всплывают.
- */
-const onPanelKeydown = (event: KeyboardEvent): void => {
-  const panel = panelRef.value;
-  const target = panel
-    ? resolvePopoverTabTarget(event, panel, document.activeElement as HTMLElement | null)
-    : null;
-  if (target) {
-    event.preventDefault();
-    target.focus();
-  }
-};
-
 const onKeydown = (event: KeyboardEvent): void => {
   // Esc, который уже кто-то обработал, — не наш. Открытый `Select` внутри
   // шторки закрывает свой список на поле и зовёт `preventDefault` раньше, чем
@@ -317,15 +300,14 @@ onBeforeUnmount(() => {
   <div v-if="mounted" :class="view.className" @mousedown="onLayerMouseDown" @click="onLayerClick">
     <!-- Имя панели — видимый заголовок; с полем в слоте `heading` — строка
          `title`: иначе шторка переименовывалась бы на каждый набранный символ. -->
-    <!-- Диалог ролью, а не элементом (ADR-030, решение 1): затемнение закрывает
-         страницу, и скринридеру она сейчас ни к чему (WK-03.4). -->
+    <!-- Диалог ролью, а не элементом (ADR-030, решение 1), с именем (WK-03.4).
+         Без `aria-modal` и без круга Tab: шторка фокус не запирает (ADR-013,
+         решение 2; ADR-027) — рейл хоста рядом с затемнением остаётся доступен. -->
     <section
       ref="panelRef"
       :class="view.panelClassName"
       role="dialog"
-      aria-modal="true"
       tabindex="-1"
-      @keydown="onPanelKeydown"
       :aria-labelledby="view.labelledByHeading ? titleId : undefined"
       :aria-label="view.labelledByHeading ? undefined : title"
       :aria-describedby="subtitle ? subtitleId : undefined"

@@ -43,6 +43,7 @@ const COLOR_ORDER = [
   'surface',
   'sfDD',
   'sfM',
+  'sheet',
   's2',
   'ink',
   'sub',

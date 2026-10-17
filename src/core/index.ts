@@ -637,6 +637,13 @@ export {
   toastClassNames,
 } from './Toast';
 export {
+  clearTopbarCrumbs,
+  setTopbarCrumbs,
+  TOPBAR_EVENT,
+  type TopbarCrumb,
+  type TopbarEventDetail,
+} from './Topbar';
+export {
   flattenTree,
   resolveTreeIndent,
   resolveTreeKey,

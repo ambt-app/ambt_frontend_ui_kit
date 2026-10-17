@@ -15,6 +15,7 @@
   --surface: #f3f1eb;
   --sfDD: #f3f1eb;
   --sfM: #f3f1eb;
+  --sheet: #f3f1eb;
   --s2: #e4e1d8;
   --ink: #1a1917;
   --sub: #625e55;
@@ -315,6 +316,7 @@
   --surface: #f3f1eb;
   --sfDD: #f3f1eb;
   --sfM: #f3f1eb;
+  --sheet: #f3f1eb;
   --s2: #e4e1d8;
   --ink: #1a1917;
   --sub: #625e55;
@@ -337,6 +339,7 @@
   --surface: #201f1c;
   --sfDD: #201f1c;
   --sfM: #201f1c;
+  --sheet: #201f1c;
   --s2: #282621;
   --ink: #e9e7e0;
   --sub: #999589;
@@ -359,6 +362,7 @@
   --surface: #eff2f4;
   --sfDD: #eff2f4;
   --sfM: #eff2f4;
+  --sheet: #eff2f4;
   --s2: #dee3e7;
   --ink: #161b1f;
   --sub: #546069;
@@ -381,6 +385,7 @@
   --surface: #1b2024;
   --sfDD: #1b2024;
   --sfM: #1b2024;
+  --sheet: #1b2024;
   --s2: #232930;
   --ink: #e4e9ed;
   --sub: #8c98a2;
@@ -403,6 +408,7 @@
   --surface: #f4f0e8;
   --sfDD: #f4f0e8;
   --sfM: #f4f0e8;
+  --sheet: #f4f0e8;
   --s2: #e5dfd2;
   --ink: #1c1813;
   --sub: #645c4f;
@@ -425,6 +431,7 @@
   --surface: #211e19;
   --sfDD: #211e19;
   --sfM: #211e19;
+  --sheet: #211e19;
   --s2: #2a251e;
   --ink: #eae5dc;
   --sub: #9e9584;
@@ -447,6 +454,7 @@
   --surface: #fffdf4;
   --sfDD: #fffdf4;
   --sfM: #fffdf4;
+  --sheet: #fffdf4;
   --s2: #f7f2e3;
   --ink: #141414;
   --sub: #4a4a44;
@@ -467,6 +475,7 @@
   --surface: #1e1e1e;
   --sfDD: #1e1e1e;
   --sfM: #1e1e1e;
+  --sheet: #1e1e1e;
   --s2: #262626;
   --ink: #f2ecdb;
   --sub: #a5a199;
@@ -487,6 +496,7 @@
   --surface: #fffbf6;
   --sfDD: #fffbf6;
   --sfM: #fffbf6;
+  --sheet: #fffbf6;
   --s2: #fbede4;
   --ink: #141414;
   --sub: #54463f;
@@ -507,6 +517,7 @@
   --surface: #211a1a;
   --sfDD: #211a1a;
   --sfM: #211a1a;
+  --sheet: #211a1a;
   --s2: #2a2020;
   --ink: #f4e7e0;
   --sub: #a89a93;
@@ -527,6 +538,7 @@
   --surface: #f8fbff;
   --sfDD: #f8fbff;
   --sfM: #f8fbff;
+  --sheet: #f8fbff;
   --s2: #eaf2f9;
   --ink: #10161c;
   --sub: #44525e;
@@ -547,6 +559,7 @@
   --surface: #181e24;
   --sfDD: #181e24;
   --sfM: #181e24;
+  --sheet: #181e24;
   --s2: #202830;
   --ink: #e2ecf4;
   --sub: #93a2b0;
@@ -567,6 +580,7 @@
   --surface: rgba(255, 255, 255, 0.42);
   --sfDD: rgba(255, 255, 255, 0.3);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #f2f1ee;
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #1c1b18;
   --sub: #5d5950;
@@ -589,6 +603,7 @@
   --surface: rgba(255, 255, 255, 0.08);
   --sfDD: rgba(28, 27, 24, 0.25);
   --sfM: rgba(255, 255, 255, 0.08);
+  --sheet: #2e2d2a;
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #e9e7e0;
   --sub: #c1bcb0;
@@ -611,6 +626,7 @@
   --surface: rgba(255, 255, 255, 0.42);
   --sfDD: rgba(255, 255, 255, 0.3);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #eff2f3;
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #191d20;
   --sub: #525b65;
@@ -633,6 +649,7 @@
   --surface: rgba(255, 255, 255, 0.08);
   --sfDD: rgba(24, 28, 32, 0.25);
   --sfM: rgba(255, 255, 255, 0.08);
+  --sheet: #2a2e32;
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #e5e9ed;
   --sub: #b1bdc8;
@@ -655,6 +672,7 @@
   --surface: rgba(255, 255, 255, 0.42);
   --sfDD: rgba(255, 255, 255, 0.3);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #f4f0eb;
   --s2: rgba(255, 255, 255, 0.36);
   --ink: #1e1813;
   --sub: #62574a;
@@ -677,6 +695,7 @@
   --surface: rgba(255, 255, 255, 0.08);
   --sfDD: rgba(30, 25, 20, 0.25);
   --sfM: rgba(255, 255, 255, 0.08);
+  --sheet: #302b27;
   --s2: rgba(255, 255, 255, 0.07);
   --ink: #ece5dc;
   --sub: #c7b9a8;
@@ -699,6 +718,7 @@
   --surface: rgba(255, 255, 255, 0.55);
   --sfDD: rgba(255, 255, 255, 0.42);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #f5f4f2;
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #26241f;
   --sub: #5f594f;
@@ -719,6 +739,7 @@
   --surface: rgba(255, 255, 255, 0.07);
   --sfDD: rgba(32, 36, 42, 0.4);
   --sfM: rgba(255, 255, 255, 0.07);
+  --sheet: #303339;
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #edebe6;
   --sub: #bfb9af;
@@ -739,6 +760,7 @@
   --surface: rgba(255, 255, 255, 0.55);
   --sfDD: rgba(255, 255, 255, 0.42);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #f4f2f6;
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #262029;
   --sub: #5e5466;
@@ -759,6 +781,7 @@
   --surface: rgba(255, 255, 255, 0.07);
   --sfDD: rgba(35, 32, 48, 0.4);
   --sfM: rgba(255, 255, 255, 0.07);
+  --sheet: #32303e;
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #ece7f1;
   --sub: #bfb4cd;
@@ -779,6 +802,7 @@
   --surface: rgba(255, 255, 255, 0.55);
   --sfDD: rgba(255, 255, 255, 0.42);
   --sfM: rgba(255, 255, 255, 0.8);
+  --sheet: #f3f6f4;
   --s2: rgba(255, 255, 255, 0.5);
   --ink: #20272a;
   --sub: #505e5e;
@@ -799,6 +823,7 @@
   --surface: rgba(255, 255, 255, 0.07);
   --sfDD: rgba(30, 38, 36, 0.4);
   --sfM: rgba(255, 255, 255, 0.07);
+  --sheet: #2e3533;
   --s2: rgba(255, 255, 255, 0.06);
   --ink: #e8eeec;
   --sub: #acbfbb;

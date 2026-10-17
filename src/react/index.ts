@@ -19,6 +19,8 @@ export type {
   LiveSignal,
   LiveTrackerSignal,
   LiveWikiSignal,
+  TopbarCrumb,
+  TopbarEventDetail,
 } from '../core';
 export {
   APPEARANCE_CHANGED_EVENT,
@@ -30,6 +32,8 @@ export {
   // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
   addCalendarDays,
   applyAppearance,
+  // Крошки топбара от ремоута (ADR-070): хвост пути после крошки раздела.
+  clearTopbarCrumbs,
   DEFAULT_APPEARANCE,
   GRANTS_CHANGED_EVENT,
   isAppearancePreference,
@@ -45,7 +49,9 @@ export {
   readAppearance,
   resolveAppearanceMode,
   resolveSchemeColors,
+  setTopbarCrumbs,
   syncAppearance,
+  TOPBAR_EVENT,
   toast,
   UNAUTHORIZED_EVENT,
   writeAppearance,

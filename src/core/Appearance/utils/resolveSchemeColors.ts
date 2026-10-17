@@ -71,6 +71,34 @@ const OVERLAY_VEIL = {
 const overlaySurface = (style: AppearanceStyle, mode: AppearanceMode, surface: string): string =>
   mode === 'light' ? (OVERLAY_VEIL[style] ?? surface) : surface;
 
+/** `#RRGGBB` — без альфы; другого формата сплошных цветов в данных нет. */
+const hexToRgb = (hex: string): [number, number, number] => {
+  const int = Number.parseInt(hex.replace('#', ''), 16);
+  return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
+};
+
+const toHex = (channels: readonly number[]): string =>
+  `#${channels
+    .map((value) => Math.round(value).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+
+/**
+ * Подложка листа (`--sheet`, ADR-071): непрозрачная поверхность. Сплошная
+ * `surface` (плоские стилистики) — она сама; полупрозрачная `rgba(…)` (стекло)
+ * — наложенная по альфе на сплошной фон схемы `bgS`. Так лист выглядит как
+ * карточка, а узор `--tex` под ним не просвечивает.
+ */
+const sheetSurface = (surface: string, bgS: string): string => {
+  const match = surface.match(/^rgba?\(([^)]+)\)$/);
+  if (!match) {
+    return surface;
+  }
+  const [r = 0, g = 0, b = 0, a = 1] = (match[1] as string).split(',').map(Number.parseFloat);
+  const under = hexToRgb(bgS);
+  return toHex([r, g, b].map((value, index) => value * a + (under[index] as number) * (1 - a)));
+};
+
 /**
  * Собирает полный набор цветовых токенов для сочетания осей.
  *
@@ -101,6 +129,7 @@ export const resolveSchemeColors = (
     bgS,
     sfDD: dropdownSurface(style, mode, merged.surface, bgS),
     sfM: overlaySurface(style, mode, merged.surface),
+    sheet: sheetSurface(merged.surface, bgS),
     accT: merged.accT ?? merged.accent,
     errInk: merged.errInk ?? merged.accInk,
     tex: merged.tex ?? 'none',

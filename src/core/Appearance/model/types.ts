@@ -59,6 +59,15 @@ export interface AppearanceColors {
    * не задаётся.
    */
   sfM: string;
+  /**
+   * Подложка листа — колонки страницы с текстом на фоне, у которого есть узор
+   * `--tex` (ADR-071, решение 1; AMBT-98). Всегда непрозрачна: узор под ней не
+   * виден ни в одной стилистике. У плоских стилистик совпадает с `surface`, у
+   * Инея и Линзы — та же поверхность, наложенная на сплошной фон схемы (`bgS`),
+   * то есть цвет карточки без просвечивающего узора. Выводится
+   * `resolveSchemeColors`, в данных не задаётся.
+   */
+  sheet: string;
   /** Вторая поверхность: инпуты, подложки. */
   s2: string;
   /** Основной текст. */
@@ -91,7 +100,7 @@ export interface AppearanceColors {
  */
 export type AppearanceColorsInput = Omit<
   AppearanceColors,
-  'bgS' | 'accT' | 'errInk' | 'sfDD' | 'sfM'
+  'bgS' | 'accT' | 'errInk' | 'sfDD' | 'sfM' | 'sheet'
 > &
   Partial<Pick<AppearanceColors, 'bgS' | 'accT' | 'errInk'>>;
 

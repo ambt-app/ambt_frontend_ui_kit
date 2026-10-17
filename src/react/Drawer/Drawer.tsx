@@ -13,7 +13,6 @@ import {
   hasModalDialogOpen,
   isDrawerAnimated,
   resolveDrawerView,
-  resolvePopoverTabTarget,
   returnDrawerFocus,
   trackSheetKeyboardInset,
 } from '../../core';
@@ -34,8 +33,10 @@ const EXIT_FALLBACK_MS = 600;
  * НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не
  * закрывает шторку» проверяется селектором `dialog:modal`, и будь шторка сама
  * модальным диалогом, селектор находил бы её — Esc не закрывал бы её никогда.
- * Диалог она ролью (`role="dialog"`, `aria-modal`), а фокус после выхода
- * возвращает сама — туда, где он был до открытия.
+ * Диалог она ролью (`role="dialog"`), но немодальный: фокус не запирает
+ * (ADR-013, решение 2; ADR-027) — рейл хоста не затемнён и остаётся доступен с
+ * клавиатуры, у шторки есть Esc и «Закрыть». Фокус после выхода возвращает
+ * сама — туда, где он был до открытия.
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -283,27 +284,14 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       onMouseDown={onMouseDown}
       onClick={onLayerClick}
     >
-      {/* Диалог ролью, а не элементом (ADR-030, решение 1): затемнение закрывает
-          страницу, и скринридеру она сейчас ни к чему (WK-03.4). */}
+      {/* Диалог ролью, а не элементом (ADR-030, решение 1), с именем (WK-03.4).
+          Без `aria-modal` и без круга Tab: шторка фокус не запирает (ADR-013,
+          решение 2; ADR-027) — рейл хоста рядом с затемнением остаётся доступен. */}
       <section
         ref={panelRef}
         className={view.panelClassName}
         role="dialog"
-        aria-modal="true"
         tabIndex={-1}
-        // `aria-modal` обещает, что вне панели ничего нет, — Tab держится в ней
-        // по кругу, как у поповера (тот же расчёт краёв). Вложенный поповер
-        // ведёт свой круг сам: его нажатие уже обработано или пришло не из панели.
-        onKeyDown={(event) => {
-          const panel = panelRef.current;
-          const target = panel
-            ? resolvePopoverTabTarget(event, panel, document.activeElement as HTMLElement | null)
-            : null;
-          if (target) {
-            event.preventDefault();
-            target.focus();
-          }
-        }}
         {...panelName}
         aria-describedby={subtitle ? subtitleId : undefined}
         onAnimationEnd={(event) => {

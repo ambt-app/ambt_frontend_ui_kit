@@ -9,6 +9,7 @@ const COLOR_KEYS: (keyof AppearanceColors)[] = [
   'surface',
   'sfDD',
   'sfM',
+  'sheet',
   's2',
   'ink',
   'sub',
@@ -105,7 +106,25 @@ describe('resolveSchemeColors', () => {
     expect(signal.errInk).not.toBe(signal.accInk);
   });
 
-  it('каждое из 24 сочетаний даёт полный набор из семнадцати токенов', () => {
+  // Лист страницы вики (ADR-071, решение 1): непрозрачен везде — узор `--tex`
+  // под ним не виден; у плоских стилистик это сама поверхность.
+  it('даёт непрозрачную подложку листа во всех 24 сочетаниях', () => {
+    for (const style of APPEARANCE_STYLE_ORDER) {
+      for (let scheme = 0; scheme < APPEARANCE_SCHEME_COUNT; scheme += 1) {
+        for (const mode of MODES) {
+          const colors = resolveSchemeColors(style, scheme as AppearanceScheme, mode);
+          expect(colors.sheet, `${style}·${scheme}·${mode}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+          if (colors.surface.startsWith('#')) {
+            expect(colors.sheet, `${style}·${scheme}·${mode}`).toBe(colors.surface);
+          }
+        }
+      }
+    }
+    // Иней светлый: белая вуаль 0.42 на сплошном фоне схемы #E9E7E1.
+    expect(resolveSchemeColors('frost', 0, 'light').sheet).toBe('#F2F1EE');
+  });
+
+  it('каждое из 24 сочетаний даёт полный набор из восемнадцати токенов', () => {
     for (const style of APPEARANCE_STYLE_ORDER) {
       for (const scheme of SCHEMES) {
         for (const mode of MODES) {

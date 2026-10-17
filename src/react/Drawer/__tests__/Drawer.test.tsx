@@ -122,14 +122,12 @@ describe('Drawer (react)', () => {
     expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
   });
 
-  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133).
-  it('is a modal dialog by role', () => {
+  // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133),
+  // но немодальный: фокус не запирает (ADR-013, решение 2; ADR-027).
+  it('is a non-modal dialog by role', () => {
     renderDrawer(true);
 
-    expect(screen.getByRole('dialog', { name: 'Организация' })).toHaveAttribute(
-      'aria-modal',
-      'true',
-    );
+    expect(screen.getByRole('dialog', { name: 'Организация' })).not.toHaveAttribute('aria-modal');
   });
 
   it('names the panel by its heading', () => {
@@ -740,28 +738,27 @@ describe('Drawer focus return (react)', () => {
   });
 });
 
-/** `aria-modal` держит Tab в панели по кругу (AMBT-133, ревью #111). */
-describe('Drawer focus trap (react)', () => {
-  it('wraps Tab and Shift+Tab inside the panel', async () => {
+/**
+ * Шторка фокус не запирает (ADR-013, решение 2; ADR-027): рейл хоста рядом с
+ * затемнением доступен с клавиатуры, у шторки есть Esc и «Закрыть».
+ */
+describe('Drawer focus (react)', () => {
+  it('lets Tab leave the panel for the rest of the page', async () => {
     const user = userEvent.setup();
     render(
       <>
-        <button type="button">Снаружи</button>
         <Drawer open title="Страницы" closeLabel="Закрыть" onClose={vi.fn()}>
           <button type="button">Первая страница</button>
           <button type="button">Последняя страница</button>
         </Drawer>
+        <button type="button">Рейл</button>
       </>,
     );
-    const close = screen.getByRole('button', { name: /Закрыть/ });
-    const lastPage = screen.getByRole('button', { name: 'Последняя страница' });
 
-    lastPage.focus();
+    screen.getByRole('button', { name: 'Последняя страница' }).focus();
     await user.tab();
-    expect(close).toHaveFocus();
 
-    await user.tab({ shift: true });
-    expect(lastPage).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Рейл' })).toHaveFocus();
   });
 
   // Поповер в шторке уезжает порталом, но его нажатия всплывают по дереву React

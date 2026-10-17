@@ -72,6 +72,10 @@ const planesOf = (c: AppearanceColors, hover: string): Plane[] =>
       { name: `surface#${index}`, color: surface },
       { name: `s2#${index}`, color: over(c.s2, page) },
       { name: `s2 на surface#${index}`, color: over(c.s2, surface) },
+      // Лист страницы вики (ADR-071, решение 1): текст на --sheet, внутри —
+      // поля и плашки на --s2. Лист непрозрачен, страница под ним не важна.
+      { name: `sheet#${index}`, color: over(c.sheet, page) },
+      { name: `s2 на sheet#${index}`, color: over(c.s2, over(c.sheet, page)) },
       { name: `sfDD#${index}`, color: dropdown },
       // Активная опция `Select` и фокус пункта контекстного `Menu`: --s2 внутри
       // --sfDD. Там стоит мелкий --sub — подсказка пункта меню и опции, счётчик,
