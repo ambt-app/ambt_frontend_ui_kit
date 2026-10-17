@@ -447,6 +447,43 @@ export const Touch: Story = {
   },
 };
 
+const roleHints = [
+  { value: 'reader', label: 'Читает', hint: 'Только чтение и история' },
+  {
+    value: 'editor',
+    label: 'Правит',
+    hint: 'Всё со страницами: создание, правка, перенос, корзина',
+  },
+  { value: 'manager', label: 'Управляет', hint: 'Плюс настройки и участники пространства' },
+];
+
+/**
+ * Список роли участника вики (WK-28.4, AMBT-147): поле 132 у правого края строки,
+ * панель 300 (`dropdownWidth="wide"`) вровень с правым краем поля
+ * (`dropdownAlign="end"`), строки пикера с пояснением второй строкой. Ниже 768 —
+ * лист K-17 (WK-28.8).
+ */
+export const RoleWideEnd: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('manager');
+    return (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', maxWidth: 680 }}>
+        <div style={{ width: 132 }}>
+          <Select
+            aria-label="Роль: Т. Алиев"
+            options={roleHints}
+            optionStyle="picker"
+            dropdownWidth="wide"
+            dropdownAlign="end"
+            value={value}
+            onChange={setValue}
+          />
+        </div>
+      </div>
+    );
+  },
+};
+
 /**
  * Иконки типов — витрина: цвета по ADR-061 (решение 2), форма — главный признак.
  * В продукте резолвер типа живёт у потребителя; кит глифов в строку не зашивает.

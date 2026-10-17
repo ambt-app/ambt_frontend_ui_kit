@@ -153,6 +153,8 @@ export { ProgressBar } from './ProgressBar';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
 export type {
+  SelectDropdownAlign,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionTone,
   SelectProps,

@@ -1,4 +1,6 @@
 import type {
+  SelectDropdownAlign,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionHintTone,
   SelectOptionStyle,
@@ -9,6 +11,8 @@ import type {
 } from '../../../core';
 
 export type {
+  SelectDropdownAlign,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionHintTone,
   SelectOptionStyle,
@@ -121,6 +125,25 @@ export interface SelectProps {
    * По умолчанию: `auto`.
    */
   presentation?: SheetPresentation;
+  /**
+   * К какому краю поля прижата панель списка: `start` — к левому, `end` — к
+   * правому, и панель шире поля растёт влево (список роли у правого края строки
+   * участника вики, WK-28.4). У края вьюпорта панель сдвигается внутрь, как
+   * обычно. Только панель отдельного селекта: у листа и встроенного списка не
+   * действует.
+   *
+   * По умолчанию: `start`.
+   */
+  dropdownAlign?: SelectDropdownAlign;
+  /**
+   * Ширина панели: `field` — с поле (компактное растёт до самого широкого
+   * пункта), `wide` — не уже 300 (`SELECT_DROPDOWN_WIDE_WIDTH`) и не уже поля, не
+   * шире вьюпорта: список с пояснениями второй строкой у узкого поля (WK-28.4).
+   * Только панель отдельного селекта.
+   *
+   * По умолчанию: `field`.
+   */
+  dropdownWidth?: SelectDropdownWidth;
   /**
    * Подпись выхода из своего листа (K-09, ADR-061 решение 7). Видимой «Закрыть»
    * у листа нет, но скрытая кнопка с этой подписью стоит после заголовка: в

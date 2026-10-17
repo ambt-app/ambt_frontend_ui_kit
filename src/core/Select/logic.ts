@@ -280,6 +280,13 @@ export const SELECT_DROPDOWN_GAP = 5;
 /** Отступ от края вьюпорта: панель не липнет к нему вплотную. */
 export const SELECT_DROPDOWN_VIEWPORT_MARGIN = 8;
 
+/**
+ * Ширина панели `dropdownWidth: 'wide'` — список роли участника вики (WK-28.4,
+ * `width:300px` у listbox при поле 132; AMBT-147). Литерал живёт в ките, а не в
+ * продукте (ADR-031).
+ */
+export const SELECT_DROPDOWN_WIDE_WIDTH = 300;
+
 /** Сколько пунктов видно без прокрутки; остальные уезжают в скролл. */
 export const SELECT_DROPDOWN_VISIBLE_OPTIONS = 5;
 
@@ -303,6 +310,10 @@ const clamp = (value: number, min: number, max: number): number =>
  * компактному полю: оно уже любого пункта. В прототипе там нативный select, и
  * его список UA и так растёт до пункта — своего значения у прототипа нет, это
  * решение кита (ADR-032, решение 3).
+ *
+ * `minWidth` держит панель не уже предела (`wide`), с тем же потолком по
+ * вьюпорту. `align: 'end'` ставит правый край панели на правый край поля —
+ * панель шире поля растёт влево; к краю вьюпорта она прижимается так же.
  */
 export const planSelectDropdownPosition = ({
   anchor,
@@ -310,6 +321,8 @@ export const planSelectDropdownPosition = ({
   contentHeight,
   visibleHeight = 0,
   contentWidth = 0,
+  minWidth = 0,
+  align = 'start',
 }: SelectDropdownPlanInput): SelectDropdownPlan => {
   const desired = visibleHeight > 0 ? Math.min(contentHeight, visibleHeight) : contentHeight;
 
@@ -329,14 +342,18 @@ export const planSelectDropdownPosition = ({
       ? anchor.bottom + SELECT_DROPDOWN_GAP
       : anchor.top - SELECT_DROPDOWN_GAP - maxHeight;
 
-  // Не уже поля; шире — только до естественной ширины и не за вьюпорт.
+  // Не уже поля; шире — только до естественной ширины или предела и не за вьюпорт.
   const width = Math.max(
     anchor.width,
-    Math.min(contentWidth, viewport.width - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN),
+    Math.min(
+      Math.max(contentWidth, minWidth),
+      viewport.width - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN,
+    ),
   );
 
+  const desiredLeft = align === 'end' ? anchor.left + anchor.width - width : anchor.left;
   const left = clamp(
-    anchor.left,
+    desiredLeft,
     SELECT_DROPDOWN_VIEWPORT_MARGIN,
     viewport.width - width - SELECT_DROPDOWN_VIEWPORT_MARGIN,
   );

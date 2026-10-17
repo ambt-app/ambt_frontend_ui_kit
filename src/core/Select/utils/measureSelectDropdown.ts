@@ -1,6 +1,18 @@
 import { selectClassNames } from '../classNames';
-import { planSelectDropdownPosition, SELECT_DROPDOWN_VISIBLE_OPTIONS } from '../logic';
-import type { SelectDropdownPlan } from '../model/types';
+import {
+  planSelectDropdownPosition,
+  SELECT_DROPDOWN_VISIBLE_OPTIONS,
+  SELECT_DROPDOWN_WIDE_WIDTH,
+} from '../logic';
+import type { SelectDropdownAlign, SelectDropdownPlan, SelectDropdownWidth } from '../model/types';
+
+export interface MeasureSelectDropdownOptions {
+  fitContent?: boolean;
+  /** Ширина панели: `wide` — не уже `SELECT_DROPDOWN_WIDE_WIDTH`. */
+  width?: SelectDropdownWidth;
+  /** Край поля, к которому прижата панель. */
+  align?: SelectDropdownAlign;
+}
 
 /**
  * Высота содержимого списка от его верха до низа `count`-го пункта; меньше
@@ -31,12 +43,13 @@ const optionsHeight = (scroller: HTMLElement, count: number, paddingTop: number)
  * чтения снимается — вызов идёт из layout-эффекта, до отрисовки кадра.
  *
  * `fitContent` — панель вправе расти до самого широкого пункта (компактное
- * поле): тогда снимается и её естественная ширина.
+ * поле): тогда снимается и её естественная ширина. `width` и `align` уходят в
+ * план как есть (`dropdownWidth` / `dropdownAlign` селекта).
  */
 export const measureSelectDropdown = (
   field: HTMLElement,
   list: HTMLElement,
-  { fitContent = false }: { fitContent?: boolean } = {},
+  { fitContent = false, width = 'field', align = 'start' }: MeasureSelectDropdownOptions = {},
 ): SelectDropdownPlan => {
   // Отступ снимаем с прокручиваемого узла, а рамку — с панели: с переносом
   // прокрутки внутрь они разъехались по разным элементам, а в высоту нужны оба.
@@ -91,5 +104,7 @@ export const measureSelectDropdown = (
     contentHeight,
     visibleHeight,
     contentWidth,
+    minWidth: width === 'wide' ? SELECT_DROPDOWN_WIDE_WIDTH : 0,
+    align,
   });
 };

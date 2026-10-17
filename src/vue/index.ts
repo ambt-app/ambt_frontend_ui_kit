@@ -125,6 +125,8 @@ export { Popup, PopupItem } from './Popup';
 export type { RadioProps } from './Radio';
 export { default as Radio } from './Radio';
 export type {
+  SelectDropdownAlign,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionTone,
   SelectProps,

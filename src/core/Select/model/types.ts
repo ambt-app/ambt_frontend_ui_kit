@@ -109,6 +109,23 @@ export interface SelectDropdownViewport {
   height: number;
 }
 
+/**
+ * К какому краю поля прижата панель списка. `start` — к левому, панель растёт
+ * вправо (как в 1.12). `end` — к правому, панель растёт влево: узкое поле у
+ * правого края строки, список шире поля (роль участника вики, WK-28.4: поле 132,
+ * список 300 вровень с правым краем селекта; AMBT-147). У края вьюпорта панель
+ * прижимается по-прежнему — сдвигом внутрь.
+ */
+export type SelectDropdownAlign = 'start' | 'end';
+
+/**
+ * Ширина панели списка. `field` — с поле (компактное поле растёт до самого
+ * широкого пункта). `wide` — не уже `SELECT_DROPDOWN_WIDE_WIDTH` (300) и не уже
+ * поля: список с пояснениями второй строкой у узкого поля (WK-28.4), где ширина
+ * поля ломала бы пояснение в 3–4 строки. Предел — вьюпорт за вычетом полей.
+ */
+export type SelectDropdownWidth = 'field' | 'wide';
+
 export interface SelectDropdownPlanInput {
   anchor: SelectDropdownAnchor;
   viewport: SelectDropdownViewport;
@@ -125,6 +142,13 @@ export interface SelectDropdownPlanInput {
    * панель шириной с поле.
    */
   contentWidth?: number;
+  /**
+   * Наименьшая ширина панели (`SELECT_DROPDOWN_WIDE_WIDTH` у `wide`). Как и
+   * `contentWidth`, не шире вьюпорта за вычетом полей. `0` — без предела.
+   */
+  minWidth?: number;
+  /** Край поля, к которому прижата панель. По умолчанию `start`. */
+  align?: SelectDropdownAlign;
 }
 
 /** Готовые координаты панели: адаптеру остаётся положить их в инлайн-стиль. */

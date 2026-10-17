@@ -3,6 +3,7 @@ import {
   planSelectDropdownPosition,
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
+  SELECT_DROPDOWN_WIDE_WIDTH,
 } from '../logic';
 
 const viewport = { width: 1440, height: 900 };
@@ -162,5 +163,96 @@ describe('planSelectDropdownPosition', () => {
     });
 
     expect(plan.maxHeight).toBeGreaterThanOrEqual(0);
+  });
+});
+
+/**
+ * Список роли участника вики (WK-28.4, AMBT-147): поле 132 у правого края строки,
+ * список 300 вровень с правым краем селекта — растёт влево.
+ */
+describe('planSelectDropdownPosition: align and minWidth', () => {
+  const field = { top: 100, bottom: 132, left: 1000, width: 132 };
+
+  it('держит wide-панель не уже 300 и не уже поля', () => {
+    expect(SELECT_DROPDOWN_WIDE_WIDTH).toBe(300);
+    const narrow = planSelectDropdownPosition({
+      anchor: field,
+      viewport,
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+    });
+    expect(narrow.width).toBe(300);
+
+    const wideField = planSelectDropdownPosition({
+      anchor: { ...field, left: 200, width: 420 },
+      viewport,
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+    });
+    expect(wideField.width).toBe(420);
+  });
+
+  it('берёт большее из естественной ширины и предела', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: field,
+      viewport,
+      contentHeight: 120,
+      contentWidth: 360,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+    });
+
+    expect(plan.width).toBe(360);
+  });
+
+  it('ставит правый край панели на правый край поля при align end', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: field,
+      viewport,
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+      align: 'end',
+    });
+
+    expect(plan.left + plan.width).toBe(field.left + field.width);
+    expect(plan.left).toBe(1000 + 132 - 300);
+  });
+
+  it('по умолчанию держит левый край по полю', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: field,
+      viewport,
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+    });
+
+    expect(plan.left).toBe(field.left);
+  });
+
+  // Поле у левого края: растущей влево панели места нет, и она прижимается к
+  // полю вьюпорта, а не уходит за край.
+  it('сдвигает панель end внутрь у левого края вьюпорта', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: { ...field, left: 40 },
+      viewport,
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+      align: 'end',
+    });
+
+    expect(plan.left).toBe(SELECT_DROPDOWN_VIEWPORT_MARGIN);
+    expect(plan.width).toBe(300);
+  });
+
+  it('не делает wide-панель шире вьюпорта за вычетом полей', () => {
+    const plan = planSelectDropdownPosition({
+      anchor: { ...field, left: 100 },
+      viewport: { width: 280, height: 900 },
+      contentHeight: 120,
+      minWidth: SELECT_DROPDOWN_WIDE_WIDTH,
+      align: 'end',
+    });
+
+    expect(plan.width).toBe(280 - 2 * SELECT_DROPDOWN_VIEWPORT_MARGIN);
+    expect(plan.left).toBe(SELECT_DROPDOWN_VIEWPORT_MARGIN);
   });
 });

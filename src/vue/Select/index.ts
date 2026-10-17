@@ -1,4 +1,6 @@
 export type {
+  SelectDropdownAlign,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionTone,
   SelectProps,
