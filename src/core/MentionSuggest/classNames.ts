@@ -8,6 +8,8 @@ export const mentionSuggestClassNames = {
   root: 'ambt-mention',
   /** Ниже 768 — над полем во всю его ширину, строки под палец (NF-07.5). */
   rootSheet: 'ambt-mention--sheet',
+  /** Лист редактора на 375: во всю ширину над панелью и клавиатурой (WK-14.6). */
+  rootDocked: 'ambt-mention--docked',
   list: 'ambt-mention__list',
   option: 'ambt-mention__option',
   /** Пункт, на котором стоит выбор: стрелки, наведение, Enter выберет его. */

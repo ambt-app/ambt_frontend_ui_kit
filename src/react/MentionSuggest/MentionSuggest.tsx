@@ -77,6 +77,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   errorText = 'Could not load the list',
   loadingText = 'Loading…',
   presentation = 'auto',
+  sheetBottom,
   className,
   id: idProp,
   ref,
@@ -91,10 +92,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   /** Узел с фокусом: поле ввода или `element` виртуального якоря. */
   const element: HTMLElement | null = isVirtualAnchor(anchor) ? anchor.element : anchor;
   const shown = open && element !== null;
+  /** Лист прижат к низу над панелью редактора (WK-14.6); `null` — над полем. */
+  const dock = resolved === 'sheet' && sheetBottom !== undefined ? sheetBottom : null;
   const view = resolveMentionSuggestView({
     presentation: resolved,
     status,
     count: options.length,
+    docked: dock !== null,
     className,
   });
   const [activeValue, setActiveValue] = useState<string | null>(null);
@@ -224,6 +228,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         visible,
         origin,
         panelWidth,
+        // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
+        // Поле комментария — над полем, как прежде (K-14, NF-07.5).
+        prefer: isVirtualAnchor(anchor) ? 'bottom' : 'top',
+        dock,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
     };
@@ -246,7 +254,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth]);
+  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
@@ -254,9 +262,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   // панель прижалась бы по пустой плашке.
   // biome-ignore lint/correctness/useExhaustiveDependencies: выдача, состояние и текст статуса в теле не читаются, но меняют строки, по которым мерим
   useLayoutEffect(() => {
-    setLimit(shown ? measureMentionLimit(panelRef.current) : null);
+    // Прижатый лист (WK-14.6) мерится как меню «/»: до половины окна и видимой
+    // полосы (план), без предела в пять строк — иначе на высоком телефоне он
+    // так и не дорастал бы до своей высоты (ревью #113).
+    setLimit(shown && dock === null ? measureMentionLimit(panelRef.current) : null);
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan, liveReady]);
+  }, [shown, options, status, plan, liveReady, dock]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {
@@ -382,7 +393,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
                   onMouseMove={() => setActiveValue(option.value)}
                   onClick={() => onSelect(option)}
                 >
-                  <Avatar size={26} aria-hidden="true">
+                  <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
                     {option.initials}
                   </Avatar>
                   <span className={optionView.textClassName}>
