@@ -42,6 +42,17 @@ describe('Breadcrumbs styles', () => {
     });
   });
 
+  // Звено держит зону нажатия полем -4 с обеих сторон, но последнее справа поля
+  // не берёт: иначе выступало за список, и строка переполнялась на 4 (AMBT-105).
+  it('не выпускает последнее звено за правый край строки', () => {
+    expect(
+      scssDeclarations(rules, `.${breadcrumbsClassNames.item}:last-child > :last-child`),
+    ).toStrictEqual({ 'margin-right': '0' });
+    expect(scssDeclarations(rules, `.${breadcrumbsClassNames.current}`)).toMatchObject({
+      margin: '0 -4px',
+    });
+  });
+
   it('сжимает только последний сегмент', () => {
     expect(scssDeclarations(rules, `.${breadcrumbsClassNames.item}`)).toMatchObject({
       flex: 'none',

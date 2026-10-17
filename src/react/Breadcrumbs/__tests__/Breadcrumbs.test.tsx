@@ -220,6 +220,22 @@ describe('Breadcrumbs overflow (react)', () => {
     expect(screen.queryByRole('button', { name: 'Показать весь путь' })).toBeNull();
   });
 
+  // Нулевое правое поле стоит на последнем элементе последнего пункта (стили):
+  // строку и целиком, и свёрнутой обязана заканчивать текущая, а не разделитель
+  // или «…» — иначе выступ в 4 вернулся бы (AMBT-105).
+  it('ends the line with the current segment whole and folded', () => {
+    const lastSegment = () => screen.getAllByRole('listitem').at(-1)?.lastElementChild;
+
+    renderDeep();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(lastSegment()).toHaveClass(breadcrumbsClassNames.current);
+    expect(lastSegment()).toHaveAttribute('aria-current', 'page');
+
+    resize(1300);
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(lastSegment()).toHaveClass(breadcrumbsClassNames.current);
+  });
+
   it('leaves the path whole with collapse never', () => {
     renderDeep({ collapse: 'never' });
 

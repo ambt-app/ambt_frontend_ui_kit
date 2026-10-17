@@ -53,6 +53,14 @@
   text-overflow: ellipsis;
 }
 
+/* Последнее звено строки — текущая — правым полем не выступает за свой пункт:
+ * с -4 она вылезала за край списка, и у `nav` scrollWidth был на 4 больше
+ * clientWidth (AMBT-105, 768). Сдвиг влево и зона нажатия остаются: отрицательное
+ * поле справа звено не двигает, только сужает пункт под ним. */
+.ambt-breadcrumbs__item:last-child > :last-child {
+  margin-right: 0;
+}
+
 .ambt-breadcrumbs__link {
   color: var(--sub);
   text-decoration: none;
