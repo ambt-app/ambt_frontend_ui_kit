@@ -426,6 +426,27 @@ export const Compact: Story = {
   },
 };
 
+const roles = [
+  { value: 'reader', label: 'Читает' },
+  { value: 'editor', label: 'Правит' },
+  { value: 'manager', label: 'Управляет' },
+];
+
+/**
+ * Тач-цель 44 ниже 768 — селект роли участника вики (WK-28.2, AMBT-117). На 768
+ * и шире поле ровно обычное: сузьте окно витрины, чтобы увидеть 44.
+ */
+export const Touch: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('editor');
+    return (
+      <div style={{ width: 132 }}>
+        <Select size="touch" aria-label="Роль" options={roles} value={value} onChange={setValue} />
+      </div>
+    );
+  },
+};
+
 /**
  * Иконки типов — витрина: цвета по ADR-061 (решение 2), форма — главный признак.
  * В продукте резолвер типа живёт у потребителя; кит глифов в строку не зашивает.

@@ -1043,6 +1043,21 @@ describe('Select compact', () => {
   });
 });
 
+// Тач-цель 44 ниже 768 (AMBT-117): саму высоту держит медиазапрос в стилях,
+// здесь — только модификатор на корне и обычное поле во всём остальном.
+describe('Select touch', () => {
+  it('marks the root and keeps the default field and chevron', () => {
+    const wrapper = mount(Select, {
+      props: { size: 'touch' as const, label: 'Роль', options, modelValue: options[0]?.value },
+    });
+
+    expect(wrapper.classes()).toContain(selectClassNames.touch);
+    expect(wrapper.classes()).not.toContain(selectClassNames.compact);
+    const combobox = wrapper.get('[role="combobox"]');
+    expect(combobox.find(`.${selectClassNames.icon} svg`).exists()).toBe(true);
+  });
+});
+
 /**
  * У Vue `aria-label` — атрибут, а не проп, и типом его не потребовать: там, где
  * подписи нет, остаётся предупреждение в dev-сборке.

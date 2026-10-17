@@ -92,6 +92,25 @@ describe('Select focus and error styles', () => {
  * (ADR-032, решение 1). Тест сверяет их с самим `ActionSheet`: разъедься они,
  * лист селекта и лист меню на одном экране разошлись бы ростом и кеглем.
  */
+/**
+ * Touch (AMBT-117, WK-28.2): обычное поле с тач-целью 44 только ниже 768. Своих
+ * полей и кегля нет — они обычного поля. Порог тот же, что у `Button size="touch"`.
+ */
+describe('Select touch size', () => {
+  const narrow = '@media (max-width: 767px)';
+  const touchField = `.${selectClassNames.touch} .${selectClassNames.field}`;
+
+  it('grows the field to 44 below 768 and keeps the default field above', () => {
+    expect(scssDeclarations(rules, `${narrow} ${touchField}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+    expect(scssDeclarations(rules, touchField)).toStrictEqual({});
+    expect(scssDeclarations(rules, `.${selectClassNames.field}`)).toMatchObject({
+      'min-height': '40px',
+    });
+  });
+});
+
 describe('Select sheet styles', () => {
   const content = `.${sheetClassNames.content}`;
   const sheetOption = `${content} .${selectClassNames.option}`;
