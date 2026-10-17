@@ -15,6 +15,8 @@ export const selectClassNames = {
   // Встроенный список: строка поиска и listbox на месте, без поля и портала.
   embedded: 'ambt-select--embedded',
   compact: 'ambt-select--compact',
+  /** Поле 44 ниже 768 (`size: 'touch'`), шире — обычное. */
+  touch: 'ambt-select--touch',
   label: 'ambt-select__label',
   field: 'ambt-select__field',
   value: 'ambt-select__value',

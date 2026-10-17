@@ -359,10 +359,25 @@ describe('resolveSelectView embedded and compact', () => {
     }
   });
 
+  // Тач-цель — только высота поля: вариант ей не помеха, а у встроенного поля нет.
+  it('marks the touch field for every variant but not an embedded list', () => {
+    for (const variant of ['default', 'search', 'multi', 'multi-search'] as const) {
+      const view = resolveSelectView({ size: 'touch', variant });
+
+      expect(view.rootClassName).toContain(selectClassNames.touch);
+      expect(view.isCompact).toBe(false);
+      expect(view.chevronGlyph).toBeNull();
+    }
+    expect(resolveSelectView({ size: 'touch', embedded: true }).rootClassName).not.toContain(
+      selectClassNames.touch,
+    );
+  });
+
   it('keeps the default size free of compact modifiers', () => {
     const view = resolveSelectView({});
 
     expect(view.rootClassName).not.toContain(selectClassNames.compact);
+    expect(view.rootClassName).not.toContain(selectClassNames.touch);
     expect(view.dropdownClassName).toBe(selectClassNames.dropdown);
     expect(view.isEmbedded).toBe(false);
     expect(view.chevronGlyph).toBeNull();
@@ -500,6 +515,8 @@ describe('resolveSelectPropsWarnings', () => {
 
   it('leaves a default field with a visible label alone', () => {
     expect(resolveSelectPropsWarnings({ variant: 'multi' })).toEqual([]);
+    // Подпись у тач-поля остаётся: имени через aria-label оно не требует.
+    expect(resolveSelectPropsWarnings({ size: 'touch', variant: 'search' })).toEqual([]);
   });
 });
 

@@ -177,6 +177,9 @@ export const resolveSelectView = ({
   // Компактным бывает только одиночный выбор без поиска: строку поиска и чипы
   // прототип в этом наборе не рисует, и поле собралось бы из двух языков.
   const isCompact = !embedded && size === 'compact' && variant === 'default';
+  // Тач-цель — тоже свойство поля, но вариант ей не помеха: растёт только
+  // высота, поиск и чипы живут в поле как обычно.
+  const isTouch = !embedded && size === 'touch';
   // Чипы в поле стоят всегда, когда выбор множественный: в прототипе поле — это
   // кнопка с чипами и кареткой, а панель открывается под ней, ничего в поле не
   // подменяя. Строка поиска у multi-search приезжает к чипам, а не вместо них.
@@ -196,6 +199,7 @@ export const resolveSelectView = ({
       selectClassNames.root,
       embedded ? selectClassNames.embedded : null,
       isCompact ? selectClassNames.compact : null,
+      isTouch ? selectClassNames.touch : null,
       isMulti ? selectClassNames.multi : null,
       isSearch ? selectClassNames.search : null,
       open ? selectClassNames.open : null,

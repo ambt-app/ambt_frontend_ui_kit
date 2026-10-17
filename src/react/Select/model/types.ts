@@ -152,6 +152,12 @@ interface SelectBaseProps
 /** Обычное поле: подпись, поле и панель порталом. */
 interface SelectFieldProps {
   embedded?: false;
+  /**
+   * Размер поля. `touch` — обычное поле с тач-целью 44 ниже 768 (селект роли
+   * участника вики, WK-28.2); на 768 и шире — ровно `default`.
+   *
+   * По умолчанию: `default`.
+   */
   size?: Exclude<SelectSize, 'compact'>;
   /** Ось встроенного списка: у поля поиск задаёт `variant`. */
   searchable?: never;
@@ -194,7 +200,8 @@ interface SelectCompactProps {
  */
 type SelectEmbeddedProps = {
   embedded: true;
-  size?: Exclude<SelectSize, 'compact'>;
+  /** Размер — свойство поля, а у встроенного списка поля нет. */
+  size?: Exclude<SelectSize, 'compact' | 'touch'>;
   /** Строка поиска. По умолчанию `true`; `false` — фокус держит сам список. */
   searchable?: boolean;
 } & ({ 'aria-label': string } | { label: string });

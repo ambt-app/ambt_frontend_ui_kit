@@ -924,6 +924,22 @@ describe('Select compact', () => {
   });
 });
 
+// Тач-цель 44 ниже 768 (AMBT-117): саму высоту держит медиазапрос в стилях,
+// здесь — только модификатор на корне и обычное поле во всём остальном.
+describe('Select touch', () => {
+  it('marks the root and keeps the default field and chevron', () => {
+    const { container } = render(
+      <Select size="touch" label="Роль" options={options} value={options[0]?.value} />,
+    );
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveClass(selectClassNames.touch);
+    expect(root).not.toHaveClass(selectClassNames.compact);
+    const combobox = screen.getByRole('combobox', { name: 'Роль' });
+    expect(combobox.querySelector(`.${selectClassNames.icon} svg`)).not.toBeNull();
+  });
+});
+
 describe('Select props contract', () => {
   // Проверяет vue-tsc --noEmit (pnpm typecheck): директива без ошибки под ней — тоже ошибка.
   it('requires a name where no label is drawn and keeps compact to the default variant', () => {
@@ -934,9 +950,11 @@ describe('Select props contract', () => {
       <Select key="e" embedded options={options} />,
       // @ts-expect-error — компактным бывает только одиночный выбор без поиска
       <Select key="s" size="compact" variant="search" aria-label="Статус" options={options} />,
+      // @ts-expect-error — тач-цель — высота поля, а у встроенного списка поля нет
+      <Select key="t" embedded size="touch" aria-label="Роль" options={options} />,
     ];
 
-    expect(rejected).toHaveLength(3);
+    expect(rejected).toHaveLength(4);
   });
 
   it('warns in development when a compact field has no name', () => {
