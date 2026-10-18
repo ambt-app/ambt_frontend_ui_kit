@@ -926,6 +926,35 @@ describe('Select compact', () => {
 
 // Тач-цель 44 ниже 768 (AMBT-117): саму высоту держит медиазапрос в стилях,
 // здесь — только модификатор на корне и обычное поле во всём остальном.
+// Список роли участника вики (WK-28.4, AMBT-147): поле 132 у правого края,
+// панель 300 вровень с его правым краем.
+describe('Select dropdown align and width', () => {
+  const roles = [
+    { value: 'reader', label: 'Читает', hint: 'Только чтение и история' },
+    { value: 'editor', label: 'Правит', hint: 'Всё со страницами' },
+  ];
+
+  it('opens a wide panel aligned to the right edge of the field', async () => {
+    const user = userEvent.setup();
+    mockDropdownGeometry(600, 132, 132);
+
+    render(
+      <Select
+        aria-label="Роль"
+        options={roles}
+        optionStyle="picker"
+        dropdownWidth="wide"
+        dropdownAlign="end"
+      />,
+    );
+    await user.click(screen.getByRole('combobox'));
+
+    const panel = document.body.querySelector<HTMLElement>(`.${selectClassNames.dropdown}`);
+    expect(panel?.style.width).toBe('300px');
+    expect(panel?.style.left).toBe(`${600 + 132 - 300}px`);
+  });
+});
+
 describe('Select touch', () => {
   it('marks the root and keeps the default field and chevron', () => {
     const { container } = render(

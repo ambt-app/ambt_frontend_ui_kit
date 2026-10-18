@@ -70,6 +70,8 @@ const props = withDefaults(defineProps<SelectProps>(), {
   searchable: true,
   size: 'default',
   presentation: 'auto',
+  dropdownAlign: 'start',
+  dropdownWidth: 'field',
   closeLabel: 'Close',
   expandLabel: 'Expand',
   collapseLabel: 'Collapse',
@@ -557,7 +559,11 @@ const measure = () => {
       return;
     }
     // Компактное поле уже любого пункта: его панель растёт до самого широкого.
-    plan.value = measureSelectDropdown(field, list, { fitContent: view.value.isCompact });
+    plan.value = measureSelectDropdown(field, list, {
+      fitContent: view.value.isCompact,
+      width: props.dropdownWidth,
+      align: props.dropdownAlign,
+    });
   }
 };
 
@@ -665,9 +671,18 @@ const syncDropdown = async () => {
 // Смена вида при открытом списке — новый узел под `dropdownRef` (слой листа
 // вместо панели или наоборот): его тоже поднимают в верхний слой, а панель
 // мерят заново.
-watch([open, filteredOptions, () => props.embedded, () => view.value.isSheet], syncDropdown, {
-  immediate: true,
-});
+watch(
+  [
+    open,
+    filteredOptions,
+    () => props.embedded,
+    () => view.value.isSheet,
+    () => props.dropdownWidth,
+    () => props.dropdownAlign,
+  ],
+  syncDropdown,
+  { immediate: true },
+);
 
 /**
  * Лист держится над экранной клавиатурой — у поисковых вариантов в нём строка

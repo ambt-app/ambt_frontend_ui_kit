@@ -75,6 +75,8 @@ export const Select: FC<SelectProps> = ({
   searchable = true,
   size = 'default',
   presentation = 'auto',
+  dropdownAlign = 'start',
+  dropdownWidth = 'field',
   closeLabel = 'Close',
   expandLabel = 'Expand',
   collapseLabel = 'Collapse',
@@ -424,13 +426,27 @@ export const Select: FC<SelectProps> = ({
       const list = dropdownRef.current;
       if (field && list) {
         // Компактное поле уже любого пункта: его панель растёт до самого широкого.
-        setPlan(measureSelectDropdown(field, list, { fitContent: view.isCompact }));
+        setPlan(
+          measureSelectDropdown(field, list, {
+            fitContent: view.isCompact,
+            width: dropdownWidth,
+            align: dropdownAlign,
+          }),
+        );
       }
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [open, portalTarget, filteredOptions, view.isCompact, view.isSheet]);
+  }, [
+    open,
+    portalTarget,
+    filteredOptions,
+    view.isCompact,
+    view.isSheet,
+    dropdownWidth,
+    dropdownAlign,
+  ]);
 
   // Смена вида при открытом списке переносит строку поиска между полем и
   // листом — это новый узел, и фокус ставится в него заново. Строка листа

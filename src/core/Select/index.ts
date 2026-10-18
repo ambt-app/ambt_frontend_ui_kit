@@ -24,15 +24,18 @@ export {
   SELECT_DROPDOWN_GAP,
   SELECT_DROPDOWN_VIEWPORT_MARGIN,
   SELECT_DROPDOWN_VISIBLE_OPTIONS,
+  SELECT_DROPDOWN_WIDE_WIDTH,
   shouldFilterSelectOptionsLocally,
   toggleSelectValue,
 } from './logic';
 export type {
   SelectActiveIndexInput,
+  SelectDropdownAlign,
   SelectDropdownAnchor,
   SelectDropdownPlan,
   SelectDropdownPlanInput,
   SelectDropdownViewport,
+  SelectDropdownWidth,
   SelectOption,
   SelectOptionHintTone,
   SelectOptionScrollInput,
@@ -44,7 +47,10 @@ export type {
   SelectView,
   SelectViewInput,
 } from './model/types';
-export { measureSelectDropdown } from './utils/measureSelectDropdown';
+export {
+  type MeasureSelectDropdownOptions,
+  measureSelectDropdown,
+} from './utils/measureSelectDropdown';
 export { scrollActiveOptionIntoView } from './utils/scrollActiveOptionIntoView';
 export {
   raiseSelectDropdown,
