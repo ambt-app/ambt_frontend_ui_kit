@@ -45,6 +45,13 @@ const optionsHeight = (scroller: HTMLElement, count: number, paddingTop: number)
  * `fitContent` — панель вправе расти до самого широкого пункта (компактное
  * поле): тогда снимается и её естественная ширина. `width` и `align` уходят в
  * план как есть (`dropdownWidth` / `dropdownAlign` селекта).
+ *
+ * Высота мерится на итоговой ширине панели: сначала ширина (от неё высота не
+ * зависит), потом панель на время замера получает её, и только тогда снимаются
+ * высоты. Пояснения строк пикера переносятся по ширине: на первом открытии у
+ * панели ещё нет ширины плана, и при `width:auto` пояснение шло одной строкой —
+ * высота выходила меньше, а план ставил 300, где пояснение в две строки, и
+ * последний пункт уезжал под прокрутку (AMBT-147, стенд 17.10).
  */
 export const measureSelectDropdown = (
   field: HTMLElement,
@@ -60,7 +67,35 @@ export const measureSelectDropdown = (
   // начало из-под пользователя.
   const previousScrollTop = scroller.scrollTop;
   const previousMaxHeight = list.style.maxHeight;
+  const previousWidth = list.style.width;
+  const previousLeft = list.style.left;
   list.style.maxHeight = '';
+
+  // Естественная ширина: без ширины прошлого плана и от левого края вьюпорта.
+  // Fixed-блок с width:auto ужимается по содержимому, но не шире вьюпорта, —
+  // это и есть ширина самого широкого пункта. Предел по вьюпорту ставит план.
+  let contentWidth = 0;
+  if (fitContent) {
+    list.style.width = '';
+    list.style.left = '0px';
+    contentWidth = list.getBoundingClientRect().width;
+    list.style.left = previousLeft;
+  }
+
+  const rect = field.getBoundingClientRect();
+  const anchor = { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width };
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  const minWidth = width === 'wide' ? SELECT_DROPDOWN_WIDE_WIDTH : 0;
+  // Ширина плана от высоты не зависит — её можно взять до замера высоты.
+  const planned = planSelectDropdownPosition({
+    anchor,
+    viewport,
+    contentHeight: 0,
+    contentWidth,
+    minWidth,
+    align,
+  });
+  list.style.width = `${planned.width}px`;
 
   const scrollerStyles = getComputedStyle(scroller);
   const paddingTop = Number.parseFloat(scrollerStyles.paddingTop || '0');
@@ -79,32 +114,17 @@ export const measureSelectDropdown = (
   const footerHeight = footer ? footer.getBoundingClientRect().height : 0;
   const visibleHeight = items > 0 ? items + padding + borders + footerHeight : 0;
 
-  // Естественная ширина: без ширины прошлого плана и от левого края вьюпорта.
-  // Fixed-блок с width:auto ужимается по содержимому, но не шире вьюпорта, —
-  // это и есть ширина самого широкого пункта. Предел по вьюпорту ставит план.
-  let contentWidth = 0;
-  if (fitContent) {
-    const previousWidth = list.style.width;
-    const previousLeft = list.style.left;
-    list.style.width = '';
-    list.style.left = '0px';
-    contentWidth = list.getBoundingClientRect().width;
-    list.style.width = previousWidth;
-    list.style.left = previousLeft;
-  }
-
+  list.style.width = previousWidth;
   list.style.maxHeight = previousMaxHeight;
   scroller.scrollTop = previousScrollTop;
 
-  const rect = field.getBoundingClientRect();
-
   return planSelectDropdownPosition({
-    anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width },
-    viewport: { width: window.innerWidth, height: window.innerHeight },
+    anchor,
+    viewport,
     contentHeight,
     visibleHeight,
     contentWidth,
-    minWidth: width === 'wide' ? SELECT_DROPDOWN_WIDE_WIDTH : 0,
+    minWidth,
     align,
   });
 };

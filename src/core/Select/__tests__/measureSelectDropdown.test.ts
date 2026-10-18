@@ -119,3 +119,65 @@ describe('measureSelectDropdown', () => {
     expect(maxHeightOf({ rows: 7, separatorsBefore: [5] })).toBe(plain);
   });
 });
+
+/**
+ * Пояснения строк пикера переносятся по ширине панели (AMBT-147, стенд 17.10):
+ * на первом открытии у панели нет ширины плана, и при `width:auto` пояснение шло
+ * одной строкой, а план ставил 300 — пояснение в две строки, последний пункт под
+ * прокруткой. jsdom раскладки не считает: высота второго пункта и всей панели
+ * зависят от инлайн-ширины панели в момент чтения.
+ */
+describe('measureSelectDropdown: height at the planned width', () => {
+  const ONE_LINE = 54;
+  const TWO_LINES = 70;
+
+  const buildWrappingPanel = (wrapsAt: string) => {
+    const panel = document.createElement('div');
+    panel.className = selectClassNames.dropdown;
+    const list = document.createElement('div');
+    list.className = selectClassNames.list;
+    list.style.padding = `${LIST_PADDING}px`;
+    list.getBoundingClientRect = () => rect(0, 0);
+    const wrapped = (): boolean => panel.style.width === wrapsAt;
+    const heights = () => [ONE_LINE, wrapped() ? TWO_LINES : ONE_LINE, ONE_LINE];
+    heights().forEach((_, index) => {
+      const option = document.createElement('div');
+      option.className = selectClassNames.option;
+      option.getBoundingClientRect = () => {
+        const rows = heights();
+        const top = LIST_PADDING + rows.slice(0, index).reduce((sum, row) => sum + row, 0);
+        return rect(top, rows[index] ?? 0);
+      };
+      list.append(option);
+    });
+    panel.append(list);
+    Object.defineProperty(panel, 'scrollHeight', {
+      configurable: true,
+      get: () => heights().reduce((sum, row) => sum + row, 0) + 2 * LIST_PADDING,
+    });
+    document.body.append(panel);
+    return panel;
+  };
+
+  // Рамку jsdom не выводит, поэтому сравнивается разница с панелью, где
+  // пояснение не переносится ни на какой ширине: ровно рост второго пункта.
+  it('measures the wrapped hint at the wide width on the first open', () => {
+    const wrapping = measureSelectDropdown(field(), buildWrappingPanel('300px'), {
+      width: 'wide',
+      align: 'end',
+    });
+    const flat = measureSelectDropdown(field(), buildWrappingPanel('none'), { width: 'wide' });
+
+    expect(wrapping.width).toBe(300);
+    expect(wrapping.maxHeight - flat.maxHeight).toBe(TWO_LINES - ONE_LINE);
+  });
+
+  // Ширина на время замера — временная: инлайн-стиль панели после него прежний,
+  // его ставит адаптер по плану.
+  it('restores the inline width of the panel after measuring', () => {
+    const panel = buildWrappingPanel('300px');
+    measureSelectDropdown(field(), panel, { width: 'wide' });
+
+    expect(panel.style.width).toBe('');
+  });
+});
