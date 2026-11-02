@@ -61,7 +61,7 @@ const tasks = (
 );
 
 /**
- * Карточка в шторке хоста: `Drawer flush` (с 1.24.0 — и `width="narrow"`), шапку с «Закрыть ✕»
+ * Карточка в шторке хоста: `Drawer flush width="narrow"`, шапку с «Закрыть ✕»
  * рисует карточка. На 375 шторка — экран целиком.
  */
 const InDrawer = (props: PersonCardProps) => {
@@ -72,6 +72,7 @@ const InDrawer = (props: PersonCardProps) => {
       <Drawer
         open={open}
         flush
+        width="narrow"
         // Бывший участник и сбой — без данных человека и в имени шторки (ревью #123).
         title={
           props.status === 'former' || props.status === 'error'
