@@ -74,7 +74,22 @@ export interface CommentProps
   children?: ReactNode;
 }
 
-export interface CommentMentionProps extends HTMLAttributes<HTMLSpanElement> {
+/**
+ * Атрибуты и обработчики ложатся на корень в любом виде — текст, ссылка или
+ * кнопка; поэтому тип — общий `HTMLElement`.
+ */
+export interface CommentMentionProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+  /**
+   * Адрес карточки человека — упоминание становится ссылкой (ADR-074,
+   * решение 2): `entityDrawerHref({ kind: 'user', ref: id })`. Ctrl/Cmd/Shift и
+   * средняя кнопка — новая вкладка, обычный клик — `onOpen`.
+   */
+  href?: string;
+  /**
+   * Обычный клик — карточка человека (`openEntityDrawer`). С `href` упоминание —
+   * ссылка, без него — кнопка. Нет ни того, ни другого — текст (бывший участник).
+   */
+  onOpen?: () => void;
   children?: ReactNode;
 }
 

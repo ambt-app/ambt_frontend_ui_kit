@@ -308,6 +308,26 @@
   color: var(--sub);
 }
 
+/* Кликабельное упоминание (ADR-074): вид прежний, у кнопки сняты поля и
+ * рамка браузера; под курсором — подчёркивание, фокус — кольцо кита. */
+.ambt-rich-text__mention--link {
+  border: none;
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ambt-rich-text__mention--link:hover {
+  text-decoration: underline;
+}
+
+.ambt-rich-text__mention--link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .ambt-rich-text__task {
   display: inline;
 }

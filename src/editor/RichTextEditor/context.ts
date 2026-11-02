@@ -102,11 +102,16 @@ export const mergeRichTextLabels = (input: RichTextLabelsInput = {}): RichTextLa
 export interface RichTextContextValue
   extends Pick<
     RichTextEditorProps,
-    'resolvePerson' | 'resolveTask' | 'resolveImage' | 'onOpenImage'
+    'resolvePerson' | 'resolveTask' | 'resolveImage' | 'onOpenImage' | 'onOpenPerson'
   > {
   labels: RichTextLabels;
   /** 375: картинки и таблицы только для просмотра (WK-12.10). */
   compact?: boolean;
+  /**
+   * Идёт правка. Узлам — отсюда, а не из `editor.isEditable`: смену режима
+   * редактор делает `setEditable` без события, и узел её не увидел бы.
+   */
+  editable?: boolean;
 }
 
 export const RichTextContext = createContext<RichTextContextValue>({

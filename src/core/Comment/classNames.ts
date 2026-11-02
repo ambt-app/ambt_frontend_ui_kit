@@ -22,6 +22,8 @@ export const commentClassNames = {
   body: 'ambt-comment__body',
   /** Упоминание в тексте: «@К. Кузнецова» акцентом. */
   mention: 'ambt-comment__mention',
+  /** Упоминание открывает карточку человека: ссылка или кнопка (ADR-074). */
+  mentionLink: 'ambt-comment__mention--link',
   /** Ссылка http(s) в тексте: подчёркнутая --accT, в новой вкладке. */
   link: 'ambt-comment__link',
   edit: 'ambt-comment__edit',

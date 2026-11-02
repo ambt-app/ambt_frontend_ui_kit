@@ -12,6 +12,7 @@ import {
   canSaveComment,
   commentClassNames,
   isCommentLinkHref,
+  isPlainBreadcrumbClick,
   resolveCommentLabel,
   resolveCommentView,
 } from '../../core';
@@ -225,11 +226,48 @@ export const Comment: FC<CommentProps> = ({
 };
 
 /** Упоминание в тексте комментария: «@К. Кузнецова» акцентом. */
-export const CommentMention: FC<CommentMentionProps> = ({ className, children, ...rest }) => (
-  <span {...rest} className={[commentClassNames.mention, className].filter(Boolean).join(' ')}>
-    {children}
-  </span>
-);
+export const CommentMention: FC<CommentMentionProps> = ({
+  href,
+  onOpen,
+  className,
+  children,
+  ...rest
+}) => {
+  const clickable = Boolean(href) || Boolean(onOpen);
+  const classes = [commentClassNames.mention, clickable && commentClassNames.mentionLink, className]
+    .filter(Boolean)
+    .join(' ');
+  if (href) {
+    return (
+      <a
+        {...rest}
+        href={href}
+        className={classes}
+        onClick={(event) => {
+          if (!onOpen || !isPlainBreadcrumbClick(event)) {
+            return;
+          }
+          event.preventDefault();
+          onOpen();
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  if (onOpen) {
+    return (
+      <button {...rest} type="button" className={classes} onClick={onOpen}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <span {...rest} className={classes}>
+      {children}
+    </span>
+  );
+};
 
 /**
  * Ссылка в тексте комментария: только `http(s)`, в новой вкладке без доступа к

@@ -292,6 +292,48 @@ describe('CommentMention and CommentLink (react)', () => {
     expect(screen.getByText('@К. Кузнецова')).toHaveClass(commentClassNames.mention);
   });
 
+  // ADR-074: упоминание — ссылка на карточку человека; обычный клик открывает
+  // шторку, с модификатором браузер ведёт по href (новая вкладка).
+  it('opens the person card on a plain click and leaves modified clicks to the browser', () => {
+    const onOpen = vi.fn();
+    render(
+      <CommentMention href="/tracker/boards/7?user=u1" onOpen={onOpen}>
+        @К. Кузнецова
+      </CommentMention>,
+    );
+
+    const link = screen.getByRole('link', { name: '@К. Кузнецова' });
+    expect(link).toHaveAttribute('href', '/tracker/boards/7?user=u1');
+    expect(link).toHaveClass(commentClassNames.mention, commentClassNames.mentionLink);
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(plain);
+    expect(plain.defaultPrevented).toBe(true);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const modified = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    });
+    link.dispatchEvent(modified);
+    expect(modified.defaultPrevented).toBe(false);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a button without an address and plain text without both', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const { rerender } = render(<CommentMention onOpen={onOpen}>@К. Кузнецова</CommentMention>);
+
+    await user.click(screen.getByRole('button', { name: '@К. Кузнецова' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    rerender(<CommentMention>@Бывший участник</CommentMention>);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   // ADR-064: http(s) — ссылка в новой вкладке без доступа к открывшему окну.
   it('opens an http(s) link in a new tab', () => {
     render(<CommentLink href="https://wiki.taiga.team/ops/stand" />);

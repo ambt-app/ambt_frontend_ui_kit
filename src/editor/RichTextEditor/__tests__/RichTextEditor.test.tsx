@@ -192,6 +192,31 @@ describe('RichTextEditor (react) — nodes', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // ADR-074: упоминание в чтении открывает карточку человека, в правке — нет.
+  it('opens the person card from a mention while reading', async () => {
+    const user = userEvent.setup();
+    const onOpenPerson = vi.fn();
+    const props = {
+      content: NODES,
+      label: 'Текст страницы',
+      ...resolvers,
+      resolvePerson: (id: string) =>
+        id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null,
+      onOpenPerson,
+    };
+    const { rerender } = render(<RichTextEditor {...props} editable={false} />);
+
+    const link = await screen.findByRole('link', { name: '@Д. Соколова' });
+    expect(link).toHaveAttribute('href', `/wiki/p/12?user=${PERSON}`);
+    await user.click(link);
+    expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
+    // Бывший участник не кликается.
+    expect(screen.queryByRole('link', { name: /Former member|Бывший участник/ })).toBeNull();
+
+    rerender(<RichTextEditor {...props} editable />);
+    await waitFor(() => expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull());
+  });
+
   // TipTap сам `disabled` не ставит: флажок оставался в обходе Tab, и Space
   // переключал его и тут же откатывал. Режим меняется без пересоздания пунктов.
   it('takes the checklist checkbox out of reach while reading', async () => {
