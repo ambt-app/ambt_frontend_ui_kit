@@ -448,7 +448,11 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     const panel = container.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
     const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
 
-    expect(panel.lastElementChild).toBe(footer);
+    // Шапка, тело и подвал — в раскладке `DrawerContent`, единственной в панели.
+    const content = container.querySelector(`.${drawerClassNames.content}`) as HTMLElement;
+    expect(panel.children).toHaveLength(1);
+    expect(panel.firstElementChild).toBe(content);
+    expect(content.lastElementChild).toBe(footer);
     expect(container.querySelector(`.${drawerClassNames.body}`)).not.toContainElement(footer);
     // Без левой группы — ни группы, ни распорки: только кнопки.
     expect(Array.from(footer.children)).toStrictEqual([
@@ -643,6 +647,18 @@ describe('Drawer dock (react)', () => {
     } finally {
       Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined });
     }
+  });
+
+  // ADR-074: узкая панель — карточка человека.
+  it('narrows the panel on the right', () => {
+    render(
+      <Drawer open width="narrow" title="Дарья Соколова" closeLabel="Закрыть" onClose={vi.fn()}>
+        Карточка
+      </Drawer>,
+    );
+
+    const panel = screen.getByRole('dialog', { name: 'Дарья Соколова' });
+    expect(panel.parentElement).toHaveClass(drawerClassNames.layerNarrow);
   });
 
   // K-31: шторка слева без шапки кита — шапку и «Закрыть» рисует содержимое.

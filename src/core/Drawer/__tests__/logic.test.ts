@@ -110,6 +110,17 @@ describe('resolveDrawerView — side and flush', () => {
     expect(resolveDrawerView({}).className).toBe(drawerClassNames.layer);
   });
 
+  // ADR-074, решение 1, п. 4: карточка человека уже шторки задачи.
+  it('narrows the right panel and ignores the width on the left', () => {
+    expect(resolveDrawerView({ width: 'narrow' }).className).toBe(
+      `${drawerClassNames.layer} ${drawerClassNames.layerNarrow}`,
+    );
+    expect(resolveDrawerView({ width: 'narrow', side: 'left' }).className).toBe(
+      `${drawerClassNames.layer} ${drawerClassNames.layerLeft}`,
+    );
+    expect(resolveDrawerView({ width: 'default' }).className).toBe(drawerClassNames.layer);
+  });
+
   it('drops the kit chrome and names the panel by the title when flush', () => {
     const view = resolveDrawerView({ flush: true, hasActions: true });
 

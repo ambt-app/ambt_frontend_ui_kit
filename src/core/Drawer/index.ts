@@ -6,4 +6,4 @@ export {
   resolveDrawerView,
   returnDrawerFocus,
 } from './logic';
-export type { DrawerSide, DrawerView, DrawerViewInput } from './model/types';
+export type { DrawerSide, DrawerView, DrawerViewInput, DrawerWidth } from './model/types';

@@ -16,6 +16,7 @@ import {
   returnDrawerFocus,
   trackSheetKeyboardInset,
 } from '../../core';
+import { DrawerChromeContext, DrawerContent } from './DrawerContent';
 import type { DrawerProps } from './model/types';
 
 /**
@@ -41,6 +42,7 @@ const EXIT_FALLBACK_MS = 600;
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
   side,
+  width,
   flush = false,
   title,
   heading,
@@ -90,6 +92,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const hasHeading = hasContent(heading);
   const view = resolveDrawerView({
     side,
+    width,
     flush,
     closing,
     hasOverline: hasContent(overline),
@@ -258,22 +261,6 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     ? { 'aria-labelledby': titleId }
     : { 'aria-label': title };
 
-  /**
-   * С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю ширину
-   * (прототип :1084–1099); без него — справа от колонки имени, как у шторки
-   * «Организация» (:823). Кнопка одна, меняется только место.
-   */
-  const closeButton = (
-    <button
-      type="button"
-      className={view.closeClassName}
-      aria-label={closeAriaLabel}
-      onClick={onClose}
-    >
-      {closeLabel} <span aria-hidden="true">✕</span>
-    </button>
-  );
-
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
@@ -309,56 +296,25 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         {view.showChrome ? null : children}
 
         {view.showChrome ? (
-          <div className={view.headerClassName}>
-            {view.showOverline ? (
-              <div className={view.overlineClassName}>
-                {overline}
-                {closeButton}
-              </div>
-            ) : null}
-            <div className={view.infoClassName}>
-              {/* Не `heading ?? title`: `??` пропускает `false` и `''`, и заголовок
-                пропал бы с экрана, оставшись только в имени панели.
-                С полем в `heading` заголовок — `div` с ролью heading того же
-                уровня, а не `h2`: у `h2` модель содержимого только фразовая, а
-                поле правки несёт блочные узлы (корень InlineEdit, подсказка). */}
-              {hasHeading ? (
-                // biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же
-                <div id={titleId} className={view.titleClassName} role="heading" aria-level={2}>
-                  {heading}
-                </div>
-              ) : (
-                <h2 id={titleId} className={view.titleClassName}>
-                  {title}
-                </h2>
-              )}
-              {subtitle ? (
-                <p id={subtitleId} className={view.subtitleClassName}>
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-            {view.showOverline ? null : closeButton}
-          </div>
-        ) : null}
-
-        {view.showChrome ? <div className={view.bodyClassName}>{children}</div> : null}
-
-        {/* Полоса над подвалом — вне прокрутки тела, как подвал (NF-07). */}
-        {view.showChrome && view.showDock ? <div className={view.dockClassName}>{dock}</div> : null}
-
-        {/* Подвал — после тела и вне его прокрутки: прибит к низу панели.
-            [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). */}
-        {view.showActions ? (
-          <div className={view.actionsClassName}>
-            {view.showActionsStart ? (
-              <>
-                <div className={view.actionsStartClassName}>{actionsStart}</div>
-                <span className={view.actionsSpacerClassName} />
-              </>
-            ) : null}
-            {actions}
-          </div>
+          // Подъём над клавиатурой ведёт сама шторка (эффект выше по `showDock`).
+          <DrawerChromeContext.Provider value={true}>
+            <DrawerContent
+              title={title}
+              heading={heading}
+              subtitle={subtitle}
+              overline={overline}
+              closeLabel={closeLabel}
+              closeAriaLabel={closeAriaLabel}
+              onClose={onClose}
+              actions={actions}
+              actionsStart={actionsStart}
+              dock={dock}
+              titleId={titleId}
+              subtitleId={subtitleId}
+            >
+              {children}
+            </DrawerContent>
+          </DrawerChromeContext.Provider>
         ) : null}
       </section>
     </div>
