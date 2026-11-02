@@ -64,6 +64,32 @@ peer-зависимости (`peerDependenciesMeta.optional`): в бандл п�
 попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
 React (и наоборот).
 
+## Что нового в 1.24.0
+
+Шторки сущностей поверх любого раздела — ADR-074, решения 1–3 (история AMBT-171, подзадача
+AMBT-181). Только новое API: прежние компоненты ведут себя как раньше.
+
+- **Открыть шторку сущности из продукта — `openEntityDrawer({ kind, ref })`** (ADR-074,
+  решение 2). Событие `ambt:drawer:v1` (`ENTITY_DRAWER_EVENT`, запись в `WindowEventMap`):
+  `{ kind, ref }` — открыть, `{ kind: null }` — закрыть (`closeEntityDrawer()`). `kind` —
+  `'task' | 'wiki' | 'user'`, `ref` — ключ задачи (`TASK_KEY_PATTERN`), номер страницы строкой
+  или `users.id` в нижнем регистре; некорректная цель не уходит. Шторку рисует хост: он
+  единственный слушатель и сам проверяет payload. Из `./react` и `./vue`.
+- **Ссылка на шторку — `entityDrawerHref(target, loc?)`**: текущий path и query без чужих шторок
+  и их спутников (`?comment=` у задачи), с этой: `/tracker/boards/7?view=list&wiki=128`. Обычный
+  клик по ссылке — `preventDefault()` и `openEntityDrawer`, Ctrl/Cmd/Shift и средняя кнопка —
+  новая вкладка с deep link. Без `loc` — `window.location`.
+- **Хосту — разбор адреса и события:** `readEntityDrawerTarget(search)` (первый корректный
+  параметр в порядке `task`, `wiki`, `user`), `withEntityDrawerParam(search, target | null)`,
+  `isEntityDrawerTarget`, `ENTITY_DRAWER_PARAMS`, `ENTITY_DRAWER_COMPANION_PARAMS`,
+  `ENTITY_DRAWER_KINDS`, `ENTITY_DRAWER_REF_PATTERNS`.
+- **Тип пропсов содержимого шторки — `EntityDrawerContentProps`** (ADR-074, решение 3, п. 1):
+  `{ entityRef, onClose, interceptClose }` — для экспозов `./TaskDrawer`, `./PageDrawer` и
+  объявления модулей в `remotes.d.ts` хоста.
+- **`Drawer width="narrow"`** — панель справа 480 вместо 760 под карточку человека (ADR-030,
+  открытый вопрос о ширине; ADR-074, решение 1, п. 4). На ≤ 767 — во всю ширину, у
+  `side="left"` не действует. Значение предварительное, до кадров AMBT-180. Только React.
+
 ## Что нового в 1.23.1
 
 - **`Select`: высота панели мерится на её итоговой ширине** (WK-28.4; AMBT-147). На первом

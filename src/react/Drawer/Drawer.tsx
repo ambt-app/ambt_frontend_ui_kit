@@ -41,6 +41,7 @@ const EXIT_FALLBACK_MS = 600;
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
   side,
+  width,
   flush = false,
   title,
   heading,
@@ -90,6 +91,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const hasHeading = hasContent(heading);
   const view = resolveDrawerView({
     side,
+    width,
     flush,
     closing,
     hasOverline: hasContent(overline),

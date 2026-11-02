@@ -14,6 +14,11 @@ export type {
   AppearanceStyle,
   AppearanceStyleDefinition,
   CopyResult,
+  EntityDrawerContentProps,
+  EntityDrawerEventDetail,
+  EntityDrawerKind,
+  EntityDrawerLocation,
+  EntityDrawerTarget,
   LiveRelated,
   LiveResyncSignal,
   LiveSignal,
@@ -34,9 +39,18 @@ export {
   applyAppearance,
   // Крошки топбара от ремоута (ADR-070): хвост пути после крошки раздела.
   clearTopbarCrumbs,
+  // Шторка сущности поверх раздела (ADR-074): продукт просит, хост открывает.
+  closeEntityDrawer,
   DEFAULT_APPEARANCE,
+  ENTITY_DRAWER_COMPANION_PARAMS,
+  ENTITY_DRAWER_EVENT,
+  ENTITY_DRAWER_KINDS,
+  ENTITY_DRAWER_PARAMS,
+  ENTITY_DRAWER_REF_PATTERNS,
+  entityDrawerHref,
   GRANTS_CHANGED_EVENT,
   isAppearancePreference,
+  isEntityDrawerTarget,
   LICENSE_EVENT,
   LIVE_EVENT,
   LIVE_WIKI_ACCESS_CHANGED,
@@ -45,8 +59,10 @@ export {
   notifyLicense,
   notifyLive,
   notifyUnauthorized,
+  openEntityDrawer,
   PREFERS_DARK_QUERY,
   readAppearance,
+  readEntityDrawerTarget,
   resolveAppearanceMode,
   resolveSchemeColors,
   setTopbarCrumbs,
@@ -54,6 +70,7 @@ export {
   TOPBAR_EVENT,
   toast,
   UNAUTHORIZED_EVENT,
+  withEntityDrawerParam,
   writeAppearance,
 } from '../core';
 export type {
@@ -101,7 +118,7 @@ export type { CommentLinkProps, CommentMentionProps, CommentProps } from './Comm
 export { Comment, CommentLink, CommentMention } from './Comment';
 export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
-export type { DrawerProps, DrawerSide } from './Drawer';
+export type { DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';

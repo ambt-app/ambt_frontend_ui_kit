@@ -236,3 +236,28 @@ export const TaskCardWithComposer: Story = {
     </Demo>
   ),
 };
+
+/**
+ * Узкая шторка `width="narrow"` — 480, под карточку человека (ADR-074). На
+ * ≤ 767 панель во всю ширину, как и обычная.
+ */
+export const Narrow: Story = {
+  render: () => {
+    const [open, setOpen] = useState(true);
+    return (
+      <div style={{ padding: 24 }}>
+        <Button onClick={() => setOpen(true)}>Открыть шторку</Button>
+        <Drawer
+          open={open}
+          width="narrow"
+          title="Дарья Соколова"
+          subtitle="Разработка · Администратор"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+        >
+          <Text>Карточка человека: аватар, почта, отдел, роль и блоки продуктов.</Text>
+        </Drawer>
+      </div>
+    );
+  },
+};

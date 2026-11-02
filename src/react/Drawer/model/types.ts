@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import type { DrawerSide } from '../../../core';
+import type { DrawerSide, DrawerWidth } from '../../../core';
 
-export type { DrawerSide };
+export type { DrawerSide, DrawerWidth };
 
 /**
  * Хендлеры уровня слоя компонент держит сам: `onMouseDown` и `onClick` вместе
@@ -21,6 +21,12 @@ export interface DrawerProps
    * ширина 320 (панель «Страницы» вики на 768, K-31).
    */
   side?: DrawerSide;
+  /**
+   * Ширина панели справа: `default` — 760 (задача, организация), `narrow` —
+   * 480 (карточка человека, ADR-074). На ≤ 767 — во всю ширину; у `side="left"`
+   * не действует.
+   */
+  width?: DrawerWidth;
   /**
    * Без шапки, полей и подвала кита: содержимое встаёт в панель как есть и
    * само рисует шапку с «Закрыть ✕» (дерево вики, K-31). Имя панели —

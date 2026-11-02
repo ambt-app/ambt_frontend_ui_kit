@@ -3,6 +3,7 @@ import type { DrawerView, DrawerViewInput } from './model/types';
 
 export const resolveDrawerView = ({
   side = 'right',
+  width = 'default',
   flush = false,
   closing,
   hasOverline = false,
@@ -15,6 +16,7 @@ export const resolveDrawerView = ({
   className: [
     drawerClassNames.layer,
     side === 'left' ? drawerClassNames.layerLeft : '',
+    width === 'narrow' && side !== 'left' ? drawerClassNames.layerNarrow : '',
     closing ? drawerClassNames.layerClosing : '',
     className,
   ]

@@ -645,6 +645,18 @@ describe('Drawer dock (react)', () => {
     }
   });
 
+  // ADR-074: узкая панель — карточка человека.
+  it('narrows the panel on the right', () => {
+    render(
+      <Drawer open width="narrow" title="Дарья Соколова" closeLabel="Закрыть" onClose={vi.fn()}>
+        Карточка
+      </Drawer>,
+    );
+
+    const panel = screen.getByRole('dialog', { name: 'Дарья Соколова' });
+    expect(panel.parentElement).toHaveClass(drawerClassNames.layerNarrow);
+  });
+
   // K-31: шторка слева без шапки кита — шапку и «Закрыть» рисует содержимое.
   it('opens on the left without the kit chrome and still closes on Esc', async () => {
     const user = userEvent.setup();

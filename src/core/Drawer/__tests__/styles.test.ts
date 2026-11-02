@@ -174,6 +174,12 @@ describe('Drawer left styles', () => {
     });
   });
 
+  it('сужает панель справа до 480 — на мобиле min отдаёт всю ширину', () => {
+    expect(
+      scssDeclarations(rules, `.${drawerClassNames.layerNarrow} > .${drawerClassNames.panel}`),
+    ).toStrictEqual({ width: 'min(480px, 100%)' });
+  });
+
   it('снимает поля панели без шапки кита позже мобильного правила', () => {
     expect(scssDeclarations(rules, `.${drawerClassNames.panelFlush}`)).toStrictEqual({
       padding: '0',
