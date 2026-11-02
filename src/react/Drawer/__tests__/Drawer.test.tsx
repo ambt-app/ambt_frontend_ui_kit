@@ -448,7 +448,11 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     const panel = container.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
     const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
 
-    expect(panel.lastElementChild).toBe(footer);
+    // Шапка, тело и подвал — в раскладке `DrawerContent`, единственной в панели.
+    const content = container.querySelector(`.${drawerClassNames.content}`) as HTMLElement;
+    expect(panel.children).toHaveLength(1);
+    expect(panel.firstElementChild).toBe(content);
+    expect(content.lastElementChild).toBe(footer);
     expect(container.querySelector(`.${drawerClassNames.body}`)).not.toContainElement(footer);
     // Без левой группы — ни группы, ни распорки: только кнопки.
     expect(Array.from(footer.children)).toStrictEqual([

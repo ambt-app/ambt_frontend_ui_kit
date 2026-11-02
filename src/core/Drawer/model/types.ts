@@ -43,6 +43,8 @@ export interface DrawerView {
   /** Слой с затемнением. */
   className: string;
   panelClassName: string;
+  /** Корень раскладки `DrawerContent`: шапка, тело, полоса и подвал. */
+  contentClassName: string;
   /** Шапка; с overline — с модификатором раскладки «ряд над заголовком». */
   headerClassName: string;
   /** Ряд над заголовком: узлы слота overline и «Закрыть ✕» у правого края. */

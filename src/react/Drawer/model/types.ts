@@ -119,3 +119,32 @@ export interface DrawerProps
    */
   onExited?: () => void;
 }
+
+/**
+ * Раскладка шторки без слоя (`DrawerContent`, ADR-074, решение 3): те же шапка,
+ * тело, полоса и подвал, что у `Drawer`, — для содержимого, которое кладут в
+ * панель `flush` чужой шторки (экспоз шторки задачи в хосте).
+ */
+export interface DrawerContentProps
+  extends Pick<
+      DrawerProps,
+      | 'title'
+      | 'heading'
+      | 'subtitle'
+      | 'overline'
+      | 'closeLabel'
+      | 'closeAriaLabel'
+      | 'onClose'
+      | 'actions'
+      | 'actionsStart'
+      | 'dock'
+    >,
+    Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  /**
+   * id заголовка — для `aria-labelledby` панели вокруг. Без него раскладка
+   * заводит свой; хост, которому нужно имя панели, задаёт его и ссылается.
+   */
+  titleId?: string;
+  /** id подзаголовка — для `aria-describedby` панели вокруг. */
+  subtitleId?: string;
+}

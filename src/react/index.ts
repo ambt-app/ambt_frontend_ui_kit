@@ -118,8 +118,8 @@ export type { CommentLinkProps, CommentMentionProps, CommentProps } from './Comm
 export { Comment, CommentLink, CommentMention } from './Comment';
 export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
-export type { DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
-export { Drawer } from './Drawer';
+export type { DrawerContentProps, DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
+export { Drawer, DrawerContent } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
 export type { ImageViewerProps } from './ImageViewer';

@@ -25,6 +25,7 @@ export const resolveDrawerView = ({
   panelClassName: flush
     ? `${drawerClassNames.panel} ${drawerClassNames.panelFlush}`
     : drawerClassNames.panel,
+  contentClassName: drawerClassNames.content,
   headerClassName: [drawerClassNames.header, hasOverline ? drawerClassNames.headerOverline : '']
     .filter(Boolean)
     .join(' '),
