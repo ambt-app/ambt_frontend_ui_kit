@@ -52,7 +52,10 @@ export const resolveTaskChipView = ({
 
   return {
     rootClassName: [taskChipClassNames.root, stateClass, className].filter(Boolean).join(' '),
-    typeClassName: type ? `${taskChipClassNames.type} ${typeClass[type]}` : taskChipClassNames.type,
+    // У недоступной задачи на месте типа — замок или корзина цветом --sub:
+    // модификатор типа выдал бы по цвету, баг это, история или эпик.
+    typeClassName:
+      live && type ? `${taskChipClassNames.type} ${typeClass[type]}` : taskChipClassNames.type,
     keyClassName: taskChipClassNames.key,
     titleClassName: taskChipClassNames.title,
     statusClassName: taskChipClassNames.status,

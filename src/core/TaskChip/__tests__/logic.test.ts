@@ -52,7 +52,7 @@ describe('resolveTaskChipView', () => {
     ['deleted', taskChipClassNames.deleted, 'trash'],
   ] as const)('keeps only the key and the state of a %s task', (unavailable, className, icon) => {
     const view = resolveTaskChipView({
-      type: 'task',
+      type: 'bug',
       archived: true,
       unavailable,
       hasTitle: true,
@@ -60,6 +60,8 @@ describe('resolveTaskChipView', () => {
     });
 
     expect(view.rootClassName).toBe(`${taskChipClassNames.root} ${className}`);
+    // Тип не виден и по цвету иконки состояния (ревью #121).
+    expect(view.typeClassName).toBe(taskChipClassNames.type);
     expect(view).toMatchObject({
       stateIcon: icon,
       showState: true,

@@ -61,7 +61,7 @@ describe('TaskChip (react)', () => {
         taskKey="SEC-2"
         title="Секрет"
         status="В работе"
-        type="task"
+        type="bug"
         unavailable="noAccess"
         noAccessLabel="Нет доступа"
       />,
@@ -71,6 +71,7 @@ describe('TaskChip (react)', () => {
     expect(chip).toHaveClass(taskChipClassNames.noAccess);
     expect(chip).toHaveTextContent(/^SEC-2Нет доступа$/);
     expect(chip.querySelector(`.${taskChipClassNames.type} svg`)).not.toBeNull();
+    expect(chip.querySelector(`.${taskChipClassNames.typeBug}`)).toBeNull();
     expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
   });
 
