@@ -11,9 +11,13 @@ const meta: Meta<typeof WikiPageChip> = {
     href: '?wiki=128',
     title: 'Регламент релиза',
     space: 'Разработка',
+    noAccessLabel: 'Нет доступа',
+    deletedLabel: 'Удалено',
+    trashedLabel: 'в корзине',
+    loadingLabel: 'Загрузка',
   },
   argTypes: {
-    unavailable: { control: 'inline-radio', options: [undefined, 'denied', 'deleted'] },
+    unavailable: { control: 'inline-radio', options: [undefined, 'noAccess', 'deleted'] },
   },
 };
 
@@ -21,22 +25,24 @@ export default meta;
 
 type Story = StoryObj<typeof WikiPageChip>;
 
-/** AMBT-171: иконка страницы, название и пространство. */
+/** ADR-074, решение 6: иконка страницы, название и пространство. */
 export const Default: Story = {};
 
-/** Нет доступа: замок и подпись, без названия и пространства. */
-export const Denied: Story = {
-  args: { unavailable: 'denied', unavailableLabel: 'Нет доступа' },
-};
+/** Сводка ещё грузится: иконка и заглушка. */
+export const Loading: Story = { args: { loading: true } };
 
-/** Удалена: корзина, пунктир и подпись. */
-export const Deleted: Story = {
-  args: { unavailable: 'deleted', unavailableLabel: 'Удалено' },
-};
+/** Нет доступа: замок и подпись, без названия и пространства. */
+export const NoAccess: Story = { args: { unavailable: 'noAccess' } };
+
+/** Страницы нет: корзина, пунктир и «Удалено». */
+export const Deleted: Story = { args: { unavailable: 'deleted' } };
+
+/** В корзине: название и пространство, пунктир и пометка. */
+export const Trashed: Story = { args: { trashed: true } };
 
 /**
  * Чипы в описании задачи на 720 и 343: страница, длинное название и
- * пространство, нет доступа, удалена — и чип задачи «Нет доступа» рядом.
+ * пространство, в корзине, нет доступа, удалена — и чип задачи «Нет доступа».
  */
 export const InText: Story = {
   render: () => (
@@ -51,15 +57,23 @@ export const InText: Story = {
             title="Стенд прод-компоуза: порты, сертификаты и проверка"
             space="Инфраструктура и эксплуатация"
           />
+          , черновик —{' '}
+          <WikiPageChip
+            href="?wiki=135"
+            title="Черновик плана"
+            space="Разработка"
+            trashed
+            trashedLabel="в корзине"
+          />
           , закрытая заметка —{' '}
-          <WikiPageChip href="?wiki=140" unavailable="denied" unavailableLabel="Нет доступа" />,
-          старая — <WikiPageChip unavailable="deleted" unavailableLabel="Удалено" />, задача
+          <WikiPageChip href="?wiki=140" unavailable="noAccess" noAccessLabel="Нет доступа" />,
+          старая — <WikiPageChip unavailable="deleted" deletedLabel="Удалено" />, задача
           безопасности —{' '}
           <TaskChip
             href="?task=SEC-2"
             taskKey="SEC-2"
-            unavailable="denied"
-            unavailableLabel="Нет доступа"
+            unavailable="noAccess"
+            noAccessLabel="Нет доступа"
           />
           .
         </p>

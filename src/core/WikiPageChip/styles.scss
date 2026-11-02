@@ -28,8 +28,9 @@
   outline-offset: 2px;
 }
 
-/* Удалена: пунктир без подложки, как задача в архиве (WK-09.4). */
-.ambt-wiki-page-chip--deleted {
+/* Удалена и в корзине: пунктир без подложки, как задача в архиве (WK-09.4). */
+.ambt-wiki-page-chip--deleted,
+.ambt-wiki-page-chip--trashed {
   border-style: dashed;
   background: transparent;
 }
@@ -42,8 +43,10 @@
   color: var(--accT);
 }
 
-.ambt-wiki-page-chip--denied .ambt-wiki-page-chip__icon,
-.ambt-wiki-page-chip--deleted .ambt-wiki-page-chip__icon {
+.ambt-wiki-page-chip--no-access .ambt-wiki-page-chip__icon,
+.ambt-wiki-page-chip--deleted .ambt-wiki-page-chip__icon,
+.ambt-wiki-page-chip--trashed .ambt-wiki-page-chip__icon,
+.ambt-wiki-page-chip--trashed .ambt-wiki-page-chip__title {
   color: var(--sub);
 }
 
@@ -67,12 +70,29 @@
   white-space: nowrap;
 }
 
-/* «Нет доступа» и «Удалено» — подпись --sub 12 вместо названия. */
+/* «Нет доступа» и «Удалено» — подпись --sub 12 вместо названия; «в корзине» — после него. */
 .ambt-wiki-page-chip__state {
   flex: none;
   color: var(--sub);
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* Сводка ещё грузится: заглушка вместо названия — пульс скелета кита, но
+ * заливкой --line: подложка чипа уже --s2. */
+.ambt-wiki-page-chip__placeholder {
+  flex: none;
+  width: 96px;
+  height: 8px;
+  border-radius: var(--rb);
+  background: var(--line);
+  animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-wiki-page-chip__placeholder {
+    animation: none;
+  }
 }
 
 @media (max-width: 767px) {

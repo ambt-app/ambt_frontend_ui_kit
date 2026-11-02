@@ -28,7 +28,8 @@ const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
  * на экране обрезано. Без `href` — текст.
  *
  * `unavailable` (AMBT-171) — «Нет доступа» или «Удалено»: ключ, замок или
- * корзина и подпись `unavailableLabel`; название, тип и статус не рисуются.
+ * корзина и подпись `noAccessLabel` / `deletedLabel`; название, тип и статус
+ * не рисуются.
  */
 export const TaskChip: FC<TaskChipProps> = ({
   taskKey,
@@ -38,7 +39,8 @@ export const TaskChip: FC<TaskChipProps> = ({
   type,
   archived,
   unavailable,
-  unavailableLabel,
+  noAccessLabel = 'No access',
+  deletedLabel = 'Deleted',
   className,
   href,
   target,
@@ -56,6 +58,12 @@ export const TaskChip: FC<TaskChipProps> = ({
     className,
   });
   const TypeIcon = type ? TYPE_ICONS[type] : null;
+  const stateLabel =
+    unavailable === 'noAccess'
+      ? noAccessLabel
+      : unavailable === 'deleted'
+        ? deletedLabel
+        : undefined;
   const StateIcon =
     view.stateIcon === 'lock' ? LockIcon : view.stateIcon === 'trash' ? TrashIcon : null;
   const body = (
@@ -78,7 +86,7 @@ export const TaskChip: FC<TaskChipProps> = ({
           {status}
         </span>
       ) : null}
-      {view.showState ? <span className={view.stateClassName}>{unavailableLabel}</span> : null}
+      {view.showState ? <span className={view.stateClassName}>{stateLabel}</span> : null}
     </>
   );
   // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
@@ -92,7 +100,7 @@ export const TaskChip: FC<TaskChipProps> = ({
     );
   }
   const label =
-    ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status, unavailable, unavailableLabel });
+    ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status, unavailable, stateLabel });
   return (
     <a
       {...rest}

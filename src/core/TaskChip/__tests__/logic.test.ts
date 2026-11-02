@@ -48,7 +48,7 @@ describe('resolveTaskChipView', () => {
 
   // AMBT-171: без доступа и удалённая — только ключ и состояние, архив не виден.
   it.each([
-    ['denied', taskChipClassNames.denied, 'lock'],
+    ['noAccess', taskChipClassNames.noAccess, 'lock'],
     ['deleted', taskChipClassNames.deleted, 'trash'],
   ] as const)('keeps only the key and the state of a %s task', (unavailable, className, icon) => {
     const view = resolveTaskChipView({
@@ -89,8 +89,8 @@ describe('resolveTaskChipLabel', () => {
         taskKey: 'SEC-2',
         title: 'Секрет',
         status: 'В работе',
-        unavailable: 'denied',
-        unavailableLabel: 'Нет доступа',
+        unavailable: 'noAccess',
+        stateLabel: 'Нет доступа',
       }),
     ).toBe('SEC-2 · Нет доступа');
   });

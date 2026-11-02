@@ -85,7 +85,7 @@
 
 .ambt-task-chip--archived .ambt-task-chip__key,
 .ambt-task-chip--archived .ambt-task-chip__title,
-.ambt-task-chip--denied .ambt-task-chip__key,
+.ambt-task-chip--no-access .ambt-task-chip__key,
 .ambt-task-chip--deleted .ambt-task-chip__key {
   color: var(--sub);
 }

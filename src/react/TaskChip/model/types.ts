@@ -27,11 +27,13 @@ export interface TaskChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   /** Задача в архиве: пунктир, --sub, без иконки и точки. */
   archived?: boolean;
   /**
-   * Задача недоступна (AMBT-171): `denied` — «Нет доступа», `deleted` — «Удалено».
-   * Остаются ключ, замок или корзина и `unavailableLabel`; `title`, `status` и
+   * Задача недоступна (ADR-074, решение 5): `noAccess` — «Нет доступа»,
+   * `deleted` — «Удалено». Остаются ключ, замок или корзина и подпись; `title`, `status` и
    * `type` не рисуются, даже если переданы.
    */
   unavailable?: TaskChipUnavailable;
-  /** Подпись состояния: «Нет доступа», «Удалено». Нужна вместе с `unavailable`. */
-  unavailableLabel?: string;
+  /** Подпись «Нет доступа». Кит без словаря — по умолчанию `No access`. */
+  noAccessLabel?: string;
+  /** Подпись «Удалено». По умолчанию `Deleted`. */
+  deletedLabel?: string;
 }

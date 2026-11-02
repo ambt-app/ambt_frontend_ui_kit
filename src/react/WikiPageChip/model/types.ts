@@ -10,8 +10,9 @@ export type { WikiPageChipUnavailable };
  */
 export interface WikiPageChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /**
-   * Адрес — чип становится ссылкой: для шторки поверх раздела — `?wiki=<номер>`
-   * (AMBT-171), клик перехватывает потребитель. Без `href` — текст.
+   * Адрес — чип становится ссылкой: для шторки поверх раздела —
+   * `entityDrawerHref({ kind: 'wiki', id })` (ADR-074, решение 2), обычный клик
+   * перехватывает потребитель. Без `href` — текст.
    */
   href?: string;
   target?: string;
@@ -20,8 +21,21 @@ export interface WikiPageChipProps extends Omit<HTMLAttributes<HTMLElement>, 'ti
   title?: string;
   /** Пространство: «Разработка». Недоступной странице не рисуется. */
   space?: string;
-  /** Страница недоступна: `denied` — «Нет доступа», `deleted` — «Удалено». */
+  /**
+   * Страница недоступна (ADR-074, решение 5): `noAccess` — «Нет доступа»,
+   * `deleted` — «Удалено». Название и пространство не рисуются.
+   */
   unavailable?: WikiPageChipUnavailable;
-  /** Подпись состояния: «Нет доступа», «Удалено». Нужна вместе с `unavailable`. */
-  unavailableLabel?: string;
+  /** Страница в корзине: название, пространство, пунктир и `trashedLabel`. */
+  trashed?: boolean;
+  /** Сводка ещё грузится: иконка и заглушка вместо названия. */
+  loading?: boolean;
+  /** Подпись «Нет доступа». Кит без словаря — по умолчанию `No access`. */
+  noAccessLabel?: string;
+  /** Подпись «Удалено». По умолчанию `Deleted`. */
+  deletedLabel?: string;
+  /** Пометка «в корзине». По умолчанию `In trash`. */
+  trashedLabel?: string;
+  /** Имя ссылки, пока грузится сводка. По умолчанию `Loading`. */
+  loadingLabel?: string;
 }

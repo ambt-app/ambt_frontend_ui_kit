@@ -7,7 +7,7 @@
 export const taskChipClassNames = {
   root: 'ambt-task-chip',
   archived: 'ambt-task-chip--archived',
-  denied: 'ambt-task-chip--denied',
+  noAccess: 'ambt-task-chip--no-access',
   deleted: 'ambt-task-chip--deleted',
   type: 'ambt-task-chip__type',
   typeEpic: 'ambt-task-chip__type--epic',

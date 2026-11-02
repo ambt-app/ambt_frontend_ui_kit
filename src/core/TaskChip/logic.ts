@@ -44,8 +44,8 @@ export const resolveTaskChipView = ({
   // рисуется: о задаче без доступа не известно и то, что она в архиве.
   const live = !unavailable;
   const stateClass =
-    unavailable === 'denied'
-      ? taskChipClassNames.denied
+    unavailable === 'noAccess'
+      ? taskChipClassNames.noAccess
       : unavailable === 'deleted'
         ? taskChipClassNames.deleted
         : archived && taskChipClassNames.archived;
@@ -58,7 +58,7 @@ export const resolveTaskChipView = ({
     statusClassName: taskChipClassNames.status,
     dotClassName: `${taskChipClassNames.dot} ${dotClass[statusTone]}`,
     stateClassName: taskChipClassNames.state,
-    stateIcon: unavailable === 'denied' ? 'lock' : unavailable === 'deleted' ? 'trash' : null,
+    stateIcon: unavailable === 'noAccess' ? 'lock' : unavailable === 'deleted' ? 'trash' : null,
     showType: live && Boolean(type) && !archived,
     showTitle: live && hasTitle,
     showStatus: live && hasStatus,
@@ -76,8 +76,6 @@ export const resolveTaskChipLabel = ({
   title,
   status,
   unavailable,
-  unavailableLabel,
+  stateLabel,
 }: TaskChipLabelInput): string =>
-  (unavailable ? [taskKey, unavailableLabel] : [taskKey, title, status])
-    .filter(Boolean)
-    .join(' · ');
+  (unavailable ? [taskKey, stateLabel] : [taskKey, title, status]).filter(Boolean).join(' · ');

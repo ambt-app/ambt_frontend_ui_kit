@@ -20,23 +20,47 @@ describe('WikiPageChip (react)', () => {
         href="?wiki=129"
         title="Секрет"
         space="Закрытое"
-        unavailable="denied"
-        unavailableLabel="Нет доступа"
+        unavailable="noAccess"
+        noAccessLabel="Нет доступа"
       />,
     );
 
     const chip = screen.getByRole('link', { name: 'Нет доступа' });
-    expect(chip).toHaveClass(wikiPageChipClassNames.denied);
+    expect(chip).toHaveClass(wikiPageChipClassNames.noAccess);
     expect(chip).toHaveTextContent(/^Нет доступа$/);
   });
 
-  it('draws a deleted page dashed with its label', () => {
-    render(<WikiPageChip unavailable="deleted" unavailableLabel="Удалено" data-testid="chip" />);
+  it('draws a deleted page dashed with the English default label', () => {
+    render(<WikiPageChip unavailable="deleted" data-testid="chip" />);
 
     const chip = screen.getByTestId('chip');
     expect(chip.tagName).toBe('SPAN');
     expect(chip).toHaveClass(wikiPageChipClassNames.deleted);
-    expect(chip).toHaveTextContent(/^Удалено$/);
+    expect(chip).toHaveTextContent(/^Deleted$/);
+  });
+
+  it('keeps the title of a trashed page and marks it', () => {
+    render(
+      <WikiPageChip
+        href="?wiki=135"
+        title="Черновик"
+        space="Разработка"
+        trashed
+        trashedLabel="в корзине"
+      />,
+    );
+
+    const chip = screen.getByRole('link', { name: 'Черновик · Разработка · в корзине' });
+    expect(chip).toHaveClass(wikiPageChipClassNames.trashed);
+  });
+
+  it('shows a busy placeholder while the brief loads', () => {
+    render(<WikiPageChip href="?wiki=128" title="Старое" loading />);
+
+    const chip = screen.getByRole('link', { name: 'Loading' });
+    expect(chip).toHaveAttribute('aria-busy', 'true');
+    expect(chip.querySelector(`.${wikiPageChipClassNames.placeholder}`)).not.toBeNull();
+    expect(chip).not.toHaveTextContent('Старое');
   });
 
   it('keeps the handlers of the consumer on the link', async () => {

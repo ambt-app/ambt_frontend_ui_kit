@@ -74,12 +74,12 @@ export const Denied: Story = {
   args: {
     href: '?task=SEC-2',
     taskKey: 'SEC-2',
-    unavailable: 'denied',
-    unavailableLabel: 'Нет доступа',
+    unavailable: 'noAccess',
+    noAccessLabel: 'Нет доступа',
   },
 };
 
 /** AMBT-171: задача удалена — ключ, корзина, пунктир и подпись. */
 export const Deleted: Story = {
-  args: { href: undefined, taskKey: 'DEV-9', unavailable: 'deleted', unavailableLabel: 'Удалено' },
+  args: { href: undefined, taskKey: 'DEV-9', unavailable: 'deleted', deletedLabel: 'Удалено' },
 };

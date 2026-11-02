@@ -5,11 +5,12 @@ export type TaskChipType = 'epic' | 'story' | 'task' | 'bug' | 'subtask';
 export type TaskChipStatusTone = 'todo' | 'progress' | 'done';
 
 /**
- * Задача недоступна читателю (AMBT-171): `denied` — нет доступа к трекеру или
- * доске, `deleted` — задачи больше нет. Ключ остаётся — он и есть упоминание;
+ * Задача недоступна читателю (ADR-074, решение 5): `noAccess` — нет гранта или
+ * лицензии трекера, `deleted` — задачи нет (`not_found`: очищена, опечатка,
+ * чужая организация). Ключ остаётся — он и есть упоминание;
  * названия, типа и статуса нет, вместо них замок или корзина и подпись.
  */
-export type TaskChipUnavailable = 'denied' | 'deleted';
+export type TaskChipUnavailable = 'noAccess' | 'deleted';
 
 export interface TaskChipViewInput {
   unavailable?: TaskChipUnavailable;
@@ -44,7 +45,8 @@ export interface TaskChipView {
 export interface TaskChipLabelInput {
   taskKey: string;
   unavailable?: TaskChipUnavailable;
-  unavailableLabel?: string;
+  /** Подпись состояния, уже выбранная по `unavailable`. */
+  stateLabel?: string;
   title?: string;
   status?: string;
 }

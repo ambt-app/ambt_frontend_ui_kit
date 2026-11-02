@@ -33,7 +33,7 @@ describe('TaskChip styles', () => {
       background: 'transparent',
     });
     expect(
-      scssDeclarations(rules, `.${taskChipClassNames.denied} .${taskChipClassNames.key}`),
+      scssDeclarations(rules, `.${taskChipClassNames.noAccess} .${taskChipClassNames.key}`),
     ).toStrictEqual({ color: 'var(--sub)' });
   });
 
