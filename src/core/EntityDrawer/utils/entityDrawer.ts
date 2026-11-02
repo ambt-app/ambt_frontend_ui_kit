@@ -70,14 +70,24 @@ export const closeEntityDrawer = (): void => {
 /**
  * Query без параметров шторок и их спутников, с `target` — если он передан и
  * корректен. Прочие параметры продукта (`q`, `history`) сохраняются.
+ *
+ * Спутники той же шторки остаются: `?task=AMBT-1&comment=c1` с целью
+ * `AMBT-1` сохраняет подсветку комментария из deep link, даже если хост
+ * пересобирает query на каждое событие. Другая цель снимает их — подсветка
+ * уехала бы в чужую ленту (ADR-064, решение 8).
  */
 export const withEntityDrawerParam = (
   search: string | URLSearchParams,
   target: EntityDrawerTarget | null,
 ): URLSearchParams => {
   const params = new URLSearchParams(search);
+  const valid = target !== null && isEntityDrawerTarget(target);
+  const same = valid && params.get(ENTITY_DRAWER_PARAMS[target.kind]) === target.ref;
   for (const kind of ENTITY_DRAWER_KINDS) {
     params.delete(ENTITY_DRAWER_PARAMS[kind]);
+    if (same && kind === target.kind) {
+      continue;
+    }
     for (const companion of ENTITY_DRAWER_COMPANION_PARAMS[kind]) {
       params.delete(companion);
     }
