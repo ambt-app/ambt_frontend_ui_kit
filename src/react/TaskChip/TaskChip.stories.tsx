@@ -68,3 +68,18 @@ export const InText: Story = {
     </div>
   ),
 };
+
+/** AMBT-171: нет доступа к задаче — ключ, замок и подпись; ни названия, ни статуса. */
+export const Denied: Story = {
+  args: {
+    href: '?task=SEC-2',
+    taskKey: 'SEC-2',
+    unavailable: 'denied',
+    unavailableLabel: 'Нет доступа',
+  },
+};
+
+/** AMBT-171: задача удалена — ключ, корзина, пунктир и подпись. */
+export const Deleted: Story = {
+  args: { href: undefined, taskKey: 'DEV-9', unavailable: 'deleted', unavailableLabel: 'Удалено' },
+};

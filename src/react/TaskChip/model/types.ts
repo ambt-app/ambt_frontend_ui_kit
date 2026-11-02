@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import type { TaskChipStatusTone, TaskChipType } from '../../../core';
+import type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable } from '../../../core';
 
-export type { TaskChipStatusTone, TaskChipType };
+export type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable };
 
 /**
  * Атрибуты и обработчики (`id`, `data-*`, `onClick`) ложатся на корень в обоих
@@ -26,4 +26,12 @@ export interface TaskChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   type?: TaskChipType;
   /** Задача в архиве: пунктир, --sub, без иконки и точки. */
   archived?: boolean;
+  /**
+   * Задача недоступна (AMBT-171): `denied` — «Нет доступа», `deleted` — «Удалено».
+   * Остаются ключ, замок или корзина и `unavailableLabel`; `title`, `status` и
+   * `type` не рисуются, даже если переданы.
+   */
+  unavailable?: TaskChipUnavailable;
+  /** Подпись состояния: «Нет доступа», «Удалено». Нужна вместе с `unavailable`. */
+  unavailableLabel?: string;
 }

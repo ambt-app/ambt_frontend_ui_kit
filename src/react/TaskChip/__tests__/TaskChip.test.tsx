@@ -54,6 +54,32 @@ describe('TaskChip (react)', () => {
     expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
   });
 
+  it('shows the key, a lock and the label without access to the task', () => {
+    render(
+      <TaskChip
+        href="?task=SEC-2"
+        taskKey="SEC-2"
+        title="Секрет"
+        status="В работе"
+        type="task"
+        unavailable="denied"
+        unavailableLabel="Нет доступа"
+      />,
+    );
+
+    const chip = screen.getByRole('link', { name: 'SEC-2 · Нет доступа' });
+    expect(chip).toHaveClass(taskChipClassNames.denied);
+    expect(chip).toHaveTextContent(/^SEC-2Нет доступа$/);
+    expect(chip.querySelector(`.${taskChipClassNames.type} svg`)).not.toBeNull();
+    expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
+  });
+
+  it('draws a deleted task dashed with its label', () => {
+    render(<TaskChip taskKey="DEV-9" unavailable="deleted" unavailableLabel="Удалено" />);
+
+    expect(screen.getByText('Удалено').parentElement).toHaveClass(taskChipClassNames.deleted);
+  });
+
   // Без ссылки атрибуты и обработчики потребителя не теряются (ревью #103).
   it('stays plain text without a link and keeps the attributes of the consumer', async () => {
     const user = userEvent.setup();

@@ -27,6 +27,16 @@ describe('TaskChip styles', () => {
     });
   });
 
+  it('рисует удалённую задачу пунктиром, ключ без доступа и удалённой — --sub', () => {
+    expect(scssDeclarations(rules, `.${taskChipClassNames.deleted}`)).toStrictEqual({
+      'border-style': 'dashed',
+      background: 'transparent',
+    });
+    expect(
+      scssDeclarations(rules, `.${taskChipClassNames.denied} .${taskChipClassNames.key}`),
+    ).toStrictEqual({ color: 'var(--sub)' });
+  });
+
   it('набирает ключ моно 12/500 --accT и режет название на 220 (375 — 120)', () => {
     expect(scssDeclarations(rules, `.${taskChipClassNames.key}`)).toMatchObject({
       color: 'var(--accT)',

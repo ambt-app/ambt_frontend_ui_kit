@@ -45,6 +45,30 @@ describe('resolveTaskChipView', () => {
     expect(view.rootClassName).toBe(`${taskChipClassNames.root} ${taskChipClassNames.archived}`);
     expect(view).toMatchObject({ showType: false, showStatus: true, showDot: false });
   });
+
+  // AMBT-171: без доступа и удалённая — только ключ и состояние, архив не виден.
+  it.each([
+    ['denied', taskChipClassNames.denied, 'lock'],
+    ['deleted', taskChipClassNames.deleted, 'trash'],
+  ] as const)('keeps only the key and the state of a %s task', (unavailable, className, icon) => {
+    const view = resolveTaskChipView({
+      type: 'task',
+      archived: true,
+      unavailable,
+      hasTitle: true,
+      hasStatus: true,
+    });
+
+    expect(view.rootClassName).toBe(`${taskChipClassNames.root} ${className}`);
+    expect(view).toMatchObject({
+      stateIcon: icon,
+      showState: true,
+      showType: false,
+      showTitle: false,
+      showStatus: false,
+      showDot: false,
+    });
+  });
 });
 
 describe('resolveTaskChipLabel', () => {
@@ -57,5 +81,17 @@ describe('resolveTaskChipLabel', () => {
       }),
     ).toBe('DEV-14 · Перенести авторизацию на новый шлюз · В работе');
     expect(resolveTaskChipLabel({ taskKey: 'OPS-7' })).toBe('OPS-7');
+  });
+
+  it('reads only the key and the state of an unavailable task', () => {
+    expect(
+      resolveTaskChipLabel({
+        taskKey: 'SEC-2',
+        title: 'Секрет',
+        status: 'В работе',
+        unavailable: 'denied',
+        unavailableLabel: 'Нет доступа',
+      }),
+    ).toBe('SEC-2 · Нет доступа');
   });
 });

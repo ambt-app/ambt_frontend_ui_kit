@@ -36,6 +36,14 @@
   background: transparent;
 }
 
+/* Нет доступа и удалена (AMBT-171): ключ --sub, вместо названия — подпись.
+ * Удалённая — пунктиром без подложки, как архив; без доступа — обычная рамка:
+ * задача есть, но не читателю. */
+.ambt-task-chip--deleted {
+  border-style: dashed;
+  background: transparent;
+}
+
 .ambt-task-chip__type {
   display: inline-flex;
   flex: none;
@@ -76,8 +84,18 @@
 }
 
 .ambt-task-chip--archived .ambt-task-chip__key,
-.ambt-task-chip--archived .ambt-task-chip__title {
+.ambt-task-chip--archived .ambt-task-chip__title,
+.ambt-task-chip--denied .ambt-task-chip__key,
+.ambt-task-chip--deleted .ambt-task-chip__key {
   color: var(--sub);
+}
+
+/* Подпись состояния: --sub 12, как слово статуса. */
+.ambt-task-chip__state {
+  flex: none;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .ambt-task-chip__status {

@@ -599,6 +599,7 @@ export {
   type TaskChipLabelInput,
   type TaskChipStatusTone,
   type TaskChipType,
+  type TaskChipUnavailable,
   type TaskChipView,
   type TaskChipViewInput,
   taskChipClassNames,
@@ -690,3 +691,12 @@ export {
   type VersionRowViewInput,
   versionListClassNames,
 } from './VersionList';
+export {
+  resolveWikiPageChipLabel,
+  resolveWikiPageChipView,
+  type WikiPageChipLabelInput,
+  type WikiPageChipUnavailable,
+  type WikiPageChipView,
+  type WikiPageChipViewInput,
+  wikiPageChipClassNames,
+} from './WikiPageChip';

@@ -4,7 +4,15 @@ export type TaskChipType = 'epic' | 'story' | 'task' | 'bug' | 'subtask';
 /** Категория колонки статуса — цвет точки: к выполнению, в работе, готово. */
 export type TaskChipStatusTone = 'todo' | 'progress' | 'done';
 
+/**
+ * Задача недоступна читателю (AMBT-171): `denied` — нет доступа к трекеру или
+ * доске, `deleted` — задачи больше нет. Ключ остаётся — он и есть упоминание;
+ * названия, типа и статуса нет, вместо них замок или корзина и подпись.
+ */
+export type TaskChipUnavailable = 'denied' | 'deleted';
+
 export interface TaskChipViewInput {
+  unavailable?: TaskChipUnavailable;
   type?: TaskChipType;
   statusTone?: TaskChipStatusTone;
   archived?: boolean;
@@ -20,6 +28,11 @@ export interface TaskChipView {
   titleClassName: string;
   statusClassName: string;
   dotClassName: string;
+  stateClassName: string;
+  /** Иконка состояния вместо типа: замок у «Нет доступа», корзина у «Удалено». */
+  stateIcon: 'lock' | 'trash' | null;
+  /** Подпись состояния вместо названия и статуса. */
+  showState: boolean;
   /** Иконка типа — у живой задачи с известным типом; в архиве её нет. */
   showType: boolean;
   showTitle: boolean;
@@ -30,6 +43,8 @@ export interface TaskChipView {
 
 export interface TaskChipLabelInput {
   taskKey: string;
+  unavailable?: TaskChipUnavailable;
+  unavailableLabel?: string;
   title?: string;
   status?: string;
 }

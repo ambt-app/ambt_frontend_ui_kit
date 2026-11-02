@@ -1,4 +1,6 @@
 import {
+  LockIcon,
+  TrashIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -24,6 +26,9 @@ const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
  * С `href` — ссылка (откроется задача; `target` и `rel` задаёт потребитель),
  * её доступное имя — «ключ · название · статус» целиком, даже когда название
  * на экране обрезано. Без `href` — текст.
+ *
+ * `unavailable` (AMBT-171) — «Нет доступа» или «Удалено»: ключ, замок или
+ * корзина и подпись `unavailableLabel`; название, тип и статус не рисуются.
  */
 export const TaskChip: FC<TaskChipProps> = ({
   taskKey,
@@ -32,6 +37,8 @@ export const TaskChip: FC<TaskChipProps> = ({
   statusTone,
   type,
   archived,
+  unavailable,
+  unavailableLabel,
   className,
   href,
   target,
@@ -43,16 +50,24 @@ export const TaskChip: FC<TaskChipProps> = ({
     type,
     statusTone,
     archived,
+    unavailable,
     hasTitle: Boolean(title),
     hasStatus: Boolean(status),
     className,
   });
   const TypeIcon = type ? TYPE_ICONS[type] : null;
+  const StateIcon =
+    view.stateIcon === 'lock' ? LockIcon : view.stateIcon === 'trash' ? TrashIcon : null;
   const body = (
     <>
       {view.showType && TypeIcon ? (
         <span className={view.typeClassName} aria-hidden="true">
           <TypeIcon width={14} height={14} />
+        </span>
+      ) : null}
+      {StateIcon ? (
+        <span className={view.typeClassName} aria-hidden="true">
+          <StateIcon width={14} height={14} />
         </span>
       ) : null}
       <span className={view.keyClassName}>{taskKey}</span>
@@ -63,6 +78,7 @@ export const TaskChip: FC<TaskChipProps> = ({
           {status}
         </span>
       ) : null}
+      {view.showState ? <span className={view.stateClassName}>{unavailableLabel}</span> : null}
     </>
   );
   // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
@@ -75,7 +91,8 @@ export const TaskChip: FC<TaskChipProps> = ({
       </span>
     );
   }
-  const label = ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status });
+  const label =
+    ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status, unavailable, unavailableLabel });
   return (
     <a
       {...rest}
