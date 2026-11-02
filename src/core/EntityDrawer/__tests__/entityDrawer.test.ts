@@ -101,6 +101,16 @@ describe('entity drawer address', () => {
     expect(withEntityDrawerParam('', { kind: 'wiki', ref: 'abc' }).toString()).toBe('');
   });
 
+  // Ревью #122: та же задача — подсветка комментария из deep link остаётся.
+  it('keeps the companion of the same target and drops it for another one', () => {
+    expect(
+      withEntityDrawerParam('?task=AMBT-1&comment=c1', { kind: 'task', ref: 'AMBT-1' }).toString(),
+    ).toBe('comment=c1&task=AMBT-1');
+    expect(
+      withEntityDrawerParam('?task=AMBT-1&comment=c1', { kind: 'task', ref: 'AMBT-2' }).toString(),
+    ).toBe('task=AMBT-2');
+  });
+
   it('builds the href from the given location', () => {
     expect(
       entityDrawerHref(

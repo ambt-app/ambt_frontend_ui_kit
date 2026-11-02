@@ -86,6 +86,11 @@ AMBT-181). Только новое API: прежние компоненты ве
 - **Тип пропсов содержимого шторки — `EntityDrawerContentProps`** (ADR-074, решение 3, п. 1):
   `{ entityRef, onClose, interceptClose }` — для экспозов `./TaskDrawer`, `./PageDrawer` и
   объявления модулей в `remotes.d.ts` хоста.
+- **Миграция для хоста и ремоутов, где уже есть свой тип события** (ambt_frontend_host#96): при
+  переходе на 1.24.0 удалить собственную запись `WindowEventMap['ambt:drawer:v1']` и локальные
+  копии констант и разбора — вместе с записью кита они дают TS2717 (разные типы `detail`) и
+  ломают typecheck сразу после бампа. Брать `ENTITY_DRAWER_*`, `readEntityDrawerTarget`,
+  `withEntityDrawerParam` и `isEntityDrawerTarget` из кита.
 - **`Drawer width="narrow"`** — панель справа 480 вместо 760 под карточку человека (ADR-030,
   открытый вопрос о ширине; ADR-074, решение 1, п. 4). На ≤ 767 — во всю ширину, у
   `side="left"` не действует. Значение предварительное, до кадров AMBT-180. Только React.
