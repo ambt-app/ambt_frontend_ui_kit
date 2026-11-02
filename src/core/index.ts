@@ -198,6 +198,7 @@ export {
   type DrawerSide,
   type DrawerView,
   type DrawerViewInput,
+  type DrawerWidth,
   drawerClassNames,
   hasModalDialogOpen,
   isDrawerAnimated,
@@ -205,6 +206,24 @@ export {
   resolveDrawerView,
   returnDrawerFocus,
 } from './Drawer';
+export {
+  closeEntityDrawer,
+  ENTITY_DRAWER_COMPANION_PARAMS,
+  ENTITY_DRAWER_EVENT,
+  ENTITY_DRAWER_KINDS,
+  ENTITY_DRAWER_PARAMS,
+  ENTITY_DRAWER_REF_PATTERNS,
+  type EntityDrawerContentProps,
+  type EntityDrawerEventDetail,
+  type EntityDrawerKind,
+  type EntityDrawerLocation,
+  type EntityDrawerTarget,
+  entityDrawerHref,
+  isEntityDrawerTarget,
+  openEntityDrawer,
+  readEntityDrawerTarget,
+  withEntityDrawerParam,
+} from './EntityDrawer';
 export {
   type FieldButtonHaspopup,
   type FieldButtonTone,

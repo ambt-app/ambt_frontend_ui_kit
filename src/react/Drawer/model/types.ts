@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import type { DrawerSide } from '../../../core';
+import type { DrawerSide, DrawerWidth } from '../../../core';
 
-export type { DrawerSide };
+export type { DrawerSide, DrawerWidth };
 
 /**
  * Хендлеры уровня слоя компонент держит сам: `onMouseDown` и `onClick` вместе
@@ -21,6 +21,12 @@ export interface DrawerProps
    * ширина 320 (панель «Страницы» вики на 768, K-31).
    */
   side?: DrawerSide;
+  /**
+   * Ширина панели справа: `default` — 760 (задача, организация), `narrow` —
+   * 480 (карточка человека, ADR-074). На ≤ 767 — во всю ширину; у `side="left"`
+   * не действует.
+   */
+  width?: DrawerWidth;
   /**
    * Без шапки, полей и подвала кита: содержимое встаёт в панель как есть и
    * само рисует шапку с «Закрыть ✕» (дерево вики, K-31). Имя панели —
@@ -112,4 +118,33 @@ export interface DrawerProps
    * Успела уйти и вернулась — событие про тот, состоявшийся выход придёт.
    */
   onExited?: () => void;
+}
+
+/**
+ * Раскладка шторки без слоя (`DrawerContent`, ADR-074, решение 3): те же шапка,
+ * тело, полоса и подвал, что у `Drawer`, — для содержимого, которое кладут в
+ * панель `flush` чужой шторки (экспоз шторки задачи в хосте).
+ */
+export interface DrawerContentProps
+  extends Pick<
+      DrawerProps,
+      | 'title'
+      | 'heading'
+      | 'subtitle'
+      | 'overline'
+      | 'closeLabel'
+      | 'closeAriaLabel'
+      | 'onClose'
+      | 'actions'
+      | 'actionsStart'
+      | 'dock'
+    >,
+    Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  /**
+   * id заголовка — для `aria-labelledby` панели вокруг. Без него раскладка
+   * заводит свой; хост, которому нужно имя панели, задаёт его и ссылается.
+   */
+  titleId?: string;
+  /** id подзаголовка — для `aria-describedby` панели вокруг. */
+  subtitleId?: string;
 }
