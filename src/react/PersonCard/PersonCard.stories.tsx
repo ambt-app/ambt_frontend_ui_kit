@@ -72,7 +72,12 @@ const InDrawer = (props: PersonCardProps) => {
       <Drawer
         open={open}
         flush
-        title={props.name ?? 'Карточка человека'}
+        // Бывший участник и сбой — без данных человека и в имени шторки (ревью #123).
+        title={
+          props.status === 'former' || props.status === 'error'
+            ? (props.stateTitle ?? 'Карточка человека')
+            : (props.name ?? 'Карточка человека')
+        }
         closeLabel="Закрыть"
         onClose={() => setOpen(false)}
       >

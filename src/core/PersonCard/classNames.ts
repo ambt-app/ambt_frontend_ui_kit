@@ -8,6 +8,7 @@ export const personCardClassNames = {
   root: 'ambt-person-card',
   top: 'ambt-person-card__top',
   close: 'ambt-person-card__close',
+  scroll: 'ambt-person-card__scroll',
   header: 'ambt-person-card__header',
   identity: 'ambt-person-card__identity',
   name: 'ambt-person-card__name',

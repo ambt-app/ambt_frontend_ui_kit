@@ -8,11 +8,24 @@ const rules = readScssRules('src/core/PersonCard/styles.scss');
 describe('PersonCard styles', () => {
   it('берёт поля панели шторки: 26 30, на 375 — 20 16', () => {
     expect(scssDeclarations(rules, `.${personCardClassNames.root}`)).toMatchObject({
-      padding: '26px 30px',
+      height: '100%',
+      'min-height': '0',
+      padding: '26px 30px 0',
     });
     expect(
       scssDeclarations(rules, `@media (max-width: 767px) .${personCardClassNames.root}`),
-    ).toStrictEqual({ padding: '20px 16px' });
+    ).toStrictEqual({ padding: '20px 16px 0' });
+  });
+
+  // Ревью #123: панель flush не прокручивается — прокрутка под «Закрыть».
+  it('прокручивает всё под «Закрыть», а кнопку оставляет на экране', () => {
+    expect(scssDeclarations(rules, `.${personCardClassNames.scroll}`)).toMatchObject({
+      flex: '1 1 auto',
+      'min-height': '0',
+      'overflow-y': 'auto',
+      'overscroll-behavior': 'contain',
+    });
+    expect(scssDeclarations(rules, `.${personCardClassNames.top}`)).toMatchObject({ flex: 'none' });
   });
 
   it('набирает имя заголовком шторки', () => {

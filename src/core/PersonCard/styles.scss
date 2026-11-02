@@ -8,15 +8,30 @@
   display: flex;
   box-sizing: border-box;
   flex-direction: column;
-  min-height: 100%;
-  padding: 26px 30px;
+  height: 100%;
+  min-height: 0;
+  padding: 26px 30px 0;
   color: var(--ink);
   font-family: var(--fb);
 }
 
 .ambt-person-card__top {
   display: flex;
+  flex: none;
   justify-content: flex-end;
+}
+
+/* Прокрутка — под «Закрыть ✕»: панель `flush` сама не прокручивается
+ * (`overflow: hidden`), а кнопка остаётся на экране — на ≤ 767 затемнения нет,
+ * и других способов закрыть мышью или пальцем нет. Поля панели — у прокрутки,
+ * чтобы полоса шла у края панели, а кольцо фокуса не срезалось. */
+.ambt-person-card__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -30px;
+  padding: 0 30px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* «Закрыть ✕» — рецепт кнопки шапки шторки: моно-капс 11, трекинг 0.08em, поля 6 10. */
@@ -176,7 +191,12 @@
 
 @media (max-width: 767px) {
   .ambt-person-card {
-    padding: 20px 16px;
+    padding: 20px 16px 0;
+  }
+
+  .ambt-person-card__scroll {
+    margin: 0 -16px;
+    padding: 0 16px 20px;
   }
 
   .ambt-person-card__fact {

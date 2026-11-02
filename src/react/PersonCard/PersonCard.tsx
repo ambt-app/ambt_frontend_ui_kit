@@ -87,51 +87,53 @@ export const PersonCard: FC<PersonCardProps> = ({
           </button>
         </div>
       ) : null}
-      <header className={personCardClassNames.header}>
-        <Avatar size={64} tone={view.loading ? 'secondary' : 'primary'} aria-hidden="true">
-          {view.loading ? null : (avatar ?? initials)}
-        </Avatar>
-        <div className={personCardClassNames.identity}>
-          {view.loading ? (
-            <>
-              <span
-                className={`${personCardClassNames.placeholder} ${personCardClassNames.placeholderName}`}
-                aria-hidden="true"
-              />
-              <span
-                className={`${personCardClassNames.placeholder} ${personCardClassNames.placeholderLine}`}
-                aria-hidden="true"
-              />
-            </>
-          ) : (
-            <>
-              <h2 id={nameId} className={personCardClassNames.name}>
-                {name}
-              </h2>
-              {position ? <p className={personCardClassNames.position}>{position}</p> : null}
-            </>
-          )}
-        </div>
-      </header>
-      {view.facts.length > 0 ? (
-        <dl className={personCardClassNames.facts}>
-          {view.facts.map((fact) => (
-            <div key={fact.key} className={personCardClassNames.fact}>
-              <dt className={personCardClassNames.factLabel}>{labels[fact.key]}</dt>
-              <dd className={personCardClassNames.factValue}>
-                {fact.key === 'email' ? (
-                  <a className={personCardClassNames.email} href={`mailto:${fact.value}`}>
-                    {fact.value}
-                  </a>
-                ) : (
-                  fact.value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {view.showBlocks ? <div className={personCardClassNames.blocks}>{children}</div> : null}
+      <div className={personCardClassNames.scroll}>
+        <header className={personCardClassNames.header}>
+          <Avatar size={64} tone={view.loading ? 'secondary' : 'primary'} aria-hidden="true">
+            {view.loading ? null : (avatar ?? initials)}
+          </Avatar>
+          <div className={personCardClassNames.identity}>
+            {view.loading ? (
+              <>
+                <span
+                  className={`${personCardClassNames.placeholder} ${personCardClassNames.placeholderName}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`${personCardClassNames.placeholder} ${personCardClassNames.placeholderLine}`}
+                  aria-hidden="true"
+                />
+              </>
+            ) : (
+              <>
+                <h2 id={nameId} className={personCardClassNames.name}>
+                  {name}
+                </h2>
+                {position ? <p className={personCardClassNames.position}>{position}</p> : null}
+              </>
+            )}
+          </div>
+        </header>
+        {view.facts.length > 0 ? (
+          <dl className={personCardClassNames.facts}>
+            {view.facts.map((fact) => (
+              <div key={fact.key} className={personCardClassNames.fact}>
+                <dt className={personCardClassNames.factLabel}>{labels[fact.key]}</dt>
+                <dd className={personCardClassNames.factValue}>
+                  {fact.key === 'email' ? (
+                    <a className={personCardClassNames.email} href={`mailto:${fact.value}`}>
+                      {fact.value}
+                    </a>
+                  ) : (
+                    fact.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {view.showBlocks ? <div className={personCardClassNames.blocks}>{children}</div> : null}
+      </div>
     </article>
   );
 };
