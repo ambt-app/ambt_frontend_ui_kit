@@ -32,6 +32,12 @@ describe('EntityDrawerState (react)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps its status role and name over the attributes of the consumer', () => {
+    render(<EntityDrawerState state="deleted" role="region" aria-labelledby="other" id="x" />);
+
+    expect(screen.getByRole('status', { name: 'Deleted' })).toHaveAttribute('id', 'x');
+  });
+
   it('retries after an error', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

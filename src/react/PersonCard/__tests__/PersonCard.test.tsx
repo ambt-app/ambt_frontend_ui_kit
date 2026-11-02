@@ -76,6 +76,17 @@ describe('PersonCard (react)', () => {
     expect(screen.queryByText('DEV-14')).toBeNull();
   });
 
+  // Ревью #123: атрибуты потребителя не пропадают при переходе в состояние.
+  it('keeps the attributes of the consumer in the former and error states', () => {
+    const { rerender } = render(<PersonCard status="former" id="card" data-testid="card" />);
+
+    expect(screen.getByTestId('card')).toHaveAttribute('id', 'card');
+    expect(screen.getByTestId('card')).toHaveAttribute('role', 'status');
+
+    rerender(<PersonCard status="error" id="card" data-testid="card" />);
+    expect(screen.getByRole('status', { name: "Couldn't load" })).toHaveAttribute('id', 'card');
+  });
+
   it('offers retry after an error', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

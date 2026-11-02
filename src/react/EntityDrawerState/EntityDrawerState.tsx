@@ -37,11 +37,13 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
   const heading = title ?? ENTITY_DRAWER_STATE_TITLES[state];
 
   return (
+    // Атрибуты потребителя — первыми: переданный `role` или `aria-*` не
+    // заменит статус и его имя по заголовку.
     <div
+      {...rest}
       role="status"
       aria-labelledby={titleId}
       aria-busy={view.showSpinner || undefined}
-      {...rest}
       className={view.rootClassName}
     >
       {view.showClose ? (

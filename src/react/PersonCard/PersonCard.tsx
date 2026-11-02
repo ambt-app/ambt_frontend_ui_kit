@@ -52,7 +52,10 @@ export const PersonCard: FC<PersonCardProps> = ({
 
   if (!view.showCard) {
     return (
+      // Атрибуты потребителя (`id`, `ref`, `data-*`) — и на корне состояния:
+      // иначе они пропадали бы ровно при переходе в `former` или `error`.
       <EntityDrawerState
+        {...rest}
         state={view.stateKind ?? 'error'}
         title={stateTitle}
         description={stateDescription}
