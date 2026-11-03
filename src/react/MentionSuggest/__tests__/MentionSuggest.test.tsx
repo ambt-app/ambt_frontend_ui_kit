@@ -396,6 +396,27 @@ describe('MentionSuggest (react) — under the caret line', () => {
     expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
   });
 
+  // Каретка ушла на другую строку без ввода — стрелками или щелчком внутри
+  // запроса: перемер — на `selectionchange`. jsdom его у поля не шлёт — здесь
+  // за браузер: у поля событие всплывает, прежние движки шлют его документу.
+  it('follows the caret moved to another line without input', async () => {
+    const user = userEvent.setup();
+    render(<Description anchorMode="caret" />);
+    const description = layOut();
+    await user.click(description);
+    await user.keyboard('Схема — в @Ком{Shift>}{Enter}{/Shift}мент');
+    expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
+
+    await user.keyboard('{ArrowLeft>5/}');
+    expect(description.selectionStart).toBe(description.value.indexOf('\n'));
+    fireEvent(description, new Event('selectionchange', { bubbles: true }));
+    expect(panel()?.style.top).toBe(`${120 + POPOVER_GAP}px`);
+
+    await user.keyboard('{ArrowRight}');
+    fireEvent(document, new Event('selectionchange'));
+    expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
+  });
+
   // Строка — по каретке, левый край — по «@» (`caretIndex`): набранное после
   // него панель вбок не двигает.
   it('keeps the left edge under the trigger as the query grows', async () => {
@@ -753,6 +774,25 @@ describe('MentionSuggest (react) — pages', () => {
     const status = screen.getByRole('status');
     await waitFor(() => expect(status).toHaveTextContent(NOTE));
     expect(status).toHaveClass(mentionSuggestClassNames.statusHidden);
+  });
+
+  // Сноска — о выдаче: без списка (пусто, сбой, загрузка) её нет ни на экране,
+  // ни в живом регионе — там строка состояния.
+  const withoutList: [string, Partial<MentionSuggestProps>, string][] = [
+    ['empty', { options: [], emptyText: 'Ничего не нашлось' }, 'Ничего не нашлось'],
+    ['error', { status: 'error', errorText: 'Список не загрузился' }, 'Список не загрузился'],
+    ['loading', { options: [], status: 'loading', loadingText: 'Загрузка…' }, 'Загрузка…'],
+  ];
+  it.each(withoutList)('drops the note without the list (%s)', async (_, props, line) => {
+    await open({ note: NOTE, ...props });
+
+    expect(note()).toBeNull();
+    expect(screen.getByRole('listbox', { name: 'Сослаться на страницу' })).not.toHaveClass(
+      mentionSuggestClassNames.listScroll,
+    );
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status).toHaveTextContent(line));
+    expect(status).not.toHaveTextContent(NOTE);
   });
 
   // K-44: панель страниц — до 380, у людей по-прежнему 340.

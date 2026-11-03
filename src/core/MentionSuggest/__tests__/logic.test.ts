@@ -524,7 +524,9 @@ describe('measureTextareaCaret', () => {
   // Верх маркера — верх его букв: строка 21, буквы 16 — над ними часть
   // интерлиньяжа, у Chrome округлённая вниз половина, 2. Строка — от её верха,
   // целым числом строк: «под строкой» встаёт на зазор кадра, а не ниже (TW-14.57).
-  it('takes the top of the line, not of the letters', () => {
+  // Движок может положить над буквами и больше половины (3 при оценке 2.5) —
+  // номер строки округляется, а не берётся вниз или вверх.
+  it.each([2, 3])('takes the top of the line, not of the letters (%i over them)', (above) => {
     const field = document.createElement('textarea');
     field.value = 'Контекст\nЧто сделать @\nещё\nи ещё';
     field.style.lineHeight = '21px';
@@ -532,9 +534,9 @@ describe('measureTextareaCaret', () => {
     field.style.borderTopWidth = '3px';
     field.style.borderStyle = 'solid';
     document.body.append(field);
-    // Вторая строка: поле 12, строка 21 и 2 над буквами. Маркер с остатком
-    // текста — в три строки: высота шрифта — у первого фрагмента.
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 21 + 2);
+    // Вторая строка: поле 12, строка 21 и `above` над буквами. Маркер с
+    // остатком текста — в три строки: высота шрифта — у первого фрагмента.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 21 + above);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(21 * 2 + 16);
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
       { height: 16 },
@@ -544,6 +546,31 @@ describe('measureTextareaCaret', () => {
 
     expect(caret.top).toBe(3 + 12 + 21);
     expect(caret.height).toBe(21);
+    field.remove();
+  });
+
+  // У голой `textarea` — `line-height: normal`, числа нет: верх — `offsetTop`
+  // маркера как есть, строка — по первому фрагменту, а не во все строки
+  // остатка текста в маркере.
+  it('measures the line by the first fragment with line-height: normal', () => {
+    const field = document.createElement('textarea');
+    field.value = 'Контекст\nЧто сделать @\nещё';
+    field.style.lineHeight = 'normal';
+    field.style.paddingTop = '12px';
+    field.style.borderTopWidth = '3px';
+    field.style.borderStyle = 'solid';
+    document.body.append(field);
+    // Вторая строка — 18, маркер с остатком текста — в две строки.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 18);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(18 * 2);
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      { height: 18 },
+    ] as unknown as DOMRectList);
+
+    const caret = measureTextareaCaret(field, field.value.indexOf('@'));
+
+    expect(caret.top).toBe(3 + 12 + 18);
+    expect(caret.height).toBe(18);
     field.remove();
   });
 });

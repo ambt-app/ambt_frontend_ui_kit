@@ -1,6 +1,11 @@
 import type { NodeViewRendererProps } from '@tiptap/core';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { isInteractiveEvent, withInteractiveEvents } from '../views/interactive';
+import {
+  isInteractiveEvent,
+  keepCaretOnMouseDown,
+  withInteractiveEvents,
+} from '../views/interactive';
 
 /** Узел, как его рисует NodeView: корень и `<i>` внутри данной разметки. */
 const node = (html: string): { dom: HTMLElement; inner: Element } => {
@@ -43,8 +48,10 @@ describe('isInteractiveEvent', () => {
   it.each([
     ['drop', '<a href="#"><i></i></a>'],
     ['dragover', '<a href="#"><i></i></a>'],
+    ['dragenter', '<a href="#"><i></i></a>'],
     ['paste', '<button type="button"><i></i></button>'],
     ['copy', '<a href="#"><i></i></a>'],
+    ['cut', '<a href="#"><i></i></a>'],
     ['keydown', '<span><i></i></span>'],
     ['mousedown', '<a><i></i></a>'],
   ])('leaves %s in %s to the default', (type, html) => {
@@ -71,6 +78,8 @@ describe('withInteractiveEvents', () => {
     const view = withInteractiveEvents(() => ({ dom, stopEvent: fallback }))(props);
 
     expect(view.stopEvent?.(eventAt('keydown', inner))).toBe(true);
+    // Перетаскивание ссылки — у браузера, а не `dragstart` ProseMirror.
+    expect(view.stopEvent?.(eventAt('dragstart', inner))).toBe(true);
     expect(fallback).not.toHaveBeenCalled();
 
     fallback.mockReturnValue(true);
@@ -103,5 +112,23 @@ describe('withInteractiveEvents', () => {
     const outside = eventAt('beforeinput', dom, cancelable);
     expect(view.stopEvent?.(outside)).toBe(false);
     expect(outside.defaultPrevented).toBe(false);
+  });
+});
+
+describe('keepCaretOnMouseDown', () => {
+  const press = (target: EventTarget): boolean => {
+    const event = eventAt('mousedown', target, { cancelable: true });
+    keepCaretOnMouseDown(event as unknown as ReactMouseEvent);
+    return event.defaultPrevented;
+  };
+
+  // Нажатие по ссылке или кнопке узла каретку не уводит; мимо них (обёртка
+  // чипа, текст) — нажатие как есть, его решает ProseMirror.
+  it('keeps the caret only under a press on a link or a button', () => {
+    const { dom, inner } = node('<a href="#"><i></i></a>');
+    expect(press(inner)).toBe(true);
+    expect(press(node('<button type="button"><i></i></button>').inner)).toBe(true);
+    expect(press(dom)).toBe(false);
+    expect(press(node('<span><i></i></span>').inner)).toBe(false);
   });
 });

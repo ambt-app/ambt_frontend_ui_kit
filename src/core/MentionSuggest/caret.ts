@@ -52,12 +52,17 @@ export interface TextCaretPosition {
  * / 2, и движки делят её по-своему (Chrome — с округлением вниз). Строки поля
  * одной высоты, с эмодзи и иероглифами тоже, — верх строки считается целым
  * числом строк от верха текста, номер строки округляется. Без поправки «под
- * строкой» вставало бы ниже кадра (TW-14.57). Высота шрифта — у первого
- * фрагмента: маркер с остатком текста бывает в несколько строк. Без раскладки
- * (jsdom) фрагментов нет — `offsetTop` как есть.
+ * строкой» вставало бы ниже кадра (TW-14.57). Высота шрифта — у `fragment`,
+ * первой строки маркера. Без раскладки (jsdom) фрагмента нет, у
+ * `line-height: normal` нет числа — тогда `offsetTop` как есть: у `normal`
+ * интерлиньяжа над буквами почти нет.
  */
-const measureLineTop = (marker: HTMLElement, paddingTop: number, lineHeight: number): number => {
-  const fragment = marker.getClientRects()[0];
+const measureLineTop = (
+  marker: HTMLElement,
+  fragment: DOMRect | undefined,
+  paddingTop: number,
+  lineHeight: number,
+): number => {
   if (!fragment || !Number.isFinite(lineHeight) || lineHeight <= 0) {
     return marker.offsetTop;
   }
@@ -111,10 +116,15 @@ export const measureTextareaCaret = (
   const borderTop = Number.parseFloat(style.borderTopWidth) || 0;
   const paddingTop = Number.parseFloat(style.paddingTop) || 0;
   const lineHeight = Number.parseFloat(style.lineHeight);
+  // Первая строка маркера: маркер с остатком текста бывает в несколько строк.
+  const fragment = marker.getClientRects()[0];
   const position = {
     left: marker.offsetLeft + borderLeft - field.scrollLeft,
-    top: measureLineTop(marker, paddingTop, lineHeight) + borderTop - field.scrollTop,
-    height: Number.isFinite(lineHeight) ? lineHeight : marker.offsetHeight,
+    top: measureLineTop(marker, fragment, paddingTop, lineHeight) + borderTop - field.scrollTop,
+    // У `line-height: normal` числа нет — строка по первому фрагменту:
+    // `offsetHeight` маркера — во все строки остатка текста, и «под строкой
+    // каретки» встало бы под всем текстом после неё.
+    height: Number.isFinite(lineHeight) ? lineHeight : (fragment?.height ?? marker.offsetHeight),
   };
   mirror.remove();
   return position;

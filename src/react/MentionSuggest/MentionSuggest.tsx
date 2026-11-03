@@ -204,7 +204,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   // Место панели: у каретки над полем (от 768) или над полем во всю ширину; с
   // `anchorMode="caret"` — под строкой каретки. Перемер — на ресайзе окна, на
   // сдвиге видимой области (клавиатура iOS), на прокрутке (и самого поля:
-  // слушатель окна — в фазе захвата) и на росте поля. Виртуальный якорь
+  // слушатель окна — в фазе захвата), на росте поля, а с `caret` — и на сдвиге
+  // каретки без ввода (`selectionchange`). Виртуальный якорь
   // потребитель передаёт заново, когда место «@» сдвигается (подсказка TipTap —
   // на каждом `onUpdate`): новый якорь — новый замер.
   useLayoutEffect(() => {
@@ -265,9 +266,14 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     const viewport = window.visualViewport;
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(element);
+    // Строка «под кареткой» — там, где каретка: стрелки и щелчок внутри запроса
+    // переводят её на другую строку без ввода. `selectionchange` поля
+    // всплывает до документа, а прежние движки шлют его только документу.
+    const selection = atCaret ? document : null;
     // Набор после «@» переносит строку: номер «@» тот же, а место — другое.
     // Рамка поля при этом может не меняться, и наблюдатель молчал бы.
     element.addEventListener('input', measure);
+    selection?.addEventListener('selectionchange', measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     viewport?.addEventListener('resize', measure);
@@ -275,6 +281,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     return () => {
       observer?.disconnect();
       element.removeEventListener('input', measure);
+      selection?.removeEventListener('selectionchange', measure);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       viewport?.removeEventListener('resize', measure);
