@@ -1,0 +1,285 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Карточка человека (K-40, NF-16; EntityDrawer `kind="person"`) стоит прямо
+ * в панели шторки `flush` (`Drawer width="narrow"`, 440): колонка в высоту
+ * панели — шапка и тело с прокруткой. */
+.ambt-person-card {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+/* Шапка: поля 26 30 0 (375 — 16 16 0); аватар и имя слева, «Закрыть ✕» справа. */
+.ambt-person-card__head {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 26px 30px 0;
+}
+
+.ambt-person-card__identity {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ambt-person-card__names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Имя — заголовок шторки: display-гарнитура, 19 × --fdx, вес --fwd. */
+.ambt-person-card__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: var(--fd);
+  font-size: calc(19px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.35;
+  text-transform: var(--tt);
+}
+
+.ambt-person-card__position {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* «Закрыть ✕» шапки шторки сущности: моно-капс 11 --sub, трекинг 0.06em. */
+.ambt-person-card__close {
+  flex: none;
+  padding: 4px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  font-family: var(--fm);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ambt-person-card__close:hover {
+  color: var(--ink);
+}
+
+.ambt-person-card__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Тело — и прокрутка: панель `flush` не прокручивается, «Закрыть ✕» остаётся
+ * на экране. Поля 20 30 24 (375 — 16), шаг блоков 20. */
+.ambt-person-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 20px 30px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Сведения плашкой (сетка OR-04): --s2, рамка --line, радиус --rc, поля
+ * 14 16, две колонки (375 — одна), шаг 12 16. */
+.ambt-person-card__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--s2);
+}
+
+.ambt-person-card__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Подпись сведения — гарнитура подписей --fl 10.5, трекинг 0.1em, капс --sub. */
+.ambt-person-card__fact-label {
+  margin: 0;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 10.5px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ambt-person-card__fact-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+/* Почта — ссылка --accT с подчёркиванием (отступ 3, толщина 1). */
+.ambt-person-card__email {
+  color: var(--accT);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.ambt-person-card__email:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Блок продукта («Задачи»): подпись --fl 11, трекинг 0.12em, капс --sub. */
+.ambt-person-card__section {
+  display: flex;
+  flex-direction: column;
+}
+
+.ambt-person-card__section-title {
+  margin: 0 0 4px;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ambt-person-card__section-empty {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+/* Строка задачи: тип 14, ключ моно 12/500 --accT, название 13.5, статус 12
+ * --sub с точкой 6; высота 40 (375 — 44), линия сверху. */
+.ambt-person-card__row,
+.ambt-person-card__more {
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 4px 0;
+  border-top: var(--bw) solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ambt-person-card__row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.ambt-person-card__row:focus-visible,
+.ambt-person-card__more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ambt-person-card__row-type {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: var(--sub);
+}
+
+/* Цвет типа — как у K-18: история --ok, баг --err, эпик --accT. */
+.ambt-person-card__row-type--story {
+  color: var(--ok);
+}
+
+.ambt-person-card__row-type--bug {
+  color: var(--err);
+}
+
+.ambt-person-card__row-type--epic {
+  color: var(--accT);
+}
+
+.ambt-person-card__row-key {
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ambt-person-card__row-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-person-card__row-status {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambt-person-card__row-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--rr);
+  background: var(--sub);
+}
+
+.ambt-person-card__row-dot--progress {
+  background: var(--accent);
+}
+
+.ambt-person-card__row-dot--done {
+  background: var(--ok);
+}
+
+/* «Ещё N в трекере» — строка-ссылка 13 --accT. */
+.ambt-person-card__more {
+  display: flex;
+  align-items: center;
+  color: var(--accT);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .ambt-person-card__head {
+    padding: 16px 16px 0;
+  }
+
+  .ambt-person-card__close {
+    min-height: 44px;
+  }
+
+  .ambt-person-card__body {
+    padding: 16px;
+  }
+
+  .ambt-person-card__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .ambt-person-card__row,
+  .ambt-person-card__more {
+    min-height: 44px;
+  }
+}

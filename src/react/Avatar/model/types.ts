@@ -8,4 +8,8 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   size?: AvatarSize;
   /** Тон плашки. По умолчанию `primary` — «человек назначен». */
   tone?: AvatarTone;
+  /** Фотография на всю плашку вместо инициалов (K-46). */
+  src?: string;
+  /** `alt` фотографии. По умолчанию пустой: имя человека рядом. */
+  alt?: string;
 }
