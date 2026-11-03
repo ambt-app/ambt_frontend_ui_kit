@@ -217,6 +217,42 @@ describe('RichTextEditor (react) — nodes', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull());
   });
 
+  // Ревью #124: упоминание под меткой link не рисует второй якорь.
+  it('keeps a mention inside a link as text and leaves the outer link alone', async () => {
+    const onOpenPerson = vi.fn();
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'mention',
+                  attrs: { id: PERSON },
+                  marks: [{ type: 'link', attrs: { href: 'https://wiki.taiga.team/a' } }],
+                },
+              ],
+            },
+          ],
+        }}
+        label="Текст страницы"
+        editable={false}
+        {...resolvers}
+        resolvePerson={(id: string) =>
+          id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null
+        }
+        onOpenPerson={onOpenPerson}
+      />,
+    );
+
+    const mention = await screen.findByText('@Д. Соколова');
+    expect(mention.tagName).toBe('SPAN');
+    expect(mention.closest('a')).toHaveAttribute('href', 'https://wiki.taiga.team/a');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
   // K-41 и WK-12.23…12.29: в правке ссылки — только с linksWhileEditing.
   it('keeps mentions and task chips plain while editing unless links are allowed', async () => {
     const user = userEvent.setup();

@@ -27,8 +27,16 @@ export const MentionView: FC<ReactNodeViewProps> = ({ node, editor }) => {
   const former = person === null || person.former === true;
   const text = `@${former ? labels.formerPerson : person.label}`;
   const href = former ? undefined : person.href;
+  // Упоминание внутри ссылки (метка `link` на атоме — схема её допускает):
+  // свой якорь дал бы вложенные интерактивные элементы — Tab и Enter уходили
+  // бы во внешнюю ссылку мимо `onOpenPerson`, а клик по внутренней забирал бы
+  // переход у внешней. Тогда упоминание — текст, работает внешняя ссылка.
+  const insideLink = node.marks.some((mark) => mark.type.name === 'link');
   const clickable =
-    (!editable || linksWhileEditing) && !former && (Boolean(href) || Boolean(onOpenPerson));
+    (!editable || linksWhileEditing) &&
+    !former &&
+    !insideLink &&
+    (Boolean(href) || Boolean(onOpenPerson));
   // Класс — на внутреннем узле: обёртка TipTap ставит `white-space: normal`
   // встроенным стилем, и `nowrap` упоминания на ней не сработал бы.
   const className = [
