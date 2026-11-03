@@ -22,11 +22,15 @@
   line-height: 1;
   text-decoration: none;
   vertical-align: -5px;
+  /* В строке текста — поле 1 2 (NF-17.1, «Образцы»). */
+  margin: 1px 2px;
 }
 
-/* Наведение и нажатие — рамка --ink; только у ссылки и не у «пунктирных». */
-a.ambt-wiki-page-chip:not(.ambt-wiki-page-chip--off):hover,
-a.ambt-wiki-page-chip:not(.ambt-wiki-page-chip--off):active {
+/* Наведение и нажатие — рамка --ink у ссылки, в том числе «в корзине» и в
+ * архивном пространстве (стр. 18, NF-17.1); «нет доступа» и «удалена» — не
+ * ссылки, им наведение не нужно. */
+a.ambt-wiki-page-chip:hover,
+a.ambt-wiki-page-chip:active {
   border-color: var(--ink);
 }
 

@@ -23,6 +23,12 @@
   padding: 26px 30px 0;
 }
 
+/* Шапка сущности — слот потребителя слева от «Закрыть». */
+.ambt-entity-state__header {
+  flex: 1;
+  min-width: 0;
+}
+
 /* «Закрыть ✕» шапки шторки сущности: моно-капс 11 --sub, трекинг 0.06em. */
 .ambt-entity-state__close {
   flex: none;

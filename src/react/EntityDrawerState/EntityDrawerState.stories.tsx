@@ -32,7 +32,7 @@ export default meta;
 
 type Story = StoryObj<typeof EntityDrawerState>;
 
-/** NF-15.7: «Нет доступа к трекеру» — замок, без названия и контента. */
+/** NF-15.6 (K-43): «Нет доступа к трекеру» — замок, без названия и контента. */
 export const NoAccess: Story = {
   args: {
     title: 'Нет доступа к трекеру',
@@ -40,7 +40,7 @@ export const NoAccess: Story = {
   },
 };
 
-/** WK-32: страница в корзине — одно действие «Открыть в вики». */
+/** WK-32.10 (K-43): страница в корзине — одно действие «Открыть в вики». */
 export const Trashed: Story = {
   args: {
     state: 'trashed',
@@ -50,6 +50,7 @@ export const Trashed: Story = {
   },
 };
 
+/** WK-32.13 (K-43): «Удалено» — иконка DeletedIcon. */
 export const Deleted: Story = {
   args: {
     state: 'deleted',
@@ -58,7 +59,7 @@ export const Deleted: Story = {
   },
 };
 
-/** NF-15.9: «Не удалось загрузить» — без иконки, «Повторить». */
+/** NF-15.8 (K-43): «Не удалось загрузить» — без иконки, «Повторить». */
 export const LoadError: Story = {
   args: {
     state: 'error',
@@ -68,10 +69,10 @@ export const LoadError: Story = {
   },
 };
 
-/** NF-15.6: загрузка — скелет шапки и трёх строк. */
+/** NF-15.1 (K-43): загрузка — скелет шапки и трёх строк. */
 export const Loading: Story = { args: { state: 'loading', title: 'Загрузка' } };
 
-/** Скелет карточки человека — плашка 76 в шапке. */
+/** NF-15.10: скелет карточки человека 440 — плашка 76 в шапке. */
 export const LoadingPerson: Story = {
   args: { state: 'loading', shape: 'person', title: 'Загрузка' },
   decorators: [
@@ -81,4 +82,18 @@ export const LoadingPerson: Story = {
       </div>
     ),
   ],
+};
+
+/** WK-32.15: пустая страница — шапка сущности над панелью (слот `header`). */
+export const EmptyWithHeader: Story = {
+  args: {
+    state: 'empty',
+    title: 'Страница пуста',
+    header: (
+      <div>
+        <div style={{ fontSize: 12.5, color: 'var(--sub)' }}>Разработка</div>
+        <h2 style={{ margin: 0 }}>Ретро октября</h2>
+      </div>
+    ),
+  },
 };

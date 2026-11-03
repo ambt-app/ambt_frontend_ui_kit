@@ -375,4 +375,29 @@ describe('CommentMention and CommentLink (react)', () => {
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByText(href)).toBeInTheDocument();
   });
+
+  // TW-14.53, TW-14.56: упоминание в описании — тон 12 %, бывший — плашка и не ссылка.
+  it('tints a mention for the description and keeps a former member plain', () => {
+    const { rerender } = render(
+      <CommentMention tone="tint" href="?user=u1" onOpen={vi.fn()}>
+        @Д. Соколова
+      </CommentMention>,
+    );
+
+    expect(screen.getByRole('link', { name: '@Д. Соколова' })).toHaveClass(
+      commentClassNames.mentionTint,
+    );
+
+    rerender(
+      <CommentMention tone="tint" former href="?user=u1" onOpen={vi.fn()}>
+        @Бывший участник
+      </CommentMention>,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText('@Бывший участник')).toHaveClass(
+      commentClassNames.mentionTint,
+      commentClassNames.mentionFormer,
+    );
+  });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { avatarClassNames } from '../../../core';
 import { Avatar } from '../Avatar';
@@ -71,5 +71,19 @@ describe('Avatar', () => {
     render(<Avatar size={40}>ДС</Avatar>);
 
     expect(screen.getByText('ДС')).toHaveClass(avatarClassNames.size40);
+  });
+
+  // Битая ссылка на фото — инициалы, а не пустая плашка (проверка #123).
+  it('falls back to the initials when the photo fails', () => {
+    const { container } = render(
+      <Avatar size={76} src="/broken.png">
+        ДС
+      </Avatar>,
+    );
+
+    const image = container.querySelector('img') as HTMLImageElement;
+    fireEvent.error(image);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container).toHaveTextContent('ДС');
   });
 });

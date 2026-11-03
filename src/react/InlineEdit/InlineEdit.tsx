@@ -1,7 +1,9 @@
+import { PencilIcon } from '@ambt-app/icons/react';
 import {
   type ChangeEvent,
   type FC,
   type KeyboardEvent,
+  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -10,6 +12,7 @@ import {
 } from 'react';
 import {
   fitInlineEditField,
+  inlineEditClassNames,
   inlineEditScrollContainer,
   isInlineEditOuterEscape,
   resolveInlineEditCommitValue,
@@ -43,6 +46,11 @@ export const InlineEdit: FC<InlineEditProps> = ({
   readOnly = false,
   error,
   autoGrow = false,
+  renderValue,
+  label,
+  editButtonText = 'Edit',
+  editButtonLabel,
+  fieldRef: fieldRefProp,
   className,
   ...rest
 }) => {
@@ -69,9 +77,40 @@ export const InlineEdit: FC<InlineEditProps> = ({
   const fieldRef = useRef<Field | null>(null);
   // Одна стабильная ref-функция на оба поля: объект-ref с объединённым типом
   // не подходит ни `input`, ни `textarea`.
+  /** Свежий `fieldRef` потребителя: в зависимостях он пересоздавал бы колбэк. */
+  const fieldRefPropRef = useRef(fieldRefProp);
+  fieldRefPropRef.current = fieldRefProp;
   const attachField = useCallback((node: Field | null) => {
     fieldRef.current = node;
+    assignRef(fieldRefPropRef.current, node);
   }, []);
+  const rich = renderValue !== undefined;
+  /** Строка подписи с «Изменить» (K-45): у оформленного покоя. */
+  const head = (withButton: boolean) =>
+    rich && (label || withButton) ? (
+      <div className={inlineEditClassNames.head}>
+        {label ? <span className={inlineEditClassNames.label}>{label}</span> : null}
+        {withButton ? (
+          <button
+            ref={triggerRef}
+            type="button"
+            className={inlineEditClassNames.editButton}
+            aria-label={editButtonLabel ?? (label ? `${editButtonText}: ${label}` : undefined)}
+            onClick={() => onEditingChange(true)}
+          >
+            <span className={inlineEditClassNames.editIcon} aria-hidden="true">
+              <PencilIcon width={13} height={13} />
+            </span>
+            {editButtonText}
+          </button>
+        ) : null}
+      </div>
+    ) : null;
+  const richBody = rich ? (
+    <div className={inlineEditClassNames.rich}>
+      {view.isEmpty ? view.displayText : renderValue(value)}
+    </div>
+  ) : null;
 
   /** Свежее значение для эффекта входа: в зависимостях оно перезапускало бы вход на каждый ввод. */
   const valueRef = useRef(value);
@@ -220,7 +259,14 @@ export const InlineEdit: FC<InlineEditProps> = ({
   if (readOnly) {
     return (
       <div {...rest} className={view.rootClassName}>
-        <div className={view.textClassName}>{view.displayText}</div>
+        {rich ? (
+          <>
+            {head(false)}
+            {richBody}
+          </>
+        ) : (
+          <div className={view.textClassName}>{view.displayText}</div>
+        )}
       </div>
     );
   }
@@ -244,6 +290,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
 
     return (
       <div {...rest} className={view.rootClassName}>
+        {head(false)}
         {multiline ? <textarea {...fieldProps} rows={4} /> : <input {...fieldProps} type="text" />}
         {hasError ? (
           <div id={errorId} className={view.errorClassName} role="alert">
@@ -255,6 +302,15 @@ export const InlineEdit: FC<InlineEditProps> = ({
             {hint}
           </div>
         ) : null}
+      </div>
+    );
+  }
+
+  if (rich) {
+    return (
+      <div {...rest} className={view.rootClassName}>
+        {head(true)}
+        {richBody}
       </div>
     );
   }
@@ -279,4 +335,13 @@ export const InlineEdit: FC<InlineEditProps> = ({
       ) : null}
     </div>
   );
+};
+
+/** Записать узел в `ref` потребителя: колбэк или объект. */
+const assignRef = <T,>(ref: Ref<T> | undefined, node: T | null): void => {
+  if (typeof ref === 'function') {
+    ref(node);
+  } else if (ref) {
+    (ref as { current: T | null }).current = node;
+  }
 };

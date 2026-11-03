@@ -40,11 +40,36 @@ const MIRRORED = [
 export interface TextCaretPosition {
   /** От левого края рамки поля, с поправкой на прокрутку поля. */
   left: number;
-  /** От верхнего края рамки поля. */
+  /** Верх строки от верхнего края рамки поля, с поправкой на прокрутку поля. */
   top: number;
   /** Высота строки. */
   height: number;
 }
+
+/**
+ * Верх строки маркера от края полей зеркала. `offsetTop` маркера — верх букв, а
+ * не строки: над ними часть интерлиньяжа, около (высота строки − высота шрифта)
+ * / 2, и движки делят её по-своему (Chrome — с округлением вниз). Строки поля
+ * одной высоты, с эмодзи и иероглифами тоже, — верх строки считается целым
+ * числом строк от верха текста, номер строки округляется. Без поправки «под
+ * строкой» вставало бы ниже кадра (TW-14.57). Высота шрифта — у `fragment`,
+ * первой строки маркера. Без раскладки (jsdom) фрагмента нет, у
+ * `line-height: normal` нет числа — тогда `offsetTop` как есть: у `normal`
+ * интерлиньяжа над буквами почти нет.
+ */
+const measureLineTop = (
+  marker: HTMLElement,
+  fragment: DOMRect | undefined,
+  paddingTop: number,
+  lineHeight: number,
+): number => {
+  if (!fragment || !Number.isFinite(lineHeight) || lineHeight <= 0) {
+    return marker.offsetTop;
+  }
+  const leading = (lineHeight - fragment.height) / 2;
+  const line = Math.round((marker.offsetTop - paddingTop - leading) / lineHeight);
+  return paddingTop + Math.max(line, 0) * lineHeight;
+};
 
 export const measureTextareaCaret = (
   field: HTMLTextAreaElement | HTMLInputElement,
@@ -89,11 +114,17 @@ export const measureTextareaCaret = (
 
   const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
   const borderTop = Number.parseFloat(style.borderTopWidth) || 0;
+  const paddingTop = Number.parseFloat(style.paddingTop) || 0;
   const lineHeight = Number.parseFloat(style.lineHeight);
+  // Первая строка маркера: маркер с остатком текста бывает в несколько строк.
+  const fragment = marker.getClientRects()[0];
   const position = {
     left: marker.offsetLeft + borderLeft - field.scrollLeft,
-    top: marker.offsetTop + borderTop - field.scrollTop,
-    height: Number.isFinite(lineHeight) ? lineHeight : marker.offsetHeight,
+    top: measureLineTop(marker, fragment, paddingTop, lineHeight) + borderTop - field.scrollTop,
+    // У `line-height: normal` числа нет — строка по первому фрагменту:
+    // `offsetHeight` маркера — во все строки остатка текста, и «под строкой
+    // каретки» встало бы под всем текстом после неё.
+    height: Number.isFinite(lineHeight) ? lineHeight : (fragment?.height ?? marker.offsetHeight),
   };
   mirror.remove();
   return position;

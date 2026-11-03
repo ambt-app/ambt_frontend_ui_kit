@@ -43,6 +43,14 @@
   flex-direction: column;
 }
 
+/* Со сноской («первые 20», K-44) прокручивается список, сноска — под ним. */
+.ambt-mention__list--scroll {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* Строка: плашка 26, имя и почта колонкой; зазор 10, поля 6 и 10, высота от
  * 32 — K-14 (на 375 — 44, правило ниже). Выбранный — подложка --s2. Курсор над
  * строкой выбор не крадёт: фокус остаётся в поле (нажатие отменяет адаптер). */
@@ -127,4 +135,109 @@
   .ambt-mention__status {
     padding: 10px 16px;
   }
+}
+
+/* Подсказка страниц вики «[[» (K-44, NF-17.5…17.11): строка — иконка страницы
+ * 14 --sub, название 13/500 с подсветкой совпадения и пространство 11.5 --sub,
+ * справа номер моно 11 --sub; панель до 380 (MENTION_PAGES_MAX_WIDTH). */
+.ambt-mention--pages {
+  .ambt-mention__option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ambt-mention__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ambt-mention__hint {
+    font-family: var(--fb);
+  }
+}
+
+.ambt-mention__icon {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--sub);
+}
+
+.ambt-mention__meta {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11px;
+}
+
+/* Совпадение с набранным: тон 22 % --accent, радиус 2 — литерал кадра K-44. */
+.ambt-mention__mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+}
+
+/* «Показаны первые 20 — уточните запрос» — как строка состояния. */
+.ambt-mention__note {
+  padding: 10px;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Скелет загрузки страниц (NF-17.8): иконка 14 и две полосы 60 % и 35 %. */
+.ambt-mention__skeleton {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.ambt-mention__skeleton-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--rb);
+  background: var(--s2);
+}
+
+.ambt-mention__skeleton-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ambt-mention__skeleton-bar {
+  height: 11px;
+  border-radius: var(--ri);
+  background: var(--s2);
+  animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
+
+  &:first-child {
+    width: 60%;
+  }
+
+  &:last-child {
+    width: 35%;
+    height: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-mention__skeleton-bar {
+    animation: none;
+  }
+}
+
+/* Подпись загрузки страниц — только скринридеру: на экране скелет. */
+.ambt-mention__status--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

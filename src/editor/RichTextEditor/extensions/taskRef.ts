@@ -1,6 +1,7 @@
 import { InputRule, mergeAttributes, Node, PasteRule } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 import { ReactNodeViewRenderer } from '@tiptap/react';
+import { withInteractiveEvents } from '../views/interactive';
 import { TaskRefView } from '../views/TaskRefView';
 
 /** Ключ задачи в тексте: не часть слова — ни буквы, ни цифры, ни «_» и «-» рядом. */
@@ -100,6 +101,6 @@ export const RichTextTaskRef = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(TaskRefView);
+    return withInteractiveEvents(ReactNodeViewRenderer(TaskRefView));
   },
 });

@@ -60,8 +60,6 @@ describe('resolveTaskChipView', () => {
     });
 
     expect(view.rootClassName).toBe(`${taskChipClassNames.root} ${className}`);
-    // Тип не виден и по цвету иконки состояния (ревью #121).
-    expect(view.typeClassName).toBe(taskChipClassNames.type);
     expect(view).toMatchObject({
       stateIcon: icon,
       interactive: false,

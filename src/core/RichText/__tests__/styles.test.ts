@@ -15,4 +15,47 @@ describe('RichText styles', () => {
       'white-space': 'pre',
     });
   });
+
+  // K-41: упоминание-ссылка в покое без подчёркивания — правило сильнее
+  // `.ambt-rich-text__content a`; подчёркивание — только при наведении.
+  it('держит упоминание-ссылку без подчёркивания в покое и подчёркивает при наведении', () => {
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__mention.ambt-rich-text__mention--link'),
+    ).toMatchObject({ 'text-decoration': 'none' });
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__mention.ambt-rich-text__mention--link:hover'),
+    ).toStrictEqual({
+      'text-decoration': 'underline',
+      'text-decoration-thickness': '1px',
+      'text-underline-offset': '3px',
+    });
+  });
+
+  // Кнопка-упоминание: подложка по тексту, а не во всю высоту строки. Правило
+  // упоминания-ссылки (0-2-0) возвращает `line-height: inherit` — кнопке нужно
+  // 0-2-1, иначе `normal` не доходит (проверка AMBT-180).
+  it('gives the mention button its own line height over the mention link rule', () => {
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__mention.ambt-rich-text__mention--link'),
+    ).toMatchObject({ 'line-height': 'inherit' });
+    expect(
+      scssDeclarations(rules, 'button.ambt-rich-text__mention.ambt-rich-text__mention--link'),
+    ).toStrictEqual({ 'line-height': 'normal' });
+    expect(scssDeclarations(rules, 'button.ambt-rich-text__mention--link')).toStrictEqual({});
+  });
+
+  // Чип задачи в тексте — ссылка со своим видом (K-25: --ink, без
+  // подчёркивания) и в чтении, и в правке: правило ссылок текста (0-1-1) его
+  // не красит. `:where` держит специфичность — упоминание-ссылка (0-2-0) сильнее.
+  it('leaves the task chip out of the text links', () => {
+    expect(scssDeclarations(rules, '.ambt-rich-text__content a')).toStrictEqual({});
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__content a:where(:not(.ambt-task-chip))'),
+    ).toStrictEqual({
+      color: 'var(--accT)',
+      'text-decoration': 'underline',
+      'text-decoration-thickness': '1px',
+      'text-underline-offset': '3px',
+    });
+  });
 });

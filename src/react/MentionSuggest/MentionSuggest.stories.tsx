@@ -186,6 +186,66 @@ const EditorDemo = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }
   );
 };
 
+/** Страницы вики для подсказки «[[» (K-44): пространство и номер. */
+const PAGES: MentionOption[] = [
+  { value: '42', label: 'Комментарии к задачам', hint: 'Разработка', meta: '42' },
+  { value: '58', label: 'Комментарии к релизам', hint: 'Общее', meta: '58' },
+  { value: '17', label: 'Как мы пишем комментарии в коде', hint: 'Разработка', meta: '17' },
+];
+
+/**
+ * Описание задачи в правке (NF-17.5…17.11, TW-14.57): высокое поле, подсказка
+ * «[[» — под строкой курсора (`anchorMode="caret"`), над ней — если снизу тесно.
+ * Разбор «[[» и формат токена — дело трекера, здесь он нарочно простой.
+ */
+const DescriptionDemo = ({ presentation = 'auto' }: DemoProps) => {
+  const [field, setField] = useState<HTMLTextAreaElement | null>(null);
+  const [value, setValue] = useState(
+    'Контекст\nСервер поднят на стенде, но запросы к нему идут мимо шлюза.\n\nСхема — в ',
+  );
+  const [at, setAt] = useState<number | null>(null);
+  const query = at === null ? '' : value.slice(at + 2);
+  const options = PAGES.filter((page) => page.label.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <div style={{ padding: '26px 30px', maxWidth: 700 }}>
+      <Textarea
+        ref={setField}
+        aria-label="Описание"
+        rows={16}
+        value={value}
+        onChange={(event) => {
+          const next = event.target.value;
+          const caret = event.target.selectionStart ?? next.length;
+          const start = next.lastIndexOf('[[', caret - 1);
+          const fragment = start < 0 ? '' : next.slice(start + 2, caret);
+          setValue(next);
+          setAt(start >= 0 && !fragment.includes(']]') ? start : null);
+        }}
+      />
+      <MentionSuggest
+        kind="pages"
+        anchorMode="caret"
+        query={query}
+        open={at !== null}
+        anchor={field}
+        caretIndex={at ?? 0}
+        options={options}
+        presentation={presentation}
+        label="Сослаться на страницу"
+        emptyText="Ничего не нашли"
+        onSelect={(option) => {
+          if (at !== null) {
+            setValue(`${value.slice(0, at)}[[${option.label}]] `);
+          }
+          setAt(null);
+        }}
+        onClose={() => setAt(null)}
+      />
+    </div>
+  );
+};
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Composer> = {
   title: 'UI/MentionSuggest',
@@ -231,3 +291,9 @@ export const VirtualAnchorNarrow: Story = {
   args: { presentation: 'sheet' },
   render: (args) => <EditorDemo {...args} />,
 };
+
+/**
+ * Описание задачи (NF-17.5…17.11): наберите «[[» — подсказка страниц встаёт под
+ * строкой курсора, а не над высоким полем (`anchorMode="caret"`).
+ */
+export const UnderCaret: Story = { render: (args) => <DescriptionDemo {...args} /> };

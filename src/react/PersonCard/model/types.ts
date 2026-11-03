@@ -57,6 +57,8 @@ export interface PersonCardSectionProps extends Omit<HTMLAttributes<HTMLElement>
   title: string;
   /** Блок пуст — строка 13 --sub: «Открытых задач нет». */
   emptyText?: string;
+  /** Блок грузится (NF-16.9): три полосы скелета под подписью, `aria-busy`. */
+  loading?: boolean;
   /** Строки (`PersonCardTask`) и «Ещё N» (`PersonCardMore`). */
   children?: ReactNode;
 }

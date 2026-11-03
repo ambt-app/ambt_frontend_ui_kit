@@ -16,16 +16,14 @@ describe('WikiPageChip styles', () => {
       background: 'var(--s2)',
       'font-size': '13px',
       'vertical-align': '-5px',
+      margin: '1px 2px',
     });
   });
 
   it('обводит ссылку --ink при наведении и пунктирует недоступные', () => {
-    expect(
-      scssDeclarations(
-        rules,
-        `a.${wikiPageChipClassNames.root}:not(.${wikiPageChipClassNames.off}):hover`,
-      ),
-    ).toStrictEqual({ 'border-color': 'var(--ink)' });
+    expect(scssDeclarations(rules, `a.${wikiPageChipClassNames.root}:hover`)).toStrictEqual({
+      'border-color': 'var(--ink)',
+    });
     expect(scssDeclarations(rules, `.${wikiPageChipClassNames.off}`)).toStrictEqual({
       'border-style': 'dashed',
       background: 'transparent',

@@ -1,6 +1,7 @@
 import Mention, { type MentionNodeAttrs } from '@tiptap/extension-mention';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import type { SuggestionProps } from '@tiptap/suggestion';
+import { withInteractiveEvents } from '../views/interactive';
 import { MentionView } from '../views/MentionView';
 
 // biome-ignore lint/suspicious/noExplicitAny: выдачу подсказки ведёт потребитель, у TipTap она пустая
@@ -36,7 +37,7 @@ export const createRichTextMention = (bridge: { current: RichTextMentionBridge |
       };
     },
     addNodeView() {
-      return ReactNodeViewRenderer(MentionView);
+      return withInteractiveEvents(ReactNodeViewRenderer(MentionView));
     },
   }).configure({
     deleteTriggerWithBackspace: false,

@@ -4,14 +4,18 @@ import { measureTextareaCaret } from '../caret';
 import { mentionSuggestClassNames } from '../classNames';
 import {
   MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   measureFixedOrigin,
+  measureMentionListLimit,
   planMentionSuggest,
   resolveMentionActiveIndex,
+  resolveMentionCaretField,
   resolveMentionKey,
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveMentionVirtualField,
+  splitMentionMatch,
 } from '../logic';
 import type { MentionOption } from '../model/types';
 
@@ -377,6 +381,84 @@ describe('resolveMentionVirtualField', () => {
   });
 });
 
+/**
+ * Подсказка «[[» в описании задачи (NF-17.5…17.11, TW-14.57): под строкой
+ * курсора, а не над полем — поле растёт до 600 (TaskDrawer: listbox `top: 96`
+ * под четвёртой строкой, на 375 — 68 под третьей).
+ */
+describe('resolveMentionCaretField', () => {
+  const viewport = { width: 1440, height: 900 };
+  // Описание в правке: от шапки шторки почти до низа окна.
+  const field = { left: 400, top: 160, bottom: 760, width: 700 };
+  // Четвёртая строка: поле 6 и три строки по 21.
+  const line = { left: 0, top: 69, height: 21 };
+
+  it('stands under the caret line at the «[[», not over the whole field', () => {
+    const at = resolveMentionCaretField(field, line, 96);
+    expect(at).toEqual({ field: { left: 400, top: 229, bottom: 250, width: 700 }, caretLeft: 96 });
+
+    const plan = planMentionSuggest({
+      ...at,
+      viewport,
+      presentation: 'panel',
+      prefer: 'bottom',
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+    expect(plan).toMatchObject({
+      placement: 'bottom',
+      left: 496,
+      top: 250 + POPOVER_GAP,
+      bottom: null,
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+  });
+
+  it('goes over the caret line when the bottom is cramped', () => {
+    const tall = { ...field, bottom: 890 };
+    const at = resolveMentionCaretField(tall, { ...line, top: 690 }, 96);
+    const plan = planMentionSuggest({ ...at, viewport, presentation: 'panel', prefer: 'bottom' });
+
+    expect(plan.placement).toBe('top');
+    expect(plan.bottom).toBe(viewport.height - 850 + POPOVER_GAP);
+  });
+
+  // 375 (TW-14.59): во всю ширину поля под строкой каретки.
+  it('spans the field under the caret line on a narrow screen', () => {
+    const narrow = { width: 375, height: 812 };
+    const at = resolveMentionCaretField({ left: 16, top: 120, bottom: 420, width: 343 }, line, 0);
+    const plan = planMentionSuggest({
+      ...at,
+      viewport: narrow,
+      presentation: 'sheet',
+      prefer: 'bottom',
+    });
+
+    expect(plan).toMatchObject({
+      left: 16,
+      width: 343,
+      placement: 'bottom',
+      top: 210 + POPOVER_GAP,
+    });
+  });
+
+  // Строка прокручена за край поля — панель у края поля, а не над шапкой
+  // шторки и не под низом окна.
+  it('keeps a line scrolled out of the field at the edge of the field', () => {
+    const above = resolveMentionCaretField(field, { left: 0, top: -120, height: 21 }, 96);
+    expect(above.field).toEqual({ left: 400, top: 160, bottom: 160, width: 700 });
+    const below = resolveMentionCaretField(field, { left: 0, top: 640, height: 21 }, 96);
+    expect(below.field).toEqual({ left: 400, top: 760, bottom: 760, width: 700 });
+    // Видна половина строки — по видимой половине.
+    const half = resolveMentionCaretField(field, { left: 0, top: -10, height: 21 }, 96);
+    expect(half.field).toMatchObject({ top: 160, bottom: 171 });
+  });
+
+  it('keeps the «[[» inside the field', () => {
+    expect(resolveMentionCaretField(field, line, -40).caretLeft).toBe(0);
+    expect(resolveMentionCaretField(field, line, 900).caretLeft).toBe(700);
+  });
+});
+
 describe('resolveMentionPanelStyle', () => {
   it('hides the panel until it is placed', () => {
     expect(resolveMentionPanelStyle(null)).toEqual({ visibility: 'hidden' });
@@ -438,6 +520,59 @@ describe('measureTextareaCaret', () => {
     append.mockRestore();
     field.remove();
   });
+
+  // Верх маркера — верх его букв: строка 21, буквы 16 — над ними часть
+  // интерлиньяжа, у Chrome округлённая вниз половина, 2. Строка — от её верха,
+  // целым числом строк: «под строкой» встаёт на зазор кадра, а не ниже (TW-14.57).
+  // Движок может положить над буквами и больше половины (3 при оценке 2.5) —
+  // номер строки округляется, а не берётся вниз или вверх.
+  it.each([2, 3])('takes the top of the line, not of the letters (%i over them)', (above) => {
+    const field = document.createElement('textarea');
+    field.value = 'Контекст\nЧто сделать @\nещё\nи ещё';
+    field.style.lineHeight = '21px';
+    field.style.paddingTop = '12px';
+    field.style.borderTopWidth = '3px';
+    field.style.borderStyle = 'solid';
+    document.body.append(field);
+    // Вторая строка: поле 12, строка 21 и `above` над буквами. Маркер с
+    // остатком текста — в три строки: высота шрифта — у первого фрагмента.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 21 + above);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(21 * 2 + 16);
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      { height: 16 },
+    ] as unknown as DOMRectList);
+
+    const caret = measureTextareaCaret(field, field.value.indexOf('@'));
+
+    expect(caret.top).toBe(3 + 12 + 21);
+    expect(caret.height).toBe(21);
+    field.remove();
+  });
+
+  // У голой `textarea` — `line-height: normal`, числа нет: верх — `offsetTop`
+  // маркера как есть, строка — по первому фрагменту, а не во все строки
+  // остатка текста в маркере.
+  it('measures the line by the first fragment with line-height: normal', () => {
+    const field = document.createElement('textarea');
+    field.value = 'Контекст\nЧто сделать @\nещё';
+    field.style.lineHeight = 'normal';
+    field.style.paddingTop = '12px';
+    field.style.borderTopWidth = '3px';
+    field.style.borderStyle = 'solid';
+    document.body.append(field);
+    // Вторая строка — 18, маркер с остатком текста — в две строки.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 18);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(18 * 2);
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      { height: 18 },
+    ] as unknown as DOMRectList);
+
+    const caret = measureTextareaCaret(field, field.value.indexOf('@'));
+
+    expect(caret.top).toBe(3 + 12 + 18);
+    expect(caret.height).toBe(18);
+    field.remove();
+  });
 });
 
 describe('measureFixedOrigin', () => {
@@ -453,5 +588,59 @@ describe('measureFixedOrigin', () => {
     expect(panel.style.bottom).toBe('100px');
     expect(panel.style.top).toBe('');
     expect(measureFixedOrigin(null)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('splitMentionMatch (K-44)', () => {
+  it.each([
+    ['Комментарии к задачам', 'НТ', ['Комме', 'нт', 'арии к задачам']],
+    ['Комментарии к задачам', '', ['Комментарии к задачам', '', '']],
+    ['Комментарии к задачам', 'xyz', ['Комментарии к задачам', '', '']],
+    ['Комментарии к задачам', undefined, ['Комментарии к задачам', '', '']],
+    // Ревью #126: у «İ» нижний регистр длиннее на единицу — срез по исходным символам.
+    ['İstanbul', 'stan', ['İ', 'stan', 'bul']],
+    ['İstanbul notes', 'notes', ['İstanbul ', 'notes', '']],
+    ['AİB', 'b', ['Aİ', 'B', '']],
+    ['İ👍 план', '👍', ['İ', '👍', ' план']],
+    ['👍👍 план', 'план', ['👍👍 ', 'план', '']],
+  ] as const)('%s / %s', (label, query, [before, match, after]) => {
+    expect(splitMentionMatch(label, query)).toStrictEqual({ before, match, after });
+  });
+});
+
+describe('planMentionSuggest — max width', () => {
+  it('lets the pages suggest grow to 380', () => {
+    const plan = planMentionSuggest({
+      field: { left: 100, top: 400, bottom: 440, width: 600 },
+      caretLeft: 0,
+      viewport: { width: 1440, height: 900 },
+      presentation: 'panel',
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+
+    expect(plan.maxWidth).toBe(380);
+  });
+
+  describe('measureMentionListLimit (K-44)', () => {
+    it('reaches the bottom of the fifth option of the list', () => {
+      const list = document.createElement('div');
+      const rows = Array.from({ length: 7 }, (_, index) => {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'option');
+        row.getBoundingClientRect = () => ({ bottom: 100 + (index + 1) * 32 }) as DOMRect;
+        list.append(row);
+        return row;
+      });
+      list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+
+      expect(rows).toHaveLength(7);
+      expect(measureMentionListLimit(list)).toBe(160);
+    });
+
+    it('has no limit for five options or fewer', () => {
+      const list = document.createElement('div');
+      list.innerHTML = '<div role="option"></div>'.repeat(5);
+      expect(measureMentionListLimit(list)).toBeNull();
+    });
   });
 });

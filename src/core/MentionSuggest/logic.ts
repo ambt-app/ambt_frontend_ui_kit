@@ -1,4 +1,5 @@
 import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../Popover/logic';
+import type { TextCaretPosition } from './caret';
 import { mentionSuggestClassNames } from './classNames';
 import type {
   MentionFieldRect,
@@ -26,6 +27,9 @@ import type {
 /** Наибольшая ширина панели — 340 (NF-07.5, `max-width:340px`). */
 export const MENTION_MAX_WIDTH = 340;
 
+/** Подсказка страниц шире — название и пространство (K-44, `max-width:380px`). */
+export const MENTION_PAGES_MAX_WIDTH = 380;
+
 /**
  * Пунктов на высоту панели, дальше список прокручивается: тот же предел, что у
  * списка `Select` (`measureSelectDropdown`). Над полем комментария иначе вся
@@ -40,6 +44,7 @@ export const MENTION_VISIBLE_OPTIONS = 5;
 const MENTION_MIN_HEIGHT = 96;
 
 export const resolveMentionSuggestView = ({
+  kind = 'people',
   presentation = 'panel',
   status = 'ready',
   count,
@@ -54,6 +59,7 @@ export const resolveMentionSuggestView = ({
       mentionSuggestClassNames.root,
       isSheet ? mentionSuggestClassNames.rootSheet : undefined,
       isSheet && docked ? mentionSuggestClassNames.rootDocked : undefined,
+      kind === 'pages' ? mentionSuggestClassNames.rootPages : undefined,
       className,
     ]
       .filter(Boolean)
@@ -69,9 +75,11 @@ export const resolveMentionSuggestView = ({
 export const resolveMentionOptionView = ({
   active,
   hasHint,
+  hasMeta = false,
 }: {
   active: boolean;
   hasHint: boolean;
+  hasMeta?: boolean;
 }): MentionOptionView => ({
   className: [mentionSuggestClassNames.option, active && mentionSuggestClassNames.optionActive]
     .filter(Boolean)
@@ -80,7 +88,60 @@ export const resolveMentionOptionView = ({
   labelClassName: mentionSuggestClassNames.label,
   hintClassName: mentionSuggestClassNames.hint,
   showHint: hasHint,
+  iconClassName: mentionSuggestClassNames.icon,
+  metaClassName: mentionSuggestClassNames.meta,
+  showMeta: hasMeta,
 });
+
+/**
+ * Куски названия для подсветки совпадения (K-44): первое вхождение набранного
+ * без учёта регистра. Нет запроса или совпадения — один кусок без подсветки.
+ */
+export const splitMentionMatch = (
+  label: string,
+  query: string | undefined,
+): { before: string; match: string; after: string } => {
+  const needle = foldCase(query?.trim() ?? '').folded;
+  if (!needle) {
+    return { before: label, match: '', after: '' };
+  }
+  const { folded, bounds } = foldCase(label);
+  const at = folded.indexOf(needle);
+  if (at < 0) {
+    return { before: label, match: '', after: '' };
+  }
+  // Индекс найден в сложенной строке, а резать надо исходную: у «İ» нижний
+  // регистр на единицу длиннее, и прямой срез сдвигал подсветку и рвал
+  // суррогатные пары. Границы берутся у исходных символов, на которые
+  // пришлись первая и последняя единицы совпадения.
+  const start = bounds[at]?.start ?? 0;
+  const end = bounds[at + needle.length - 1]?.end ?? label.length;
+  return {
+    before: label.slice(0, start),
+    match: label.slice(start, end),
+    after: label.slice(end),
+  };
+};
+
+/**
+ * Нижний регистр по символам (кодовым точкам) с картой: для каждой единицы
+ * сложенной строки — границы исходного символа, из которого она вышла.
+ */
+const foldCase = (text: string): { folded: string; bounds: { start: number; end: number }[] } => {
+  let folded = '';
+  const bounds: { start: number; end: number }[] = [];
+  let index = 0;
+  for (const char of text) {
+    const lower = char.toLocaleLowerCase();
+    const range = { start: index, end: index + char.length };
+    for (let unit = 0; unit < lower.length; unit += 1) {
+      bounds.push(range);
+    }
+    folded += lower;
+    index += char.length;
+  }
+  return { folded, bounds };
+};
 
 /**
  * Активный пункт после смены выдачи: тот же участник, если он остался, иначе
@@ -158,6 +219,7 @@ export const planMentionSuggest = ({
   panelWidth = null,
   prefer = 'top',
   dock = null,
+  maxWidth: maxWidthInput = MENTION_MAX_WIDTH,
 }: MentionPlanInput): MentionPlan => {
   if (presentation === 'sheet' && dock !== null) {
     // Над листом — только видимая полоса: iOS сдвигает видимую область вниз
@@ -211,7 +273,7 @@ export const planMentionSuggest = ({
   if (presentation === 'sheet') {
     return { left: field.left - origin.x, width: field.width, maxWidth: null, ...vertical };
   }
-  const maxWidth = Math.min(MENTION_MAX_WIDTH, Math.max(viewport.width - margin * 2, 0));
+  const maxWidth = Math.min(maxWidthInput, Math.max(viewport.width - margin * 2, 0));
   const width = panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
   return {
     left: clamp(field.left + caretLeft, margin, viewport.width - margin - width) - origin.x,
@@ -237,6 +299,34 @@ export const resolveMentionVirtualField = (
   field: { left: element.left, top: caret.top, bottom: caret.bottom, width: element.width },
   caretLeft: caret.left - element.left,
 });
+
+/**
+ * Поле для плана подсказки «под кареткой» (`anchorMode: 'caret'`, NF-17.5…17.11):
+ * над полем и под ним — от строки каретки, а не от всей рамки. Описание задачи
+ * растёт до 600: от рамки панель встала бы на шапку шторки или далеко от
+ * каретки, а в кадре она под строкой курсора.
+ *
+ * `field` — рамка поля в координатах окна, `line` — строка каретки от рамки
+ * (`measureTextareaCaret` по `selectionStart`), `caretLeft` — «@» или «[[» от
+ * левого края поля. Строка, прокрученная за край поля, прижимается к краю:
+ * панель не уходит из поля вслед за невидимой строкой.
+ */
+export const resolveMentionCaretField = (
+  field: MentionFieldRect,
+  line: TextCaretPosition,
+  caretLeft: number,
+): { field: MentionFieldRect; caretLeft: number } => {
+  const top = field.top + line.top;
+  return {
+    field: {
+      left: field.left,
+      top: clamp(top, field.top, field.bottom),
+      bottom: clamp(top + line.height, field.top, field.bottom),
+      width: field.width,
+    },
+    caretLeft: clamp(caretLeft, 0, field.width),
+  };
+};
 
 /** План — в инлайн-стиль. Без плана панель вставлена, но не видна: ей нечем встать. */
 export const resolveMentionPanelStyle = (
@@ -275,6 +365,22 @@ export const measureMentionLimit = (panel: HTMLElement | null): number | null =>
   const reach =
     last.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + panel.scrollTop;
   return reach > 0 ? Math.ceil(reach + bottom) : null;
+};
+
+/**
+ * Высота списка под пять пунктов — когда под списком сноска (K-44, «первые
+ * 20»): прокручивается только список, сноска видна под ним. От верха списка до
+ * низа пятого пункта; пунктов меньше или нет раскладки (jsdom) — предела нет.
+ */
+export const measureMentionListLimit = (list: HTMLElement | null): number | null => {
+  const rows = list?.querySelectorAll<HTMLElement>('[role="option"]');
+  if (!list || !rows || rows.length <= MENTION_VISIBLE_OPTIONS) {
+    return null;
+  }
+  const last = rows[MENTION_VISIBLE_OPTIONS - 1] as HTMLElement;
+  const reach =
+    last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
+  return reach > 0 ? Math.ceil(reach) : null;
 };
 
 /**

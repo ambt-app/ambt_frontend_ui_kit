@@ -1,3 +1,4 @@
+import { PageIcon } from '@ambt-app/icons/react';
 import {
   type FC,
   type MouseEvent,
@@ -11,21 +12,27 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   type MentionFieldRect,
   type MentionPlan,
   measureFixedOrigin,
   measureMentionLimit,
+  measureMentionListLimit,
   measureMentionWidth,
   measureTextareaCaret,
+  mentionSuggestClassNames,
   planMentionSuggest,
   raiseSelectDropdown,
   resolveMentionActiveIndex,
+  resolveMentionCaretField,
   resolveMentionKey,
   resolveMentionOptionView,
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveMentionVirtualField,
   resolveSelectDropdownTarget,
+  splitMentionMatch,
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
@@ -65,8 +72,12 @@ const keepFieldFocus = (event: MouseEvent): void => {
  * якоря нет.
  */
 export const MentionSuggest: FC<MentionSuggestProps> = ({
+  kind = 'people',
+  query,
+  note,
   open,
   anchor,
+  anchorMode = 'field',
   caretIndex = 0,
   options,
   onSelect,
@@ -91,10 +102,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const virtual = isVirtualAnchor(anchor) ? anchor : null;
   /** Узел с фокусом: поле ввода или `element` виртуального якоря. */
   const element: HTMLElement | null = isVirtualAnchor(anchor) ? anchor.element : anchor;
+  /** Поле ввода, у которого подсказка встаёт под строкой каретки (NF-17.5). */
+  const atCaret = virtual === null && anchorMode === 'caret';
   const shown = open && element !== null;
   /** Лист прижат к низу над панелью редактора (WK-14.6); `null` — над полем. */
   const dock = resolved === 'sheet' && sheetBottom !== undefined ? sheetBottom : null;
   const view = resolveMentionSuggestView({
+    kind,
     presentation: resolved,
     status,
     count: options.length,
@@ -106,6 +120,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [plan, setPlan] = useState<MentionPlan | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  /** Предел списка в пять строк, когда под ним сноска: прокручивается только список. */
+  const [listLimit, setListLimit] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const withNote = view.showList && Boolean(note);
   /** Ширина панели по содержимому — прижим у правого края окна. */
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
 
@@ -183,11 +201,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     setLiveReady(shown && portalTarget !== null);
   }, [shown, portalTarget]);
 
-  // Место панели: у каретки над полем (от 768) или над полем во всю ширину.
-  // Перемер — на ресайзе окна, на сдвиге видимой области (клавиатура iOS), на
-  // прокрутке и на росте самого поля. Виртуальный якорь потребитель передаёт
-  // заново, когда место «@» сдвигается (подсказка TipTap — на каждом
-  // `onUpdate`): новый якорь — новый замер.
+  // Место панели: у каретки над полем (от 768) или над полем во всю ширину; с
+  // `anchorMode="caret"` — под строкой каретки. Перемер — на ресайзе окна, на
+  // сдвиге видимой области (клавиатура iOS), на прокрутке (и самого поля:
+  // слушатель окна — в фазе захвата), на росте поля, а с `caret` — и на сдвиге
+  // каретки без ввода (`selectionchange`). Виртуальный якорь
+  // потребитель передаёт заново, когда место «@» сдвигается (подсказка TipTap —
+  // на каждом `onUpdate`): новый якорь — новый замер.
   useLayoutEffect(() => {
     if (!shown || !portalTarget || !anchor || !element) {
       setPlan(null);
@@ -199,10 +219,15 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         const caret = anchor.getRect();
         return caret ? resolveMentionVirtualField(element.getBoundingClientRect(), caret) : null;
       }
-      return {
-        field: anchor.getBoundingClientRect(),
-        caretLeft: resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left,
-      };
+      const field = anchor.getBoundingClientRect();
+      const caretLeft = resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left;
+      if (atCaret) {
+        // Строка — там, где каретка сейчас: набранное после «[[» могло
+        // перенестись на следующую строку.
+        const line = measureTextareaCaret(anchor, anchor.selectionStart ?? caretIndex);
+        return resolveMentionCaretField(field, line, caretLeft);
+      }
+      return { field, caretLeft };
     };
     raiseSelectDropdown(panelRef.current);
     const measure = (): void => {
@@ -228,9 +253,11 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         visible,
         origin,
         panelWidth,
+        maxWidth: kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH,
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
-        // Поле комментария — над полем, как прежде (K-14, NF-07.5).
-        prefer: isVirtualAnchor(anchor) ? 'bottom' : 'top',
+        // Описание задачи — под строкой каретки (NF-17.5). Поле комментария —
+        // над полем, как прежде (K-14, NF-07.5).
+        prefer: isVirtualAnchor(anchor) || atCaret ? 'bottom' : 'top',
         dock,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
@@ -239,9 +266,14 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     const viewport = window.visualViewport;
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(element);
+    // Строка «под кареткой» — там, где каретка: стрелки и щелчок внутри запроса
+    // переводят её на другую строку без ввода. `selectionchange` поля
+    // всплывает до документа, а прежние движки шлют его только документу.
+    const selection = atCaret ? document : null;
     // Набор после «@» переносит строку: номер «@» тот же, а место — другое.
     // Рамка поля при этом может не меняться, и наблюдатель молчал бы.
     element.addEventListener('input', measure);
+    selection?.addEventListener('selectionchange', measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     viewport?.addEventListener('resize', measure);
@@ -249,12 +281,13 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     return () => {
       observer?.disconnect();
       element.removeEventListener('input', measure);
+      selection?.removeEventListener('selectionchange', measure);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock]);
+  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock, kind, atCaret]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
@@ -265,9 +298,16 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     // Прижатый лист (WK-14.6) мерится как меню «/»: до половины окна и видимой
     // полосы (план), без предела в пять строк — иначе на высоком телефоне он
     // так и не дорастал бы до своей высоты (ревью #113).
-    setLimit(shown && dock === null ? measureMentionLimit(panelRef.current) : null);
+    // Со сноской («первые 20», K-44) прокручивается список, а не панель:
+    // иначе сноска уходила бы за край прокрутки, и сигнала «уточните запрос»
+    // не было бы видно. У панели список держит пять строк; у листа — без
+    // потолка, сжимается внутри его высоты (ревью #113, #126). Предел панели по
+    // месту (план) сжимает всё целиком.
+    const rowsLimited = shown && dock === null;
+    setLimit(rowsLimited && !withNote ? measureMentionLimit(panelRef.current) : null);
+    setListLimit(rowsLimited && withNote ? measureMentionListLimit(listRef.current) : null);
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan, liveReady, dock]);
+  }, [shown, options, status, plan, liveReady, dock, withNote]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {
@@ -363,6 +403,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         : view.statusKind === 'empty'
           ? emptyText
           : null;
+  /**
+   * Что читает живой регион: строку состояния или сноску «первые 20» (K-44) —
+   * сигнал уточнить запрос появляется вместе с выдачей, а фокус в поле, и без
+   * региона скринридер его не услышал бы.
+   */
+  const liveText = statusText ?? (withNote ? note : null);
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: нажатие только удерживает фокус в поле, своего действия у панели нет
@@ -375,13 +421,26 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     >
       {/* Список есть всегда — на него ссылается `aria-controls` поля; пустой —
           когда вместо выдачи строка состояния. */}
-      <div id={listId} role="listbox" aria-label={label} className={view.listClassName}>
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        className={
+          withNote
+            ? `${view.listClassName} ${mentionSuggestClassNames.listScroll}`
+            : view.listClassName
+        }
+        style={listLimit === null ? undefined : { maxHeight: `${listLimit}px` }}
+      >
         {view.showList
           ? options.map((option, index) => {
               const optionView = resolveMentionOptionView({
                 active: index === active,
                 hasHint: Boolean(option.hint),
+                hasMeta: Boolean(option.meta),
               });
+              const parts = kind === 'pages' ? splitMentionMatch(option.label, query) : null;
               return (
                 // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
                 <div
@@ -393,26 +452,79 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
                   onMouseMove={() => setActiveValue(option.value)}
                   onClick={() => onSelect(option)}
                 >
-                  <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
-                    {option.initials}
-                  </Avatar>
+                  {parts ? (
+                    <span className={optionView.iconClassName} aria-hidden="true">
+                      <PageIcon width={14} height={14} />
+                    </span>
+                  ) : (
+                    <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
+                      {option.initials}
+                    </Avatar>
+                  )}
                   <span className={optionView.textClassName}>
-                    <span className={optionView.labelClassName}>{option.label}</span>
+                    <span className={optionView.labelClassName}>
+                      {parts ? (
+                        <>
+                          {parts.before}
+                          {parts.match ? (
+                            <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
+                          ) : null}
+                          {parts.after}
+                        </>
+                      ) : (
+                        option.label
+                      )}
+                    </span>
                     {optionView.showHint ? (
                       <span className={optionView.hintClassName}>{option.hint}</span>
                     ) : null}
                   </span>
+                  {parts && optionView.showMeta ? (
+                    <span className={optionView.metaClassName}>{option.meta}</span>
+                  ) : null}
                 </div>
               );
             })
           : null}
       </div>
+      {/* Скелет загрузки подсказки страниц (NF-17.8): три строки иконка и две
+          полосы. Подпись загрузки остаётся в живом регионе ниже. */}
+      {kind === 'pages' && view.statusKind === 'loading' ? (
+        <div aria-hidden="true">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className={mentionSuggestClassNames.skeleton}>
+              <span className={mentionSuggestClassNames.skeletonIcon} />
+              <span className={mentionSuggestClassNames.skeletonText}>
+                <span className={mentionSuggestClassNames.skeletonBar} />
+                <span className={mentionSuggestClassNames.skeletonBar} />
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {/* Сноску на экране читает живой регион ниже: здесь она дважды не звучит. */}
+      {withNote ? (
+        <div className={mentionSuggestClassNames.note} aria-hidden="true">
+          {note}
+        </div>
+      ) : null}
       {/* Строка состояния — живой регион, смонтированный заранее: текст,
           появившийся вместе с узлом, скринридеры часто не читают. Поэтому узел
           есть всегда, а текст в него приходит следующим коммитом после
-          открытия (`liveReady`). Без текста у узла нет полей. */}
-      <div role="status" className={liveReady && statusText ? view.statusClassName : undefined}>
-        {liveReady ? statusText : null}
+          открытия (`liveReady`). Без текста у узла нет полей. Сноска и
+          подпись загрузки страниц на экране свои (сноска, скелет) — в регионе
+          они только для скринридера. */}
+      <div
+        role="status"
+        className={
+          liveReady && liveText
+            ? statusText === null || (kind === 'pages' && view.statusKind === 'loading')
+              ? mentionSuggestClassNames.statusHidden
+              : view.statusClassName
+            : undefined
+        }
+      >
+        {liveReady ? liveText : null}
       </div>
     </div>,
     portalTarget,

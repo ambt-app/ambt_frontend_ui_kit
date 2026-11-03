@@ -16,7 +16,7 @@ export interface TaskChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   rel?: string;
   /** Ключ задачи: «DEV-14». */
   taskKey: string;
-  /** Название. Нет доступа к трекеру — не передавать: останется только ключ. */
+  /** Название. Нет доступа — `unavailable="noAccess"`: название не рисуется (K-39). */
   title?: string;
   /** Статус словом: «В работе»; в архиве — «в архиве». */
   status?: string;

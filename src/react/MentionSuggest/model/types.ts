@@ -1,13 +1,22 @@
 import type { Ref } from 'react';
 import type {
+  MentionAnchorMode,
   MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
+  MentionSuggestKind,
   MentionSuggestStatus,
   SheetPresentation,
 } from '../../../core';
 
-export type { MentionFieldRect, MentionOption, MentionSuggestCloseReason, MentionSuggestStatus };
+export type {
+  MentionAnchorMode,
+  MentionFieldRect,
+  MentionOption,
+  MentionSuggestCloseReason,
+  MentionSuggestKind,
+  MentionSuggestStatus,
+};
 
 /**
  * Якорь без поля ввода — редактор оформленного текста (ADR-067, решение 7).
@@ -44,6 +53,20 @@ export interface MentionSuggestHandle {
 }
 
 export interface MentionSuggestProps {
+  /**
+   * Вид строки: `people` (по умолчанию) — плашка, имя и почта (K-14);
+   * `pages` — подсказка страниц вики «[[» (K-44): иконка страницы, название
+   * с подсветкой `query`, пространство (`hint`) и номер (`meta`), ширина до
+   * 380, загрузка — скелет. Триггер «[[» и формат токена — дело потребителя.
+   */
+  kind?: MentionSuggestKind;
+  /** Набранное после триггера — подсветка совпадения в названии (K-44). */
+  query?: string;
+  /**
+   * Сноска под списком, 12.5 --sub: «Показаны первые 20 — уточните запрос»
+   * (NF-17.10). «Пусто до ввода» — это `emptyText` при пустом `query`.
+   */
+  note?: string;
   /** Подсказка открыта. Открывает и закрывает потребитель: он разбирает «@». */
   open: boolean;
   /**
@@ -56,6 +79,15 @@ export interface MentionSuggestProps {
    * ручки), над полем и под ним — от строки каретки, а не от всего узла.
    */
   anchor: HTMLTextAreaElement | HTMLInputElement | MentionVirtualAnchor | null;
+  /**
+   * Где подсказка у поля ввода. `field` (по умолчанию) — над полем, левым краем
+   * под «@» (поле комментария, K-14, NF-07.5). `caret` — под строкой каретки, а
+   * если снизу тесно — над ней (описание задачи, NF-17.5…17.11): высокое поле не
+   * уводит панель на шапку шторки. Строка — по `selectionStart` поля, перемер —
+   * на вводе, сдвиге каретки (стрелки, щелчок), прокрутке поля и ресайзе.
+   * Виртуальный якорь и так стоит у строки каретки — ему режим не нужен.
+   */
+  anchorMode?: MentionAnchorMode;
   /**
    * Номер символа «@» в значении поля: от 768 левый край панели встаёт под
    * ним (K-14). Ниже 768 подсказка над полем во всю ширину, номер не нужен.

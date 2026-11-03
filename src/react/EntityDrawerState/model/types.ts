@@ -29,4 +29,10 @@ export interface EntityDrawerStateProps extends Omit<HTMLAttributes<HTMLDivEleme
    * корзине (кнопка кита `secondary`).
    */
   action?: ReactNode;
+  /**
+   * Шапка сущности над панелью (WK-32.10, WK-32.15): у страницы в корзине с
+   * «Открыть в вики» и у пустой страницы — пространство, заголовок, автор.
+   * Встаёт слева от «Закрыть ✕»; без неё в шапке только «Закрыть».
+   */
+  header?: ReactNode;
 }

@@ -7,6 +7,8 @@
 export const entityDrawerStateClassNames = {
   root: 'ambt-entity-state',
   head: 'ambt-entity-state__head',
+  /** Шапка сущности над панелью — слот потребителя (WK-32.10, WK-32.15). */
+  header: 'ambt-entity-state__header',
   close: 'ambt-entity-state__close',
   body: 'ambt-entity-state__body',
   panel: 'ambt-entity-state__panel',

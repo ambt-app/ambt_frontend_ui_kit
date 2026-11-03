@@ -13,7 +13,22 @@ export interface MentionOption {
   hint?: string;
   /** Инициалы для плашки 26. */
   initials?: string;
+  /** Справа моно 11 --sub — номер страницы у подсказки «[[» (K-44). */
+  meta?: string;
 }
+
+/**
+ * Вид строки: `people` — плашка, имя и почта (K-14); `pages` — иконка
+ * страницы, название с подсветкой, пространство и номер (K-44).
+ */
+export type MentionSuggestKind = 'people' | 'pages';
+
+/**
+ * Где подсказка у поля ввода: `field` — над полем у «@» (поле комментария,
+ * K-14, NF-07.5); `caret` — под строкой каретки (описание задачи,
+ * NF-17.5…17.11): высокое поле не уводит её ни на шапку шторки, ни от каретки.
+ */
+export type MentionAnchorMode = 'field' | 'caret';
 
 /**
  * Состояние справочника. `loading` — справочник ещё грузится, `error` — не
@@ -25,6 +40,7 @@ export type MentionSuggestStatus = 'ready' | 'loading' | 'error';
 export type MentionSuggestCloseReason = 'escape' | 'blur';
 
 export interface MentionSuggestViewInput {
+  kind?: MentionSuggestKind;
   presentation?: SheetResolvedPresentation;
   status?: MentionSuggestStatus;
   /** Сколько участников в выдаче. */
@@ -51,6 +67,9 @@ export interface MentionOptionView {
   labelClassName: string;
   hintClassName: string;
   showHint: boolean;
+  iconClassName: string;
+  metaClassName: string;
+  showMeta: boolean;
 }
 
 /** Нажатие, которое подсказка забирает у поля. */
@@ -101,11 +120,14 @@ export interface MentionPlanInput {
    * ней, а не по наибольшей 340: иначе узкая панель отъезжала бы от «@».
    */
   panelWidth?: number | null;
+  /** Наибольшая ширина панели: 340 у людей, 380 у страниц (K-44). */
+  maxWidth?: number;
   /**
    * Куда раскрываться, когда места хватает с обеих сторон. `top` — над полем:
    * поле комментария (K-14, NF-07.5), список не закрывает ленту под ним.
    * `bottom` — под строкой каретки: редактор (WK-14.1), над строкой — заголовок
-   * и панель инструментов. По умолчанию `top`.
+   * и панель инструментов; описание задачи (`anchorMode: 'caret'`, NF-17.5).
+   * По умолчанию `top`.
    */
   prefer?: 'top' | 'bottom';
   /**

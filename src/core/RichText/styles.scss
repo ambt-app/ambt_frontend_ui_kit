@@ -79,8 +79,11 @@
     font-size: 13px;
   }
 
-  /* Ссылка --accT, подчёркнута с отступом 3 (WikiDoc :23). */
-  a {
+  /* Ссылка --accT, подчёркнута с отступом 3 (WikiDoc :23). Чип задачи — тоже
+   * ссылка, но со своим видом (K-25: --ink, без подчёркивания) и в чтении, и в
+   * правке: `:where` убирает его из правила, не поднимая специфичность 0-1-1 —
+   * иначе правило перебило бы упоминание-ссылку (0-2-0). */
+  a:where(:not(.ambt-task-chip)) {
     color: var(--accT);
     text-decoration: underline;
     text-decoration-thickness: 1px;
@@ -310,7 +313,9 @@
 
 /* Кликабельное упоминание (ADR-074): вид прежний, у кнопки сняты поля и
  * рамка браузера; под курсором — подчёркивание, фокус — кольцо кита. */
-.ambt-rich-text__mention--link {
+/* Две ступени класса: правило ссылок текста (`.ambt-rich-text__content a`,
+ * 0-1-1) подчёркивало упоминание уже в покое; по K-41 — только при наведении. */
+.ambt-rich-text__mention.ambt-rich-text__mention--link {
   border: none;
   font: inherit;
   font-weight: 500;
@@ -319,14 +324,21 @@
   cursor: pointer;
 }
 
+/* Кнопка — строчный блок высотой в строку: тон 12 % закрашивал бы всю высоту
+ * строки (1.7). Своя высота строки — подложка по тексту, как у ссылки.
+ * Специфичность 0-2-1: правило выше (0-2-0) возвращает `line-height: inherit`. */
+button.ambt-rich-text__mention.ambt-rich-text__mention--link {
+  line-height: normal;
+}
+
 /* K-41: подчёркивание с отступом 3 и толщиной 1. */
-.ambt-rich-text__mention--link:hover {
+.ambt-rich-text__mention.ambt-rich-text__mention--link:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
-.ambt-rich-text__mention--link:focus-visible {
+.ambt-rich-text__mention.ambt-rich-text__mention--link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

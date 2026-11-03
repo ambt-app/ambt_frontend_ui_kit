@@ -24,6 +24,10 @@ export const commentClassNames = {
   mention: 'ambt-comment__mention',
   /** Упоминание открывает карточку человека: ссылка или кнопка (ADR-074). */
   mentionLink: 'ambt-comment__mention--link',
+  /** Тон 12 % --accent — упоминание в описании задачи (TW-14.53, TW-14.56). */
+  mentionTint: 'ambt-comment__mention--tint',
+  /** Бывший участник: --sub, у тона — плашка --s2; не ссылка (K-41). */
+  mentionFormer: 'ambt-comment__mention--former',
   /** Ссылка http(s) в тексте: подчёркнутая --accT, в новой вкладке. */
   link: 'ambt-comment__link',
   edit: 'ambt-comment__edit',

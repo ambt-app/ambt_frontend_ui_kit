@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type Ref, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { inlineEditClassNames } from '../../../core';
 import { Comment } from '../../Comment';
@@ -646,5 +646,89 @@ describe('InlineEdit', () => {
 
       expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).toBeNull();
     });
+  });
+});
+
+/** Оформленный покой (K-45, X-TW.1): текст со ссылками, вход — «Изменить». */
+describe('InlineEdit (react) — rich view', () => {
+  const Rich = ({
+    fieldRef,
+    editButtonLabel,
+    onEditingChange,
+  }: {
+    fieldRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
+    editButtonLabel?: string;
+    onEditingChange?: (editing: boolean) => void;
+  }) => {
+    const [value, setValue] = useState('Схема — в [[wiki:42]]');
+    const [editing, setEditing] = useState(false);
+    return (
+      <InlineEdit
+        variant="body"
+        multiline
+        value={value}
+        onChange={setValue}
+        editing={editing}
+        onEditingChange={(next) => {
+          onEditingChange?.(next);
+          setEditing(next);
+        }}
+        label="Описание"
+        editButtonText="Изменить"
+        editButtonLabel={editButtonLabel}
+        fieldLabel="Описание задачи"
+        fieldRef={fieldRef}
+        renderValue={(text) => (
+          <>
+            {text.replace(/\[\[wiki:\d+\]\]/, '')}
+            <a href="?wiki=42">Комментарии к задачам</a>
+          </>
+        )}
+      />
+    );
+  };
+
+  it('keeps the links of the rest clickable and enters editing by the button', async () => {
+    const user = userEvent.setup();
+    const fieldRef = createRef<HTMLTextAreaElement | HTMLInputElement>();
+    render(<Rich fieldRef={fieldRef} />);
+
+    expect(screen.getByRole('link', { name: 'Комментарии к задачам' })).toBeInTheDocument();
+    expect(screen.getByText('Описание')).toHaveClass(inlineEditClassNames.label);
+    const edit = screen.getByRole('button', { name: 'Изменить: Описание' });
+    expect(edit.querySelector('svg')).not.toBeNull();
+
+    await user.click(edit);
+    const field = screen.getByRole('textbox', { name: 'Описание задачи' });
+    expect(field).toHaveValue('Схема — в [[wiki:42]]');
+    expect(fieldRef.current).toBe(field);
+    expect(screen.queryByRole('button', { name: /Изменить/ })).toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Изменить: Описание' })).toHaveFocus();
+    expect(fieldRef.current).toBeNull();
+  });
+
+  // TaskDrawer: кнопка «Изменить» названа «Изменить описание», а не склейкой.
+  it('names the edit button by editButtonLabel', () => {
+    render(<Rich editButtonLabel="Изменить описание" />);
+
+    const edit = screen.getByRole('button', { name: 'Изменить описание' });
+    expect(edit).toHaveTextContent('Изменить');
+    expect(screen.queryByRole('button', { name: 'Изменить: Описание' })).toBeNull();
+  });
+
+  // Покой — не кнопка: нажатие на ссылку в тексте открывает её, а не правку.
+  it('stays at rest on a press on a link of the text', async () => {
+    const user = userEvent.setup();
+    const onEditingChange = vi.fn();
+    render(<Rich onEditingChange={onEditingChange} />);
+    const link = screen.getByRole('link', { name: 'Комментарии к задачам' });
+    link.addEventListener('click', (event) => event.preventDefault());
+
+    await user.click(link);
+
+    expect(onEditingChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

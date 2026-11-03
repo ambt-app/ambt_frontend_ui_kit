@@ -166,6 +166,7 @@ export const PersonCard: FC<PersonCardProps> = ({
 export const PersonCardSection: FC<PersonCardSectionProps> = ({
   title,
   emptyText,
+  loading = false,
   className,
   children,
   ...rest
@@ -178,11 +179,22 @@ export const PersonCardSection: FC<PersonCardSectionProps> = ({
       {...rest}
       className={[cls.section, className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
+      aria-busy={loading || undefined}
     >
       <h3 id={titleId} className={cls.sectionTitle}>
         {title}
       </h3>
-      {empty && emptyText ? <p className={cls.sectionEmpty}>{emptyText}</p> : children}
+      {loading ? (
+        <div className={cls.sectionSkeleton} aria-hidden="true">
+          <span className={cls.sectionBar} />
+          <span className={cls.sectionBar} />
+          <span className={cls.sectionBar} />
+        </div>
+      ) : empty && emptyText ? (
+        <p className={cls.sectionEmpty}>{emptyText}</p>
+      ) : (
+        children
+      )}
     </section>
   );
 };
