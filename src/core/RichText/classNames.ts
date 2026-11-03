@@ -47,6 +47,8 @@ export const richTextClassNames = {
   error: 'ambt-rich-text__error',
   mention: 'ambt-rich-text__mention',
   mentionFormer: 'ambt-rich-text__mention--former',
+  /** Упоминание в чтении открывает карточку человека: ссылка или кнопка. */
+  mentionLink: 'ambt-rich-text__mention--link',
   taskRef: 'ambt-rich-text__task',
   image: 'ambt-rich-text__image',
   imageSmall: 'ambt-rich-text__image--small',

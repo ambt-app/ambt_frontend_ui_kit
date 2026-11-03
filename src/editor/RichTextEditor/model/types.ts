@@ -22,6 +22,12 @@ export type { RichTextImageWidth };
 export interface RichTextPerson {
   label: string;
   former?: boolean;
+  /**
+   * Адрес карточки человека — упоминание в чтении становится ссылкой (ADR-074,
+   * решение 2): `entityDrawerHref({ kind: 'user', ref: id })`. Ctrl/Cmd/Shift и
+   * средняя кнопка открывают его в новой вкладке, обычный клик — `onOpenPerson`.
+   */
+  href?: string;
 }
 
 /**
@@ -139,6 +145,20 @@ export interface RichTextEditorProps
   resolveImage?: (attachmentId: string) => RichTextImage | null;
   /** Нажатие по картинке в чтении — просмотр K-30 у потребителя. */
   onOpenImage?: (attachmentId: string) => void;
+  /**
+   * Обычный клик по упоминанию человека в чтении — карточка человека
+   * (`openEntityDrawer({ kind: 'user', ref: id })`, ADR-074). С `href` у
+   * человека упоминание — ссылка, без него — кнопка. Бывший участник не
+   * кликается; в правке — только с `linksWhileEditing`.
+   */
+  onOpenPerson?: (id: string) => void;
+  /**
+   * Ссылки и в правке (WK-12.23…12.29): упоминание человека и чип задачи
+   * нажимаются, с наведением и фокусом, — правка страницы вики; черновик не
+   * теряется, переход делает шторка поверх. По умолчанию выключено: в полях
+   * трекера в редакторе упоминание — не ссылка (K-41), чип задачи — текст.
+   */
+  linksWhileEditing?: boolean;
 
   /**
    * Набранное после «@»: потребитель фильтрует справочник и отдаёт

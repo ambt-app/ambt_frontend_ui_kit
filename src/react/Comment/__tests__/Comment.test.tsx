@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type MouseEvent, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { avatarClassNames, badgeClassNames, commentClassNames } from '../../../core';
 import { Comment, CommentLink, CommentMention } from '../Comment';
@@ -290,6 +290,70 @@ describe('CommentMention and CommentLink (react)', () => {
     render(<CommentMention>@К. Кузнецова</CommentMention>);
 
     expect(screen.getByText('@К. Кузнецова')).toHaveClass(commentClassNames.mention);
+  });
+
+  // ADR-074: упоминание — ссылка на карточку человека; обычный клик открывает
+  // шторку, с модификатором браузер ведёт по href (новая вкладка).
+  it('opens the person card on a plain click and leaves modified clicks to the browser', () => {
+    const onOpen = vi.fn();
+    render(
+      <CommentMention href="/tracker/boards/7?user=u1" onOpen={onOpen}>
+        @К. Кузнецова
+      </CommentMention>,
+    );
+
+    const link = screen.getByRole('link', { name: '@К. Кузнецова' });
+    expect(link).toHaveAttribute('href', '/tracker/boards/7?user=u1');
+    expect(link).toHaveClass(commentClassNames.mention, commentClassNames.mentionLink);
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(plain);
+    expect(plain.defaultPrevented).toBe(true);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const modified = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    });
+    link.dispatchEvent(modified);
+    expect(modified.defaultPrevented).toBe(false);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a button without an address and plain text without both', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const { rerender } = render(<CommentMention onOpen={onOpen}>@К. Кузнецова</CommentMention>);
+
+    await user.click(screen.getByRole('button', { name: '@К. Кузнецова' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    rerender(<CommentMention>@Бывший участник</CommentMention>);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  // Ревью #124: onClick потребителя остаётся в типе и зовётся первым;
+  // его preventDefault() отменяет открытие карточки.
+  it('calls the onClick of the consumer first and lets it cancel opening', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const onClick = vi.fn((event: MouseEvent<HTMLSpanElement>) => event.preventDefault());
+    const { rerender } = render(
+      <CommentMention onOpen={onOpen} onClick={onClick}>
+        @К. Кузнецова
+      </CommentMention>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '@К. Кузнецова' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+
+    const plain = vi.fn();
+    rerender(<CommentMention onClick={plain}>@Бывший участник</CommentMention>);
+    await user.click(screen.getByText('@Бывший участник'));
+    expect(plain).toHaveBeenCalledTimes(1);
   });
 
   // ADR-064: http(s) — ссылка в новой вкладке без доступа к открывшему окну.

@@ -74,7 +74,24 @@ export interface CommentProps
   children?: ReactNode;
 }
 
+/**
+ * Тип прежний — атрибуты `span` и `onClick` (ревью #124: сужение ломало
+ * потребителей без мажора). Атрибуты ложатся на корень в любом виде — текст,
+ * ссылка или кнопка; `onClick` потребителя зовётся первым, и его
+ * `preventDefault()` отменяет открытие карточки.
+ */
 export interface CommentMentionProps extends HTMLAttributes<HTMLSpanElement> {
+  /**
+   * Адрес карточки человека — упоминание становится ссылкой (ADR-074,
+   * решение 2): `entityDrawerHref({ kind: 'user', ref: id })`. Ctrl/Cmd/Shift и
+   * средняя кнопка — новая вкладка, обычный клик — `onOpen`.
+   */
+  href?: string;
+  /**
+   * Обычный клик — карточка человека (`openEntityDrawer`). С `href` упоминание —
+   * ссылка, без него — кнопка. Нет ни того, ни другого — текст (бывший участник).
+   */
+  onOpen?: () => void;
   children?: ReactNode;
 }
 

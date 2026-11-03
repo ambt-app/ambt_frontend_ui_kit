@@ -192,6 +192,92 @@ describe('RichTextEditor (react) — nodes', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // ADR-074: упоминание в чтении открывает карточку человека, в правке — нет.
+  it('opens the person card from a mention while reading', async () => {
+    const user = userEvent.setup();
+    const onOpenPerson = vi.fn();
+    const props = {
+      content: NODES,
+      label: 'Текст страницы',
+      ...resolvers,
+      resolvePerson: (id: string) =>
+        id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null,
+      onOpenPerson,
+    };
+    const { rerender } = render(<RichTextEditor {...props} editable={false} />);
+
+    const link = await screen.findByRole('link', { name: '@Д. Соколова' });
+    expect(link).toHaveAttribute('href', `/wiki/p/12?user=${PERSON}`);
+    await user.click(link);
+    expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
+    // Бывший участник не кликается.
+    expect(screen.queryByRole('link', { name: /Former member|Бывший участник/ })).toBeNull();
+
+    rerender(<RichTextEditor {...props} editable />);
+    await waitFor(() => expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull());
+  });
+
+  // Ревью #124: упоминание под меткой link не рисует второй якорь.
+  it('keeps a mention inside a link as text and leaves the outer link alone', async () => {
+    const onOpenPerson = vi.fn();
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'mention',
+                  attrs: { id: PERSON },
+                  marks: [{ type: 'link', attrs: { href: 'https://wiki.taiga.team/a' } }],
+                },
+              ],
+            },
+          ],
+        }}
+        label="Текст страницы"
+        editable={false}
+        {...resolvers}
+        resolvePerson={(id: string) =>
+          id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null
+        }
+        onOpenPerson={onOpenPerson}
+      />,
+    );
+
+    const mention = await screen.findByText('@Д. Соколова');
+    expect(mention.tagName).toBe('SPAN');
+    expect(mention.closest('a')).toHaveAttribute('href', 'https://wiki.taiga.team/a');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  // K-41 и WK-12.23…12.29: в правке ссылки — только с linksWhileEditing.
+  it('keeps mentions and task chips plain while editing unless links are allowed', async () => {
+    const user = userEvent.setup();
+    const onOpenPerson = vi.fn();
+    const props = {
+      content: NODES,
+      label: 'Текст страницы',
+      ...resolvers,
+      resolvePerson: (id: string) =>
+        id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null,
+      onOpenPerson,
+    };
+    const { rerender } = render(<RichTextEditor {...props} editable />);
+
+    expect(await screen.findByText('@Д. Соколова')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /DEV-14/ })).toBeNull();
+
+    rerender(<RichTextEditor {...props} editable linksWhileEditing />);
+    const mention = await screen.findByRole('link', { name: '@Д. Соколова' });
+    await user.click(mention);
+    expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
+    expect(screen.getByRole('link', { name: /DEV-14/ })).toHaveAttribute('href', '/t/DEV-14');
+  });
+
   // TipTap сам `disabled` не ставит: флажок оставался в обходе Tab, и Space
   // переключал его и тут же откатывал. Режим меняется без пересоздания пунктов.
   it('takes the checklist checkbox out of reach while reading', async () => {
