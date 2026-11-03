@@ -8,6 +8,19 @@ const rules = readScssRules('src/core/Comment/styles.scss');
  * Числа K-16 из проекта Claude Design (кадры NF-07, TaskDrawer): jsdom стилей
  * не применяет, и без этих проверок откат литерала оставлял бы CI зелёным.
  */
+describe('CommentMention tint (ревью #126)', () => {
+  it('держит тон 12 % и поля у упоминания-ссылки сильнее сброса ссылки', () => {
+    const tintRules = readScssRules('src/core/Comment/styles.scss');
+    expect(
+      scssDeclarations(tintRules, '.ambt-comment__mention--link.ambt-comment__mention--tint'),
+    ).toStrictEqual({
+      padding: '0 3px',
+      'border-radius': 'var(--rb)',
+      background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+    });
+  });
+});
+
 describe('Comment styles', () => {
   it('lays out the row of the frame', () => {
     expect(scssDeclarations(rules, `.${commentClassNames.root}`)).toStrictEqual({

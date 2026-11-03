@@ -131,6 +131,14 @@ button.ambt-comment__mention--link {
   cursor: pointer;
 }
 
+/* Тон у кликабельного упоминания (описание задачи — ссылка или кнопка):
+ * сброс подложки и полей выше сильнее бы не дал тона 12 % (ревью #126). */
+.ambt-comment__mention--link.ambt-comment__mention--tint {
+  padding: 0 3px;
+  border-radius: var(--rb);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 /* K-41: подчёркивание с отступом 3 и толщиной 1. */
 .ambt-comment__mention--link:hover {
   text-decoration: underline;

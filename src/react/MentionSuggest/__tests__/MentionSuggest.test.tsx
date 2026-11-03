@@ -611,6 +611,22 @@ describe('MentionSuggest (react) — pages', () => {
     );
   });
 
+  // Ревью #126: на прижатом листе со сноской прокручивается список, без потолка.
+  it('scrolls only the list over the note on a docked sheet', async () => {
+    await open({
+      presentation: 'sheet',
+      sheetBottom: 48,
+      note: 'Показаны первые 20 — уточните запрос',
+    });
+
+    const listbox = screen.getByRole('listbox', { name: 'Сослаться на страницу' });
+    expect(listbox).toHaveClass(mentionSuggestClassNames.listScroll);
+    expect(listbox.style.maxHeight).toBe('');
+    expect(screen.getByText('Показаны первые 20 — уточните запрос').previousElementSibling).toBe(
+      listbox,
+    );
+  });
+
   it('shows a skeleton while loading and keeps the label for screen readers', async () => {
     await open({ options: [], status: 'loading', loadingText: 'Загрузка…' });
 

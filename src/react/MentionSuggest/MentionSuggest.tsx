@@ -280,9 +280,11 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     // Прижатый лист (WK-14.6) мерится как меню «/»: до половины окна и видимой
     // полосы (план), без предела в пять строк — иначе на высоком телефоне он
     // так и не дорастал бы до своей высоты (ревью #113).
-    // Со сноской («первые 20», K-44) пять строк держит список, а не панель:
+    // Со сноской («первые 20», K-44) прокручивается список, а не панель:
     // иначе сноска уходила бы за край прокрутки, и сигнала «уточните запрос»
-    // не было бы видно. Предел панели по месту (план) сжимает всё целиком.
+    // не было бы видно. У панели список держит пять строк; у листа — без
+    // потолка, сжимается внутри его высоты (ревью #113, #126). Предел панели по
+    // месту (план) сжимает всё целиком.
     const rowsLimited = shown && dock === null;
     setLimit(rowsLimited && !withNote ? measureMentionLimit(panelRef.current) : null);
     setListLimit(rowsLimited && withNote ? measureMentionListLimit(listRef.current) : null);
@@ -401,9 +403,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         role="listbox"
         aria-label={label}
         className={
-          listLimit === null
-            ? view.listClassName
-            : `${view.listClassName} ${mentionSuggestClassNames.listScroll}`
+          withNote
+            ? `${view.listClassName} ${mentionSuggestClassNames.listScroll}`
+            : view.listClassName
         }
         style={listLimit === null ? undefined : { maxHeight: `${listLimit}px` }}
       >
