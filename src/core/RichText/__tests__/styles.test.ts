@@ -15,4 +15,22 @@ describe('RichText styles', () => {
       'white-space': 'pre',
     });
   });
+
+  // K-41: упоминание-ссылка в покое без подчёркивания — правило сильнее
+  // `.ambt-rich-text__content a`; подчёркивание — только при наведении.
+  it('держит упоминание-ссылку без подчёркивания в покое и подчёркивает при наведении', () => {
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__mention.ambt-rich-text__mention--link'),
+    ).toMatchObject({ 'text-decoration': 'none' });
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text__mention.ambt-rich-text__mention--link:hover'),
+    ).toStrictEqual({
+      'text-decoration': 'underline',
+      'text-decoration-thickness': '1px',
+      'text-underline-offset': '3px',
+    });
+    expect(scssDeclarations(rules, 'button.ambt-rich-text__mention--link')).toStrictEqual({
+      'line-height': 'normal',
+    });
+  });
 });

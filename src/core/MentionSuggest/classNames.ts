@@ -11,6 +11,8 @@ export const mentionSuggestClassNames = {
   /** Лист редактора на 375: во всю ширину над панелью и клавиатурой (WK-14.6). */
   rootDocked: 'ambt-mention--docked',
   list: 'ambt-mention__list',
+  /** Список со своей прокруткой — над сноской (K-44). */
+  listScroll: 'ambt-mention__list--scroll',
   option: 'ambt-mention__option',
   /** Пункт, на котором стоит выбор: стрелки, наведение, Enter выберет его. */
   optionActive: 'ambt-mention__option--active',

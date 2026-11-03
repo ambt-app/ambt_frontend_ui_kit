@@ -339,6 +339,22 @@ export const measureMentionLimit = (panel: HTMLElement | null): number | null =>
 };
 
 /**
+ * Высота списка под пять пунктов — когда под списком сноска (K-44, «первые
+ * 20»): прокручивается только список, сноска видна под ним. От верха списка до
+ * низа пятого пункта; пунктов меньше или нет раскладки (jsdom) — предела нет.
+ */
+export const measureMentionListLimit = (list: HTMLElement | null): number | null => {
+  const rows = list?.querySelectorAll<HTMLElement>('[role="option"]');
+  if (!list || !rows || rows.length <= MENTION_VISIBLE_OPTIONS) {
+    return null;
+  }
+  const last = rows[MENTION_VISIBLE_OPTIONS - 1] as HTMLElement;
+  const reach =
+    last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
+  return reach > 0 ? Math.ceil(reach) : null;
+};
+
+/**
  * Ширина панели по содержимому — для прижима у правого края окна. Мерится с
  * левым краем у нуля: у края окна ширина «по содержимому» ужалась бы до места,
  * что осталось справа. Без раскладки (jsdom) — нет замера.

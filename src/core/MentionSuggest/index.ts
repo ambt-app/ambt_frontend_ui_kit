@@ -6,6 +6,7 @@ export {
   MENTION_VISIBLE_OPTIONS,
   measureFixedOrigin,
   measureMentionLimit,
+  measureMentionListLimit,
   measureMentionWidth,
   planMentionSuggest,
   resolveMentionActiveIndex,

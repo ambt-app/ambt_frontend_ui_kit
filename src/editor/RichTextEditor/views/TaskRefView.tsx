@@ -3,6 +3,7 @@ import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import type { FC } from 'react';
 import { richTextClassNames } from '../../../core/RichText';
 import { useRichTextContext } from '../context';
+import { keepCaretOnMouseDown } from './interactive';
 
 /**
  * Ключ задачи в тексте — чип K-25 со статусом (WK-09). Задачи нет (`null` от
@@ -19,7 +20,12 @@ export const TaskRefView: FC<ReactNodeViewProps> = ({ node, editor }) => {
   const key = typeof node.attrs.key === 'string' ? node.attrs.key : '';
   const task = resolveTask?.(key) ?? null;
   return (
-    <NodeViewWrapper as="span" className={richTextClassNames.taskRef} data-task-key={key}>
+    <NodeViewWrapper
+      as="span"
+      className={richTextClassNames.taskRef}
+      data-task-key={key}
+      onMouseDown={editable && linksWhileEditing ? keepCaretOnMouseDown : undefined}
+    >
       {task === null ? (
         key
       ) : editable && !linksWhileEditing ? (

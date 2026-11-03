@@ -310,6 +310,7 @@ export {
   type MentionSuggestViewInput,
   measureFixedOrigin,
   measureMentionLimit,
+  measureMentionListLimit,
   measureMentionWidth,
   measureTextareaCaret,
   mentionSuggestClassNames,

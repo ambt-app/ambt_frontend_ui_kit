@@ -116,4 +116,23 @@ describe('TaskChip (react)', () => {
 
     expect(screen.getByRole('link', { name: 'Задача DEV-14' })).toBeInTheDocument();
   });
+
+  // Проверка #121: у недоступной задачи щелчок не открывает шторку.
+  it('drops the handlers of the consumer from an unavailable task', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <TaskChip
+        href="?task=SEC-2"
+        taskKey="SEC-2"
+        unavailable="noAccess"
+        onClick={onClick}
+        data-testid="chip"
+      />,
+    );
+
+    await user.click(screen.getByTestId('chip'));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByTestId('chip')).toHaveAttribute('data-testid', 'chip');
+  });
 });

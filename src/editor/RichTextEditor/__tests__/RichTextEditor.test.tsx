@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RichTextDocument } from '../model/types';
@@ -210,8 +210,11 @@ describe('RichTextEditor (react) — nodes', () => {
     expect(link).toHaveAttribute('href', `/wiki/p/12?user=${PERSON}`);
     await user.click(link);
     expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
-    // Бывший участник не кликается.
-    expect(screen.queryByRole('link', { name: /Former member|Бывший участник/ })).toBeNull();
+    // Бывший участник не кликается: ни ссылки, ни кнопки, хотя onOpenPerson передан.
+    const former = screen.getByText('@Former member');
+    expect(former.tagName).toBe('SPAN');
+    expect(former).not.toHaveClass('ambt-rich-text__mention--link');
+    expect(screen.queryByRole('button', { name: '@Former member' })).toBeNull();
 
     rerender(<RichTextEditor {...props} editable />);
     await waitFor(() => expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull());
@@ -511,5 +514,35 @@ describe('RichTextEditor (react) — code block in reading', () => {
 
     expect(field().querySelector('pre')).not.toHaveAttribute('tabindex');
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  /** WK-12: в правке нажатие по чипу и упоминанию не трогает каретку и выделение. */
+  describe('RichTextEditor (react) — links while editing keep the draft', () => {
+    it('keeps the focus and the caret on mousedown over a chip and a mention', async () => {
+      render(
+        <RichTextEditor
+          content={NODES}
+          label="Текст страницы"
+          editable
+          linksWhileEditing
+          {...resolvers}
+          resolvePerson={(id: string) =>
+            id === PERSON
+              ? {
+                  label: 'Д. Соколова',
+                  href: `/wiki/p/12?user=${PERSON}`,
+                  ariaLabel: 'Открыть карточку: Д. Соколова',
+                }
+              : null
+          }
+          onOpenPerson={vi.fn()}
+        />,
+      );
+
+      const mention = await screen.findByRole('link', { name: 'Открыть карточку: Д. Соколова' });
+      expect(fireEvent.mouseDown(mention)).toBe(false);
+      const chip = screen.getByRole('link', { name: /DEV-14/ });
+      expect(fireEvent.mouseDown(chip)).toBe(false);
+    });
   });
 });

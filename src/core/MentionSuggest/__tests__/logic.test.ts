@@ -6,6 +6,7 @@ import {
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   measureFixedOrigin,
+  measureMentionListLimit,
   planMentionSuggest,
   resolveMentionActiveIndex,
   resolveMentionKey,
@@ -486,5 +487,28 @@ describe('planMentionSuggest — max width', () => {
     });
 
     expect(plan.maxWidth).toBe(380);
+  });
+
+  describe('measureMentionListLimit (K-44)', () => {
+    it('reaches the bottom of the fifth option of the list', () => {
+      const list = document.createElement('div');
+      const rows = Array.from({ length: 7 }, (_, index) => {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'option');
+        row.getBoundingClientRect = () => ({ bottom: 100 + (index + 1) * 32 }) as DOMRect;
+        list.append(row);
+        return row;
+      });
+      list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+
+      expect(rows).toHaveLength(7);
+      expect(measureMentionListLimit(list)).toBe(160);
+    });
+
+    it('has no limit for five options or fewer', () => {
+      const list = document.createElement('div');
+      list.innerHTML = '<div role="option"></div>'.repeat(5);
+      expect(measureMentionListLimit(list)).toBeNull();
+    });
   });
 });

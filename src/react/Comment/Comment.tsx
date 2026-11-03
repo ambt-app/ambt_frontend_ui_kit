@@ -229,19 +229,30 @@ export const Comment: FC<CommentProps> = ({
 
 /** Упоминание в тексте комментария: «@К. Кузнецова» акцентом. */
 export const CommentMention: FC<CommentMentionProps> = ({
-  href,
-  onOpen,
+  href: hrefProp,
+  onOpen: onOpenProp,
   onClick,
+  tone = 'plain',
+  former = false,
   className,
   children,
   ...spanRest
 }) => {
+  // Бывший участник — текст: ни ссылки, ни кнопки (K-41).
+  const href = former ? undefined : hrefProp;
+  const onOpen = former ? undefined : onOpenProp;
   // Атрибуты описаны для `span`, а корнем бывает и ссылка, и кнопка: набор
   // общий (HTMLAttributes), различается только тип элемента в событиях.
   const rest = spanRest as HTMLAttributes<HTMLElement>;
   const handleClick = onClick as MouseEventHandler<HTMLElement> | undefined;
   const clickable = Boolean(href) || Boolean(onOpen);
-  const classes = [commentClassNames.mention, clickable && commentClassNames.mentionLink, className]
+  const classes = [
+    commentClassNames.mention,
+    clickable && commentClassNames.mentionLink,
+    tone === 'tint' && commentClassNames.mentionTint,
+    former && commentClassNames.mentionFormer,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
   if (href) {

@@ -310,7 +310,9 @@
 
 /* Кликабельное упоминание (ADR-074): вид прежний, у кнопки сняты поля и
  * рамка браузера; под курсором — подчёркивание, фокус — кольцо кита. */
-.ambt-rich-text__mention--link {
+/* Две ступени класса: правило ссылок текста (`.ambt-rich-text__content a`,
+ * 0-1-1) подчёркивало упоминание уже в покое; по K-41 — только при наведении. */
+.ambt-rich-text__mention.ambt-rich-text__mention--link {
   border: none;
   font: inherit;
   font-weight: 500;
@@ -319,14 +321,20 @@
   cursor: pointer;
 }
 
+/* Кнопка — строчный блок высотой в строку: тон 12 % закрашивал бы всю высоту
+ * строки (1.7). Своя высота строки — подложка по тексту, как у ссылки. */
+button.ambt-rich-text__mention--link {
+  line-height: normal;
+}
+
 /* K-41: подчёркивание с отступом 3 и толщиной 1. */
-.ambt-rich-text__mention--link:hover {
+.ambt-rich-text__mention.ambt-rich-text__mention--link:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
-.ambt-rich-text__mention--link:focus-visible {
+.ambt-rich-text__mention.ambt-rich-text__mention--link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

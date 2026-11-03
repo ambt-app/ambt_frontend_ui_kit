@@ -3,6 +3,7 @@ import type { FC, MouseEvent } from 'react';
 import { isPlainBreadcrumbClick } from '../../../core/Breadcrumbs/logic';
 import { richTextClassNames } from '../../../core/RichText';
 import { useRichTextContext } from '../context';
+import { keepCaretOnMouseDown } from './interactive';
 
 /**
  * Упоминание `@[uuid]` (K-29, WK-14): «@Д. Соколова» тоном 12 % --accent.
@@ -58,11 +59,23 @@ export const MentionView: FC<ReactNodeViewProps> = ({ node, editor }) => {
   return (
     <NodeViewWrapper as="span" data-mention-id={id}>
       {clickable && href ? (
-        <a className={className} href={href} onClick={onLinkClick}>
+        <a
+          className={className}
+          href={href}
+          aria-label={person.ariaLabel}
+          onMouseDown={editable ? keepCaretOnMouseDown : undefined}
+          onClick={onLinkClick}
+        >
           {text}
         </a>
       ) : clickable && onOpenPerson ? (
-        <button type="button" className={className} onClick={() => onOpenPerson(id)}>
+        <button
+          type="button"
+          className={className}
+          aria-label={person?.ariaLabel}
+          onMouseDown={editable ? keepCaretOnMouseDown : undefined}
+          onClick={() => onOpenPerson(id)}
+        >
           {text}
         </button>
       ) : (

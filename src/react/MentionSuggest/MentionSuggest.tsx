@@ -18,6 +18,7 @@ import {
   type MentionPlan,
   measureFixedOrigin,
   measureMentionLimit,
+  measureMentionListLimit,
   measureMentionWidth,
   measureTextareaCaret,
   mentionSuggestClassNames,
@@ -115,6 +116,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [plan, setPlan] = useState<MentionPlan | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  /** Предел списка в пять строк, когда под ним сноска: прокручивается только список. */
+  const [listLimit, setListLimit] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const withNote = view.showList && Boolean(note);
   /** Ширина панели по содержимому — прижим у правого края окна. */
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
 
@@ -275,9 +280,14 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     // Прижатый лист (WK-14.6) мерится как меню «/»: до половины окна и видимой
     // полосы (план), без предела в пять строк — иначе на высоком телефоне он
     // так и не дорастал бы до своей высоты (ревью #113).
-    setLimit(shown && dock === null ? measureMentionLimit(panelRef.current) : null);
+    // Со сноской («первые 20», K-44) пять строк держит список, а не панель:
+    // иначе сноска уходила бы за край прокрутки, и сигнала «уточните запрос»
+    // не было бы видно. Предел панели по месту (план) сжимает всё целиком.
+    const rowsLimited = shown && dock === null;
+    setLimit(rowsLimited && !withNote ? measureMentionLimit(panelRef.current) : null);
+    setListLimit(rowsLimited && withNote ? measureMentionListLimit(listRef.current) : null);
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan, liveReady, dock]);
+  }, [shown, options, status, plan, liveReady, dock, withNote]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {
@@ -385,7 +395,18 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     >
       {/* Список есть всегда — на него ссылается `aria-controls` поля; пустой —
           когда вместо выдачи строка состояния. */}
-      <div id={listId} role="listbox" aria-label={label} className={view.listClassName}>
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        className={
+          listLimit === null
+            ? view.listClassName
+            : `${view.listClassName} ${mentionSuggestClassNames.listScroll}`
+        }
+        style={listLimit === null ? undefined : { maxHeight: `${listLimit}px` }}
+      >
         {view.showList
           ? options.map((option, index) => {
               const optionView = resolveMentionOptionView({

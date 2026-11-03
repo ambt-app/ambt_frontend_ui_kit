@@ -76,4 +76,22 @@ describe('WikiPageChip (react)', () => {
     await user.click(screen.getByRole('link', { name: /Регламент/ }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  // Проверка #121: у недоступной страницы щелчок не открывает шторку.
+  it('drops the handlers of the consumer from an unavailable page', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <WikiPageChip
+        href="?wiki=91"
+        number="91"
+        unavailable="deleted"
+        onClick={onClick}
+        data-testid="chip"
+      />,
+    );
+
+    await user.click(screen.getByTestId('chip'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });

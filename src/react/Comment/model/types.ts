@@ -92,6 +92,13 @@ export interface CommentMentionProps extends HTMLAttributes<HTMLSpanElement> {
    * ссылка, без него — кнопка. Нет ни того, ни другого — текст (бывший участник).
    */
   onOpen?: () => void;
+  /**
+   * Вид: `plain` (по умолчанию) — акцент без подложки, как в комментарии
+   * (NF-07.32); `tint` — тон 12 % --accent, как в описании задачи (TW-14.53).
+   */
+  tone?: 'plain' | 'tint';
+  /** Бывший участник: --sub (у `tint` — плашка --s2), не ссылка и не кнопка (K-41). */
+  former?: boolean;
   children?: ReactNode;
 }
 

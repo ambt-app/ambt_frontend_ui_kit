@@ -1,6 +1,7 @@
 import { DeletedIcon, LockIcon, PageIcon } from '@ambt-app/icons/react';
 import type { FC } from 'react';
 import { resolveWikiPageChipNote, resolveWikiPageChipView } from '../../core';
+import { withoutHandlers } from '../shared/withoutHandlers';
 import type { WikiPageChipProps } from './model/types';
 
 const ICONS = { page: PageIcon, lock: LockIcon, deleted: DeletedIcon } as const;
@@ -59,8 +60,10 @@ export const WikiPageChip: FC<WikiPageChipProps> = ({
   // скринридер читает видимый текст целиком.
   if (!href || !view.interactive) {
     const { 'aria-label': _label, ...plain } = rest;
+    // Недоступная страница — не ссылка и не кнопка: обработчики снимаются.
+    const attrs = view.interactive ? plain : withoutHandlers(plain);
     return (
-      <span {...plain} className={view.rootClassName}>
+      <span {...attrs} className={view.rootClassName}>
         {body}
       </span>
     );

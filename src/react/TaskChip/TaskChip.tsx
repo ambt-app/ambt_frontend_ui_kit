@@ -13,6 +13,7 @@ import {
   type TaskChipType,
   taskChipClassNames,
 } from '../../core';
+import { withoutHandlers } from '../shared/withoutHandlers';
 import type { TaskChipProps } from './model/types';
 
 const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
@@ -31,8 +32,8 @@ const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
  * её доступное имя — «ключ · название · статус» целиком, даже когда название
  * на экране обрезано. Без `href` — текст.
  *
- * `unavailable` (AMBT-171) — «Нет доступа» или «Удалено»: ключ, замок или
- * корзина и подпись `noAccessLabel` / `deletedLabel`; название, тип и статус
+ * `unavailable` (K-39) — «нет доступа» или «удалена»: ключ,
+ * «· подпись» (`noAccessLabel` с замком, `deletedLabel` без иконки); название, тип и статус
  * не рисуются.
  */
 export const TaskChip: FC<TaskChipProps> = ({
@@ -95,8 +96,11 @@ export const TaskChip: FC<TaskChipProps> = ({
   // читает его целиком, а имя у безролевого узла не допускается — `aria-label`
   // здесь не ставится. Остальные атрибуты и обработчики — на корень.
   if (!href || !view.interactive) {
+    // Недоступная задача — не ссылка: обработчики снимаются (K-39). Живая без
+    // адреса — текст с обработчиками потребителя, как раньше.
+    const attrs = view.interactive ? rest : withoutHandlers(rest);
     return (
-      <span {...rest} className={view.rootClassName}>
+      <span {...attrs} className={view.rootClassName}>
         {body}
       </span>
     );
