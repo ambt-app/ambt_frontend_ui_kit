@@ -1,6 +1,8 @@
 import {
   type FC,
+  type HTMLAttributes,
   type KeyboardEvent,
+  type MouseEventHandler,
   type Ref,
   useCallback,
   useEffect,
@@ -229,10 +231,15 @@ export const Comment: FC<CommentProps> = ({
 export const CommentMention: FC<CommentMentionProps> = ({
   href,
   onOpen,
+  onClick,
   className,
   children,
-  ...rest
+  ...spanRest
 }) => {
+  // Атрибуты описаны для `span`, а корнем бывает и ссылка, и кнопка: набор
+  // общий (HTMLAttributes), различается только тип элемента в событиях.
+  const rest = spanRest as HTMLAttributes<HTMLElement>;
+  const handleClick = onClick as MouseEventHandler<HTMLElement> | undefined;
   const clickable = Boolean(href) || Boolean(onOpen);
   const classes = [commentClassNames.mention, clickable && commentClassNames.mentionLink, className]
     .filter(Boolean)
@@ -244,7 +251,8 @@ export const CommentMention: FC<CommentMentionProps> = ({
         href={href}
         className={classes}
         onClick={(event) => {
-          if (!onOpen || !isPlainBreadcrumbClick(event)) {
+          handleClick?.(event);
+          if (event.defaultPrevented || !onOpen || !isPlainBreadcrumbClick(event)) {
             return;
           }
           event.preventDefault();
@@ -257,13 +265,24 @@ export const CommentMention: FC<CommentMentionProps> = ({
   }
   if (onOpen) {
     return (
-      <button {...rest} type="button" className={classes} onClick={onOpen}>
+      <button
+        {...rest}
+        type="button"
+        className={classes}
+        onClick={(event) => {
+          handleClick?.(event);
+          if (!event.defaultPrevented) {
+            onOpen();
+          }
+        }}
+      >
         {children}
       </button>
     );
   }
   return (
-    <span {...rest} className={classes}>
+    // Текст — как раньше: атрибуты и обработчики потребителя на корне.
+    <span {...spanRest} {...{ onClick }} className={classes}>
       {children}
     </span>
   );

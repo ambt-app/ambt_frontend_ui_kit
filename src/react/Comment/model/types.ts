@@ -78,7 +78,13 @@ export interface CommentProps
  * Атрибуты и обработчики ложатся на корень в любом виде — текст, ссылка или
  * кнопка; поэтому тип — общий `HTMLElement`.
  */
-export interface CommentMentionProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+/**
+ * Тип прежний — атрибуты `span` и `onClick` (ревью #124: сужение ломало
+ * потребителей без мажора). Атрибуты ложатся на корень в любом виде — текст,
+ * ссылка или кнопка; `onClick` потребителя зовётся первым, и его
+ * `preventDefault()` отменяет открытие карточки.
+ */
+export interface CommentMentionProps extends HTMLAttributes<HTMLSpanElement> {
   /**
    * Адрес карточки человека — упоминание становится ссылкой (ADR-074,
    * решение 2): `entityDrawerHref({ kind: 'user', ref: id })`. Ctrl/Cmd/Shift и

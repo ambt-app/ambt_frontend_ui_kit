@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type MouseEvent, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { avatarClassNames, badgeClassNames, commentClassNames } from '../../../core';
 import { Comment, CommentLink, CommentMention } from '../Comment';
@@ -332,6 +332,28 @@ describe('CommentMention and CommentLink (react)', () => {
     rerender(<CommentMention>@Бывший участник</CommentMention>);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  // Ревью #124: onClick потребителя остаётся в типе и зовётся первым;
+  // его preventDefault() отменяет открытие карточки.
+  it('calls the onClick of the consumer first and lets it cancel opening', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const onClick = vi.fn((event: MouseEvent<HTMLSpanElement>) => event.preventDefault());
+    const { rerender } = render(
+      <CommentMention onOpen={onOpen} onClick={onClick}>
+        @К. Кузнецова
+      </CommentMention>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '@К. Кузнецова' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+
+    const plain = vi.fn();
+    rerender(<CommentMention onClick={plain}>@Бывший участник</CommentMention>);
+    await user.click(screen.getByText('@Бывший участник'));
+    expect(plain).toHaveBeenCalledTimes(1);
   });
 
   // ADR-064: http(s) — ссылка в новой вкладке без доступа к открывшему окну.
