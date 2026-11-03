@@ -608,6 +608,22 @@ describe('RichTextEditor (react) — links while editing keep the draft', () => 
     expect(field().querySelectorAll('p')).toHaveLength(2);
   });
 
+  // Ревью #126: в Chrome Enter на кнопке внутри атома не даёт click — его
+  // нажимает узел; user-event синтезирует click сам, поэтому здесь — голый
+  // keydown, а повторного нажатия нет.
+  it('clicks a focused mention button on a bare Enter keydown once', async () => {
+    const { onOpenPerson } = renderLinks({ href: false });
+    const mention = await screen.findByRole('button', { name: 'Открыть карточку: Д. Соколова' });
+    act(() => mention.focus());
+
+    const enter = fireEvent.keyDown(mention, { key: 'Enter' });
+    expect(enter).toBe(false);
+    expect(onOpenPerson).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(mention, { key: 'Enter', shiftKey: true });
+    expect(onOpenPerson).toHaveBeenCalledTimes(1);
+  });
+
   // Выделение в тексте осталось, фокус — на ссылке: Backspace из раскладки
   // ProseMirror (`deleteSelection`) стёр бы выделенное.
   it('keeps the text on Backspace over a focused link', async () => {

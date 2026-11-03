@@ -34,6 +34,33 @@ export const isInteractiveEvent = (dom: Node, event: Event): boolean => {
 };
 
 /**
+ * Enter на кнопке узла в фокусе (упоминание без `href`): внутри атома
+ * ProseMirror (`contenteditable="false"`) Chrome не превращает его в `click` —
+ * пробел превращает, Enter на ссылке переходит сам. Поэтому Enter на кнопке
+ * нажимает её сам и отменяет умолчание, чтобы не нажать дважды там, где
+ * браузер это делает (ревью #126). Пробел и ссылку не трогает.
+ */
+const activateButtonOnEnter = (event: Event): void => {
+  if (
+    event.type !== 'keydown' ||
+    !(event instanceof KeyboardEvent) ||
+    event.key !== 'Enter' ||
+    event.isComposing ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  ) {
+    return;
+  }
+  const button = interactiveTarget(event.target);
+  if (button instanceof HTMLButtonElement && !button.disabled) {
+    event.preventDefault();
+    button.click();
+  }
+};
+
+/**
  * Рендерер узла со ссылкой или кнопкой внутри (упоминание, чип задачи):
  * события из них ProseMirror не видит (`isInteractiveEvent`), остальные решает
  * умолчание TipTap. Опция `stopEvent` рендерера заменила бы умолчание целиком —
@@ -58,6 +85,7 @@ export const withInteractiveEvents =
       if (event.type === 'beforeinput') {
         event.preventDefault();
       }
+      activateButtonOnEnter(event);
       return true;
     };
     return view;
