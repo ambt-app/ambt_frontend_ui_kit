@@ -23,7 +23,7 @@ export interface DrawerProps
   side?: DrawerSide;
   /**
    * Ширина панели справа: `default` — 760 (задача, организация), `narrow` —
-   * 480 (карточка человека, ADR-074). На ≤ 767 — во всю ширину; у `side="left"`
+   * 440 (карточка человека, ADR-074; K-42). На ≤ 767 — во всю ширину; у `side="left"`
    * не действует.
    */
   width?: DrawerWidth;
