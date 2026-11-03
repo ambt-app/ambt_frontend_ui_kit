@@ -1,47 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
-import { personCardClassNames } from '../classNames';
+import { personCardClassNames as cls } from '../classNames';
 
 const rules = readScssRules('src/core/PersonCard/styles.scss');
 
-/** Карточка человека в панели `flush` (ADR-074, решение 9). jsdom стилей не применяет. */
+/** Карточка человека в панели flush (K-40, NF-16). jsdom стилей не применяет. */
 describe('PersonCard styles', () => {
-  it('берёт поля панели шторки: 26 30, на 375 — 20 16', () => {
-    expect(scssDeclarations(rules, `.${personCardClassNames.root}`)).toMatchObject({
+  it('держит шапку вне прокрутки, тело прокручивается', () => {
+    expect(scssDeclarations(rules, `.${cls.root}`)).toMatchObject({
       height: '100%',
       'min-height': '0',
+    });
+    expect(scssDeclarations(rules, `.${cls.head}`)).toMatchObject({
+      flex: 'none',
       padding: '26px 30px 0',
     });
-    expect(
-      scssDeclarations(rules, `@media (max-width: 767px) .${personCardClassNames.root}`),
-    ).toStrictEqual({ padding: '20px 16px 0' });
-  });
-
-  // Ревью #123: панель flush не прокручивается — прокрутка под «Закрыть».
-  it('прокручивает всё под «Закрыть», а кнопку оставляет на экране', () => {
-    expect(scssDeclarations(rules, `.${personCardClassNames.scroll}`)).toMatchObject({
-      flex: '1 1 auto',
-      'min-height': '0',
+    expect(scssDeclarations(rules, `.${cls.body}`)).toMatchObject({
       'overflow-y': 'auto',
       'overscroll-behavior': 'contain',
-    });
-    expect(scssDeclarations(rules, `.${personCardClassNames.top}`)).toMatchObject({ flex: 'none' });
-  });
-
-  it('набирает имя заголовком шторки', () => {
-    expect(scssDeclarations(rules, `.${personCardClassNames.name}`)).toMatchObject({
-      'font-family': 'var(--fd)',
-      'font-size': 'calc(19px * var(--fdx))',
-      'font-weight': 'var(--fwd)',
+      padding: '20px 30px 24px',
+      gap: '20px',
     });
   });
 
-  it('ставит подпись сведения над значением на 375', () => {
-    expect(scssDeclarations(rules, `.${personCardClassNames.fact}`)).toMatchObject({
-      'grid-template-columns': '120px minmax(0, 1fr)',
+  it('кладёт сведения плашкой --s2 в две колонки, на 375 — в одну', () => {
+    expect(scssDeclarations(rules, `.${cls.facts}`)).toMatchObject({
+      'grid-template-columns': '1fr 1fr',
+      gap: '12px 16px',
+      padding: '14px 16px',
+      background: 'var(--s2)',
+      'border-radius': 'var(--rc)',
     });
-    expect(
-      scssDeclarations(rules, `@media (max-width: 767px) .${personCardClassNames.fact}`),
-    ).toStrictEqual({ 'grid-template-columns': 'minmax(0, 1fr)', gap: '2px' });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.facts}`)).toStrictEqual({
+      'grid-template-columns': '1fr',
+    });
+  });
+
+  it('ставит строки задач 40 с линией сверху, на 375 — 44', () => {
+    expect(scssDeclarations(rules, `.${cls.row}`)).toMatchObject({
+      'min-height': '40px',
+      'border-top': 'var(--bw) solid var(--line)',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.row}`)).toStrictEqual({
+      'min-height': '44px',
+    });
   });
 });

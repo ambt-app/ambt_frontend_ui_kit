@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { personCardClassNames } from '../../../core';
-import { PersonCard, PersonCardSection } from '../PersonCard';
+import { avatarClassNames, personCardClassNames as cls } from '../../../core';
+import { PersonCard, PersonCardMore, PersonCardSection, PersonCardTask } from '../PersonCard';
 
 describe('PersonCard (react)', () => {
   it('shows the person with the facts that have a value', () => {
@@ -10,88 +10,104 @@ describe('PersonCard (react)', () => {
       <PersonCard
         name="Дарья Соколова"
         initials="ДС"
-        position="Ведущий инженер"
-        email="d.sokolova@example.com"
+        position="Фронтенд-разработчик"
+        email="d.sokolova@taiga.team"
+        memberRole="Участник"
         department="Разработка"
-        memberRole="Администратор"
         emailLabel="Почта"
-        departmentLabel="Отдел"
         roleLabel="Роль"
+        departmentLabel="Отдел"
       />,
     );
 
     const card = screen.getByRole('article', { name: 'Дарья Соколова' });
-    expect(within(card).getByText('Ведущий инженер')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'd.sokolova@example.com' })).toHaveAttribute(
+    expect(within(card).getByText('Фронтенд-разработчик')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'd.sokolova@taiga.team' })).toHaveAttribute(
       'href',
-      'mailto:d.sokolova@example.com',
+      'mailto:d.sokolova@taiga.team',
     );
     expect(within(card).getByText('Отдел').nextElementSibling).toHaveTextContent('Разработка');
-    // Дата вступления не пришла — строки нет.
     expect(within(card).queryByText('Member since')).toBeNull();
+    expect(card.querySelector(`.${avatarClassNames.size76}`)).toHaveTextContent('ДС');
   });
 
-  it('renders the product blocks and closes the drawer', async () => {
+  it('renders the tasks block with rows, more and closes the drawer', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
-      <PersonCard name="Дарья Соколова" onClose={onClose} closeLabel="Закрыть">
+      <PersonCard name="Тимур Алиев" onClose={onClose} closeLabel="Закрыть">
         <PersonCardSection title="Задачи">
-          <ul>
-            <li>DEV-14</li>
-          </ul>
+          <PersonCardTask
+            href="?task=DEV-14"
+            taskKey="DEV-14"
+            title="Перенести авторизацию на новый шлюз"
+            type="bug"
+            status="В работе"
+            statusTone="progress"
+          />
+          <PersonCardMore href="/tracker/tasks?assignee=ta">Ещё 3 в трекере</PersonCardMore>
         </PersonCardSection>
       </PersonCard>,
     );
 
-    expect(screen.getByRole('region', { name: 'Задачи' })).toHaveTextContent('DEV-14');
+    const block = screen.getByRole('region', { name: 'Задачи' });
+    const row = within(block).getByRole('link', {
+      name: 'DEV-14 · Перенести авторизацию на новый шлюз · В работе',
+    });
+    expect(row.querySelector(`.${cls.rowTypeBug} svg`)).not.toBeNull();
+    expect(row.querySelector(`.${cls.rowDotProgress}`)).not.toBeNull();
+    expect(within(block).getByRole('link', { name: 'Ещё 3 в трекере' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Закрыть/ }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shows placeholders and no data while loading', () => {
-    const { container } = render(
-      <PersonCard status="loading" name="Дарья" email="d@example.com" loadingLabel="Загрузка">
-        <PersonCardSection title="Задачи">DEV-14</PersonCardSection>
+  it('says the block is empty', () => {
+    render(
+      <PersonCard name="Дарья Соколова">
+        <PersonCardSection title="Задачи" emptyText="Открытых задач нет" />
       </PersonCard>,
     );
 
-    const card = screen.getByRole('article', { name: 'Загрузка' });
-    expect(card).toHaveAttribute('aria-busy', 'true');
-    expect(container.querySelectorAll(`.${personCardClassNames.placeholder}`)).toHaveLength(2);
-    expect(card).not.toHaveTextContent('Дарья');
-    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Задачи' })).toHaveTextContent('Открытых задач нет');
   });
 
-  it('shows a former member without any data', () => {
-    render(
-      <PersonCard status="former" name="Дарья Соколова" email="d@example.com">
+  it('shows a former member with the placeholder and no data', () => {
+    const { container } = render(
+      <PersonCard
+        status="former"
+        name="Дарья Соколова"
+        email="d@taiga.team"
+        formerLabel="Бывший участник"
+      >
         <PersonCardSection title="Задачи">DEV-14</PersonCardSection>
       </PersonCard>,
     );
 
-    const status = screen.getByRole('status', { name: 'Former member' });
-    expect(status).not.toHaveTextContent('Дарья');
-    expect(status).not.toHaveTextContent('d@example.com');
+    const card = screen.getByRole('article', { name: 'Бывший участник' });
+    expect(card).not.toHaveTextContent('Дарья');
+    expect(card).not.toHaveTextContent('d@taiga.team');
+    expect(container.querySelector(`.${avatarClassNames.former} svg`)).not.toBeNull();
     expect(screen.queryByText('DEV-14')).toBeNull();
   });
 
-  // Ревью #123: атрибуты потребителя не пропадают при переходе в состояние.
-  it('keeps the attributes of the consumer in the former and error states', () => {
-    const { rerender } = render(<PersonCard status="former" id="card" data-testid="card" />);
+  it('shows a busy skeleton while loading', () => {
+    render(<PersonCard status="loading" name="Дарья" loadingLabel="Загрузка" />);
 
-    expect(screen.getByTestId('card')).toHaveAttribute('id', 'card');
-    expect(screen.getByTestId('card')).toHaveAttribute('role', 'status');
-
-    rerender(<PersonCard status="error" id="card" data-testid="card" />);
-    expect(screen.getByRole('status', { name: "Couldn't load" })).toHaveAttribute('id', 'card');
+    expect(screen.getByRole('status', { name: 'Загрузка' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('Дарья')).toBeNull();
   });
 
-  it('offers retry after an error', async () => {
+  it('shows no access and offers retry after an error', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
-    render(<PersonCard status="error" onRetry={onRetry} retryLabel="Повторить" />);
+    const { rerender } = render(
+      <PersonCard status="noAccess" stateTitle="Нет доступа" id="card" />,
+    );
 
+    expect(screen.getByRole('status', { name: 'Нет доступа' })).toHaveAttribute('id', 'card');
+
+    rerender(<PersonCard status="error" onRetry={onRetry} retryLabel="Повторить" id="card" />);
+    expect(screen.getByRole('alert', { name: "Couldn't load" })).toHaveAttribute('id', 'card');
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

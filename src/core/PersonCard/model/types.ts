@@ -1,13 +1,14 @@
 /**
- * Состояние карточки человека (ADR-074, решение 9): `ready` — данные есть,
- * `loading` — грузятся, `former` — бывший участник (нет в организации
- * вызывающего), `error` — не удалось загрузить.
+ * Состояние карточки человека (K-40, NF-16): `ready` — данные есть,
+ * `loading` — скелет, `former` — бывший участник (заглушка и подпись, без
+ * данных и сырого id), `noAccess` — нет доступа (вызывающий не в организации),
+ * `error` — не удалось загрузить.
  */
-export type PersonCardStatus = 'ready' | 'loading' | 'former' | 'error';
+export type PersonCardStatus = 'ready' | 'loading' | 'former' | 'noAccess' | 'error';
 
 /** Строка сведений: подпись и значение; пустое значение строку не рисует. */
 export interface PersonCardFactInput {
-  key: 'email' | 'department' | 'role' | 'joined';
+  key: 'email' | 'role' | 'department' | 'joined';
   value?: string;
 }
 
@@ -20,14 +21,13 @@ export interface PersonCardViewInput {
 
 export interface PersonCardView {
   rootClassName: string;
-  /** Карточка с данными или их заглушкой; иначе — общий вид состояния шторки. */
+  /** Шапка и тело карточки; иначе — общий вид состояния шторки (`stateKind`). */
   showCard: boolean;
-  /** Заглушки вместо имени и сведений. */
-  loading: boolean;
-  /** Ключ состояния шторки для `former` и `error`. */
-  stateKind: 'former' | 'error' | null;
-  /** Строки сведений с непустым значением — в порядке входа. */
+  /** Ключ состояния шторки: `loading`, `noAccess`, `error`. */
+  stateKind: 'loading' | 'noAccess' | 'error' | null;
+  /** Бывший участник: заглушка вместо аватара, без должности, сведений и блоков. */
+  former: boolean;
+  /** Сведения с непустым значением — в порядке кадра. */
   facts: PersonCardFactInput[];
-  /** Блоки продуктов: только у готовой карточки. */
   showBlocks: boolean;
 }

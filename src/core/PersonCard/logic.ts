@@ -2,10 +2,11 @@ import { personCardClassNames } from './classNames';
 import type { PersonCardView, PersonCardViewInput } from './model/types';
 
 /**
- * Карточка человека в шторке хоста (ADR-074, решение 9): аватар, имя,
- * должность, почта, отдел, роль, дата вступления и слоты блоков продуктов
- * («Задачи»). Данные приносит хост (`GET /api/organization/members/{id}/card`);
- * бывший участник и сбой — общий вид состояния шторки, без данных и сырого id.
+ * Карточка человека в шторке хоста (K-40, NF-16; EntityDrawer `kind="person"`):
+ * аватар 76, имя, должность, сведения плашкой (почта, роль, отдел, дата
+ * вступления) и блоки продуктов — слоты трекера и вики. Данные приносит хост
+ * (`GET /api/organization/members/{id}/card`); загрузка, «Нет доступа» и сбой
+ * — общий вид состояния шторки (K-43).
  */
 export const resolvePersonCardView = ({
   status = 'ready',
@@ -13,13 +14,15 @@ export const resolvePersonCardView = ({
   hasBlocks,
   className,
 }: PersonCardViewInput): PersonCardView => {
-  const showCard = status === 'ready' || status === 'loading';
+  const former = status === 'former';
+  const stateKind =
+    status === 'loading' || status === 'noAccess' || status === 'error' ? status : null;
 
   return {
     rootClassName: [personCardClassNames.root, className].filter(Boolean).join(' '),
-    showCard,
-    loading: status === 'loading',
-    stateKind: status === 'former' || status === 'error' ? status : null,
+    showCard: stateKind === null,
+    stateKind,
+    former,
     facts: status === 'ready' ? facts.filter((fact) => Boolean(fact.value?.trim())) : [],
     showBlocks: status === 'ready' && hasBlocks,
   };

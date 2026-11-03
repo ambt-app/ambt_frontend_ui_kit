@@ -6,11 +6,19 @@
  */
 export const entityDrawerStateClassNames = {
   root: 'ambt-entity-state',
-  top: 'ambt-entity-state__top',
+  head: 'ambt-entity-state__head',
   close: 'ambt-entity-state__close',
   body: 'ambt-entity-state__body',
+  panel: 'ambt-entity-state__panel',
   icon: 'ambt-entity-state__icon',
   title: 'ambt-entity-state__title',
   text: 'ambt-entity-state__text',
-  actions: 'ambt-entity-state__actions',
+  action: 'ambt-entity-state__action',
+  skeleton: 'ambt-entity-state__skeleton',
+  bar: 'ambt-entity-state__bar',
+  barAvatar: 'ambt-entity-state__bar--avatar',
+  barOverline: 'ambt-entity-state__bar--overline',
+  barTitle: 'ambt-entity-state__bar--title',
+  barMeta: 'ambt-entity-state__bar--meta',
+  barLine: 'ambt-entity-state__bar--line',
 } as const;

@@ -227,6 +227,7 @@ export {
 export {
   ENTITY_DRAWER_STATE_TITLES,
   type EntityDrawerStateKind,
+  type EntityDrawerStateShape,
   type EntityDrawerStateView,
   type EntityDrawerStateViewInput,
   entityDrawerStateClassNames,

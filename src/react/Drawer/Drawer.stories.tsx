@@ -239,7 +239,7 @@ export const TaskCardWithComposer: Story = {
 };
 
 /**
- * Узкая шторка `width="narrow"` — 480, под карточку человека (ADR-074). На
+ * Узкая шторка `width="narrow"` — 440 (K-42), под карточку человека (ADR-074). На
  * ≤ 767 панель во всю ширину, как и обычная.
  */
 export const Narrow: Story = {

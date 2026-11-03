@@ -2,50 +2,43 @@ import { describe, expect, it } from 'vitest';
 import { entityDrawerStateClassNames } from '../classNames';
 import { resolveEntityDrawerStateView } from '../logic';
 
-/** Общий вид состояний шторки сущности (ADR-074, решение 3, п. 8). */
+/** Общий вид состояний шторки сущности (K-43). */
 describe('resolveEntityDrawerStateView', () => {
   it.each([
     ['noAccess', 'lock'],
-    ['deleted', 'trash'],
-    ['error', 'warning'],
-    ['former', 'user'],
-  ] as const)('draws %s with the %s icon and no spinner', (state, icon) => {
-    expect(resolveEntityDrawerStateView({ state, hasClose: false, hasRetry: false })).toMatchObject(
-      {
-        icon,
-        showSpinner: false,
-      },
+    ['deleted', 'deleted'],
+    ['trashed', 'trash'],
+    ['error', null],
+    ['empty', null],
+  ] as const)('draws %s with the %s icon in a status panel', (state, icon) => {
+    expect(resolveEntityDrawerStateView({ state, hasRetry: false })).toMatchObject({
+      icon,
+      showSkeleton: false,
+      role: 'status',
+    });
+  });
+
+  it('shows a skeleton while loading', () => {
+    expect(resolveEntityDrawerStateView({ state: 'loading', hasRetry: false })).toMatchObject({
+      icon: null,
+      showSkeleton: true,
+    });
+  });
+
+  it('offers retry only on error with a handler and alerts then', () => {
+    expect(resolveEntityDrawerStateView({ state: 'error', hasRetry: true })).toMatchObject({
+      showRetry: true,
+      role: 'alert',
+    });
+    expect(resolveEntityDrawerStateView({ state: 'noAccess', hasRetry: true }).showRetry).toBe(
+      false,
     );
   });
 
-  it('shows a spinner instead of an icon while loading', () => {
+  it('keeps the class of the consumer', () => {
     expect(
-      resolveEntityDrawerStateView({ state: 'loading', hasClose: false, hasRetry: false }),
-    ).toMatchObject({ icon: null, showSpinner: true });
-  });
-
-  it('offers retry only on error with a handler', () => {
-    expect(
-      resolveEntityDrawerStateView({ state: 'error', hasClose: false, hasRetry: true }).showRetry,
-    ).toBe(true);
-    expect(
-      resolveEntityDrawerStateView({ state: 'error', hasClose: false, hasRetry: false }).showRetry,
-    ).toBe(false);
-    expect(
-      resolveEntityDrawerStateView({ state: 'noAccess', hasClose: false, hasRetry: true })
-        .showRetry,
-    ).toBe(false);
-  });
-
-  it('draws the close row only with a handler and keeps the class of the consumer', () => {
-    const view = resolveEntityDrawerStateView({
-      state: 'deleted',
-      hasClose: true,
-      hasRetry: false,
-      className: 'extra',
-    });
-
-    expect(view.showClose).toBe(true);
-    expect(view.rootClassName).toBe(`${entityDrawerStateClassNames.root} extra`);
+      resolveEntityDrawerStateView({ state: 'deleted', hasRetry: false, className: 'x' })
+        .rootClassName,
+    ).toBe(`${entityDrawerStateClassNames.root} x`);
   });
 });

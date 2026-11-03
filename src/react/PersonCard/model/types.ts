@@ -1,47 +1,46 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import type { PersonCardStatus } from '../../../core';
+import type { PersonCardStatus, TaskChipStatusTone, TaskChipType } from '../../../core';
 
 export type { PersonCardStatus };
 
 export interface PersonCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /**
-   * Состояние (ADR-074, решение 9): `ready` (по умолчанию), `loading` —
-   * заглушки, `former` — «Бывший участник» без данных, `error` — «Не удалось
-   * загрузить» с `onRetry`.
+   * Состояние (K-40, NF-16): `ready` (по умолчанию); `loading` — скелет;
+   * `former` — «Бывший участник» с заглушкой; `noAccess` — «Нет доступа»;
+   * `error` — «Не удалось загрузить» с `onRetry`.
    */
   status?: PersonCardStatus;
   /** Имя и фамилия одной строкой — заголовок карточки. */
   name?: string;
-  /** Инициалы для плашки 64, если нет фотографии. */
+  /** Инициалы для плашки 76, если нет фотографии. */
   initials?: string;
-  /** Фотография (`<img>`) вместо инициалов: кладётся в плашку `Avatar` 64. */
-  avatar?: ReactNode;
+  /** Фотография — адрес; плашка 76 с обрезкой радиусом (K-46). */
+  avatarSrc?: string;
   /** Должность — строкой под именем. */
   position?: string;
   /** Почта — ссылкой `mailto:`. */
   email?: string;
+  /** Роль в организации, уже переведённая. Не `role`: это имя ARIA-атрибута корня. */
+  memberRole?: string;
   /** Отдел (у человека он один). */
   department?: string;
-  /**
-   * Роль в организации, уже переведённая: «Администратор». Не `role`: это имя
-   * ARIA-атрибута корня.
-   */
-  memberRole?: string;
   /** Дата вступления, уже отформатированная продуктом. */
   joined?: string;
   /** Подписи сведений. Кит без словаря — умолчания английские. */
   emailLabel?: string;
-  departmentLabel?: string;
   roleLabel?: string;
+  departmentLabel?: string;
   joinedLabel?: string;
-  /** Закрыть шторку. Есть — сверху «Закрыть ✕»: панель `flush`, шапки кита нет. */
+  /** Имя бывшего участника вместо имени. По умолчанию `Former member`. */
+  formerLabel?: string;
+  /** Закрыть шторку. Есть — в шапке «Закрыть ✕»: панель `flush`, шапки кита нет. */
   onClose?: () => void;
   /** Видимая подпись закрытия. По умолчанию `Close`. */
   closeLabel?: string;
   /** Повторить загрузку — у `error`. */
   onRetry?: () => void;
   retryLabel?: string;
-  /** Заголовок и пояснение состояний `former` и `error`; умолчания — у `EntityDrawerState`. */
+  /** Заголовок и строка состояний `noAccess` и `error`; умолчания — у `EntityDrawerState`. */
   stateTitle?: string;
   stateDescription?: ReactNode;
   /** Имя для скринридера, пока грузится. По умолчанию `Loading`. */
@@ -56,5 +55,28 @@ export interface PersonCardProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
 export interface PersonCardSectionProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /** Подпись блока: «Задачи». */
   title: string;
+  /** Блок пуст — строка 13 --sub: «Открытых задач нет». */
+  emptyText?: string;
+  /** Строки (`PersonCardTask`) и «Ещё N» (`PersonCardMore`). */
   children?: ReactNode;
+}
+
+/** Строка задачи в блоке «Задачи» (NF-16.1): тип, ключ, название, статус. */
+export interface PersonCardTaskProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
+  /** Адрес шторки задачи (`entityDrawerHref`); обычный клик перехватывает потребитель. */
+  href?: string;
+  taskKey: string;
+  title: string;
+  /** Тип — иконка 14 его цветом. */
+  type?: TaskChipType;
+  /** Статус словом: «В работе». */
+  status?: string;
+  /** Категория колонки — цвет точки. По умолчанию `todo`. */
+  statusTone?: TaskChipStatusTone;
+}
+
+/** «Ещё N в трекере» — строка-ссылка в конце блока. */
+export interface PersonCardMoreProps extends HTMLAttributes<HTMLElement> {
+  href?: string;
+  children: ReactNode;
 }

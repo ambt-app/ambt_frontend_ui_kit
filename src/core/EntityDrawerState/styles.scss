@@ -1,37 +1,40 @@
 /* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
  * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
 
-/* Состояние шторки сущности (ADR-074): стоит прямо в панели `flush`, поэтому
- * поля — поля панели шторки кита, 26 30 (375 — 20 16). */
+/* Состояние шторки сущности (K-43, EntityDrawer): стоит прямо в панели
+ * `flush` — колонка в высоту панели: шапка, тело с прокруткой. */
 .ambt-entity-state {
   display: flex;
   box-sizing: border-box;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: 26px 30px 0;
   color: var(--ink);
   font-family: var(--fb);
 }
 
-.ambt-entity-state__top {
+/* Шапка: поля 26 30 0 (375 — 16 16 0), «Закрыть ✕» справа; при загрузке
+ * слева — скелет шапки. */
+.ambt-entity-state__head {
   display: flex;
   flex: none;
-  justify-content: flex-end;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 26px 30px 0;
 }
 
-/* «Закрыть ✕» — рецепт кнопки шапки шторки: моно-капс 11, трекинг 0.08em,
- * поля 6 10. */
+/* «Закрыть ✕» шапки шторки сущности: моно-капс 11 --sub, трекинг 0.06em. */
 .ambt-entity-state__close {
   flex: none;
-  padding: 6px 10px;
+  margin-left: auto;
+  padding: 4px 0 0;
   border: none;
   background: transparent;
   color: var(--sub);
   cursor: pointer;
   font-family: var(--fm);
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   line-height: 1.4;
   text-transform: uppercase;
   white-space: nowrap;
@@ -46,62 +49,135 @@
   outline-offset: 2px;
 }
 
-/* Тело — по центру панели по горизонтали, в верхней трети по вертикали:
- * состояние читается сразу, без пустого экрана над ним. */
-/* Тело — и прокрутка: панель `flush` не прокручивается, а длинное пояснение
- * не должно уносить «Повторить» за край. «Закрыть ✕» над телом остаётся на
- * экране. Поля панели — у прокрутки: полоса у края, кольцо фокуса целое. */
+/* Тело — и прокрутка: панель `flush` не прокручивается, длинное пояснение не
+ * уносит «Повторить» за край, «Закрыть ✕» остаётся на экране. */
 .ambt-entity-state__body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
-  align-items: center;
+  gap: 12px;
   min-height: 0;
-  margin: 0 -30px;
-  padding: 64px 30px 26px;
+  padding: 20px 30px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Панель (K-43): --surface, рамка --line, радиус --rc, поля 48 24, по центру. */
+.ambt-entity-state__panel {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 48px 24px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  backdrop-filter: var(--bf);
   text-align: center;
 }
 
 .ambt-entity-state__icon {
   display: inline-flex;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   margin-bottom: 4px;
   color: var(--sub);
 }
 
 .ambt-entity-state__title {
+  max-width: 52ch;
   margin: 0;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .ambt-entity-state__text {
-  max-width: 320px;
+  max-width: 42ch;
   margin: 0;
   color: var(--sub);
   font-size: 13px;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
-.ambt-entity-state__actions {
+.ambt-entity-state__action {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
+}
+
+/* Скелет шапки (колонка) и трёх строк тела — --s2, пульс скелета кита. */
+.ambt-entity-state__skeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.ambt-entity-state__bar {
+  display: block;
+  height: 14px;
+  border-radius: var(--ri);
+  background: var(--s2);
+  animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.ambt-entity-state__bar--avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--rc);
+}
+
+.ambt-entity-state__bar--overline {
+  width: 96px;
+  height: 12px;
+}
+
+.ambt-entity-state__bar--title {
+  width: 62%;
+  height: 20px;
+}
+
+.ambt-entity-state__bar--meta {
+  width: 38%;
+  height: 12px;
+}
+
+.ambt-entity-state__bar--line:nth-child(1) {
+  width: 92%;
+}
+
+.ambt-entity-state__bar--line:nth-child(2) {
+  width: 78%;
+}
+
+.ambt-entity-state__bar--line:nth-child(3) {
+  width: 85%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-entity-state__bar {
+    animation: none;
+  }
 }
 
 @media (max-width: 767px) {
-  .ambt-entity-state {
-    padding: 20px 16px 0;
+  .ambt-entity-state__head {
+    padding: 16px 16px 0;
+  }
+
+  /* На 375 шторка — экран целиком: «Закрыть» — цель 44. */
+  .ambt-entity-state__close {
+    min-height: 44px;
   }
 
   .ambt-entity-state__body {
-    margin: 0 -16px;
-    padding: 48px 16px 20px;
+    padding: 16px 16px 24px;
   }
 }
