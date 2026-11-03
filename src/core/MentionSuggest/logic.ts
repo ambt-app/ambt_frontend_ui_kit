@@ -100,16 +100,46 @@ export const splitMentionMatch = (
   label: string,
   query: string | undefined,
 ): { before: string; match: string; after: string } => {
-  const needle = query?.trim() ?? '';
-  const at = needle ? label.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase()) : -1;
+  const needle = foldCase(query?.trim() ?? '').folded;
+  if (!needle) {
+    return { before: label, match: '', after: '' };
+  }
+  const { folded, bounds } = foldCase(label);
+  const at = folded.indexOf(needle);
   if (at < 0) {
     return { before: label, match: '', after: '' };
   }
+  // Индекс найден в сложенной строке, а резать надо исходную: у «İ» нижний
+  // регистр на единицу длиннее, и прямой срез сдвигал подсветку и рвал
+  // суррогатные пары. Границы берутся у исходных символов, на которые
+  // пришлись первая и последняя единицы совпадения.
+  const start = bounds[at]?.start ?? 0;
+  const end = bounds[at + needle.length - 1]?.end ?? label.length;
   return {
-    before: label.slice(0, at),
-    match: label.slice(at, at + needle.length),
-    after: label.slice(at + needle.length),
+    before: label.slice(0, start),
+    match: label.slice(start, end),
+    after: label.slice(end),
   };
+};
+
+/**
+ * Нижний регистр по символам (кодовым точкам) с картой: для каждой единицы
+ * сложенной строки — границы исходного символа, из которого она вышла.
+ */
+const foldCase = (text: string): { folded: string; bounds: { start: number; end: number }[] } => {
+  let folded = '';
+  const bounds: { start: number; end: number }[] = [];
+  let index = 0;
+  for (const char of text) {
+    const lower = char.toLocaleLowerCase();
+    const range = { start: index, end: index + char.length };
+    for (let unit = 0; unit < lower.length; unit += 1) {
+      bounds.push(range);
+    }
+    folded += lower;
+    index += char.length;
+  }
+  return { folded, bounds };
 };
 
 /**
