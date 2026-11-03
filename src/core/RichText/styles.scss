@@ -319,8 +319,11 @@
   cursor: pointer;
 }
 
+/* K-41: подчёркивание с отступом 3 и толщиной 1. */
 .ambt-rich-text__mention--link:hover {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .ambt-rich-text__mention--link:focus-visible {
