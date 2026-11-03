@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { entityDrawerStateClassNames as cls } from '../../../core';
+import { buttonClassNames, entityDrawerStateClassNames as cls } from '../../../core';
 import { Button } from '../../Button';
 import { EntityDrawerState } from '../EntityDrawerState';
 
@@ -73,5 +73,45 @@ describe('EntityDrawerState (react)', () => {
     render(<EntityDrawerState state="deleted" role="region" aria-labelledby="other" id="x" />);
 
     expect(screen.getByRole('status', { name: 'Deleted' })).toHaveAttribute('id', 'x');
+  });
+
+  it('puts the action of the consumer over retry on error', () => {
+    const onRetry = vi.fn();
+    render(
+      <EntityDrawerState
+        state="error"
+        onRetry={onRetry}
+        retryLabel="Повторить"
+        action={<Button variant="secondary">Открыть в вики</Button>}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Открыть в вики' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+  });
+
+  it('paints retry with the default tone (K-43: --ink)', () => {
+    render(<EntityDrawerState state="error" onRetry={vi.fn()} retryLabel="Повторить" />);
+
+    expect(screen.getByRole('button', { name: 'Повторить' })).not.toHaveClass(
+      buttonClassNames.toneMuted,
+    );
+  });
+
+  // WK-32.10, WK-32.15: шапка сущности над панелью — слот потребителя.
+  it('puts the header of the entity over the panel next to close', () => {
+    const { container } = render(
+      <EntityDrawerState
+        state="empty"
+        title="Страница пуста"
+        header={<h2>Ретро октября</h2>}
+        onClose={vi.fn()}
+        closeLabel="Закрыть"
+      />,
+    );
+
+    const head = container.querySelector(`.${cls.head}`) as HTMLElement;
+    expect(head.querySelector(`.${cls.header}`)).toHaveTextContent('Ретро октября');
+    expect(head).toContainElement(screen.getByRole('button', { name: /Закрыть/ }));
   });
 });

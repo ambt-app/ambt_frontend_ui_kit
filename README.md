@@ -81,16 +81,16 @@ React (и наоборот).
   рисуются. Наведение — рамка `--ink`.
 - **`PersonCard`** (K-40, NF-16) для `Drawer flush width="narrow"`: аватар 76, имя, должность,
   «Закрыть ✕»; сведения плашкой 2×2 (почта, роль — `memberRole`, отдел, дата); блоки —
-  `PersonCardSection` (`emptyText`), `PersonCardTask`, `PersonCardMore`. Статусы `former`
+  `PersonCardSection` (`emptyText`, `loading` — скелет блока, NF-16.9), `PersonCardTask`, `PersonCardMore`. Статусы `former`
   (заглушка), `loading`, `noAccess`, `error`.
 - **`EntityDrawerState`** (K-43) — общий вид состояний шторки сущности: шапка с «Закрыть ✕» и
   панель (иконка 24, заголовок 14/600, строка 13 `--sub`, одно действие — `onRetry` или
   `action`). `state`: `loading` (скелет по `shape`), `noAccess`, `deleted`, `trashed`,
-  `error`, `empty`.
+  `error`, `empty`. `header` — шапка сущности над панелью (WK-32.10, WK-32.15).
 - **`Drawer width="narrow"` — 440 вместо 480** (K-42). Видимое изменение опубликованного в 1.24.0
   варианта: узкая шторка на десктопе становится уже на 40 px; на ≤ 767 по-прежнему во всю ширину.
-- **`Avatar`** (K-46): ступень 40, фото (`src`, `alt`), `tone="former"` — заглушка бывшего
-  участника.
+- **`Avatar`** (K-46): ступень 40, фото (`src`, `alt`; не загрузилось — инициалы),
+  `tone="former"` — заглушка бывшего участника.
 - **Упоминание человека — ссылка на карточку** (K-41): `RichTextPerson.href` и `onOpenPerson` у
   `RichTextEditor`, `href` и `onOpen` у `CommentMention`; обычный клик — `onOpen…`, модификатор
   и средняя кнопка — браузер по `href`. При наведении — подчёркивание (отступ 3, толщина 1).

@@ -43,4 +43,28 @@ describe('Avatar styles', () => {
       'font-size': fontSize,
     });
   });
+
+  // K-46: ступень 40, заглушка «бывший», фото на всю плашку.
+  it('держит ступень 40, заглушку бывшего участника и фото по K-46', () => {
+    expect(scssDeclarations(rules, `.${avatarClassNames.size40}`)).toMatchObject({
+      'border-radius': 'var(--rc)',
+      width: '40px',
+      height: '40px',
+      'font-size': '14px',
+    });
+    expect(scssDeclarations(rules, `.${avatarClassNames.former}`)).toMatchObject({
+      border: 'var(--bw) solid var(--line)',
+      background: 'var(--s2)',
+      color: 'var(--sub)',
+    });
+    expect(scssDeclarations(rules, `.${avatarClassNames.former} > svg`)).toStrictEqual({
+      width: '40%',
+      height: '40%',
+    });
+    expect(scssDeclarations(rules, `.${avatarClassNames.image}`)).toMatchObject({
+      width: '100%',
+      height: '100%',
+      'object-fit': 'cover',
+    });
+  });
 });

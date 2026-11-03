@@ -162,6 +162,40 @@
   text-transform: uppercase;
 }
 
+/* Блок грузится (NF-16.9, EntityDrawer `tSkel`): три полосы 14 — 88, 72 и
+ * 80 % — с шагом 12 и полем 10 сверху, --s2, радиус --ri, пульс скелета. */
+.ambt-person-card__section-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.ambt-person-card__section-bar {
+  height: 14px;
+  border-radius: var(--ri);
+  background: var(--s2);
+  animation: ambt-skeleton-pulse 1.4s ease-in-out infinite;
+
+  &:nth-child(1) {
+    width: 88%;
+  }
+
+  &:nth-child(2) {
+    width: 72%;
+  }
+
+  &:nth-child(3) {
+    width: 80%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-person-card__section-bar {
+    animation: none;
+  }
+}
+
 .ambt-person-card__section-empty {
   margin: 0;
   padding: 8px 0;

@@ -44,4 +44,16 @@ describe('EntityDrawerState styles', () => {
       color: 'var(--sub)',
     });
   });
+
+  it('на 375 сжимает поля и даёт «Закрыть» цель 44', () => {
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.head}`)).toStrictEqual({
+      padding: '16px 16px 0',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.close}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.body}`)).toStrictEqual({
+      padding: '16px 16px 24px',
+    });
+  });
 });

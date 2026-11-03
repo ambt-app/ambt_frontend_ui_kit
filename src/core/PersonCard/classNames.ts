@@ -21,6 +21,9 @@ export const personCardClassNames = {
   section: 'ambt-person-card__section',
   sectionTitle: 'ambt-person-card__section-title',
   sectionEmpty: 'ambt-person-card__section-empty',
+  /** Блок грузится (NF-16.9): три полосы под подписью. */
+  sectionSkeleton: 'ambt-person-card__section-skeleton',
+  sectionBar: 'ambt-person-card__section-bar',
   row: 'ambt-person-card__row',
   rowType: 'ambt-person-card__row-type',
   rowTypeStory: 'ambt-person-card__row-type--story',

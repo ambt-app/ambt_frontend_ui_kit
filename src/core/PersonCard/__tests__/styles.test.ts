@@ -45,4 +45,25 @@ describe('PersonCard styles', () => {
       'min-height': '44px',
     });
   });
+
+  it('на 375 сжимает поля и даёт «Закрыть» цель 44', () => {
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.head}`)).toStrictEqual({
+      padding: '16px 16px 0',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.close}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+  });
+
+  it('рисует скелет блока полосами 14 с шагом 12 (NF-16.9)', () => {
+    expect(scssDeclarations(rules, `.${cls.sectionSkeleton}`)).toMatchObject({
+      gap: '12px',
+      'padding-top': '10px',
+    });
+    expect(scssDeclarations(rules, `.${cls.sectionBar}`)).toMatchObject({
+      height: '14px',
+      'border-radius': 'var(--ri)',
+      background: 'var(--s2)',
+    });
+  });
 });

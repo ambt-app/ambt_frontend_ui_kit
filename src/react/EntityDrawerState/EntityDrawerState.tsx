@@ -30,6 +30,7 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
   onRetry,
   retryLabel = 'Retry',
   action,
+  header,
   className,
   ...rest
 }) => {
@@ -59,6 +60,8 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
             <span className={`${cls.bar} ${cls.barTitle}`} />
             <span className={`${cls.bar} ${cls.barMeta}`} />
           </div>
+        ) : hasContent(header) ? (
+          <div className={cls.header}>{header}</div>
         ) : null}
         {onClose ? (
           <button type="button" className={cls.close} onClick={onClose}>
@@ -88,7 +91,7 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
               <div className={cls.action}>{action}</div>
             ) : view.showRetry ? (
               <div className={cls.action}>
-                <Button variant="secondary" onClick={onRetry}>
+                <Button variant="secondary" tone="default" onClick={onRetry}>
                   {retryLabel}
                 </Button>
               </div>
