@@ -30,6 +30,8 @@ const HIDDEN_WITH_ANCHOR: Record<string, { file: string; anchor: string | null }
   },
   '.ambt-radio__input': { file: 'Radio', anchor: '.ambt-radio' },
   '.ambt-switch__input': { file: 'Switch', anchor: '.ambt-switch' },
+  // Подпись загрузки подсказки страниц (K-44): на экране скелет, корень — fixed.
+  '.ambt-mention__status--hidden': { file: 'MentionSuggest', anchor: '.ambt-mention' },
   // Кнопка выхода листа живёт внутри листа, а он `position: fixed`.
   '.ambt-sheet__exit': { file: 'ActionSheet', anchor: '.ambt-sheet' },
   // Крестик модалки — внутри `<dialog>`: модальный диалог браузер сам ставит
