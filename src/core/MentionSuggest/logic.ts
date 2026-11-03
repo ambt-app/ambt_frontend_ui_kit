@@ -1,4 +1,5 @@
 import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../Popover/logic';
+import type { TextCaretPosition } from './caret';
 import { mentionSuggestClassNames } from './classNames';
 import type {
   MentionFieldRect,
@@ -298,6 +299,34 @@ export const resolveMentionVirtualField = (
   field: { left: element.left, top: caret.top, bottom: caret.bottom, width: element.width },
   caretLeft: caret.left - element.left,
 });
+
+/**
+ * Поле для плана подсказки «под кареткой» (`anchorMode: 'caret'`, NF-17.5…17.11):
+ * над полем и под ним — от строки каретки, а не от всей рамки. Описание задачи
+ * растёт до 600: от рамки панель встала бы на шапку шторки или далеко от
+ * каретки, а в кадре она под строкой курсора.
+ *
+ * `field` — рамка поля в координатах окна, `line` — строка каретки от рамки
+ * (`measureTextareaCaret` по `selectionStart`), `caretLeft` — «@» или «[[» от
+ * левого края поля. Строка, прокрученная за край поля, прижимается к краю:
+ * панель не уходит из поля вслед за невидимой строкой.
+ */
+export const resolveMentionCaretField = (
+  field: MentionFieldRect,
+  line: TextCaretPosition,
+  caretLeft: number,
+): { field: MentionFieldRect; caretLeft: number } => {
+  const top = field.top + line.top;
+  return {
+    field: {
+      left: field.left,
+      top: clamp(top, field.top, field.bottom),
+      bottom: clamp(top + line.height, field.top, field.bottom),
+      width: field.width,
+    },
+    caretLeft: clamp(caretLeft, 0, field.width),
+  };
+};
 
 /** План — в инлайн-стиль. Без плана панель вставлена, но не видна: ей нечем встать. */
 export const resolveMentionPanelStyle = (

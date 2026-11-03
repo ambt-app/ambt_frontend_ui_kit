@@ -1,9 +1,11 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   avatarClassNames,
+  MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   type MentionOption,
   mentionSuggestClassNames,
   POPOVER_GAP,
@@ -291,6 +293,114 @@ describe('MentionSuggest (react)', () => {
   });
 });
 
+/**
+ * Описание задачи в правке (NF-17.5…17.11, TW-14.57): поле растёт до 600, и
+ * подсказка «[[» стоит под строкой курсора, а не над полем. Здесь «[[» — «@»:
+ * разбор триггера — дело потребителя. Подсказка открыта, пока в тексте есть
+ * «@», — набранное после него может уйти на следующую строку.
+ */
+const Description = (props: Partial<MentionSuggestProps>) => {
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const [value, setValue] = useState('');
+  return (
+    <>
+      <textarea
+        ref={fieldRef}
+        aria-label="Описание"
+        // Рамки нет: у jsdom своя рамка поля по умолчанию.
+        style={{ lineHeight: '20px', borderWidth: 0 }}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <MentionSuggest
+        open={value.includes('@')}
+        anchor={fieldRef.current}
+        caretIndex={value.lastIndexOf('@')}
+        options={PEOPLE}
+        presentation="panel"
+        onSelect={() => undefined}
+        onClose={() => undefined}
+        {...props}
+      />
+    </>
+  );
+};
+
+describe('MentionSuggest (react) — under the caret line', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  /** Поле от шапки шторки до низа окна; строка зеркала — 20 на каждый перенос до каретки. */
+  const layOut = (): HTMLTextAreaElement => {
+    const description = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
+    description.getBoundingClientRect = () =>
+      ({ left: 40, top: 100, bottom: 700, right: 740, width: 700, height: 600 }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const before = this.previousSibling?.textContent ?? '';
+      return (before.split('\n').length - 1) * 20;
+    });
+    return description;
+  };
+
+  const panel = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+
+  it('stands over the whole field by default — the comment field', async () => {
+    const user = userEvent.setup();
+    render(<Description />);
+    await user.click(layOut());
+
+    await user.keyboard('Контекст{Shift>}{Enter}{/Shift}Что сделать{Shift>}{Enter}{/Shift}@');
+
+    expect(panel()?.style.bottom).toBe(`${window.innerHeight - 100 + POPOVER_GAP}px`);
+    expect(panel()?.style.top).toBe('');
+  });
+
+  it('stands under the caret line with anchorMode="caret"', async () => {
+    const user = userEvent.setup();
+    render(<Description anchorMode="caret" />);
+    await user.click(layOut());
+
+    await user.keyboard('Контекст{Shift>}{Enter}{/Shift}Что сделать{Shift>}{Enter}{/Shift}@');
+
+    // Третья строка: 100 + 40 … 160.
+    expect(panel()?.style.top).toBe(`${160 + POPOVER_GAP}px`);
+    expect(panel()?.style.bottom).toBe('');
+  });
+
+  // Набранное после «@» ушло на следующую строку: строка — по `selectionStart`,
+  // перемер — на вводе.
+  it('follows the caret to the next line as the field takes input', async () => {
+    const user = userEvent.setup();
+    render(<Description anchorMode="caret" />);
+    await user.click(layOut());
+    await user.keyboard('Схема — в @');
+    expect(panel()?.style.top).toBe(`${120 + POPOVER_GAP}px`);
+
+    await user.keyboard('{Shift>}{Enter}{/Shift}Ком');
+
+    expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
+  });
+
+  it('re-measures the caret line as the field scrolls', async () => {
+    const user = userEvent.setup();
+    render(<Description anchorMode="caret" />);
+    const description = layOut();
+    await user.click(description);
+    await user.keyboard('Контекст{Shift>}{Enter}{/Shift}Что сделать{Shift>}{Enter}{/Shift}@');
+
+    Object.defineProperty(description, 'scrollTop', { configurable: true, value: 30 });
+    fireEvent.scroll(description);
+
+    expect(panel()?.style.top).toBe(`${130 + POPOVER_GAP}px`);
+  });
+});
+
 /** «@» в редакторе: строка каретки посреди длинного документа. */
 const CARET: MentionFieldRect = { left: 512, top: 480, bottom: 502, width: 64 };
 
@@ -573,7 +683,10 @@ describe('MentionSuggest (react) — virtual anchor', () => {
 
 /** Подсказка страниц вики «[[» (K-44, NF-17.5…17.11). */
 describe('MentionSuggest (react) — pages', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   const PAGES: MentionOption[] = [
     { value: '42', label: 'Комментарии к задачам', hint: 'Разработка', meta: '42' },
@@ -603,28 +716,85 @@ describe('MentionSuggest (react) — pages', () => {
     expect(first?.querySelector(`.${mentionSuggestClassNames.meta}`)).toHaveTextContent('42');
   });
 
-  it('adds the note under the list', async () => {
-    await open({ note: 'Показаны первые 20 — уточните запрос' });
+  const NOTE = 'Показаны первые 20 — уточните запрос';
+  const note = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.note}`);
 
-    expect(screen.getByText('Показаны первые 20 — уточните запрос')).toHaveClass(
-      mentionSuggestClassNames.note,
-    );
+  // Сноска на экране — под списком; скринридер слышит её из живого региона:
+  // фокус в поле, сама сноска не в фокусе и не в имени списка.
+  it('adds the note under the list and reads it from the live region', async () => {
+    await open({ note: NOTE });
+
+    expect(note()).toHaveTextContent(NOTE);
+    expect(note()).toHaveAttribute('aria-hidden', 'true');
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status).toHaveTextContent(NOTE));
+    expect(status).toHaveClass(mentionSuggestClassNames.statusHidden);
+  });
+
+  // K-44: панель страниц — до 380, у людей по-прежнему 340.
+  it('lets the pages panel grow to 380', async () => {
+    await open({ presentation: 'panel' });
+    expect(
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`)?.style.maxWidth,
+    ).toBe(`${MENTION_PAGES_MAX_WIDTH}px`);
+    cleanup();
+
+    await open({ presentation: 'panel', kind: 'people' });
+    expect(
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`)?.style.maxWidth,
+    ).toBe(`${MENTION_MAX_WIDTH}px`);
+  });
+
+  // K-44: со сноской пять строк держит список, а не панель — сноска не уходит
+  // за край прокрутки; без сноски предел, как прежде, у панели.
+  it('limits the list, not the panel, to five rows over the note', async () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      value: `${index}`,
+      label: `Страница ${index}`,
+      hint: 'Разработка',
+      meta: `${index}`,
+    }));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this instanceof HTMLTextAreaElement) {
+        return { left: 100, top: 500, bottom: 544, right: 500, width: 400, height: 44 } as DOMRect;
+      }
+      // Строка 32: пятая кончается на 160 от верха списка.
+      const rows = Array.from(this.parentElement?.children ?? []);
+      const index = this.getAttribute('role') === 'option' ? rows.indexOf(this) : -1;
+      const bottom = index < 0 ? 0 : (index + 1) * 32;
+      return { left: 0, top: 0, bottom, right: 0, width: 0, height: 0 } as DOMRect;
+    });
+    const panelOf = (): HTMLElement | null =>
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    const listbox = (): HTMLElement =>
+      screen.getByRole('listbox', { name: 'Сослаться на страницу' });
+
+    await open({ presentation: 'panel', options: many, note: NOTE });
+    expect(listbox().style.maxHeight).toBe('160px');
+    expect(panelOf()?.style.maxHeight).toBe(`${500 - POPOVER_GAP - POPOVER_VIEWPORT_MARGIN}px`);
+    cleanup();
+
+    await open({ presentation: 'panel', options: many });
+    expect(listbox().style.maxHeight).toBe('');
+    // Предел панели — до низа пятой строки плюс её нижние поле и рамка.
+    const panel = panelOf() as HTMLElement;
+    const { paddingBottom, borderBottomWidth } = getComputedStyle(panel);
+    const below =
+      (Number.parseFloat(paddingBottom) || 0) + (Number.parseFloat(borderBottomWidth) || 0);
+    expect(panel.style.maxHeight).toBe(`${160 + below}px`);
   });
 
   // Ревью #126: на прижатом листе со сноской прокручивается список, без потолка.
   it('scrolls only the list over the note on a docked sheet', async () => {
-    await open({
-      presentation: 'sheet',
-      sheetBottom: 48,
-      note: 'Показаны первые 20 — уточните запрос',
-    });
+    await open({ presentation: 'sheet', sheetBottom: 48, note: NOTE });
 
     const listbox = screen.getByRole('listbox', { name: 'Сослаться на страницу' });
     expect(listbox).toHaveClass(mentionSuggestClassNames.listScroll);
     expect(listbox.style.maxHeight).toBe('');
-    expect(screen.getByText('Показаны первые 20 — уточните запрос').previousElementSibling).toBe(
-      listbox,
-    );
+    expect(note()?.previousElementSibling).toBe(listbox);
   });
 
   it('shows a skeleton while loading and keeps the label for screen readers', async () => {

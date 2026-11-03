@@ -1,5 +1,6 @@
 export { MentionSuggest } from './MentionSuggest';
 export type {
+  MentionAnchorMode,
   MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,

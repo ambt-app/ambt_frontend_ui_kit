@@ -69,10 +69,31 @@ describe('EntityDrawerState (react)', () => {
     expect(screen.queryByRole('heading')).toBeNull();
   });
 
-  it('keeps its role and name over the attributes of the consumer', () => {
-    render(<EntityDrawerState state="deleted" role="region" aria-labelledby="other" id="x" />);
+  // Атрибуты потребителя — на корне; статус и его имя — на панели, их не заменить.
+  it('keeps the status and its name whatever the attributes of the consumer', () => {
+    const { container } = render(
+      <EntityDrawerState state="deleted" role="region" aria-labelledby="other" id="x" />,
+    );
 
-    expect(screen.getByRole('status', { name: 'Deleted' })).toHaveAttribute('id', 'x');
+    const status = screen.getByRole('status', { name: 'Deleted' });
+    expect(status).toHaveClass(cls.panel);
+    expect(container.firstElementChild).toHaveAttribute('id', 'x');
+    expect(container.firstElementChild).not.toBe(status);
+  });
+
+  // Регион — один узел: смена состояния в открытой шторке — смена его
+  // содержимого, а не новый узел, и скринридер её слышит.
+  it('keeps one live region from the skeleton to the panel', () => {
+    const { rerender } = render(<EntityDrawerState state="loading" title="Загрузка" />);
+    const region = screen.getByRole('status', { name: 'Загрузка' });
+    expect(region).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<EntityDrawerState state="noAccess" title="Нет доступа" />);
+    expect(screen.getByRole('status', { name: 'Нет доступа' })).toBe(region);
+    expect(region).not.toHaveAttribute('aria-busy');
+
+    rerender(<EntityDrawerState state="error" onRetry={vi.fn()} />);
+    expect(screen.getByRole('alert', { name: "Couldn't load" })).toBe(region);
   });
 
   it('puts the action of the consumer over retry on error', () => {
@@ -113,5 +134,32 @@ describe('EntityDrawerState (react)', () => {
     const head = container.querySelector(`.${cls.head}`) as HTMLElement;
     expect(head.querySelector(`.${cls.header}`)).toHaveTextContent('Ретро октября');
     expect(head).toContainElement(screen.getByRole('button', { name: /Закрыть/ }));
+  });
+
+  // Шапка с «Открыть в вики» — вне живого региона: при смене состояния её не
+  // зачитывают. Заголовок сущности — в шапке, у панели второго h2 нет (EntityDrawer).
+  it('keeps the header out of the live region and out of a second h2', () => {
+    const { container } = render(
+      <EntityDrawerState
+        state="trashed"
+        title="Страница в корзине"
+        header={
+          <>
+            <h2>Ретро сентября</h2>
+            <Button variant="secondary">Открыть в вики</Button>
+          </>
+        }
+        onClose={vi.fn()}
+        closeLabel="Закрыть"
+      />,
+    );
+
+    const status = screen.getByRole('status', { name: 'Страница в корзине' });
+    const header = container.querySelector(`.${cls.header}`) as HTMLElement;
+    expect(status).not.toContainElement(header);
+    expect(header).not.toContainElement(status);
+    expect(status).not.toHaveTextContent('Открыть в вики');
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ретро сентября');
   });
 });

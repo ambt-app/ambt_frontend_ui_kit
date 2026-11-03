@@ -1,22 +1,87 @@
-import { describe, expect, it } from 'vitest';
-import { stopInteractiveEvent } from '../views/interactive';
+import type { NodeViewRendererProps } from '@tiptap/core';
+import { describe, expect, it, vi } from 'vitest';
+import { isInteractiveEvent, withInteractiveEvents } from '../views/interactive';
 
-/** WK-12: ProseMirror не обрабатывает нажатия по ссылке и кнопке узла. */
-describe('stopInteractiveEvent', () => {
-  const inside = (html: string): Element => {
-    const root = document.createElement('span');
-    root.innerHTML = html;
-    return root.querySelector('i') as Element;
-  };
+/** Узел, как его рисует NodeView: корень и `<i>` внутри данной разметки. */
+const node = (html: string): { dom: HTMLElement; inner: Element } => {
+  const dom = document.createElement('span');
+  dom.innerHTML = html;
+  return { dom, inner: dom.querySelector('i') as Element };
+};
+
+const eventAt = (type: string, target: EventTarget): Event => {
+  const event = new Event(type);
+  Object.defineProperty(event, 'target', { value: target });
+  return event;
+};
+
+/**
+ * WK-12.26, WK-12.29: события из ссылки и кнопки узла ProseMirror не видит —
+ * Enter и пробел открывают шторку, а не рвут абзац; мышь не ставит NodeSelection.
+ */
+describe('isInteractiveEvent', () => {
+  it.each([
+    ['keydown', '<a href="#"><i></i></a>'],
+    ['keypress', '<a href="#"><i></i></a>'],
+    ['keyup', '<button type="button"><i></i></button>'],
+    ['mousedown', '<a href="#"><i></i></a>'],
+    ['click', '<button type="button"><i></i></button>'],
+    ['dragstart', '<a href="#"><i></i></a>'],
+  ])('keeps %s in %s away from ProseMirror', (type, html) => {
+    const { dom, inner } = node(html);
+    expect(isInteractiveEvent(dom, eventAt(type, inner))).toBe(true);
+  });
+
+  // Перетаскивание текста — событие текстового узла: решает его родитель.
+  it('takes the link of a text target', () => {
+    const { dom } = node('<a href="#">DEV-14</a>');
+    const text = dom.querySelector('a')?.firstChild as Text;
+    expect(isInteractiveEvent(dom, eventAt('dragstart', text))).toBe(true);
+  });
 
   it.each([
-    ['mousedown', '<a href="#"><i></i></a>', true],
-    ['click', '<button type="button"><i></i></button>', true],
-    ['mousedown', '<span><i></i></span>', false],
-    ['keydown', '<a href="#"><i></i></a>', false],
-  ])('%s in %s → %s', (type, html, expected) => {
-    const event = new MouseEvent(type);
-    Object.defineProperty(event, 'target', { value: inside(html) });
-    expect(stopInteractiveEvent({ event })).toBe(expected);
+    ['drop', '<a href="#"><i></i></a>'],
+    ['dragover', '<a href="#"><i></i></a>'],
+    ['paste', '<button type="button"><i></i></button>'],
+    ['copy', '<a href="#"><i></i></a>'],
+    ['keydown', '<span><i></i></span>'],
+    ['mousedown', '<a><i></i></a>'],
+  ])('leaves %s in %s to the default', (type, html) => {
+    const { dom, inner } = node(html);
+    expect(isInteractiveEvent(dom, eventAt(type, inner))).toBe(false);
+  });
+
+  // Метка `link` вокруг упоминания — ссылка снаружи узла, не его.
+  it('leaves a link around the node to the default', () => {
+    const link = document.createElement('a');
+    link.href = '#';
+    const { dom, inner } = node('<span><i></i></span>');
+    link.append(dom);
+    expect(isInteractiveEvent(dom, eventAt('mousedown', inner))).toBe(false);
+  });
+});
+
+describe('withInteractiveEvents', () => {
+  const props = {} as NodeViewRendererProps;
+
+  it('stops the events of a link and asks the default of TipTap about the rest', () => {
+    const { dom, inner } = node('<a href="#"><i></i></a>');
+    const fallback = vi.fn(() => false);
+    const view = withInteractiveEvents(() => ({ dom, stopEvent: fallback }))(props);
+
+    expect(view.stopEvent?.(eventAt('keydown', inner))).toBe(true);
+    expect(fallback).not.toHaveBeenCalled();
+
+    fallback.mockReturnValue(true);
+    expect(view.stopEvent?.(eventAt('keydown', dom))).toBe(true);
+    expect(view.stopEvent?.(eventAt('drop', inner))).toBe(true);
+    expect(fallback).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets ProseMirror have the rest without a default', () => {
+    const { dom } = node('<span><i></i></span>');
+    const view = withInteractiveEvents(() => ({ dom }))(props);
+
+    expect(view.stopEvent?.(eventAt('keydown', dom))).toBe(false);
   });
 });

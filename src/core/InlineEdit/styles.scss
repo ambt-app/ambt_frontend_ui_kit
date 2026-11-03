@@ -219,13 +219,20 @@
   height: 13px;
 }
 
-/* Текст покоя — 13.5 с межстрочным 1.7: чип в строке не рвёт строки (NF-07.32). */
+/* Текст покоя — 13.5/1.55, как описание без чипов и пустое (TaskDrawer: `descText`,
+ * `descEmpty`). С чипом в строке — 1.7: чип не рвёт строки (NF-07.32; TaskDrawer:
+ * `richOn`; 09: «текст без чипов — как было»). Без `:has` — 1.55 и у текста с
+ * чипами: строка с чипом лишь чуть выше соседних. */
 .ambt-inline-edit__rich {
   font-size: 13.5px;
-  line-height: 1.7;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   text-wrap: pretty;
   white-space: pre-wrap;
+}
+
+.ambt-inline-edit__rich:has(.ambt-wiki-page-chip, .ambt-task-chip) {
+  line-height: 1.7;
 }
 
 .ambt-inline-edit--empty .ambt-inline-edit__rich {

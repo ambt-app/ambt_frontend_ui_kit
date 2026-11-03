@@ -223,6 +223,7 @@ const RichDemo = () => {
         onEditingChange={setEditing}
         label="Описание"
         editButtonText="Изменить"
+        editButtonLabel="Изменить описание"
         fieldLabel="Описание задачи"
         hint="⌘↵ сохранить · Esc отменить"
         renderValue={() => (

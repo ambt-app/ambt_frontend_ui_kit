@@ -10,6 +10,7 @@ export {
   measureMentionWidth,
   planMentionSuggest,
   resolveMentionActiveIndex,
+  resolveMentionCaretField,
   resolveMentionKey,
   resolveMentionOptionView,
   resolveMentionPanelStyle,
@@ -18,6 +19,7 @@ export {
   splitMentionMatch,
 } from './logic';
 export type {
+  MentionAnchorMode,
   MentionFieldRect,
   MentionKeyAction,
   MentionKeyInput,

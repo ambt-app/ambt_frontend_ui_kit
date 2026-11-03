@@ -100,14 +100,17 @@ describe('PersonCard (react)', () => {
   it('shows no access and offers retry after an error', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <PersonCard status="noAccess" stateTitle="Нет доступа" id="card" />,
     );
 
-    expect(screen.getByRole('status', { name: 'Нет доступа' })).toHaveAttribute('id', 'card');
+    // Атрибуты потребителя — на корне состояния, статус — на его панели.
+    expect(screen.getByRole('status', { name: 'Нет доступа' })).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('id', 'card');
 
     rerender(<PersonCard status="error" onRetry={onRetry} retryLabel="Повторить" id="card" />);
-    expect(screen.getByRole('alert', { name: "Couldn't load" })).toHaveAttribute('id', 'card');
+    expect(screen.getByRole('alert', { name: "Couldn't load" })).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('id', 'card');
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

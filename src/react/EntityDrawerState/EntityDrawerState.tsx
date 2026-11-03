@@ -17,8 +17,12 @@ const ICONS = { lock: LockIcon, deleted: DeletedIcon, trash: TrashIcon } as cons
  * загрузка — скелет шапки и трёх строк. Логика — в ядре
  * (`core/EntityDrawerState`).
  *
- * Панель — `role="status"`, у сбоя с «Повторить» — `alert`: смена состояния
- * в открытой шторке слышна скринридеру. Заголовок — `h2`, как у шапки шторки.
+ * Живой регион — панель (EntityDrawer: `role` у панели), а не корень: шапка
+ * сущности с «Открыть в вики» (`header`) при смене состояния не зачитывается.
+ * Регион — один узел и у скелета загрузки, и у панели: смена состояния — смена
+ * его содержимого, и скринридер её слышит. `role="status"`, у сбоя с
+ * «Повторить» — `alert`. Заголовок панели — `h2`, как у шапки шторки; с
+ * `header` заголовок сущности — в шапке, и второго `h2` у панели нет.
  */
 export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
   state,
@@ -40,18 +44,13 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
   const heading = title ?? ENTITY_DRAWER_STATE_TITLES[state];
   const hasAction = hasContent(action);
 
+  const withHeader = !view.showSkeleton && hasContent(header);
+  const Title = withHeader ? 'p' : 'h2';
+
   return (
-    // Атрибуты потребителя — первыми: переданный `role` или `aria-*` не
-    // заменит статус и его имя.
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль — status или alert, обе принимают aria-labelledby; линтер не видит значения выражения
-    <div
-      {...rest}
-      role={view.role}
-      aria-labelledby={view.showSkeleton ? undefined : titleId}
-      aria-label={view.showSkeleton ? heading : undefined}
-      aria-busy={view.showSkeleton || undefined}
-      className={view.rootClassName}
-    >
+    // Атрибуты потребителя — на корне: статус и его имя живут на панели, и
+    // переданный `role` или `aria-*` их не заменит.
+    <div {...rest} className={view.rootClassName}>
       <div className={cls.head}>
         {view.showSkeleton ? (
           <div className={cls.skeleton} aria-hidden="true">
@@ -60,7 +59,7 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
             <span className={`${cls.bar} ${cls.barTitle}`} />
             <span className={`${cls.bar} ${cls.barMeta}`} />
           </div>
-        ) : hasContent(header) ? (
+        ) : withHeader ? (
           <div className={cls.header}>{header}</div>
         ) : null}
         {onClose ? (
@@ -70,34 +69,44 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
         ) : null}
       </div>
       <div className={cls.body}>
-        {view.showSkeleton ? (
-          <div className={cls.skeleton} aria-hidden="true">
-            <span className={`${cls.bar} ${cls.barLine}`} />
-            <span className={`${cls.bar} ${cls.barLine}`} />
-            <span className={`${cls.bar} ${cls.barLine}`} />
-          </div>
-        ) : (
-          <div className={cls.panel}>
-            {Icon ? (
-              <span className={cls.icon} aria-hidden="true">
-                <Icon width={24} height={24} />
-              </span>
-            ) : null}
-            <h2 id={titleId} className={cls.title}>
-              {heading}
-            </h2>
-            {hasContent(description) ? <p className={cls.text}>{description}</p> : null}
-            {hasAction ? (
-              <div className={cls.action}>{action}</div>
-            ) : view.showRetry ? (
-              <div className={cls.action}>
-                <Button variant="secondary" tone="default" onClick={onRetry}>
-                  {retryLabel}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        )}
+        {/* Скелет и панель — один узел региона: меняются класс и содержимое. */}
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль — status или alert, обе принимают aria-labelledby; линтер не видит значения выражения */}
+        <div
+          role={view.role}
+          aria-labelledby={view.showSkeleton ? undefined : titleId}
+          aria-label={view.showSkeleton ? heading : undefined}
+          aria-busy={view.showSkeleton || undefined}
+          className={view.showSkeleton ? cls.skeleton : cls.panel}
+        >
+          {view.showSkeleton ? (
+            <>
+              <span className={`${cls.bar} ${cls.barLine}`} />
+              <span className={`${cls.bar} ${cls.barLine}`} />
+              <span className={`${cls.bar} ${cls.barLine}`} />
+            </>
+          ) : (
+            <>
+              {Icon ? (
+                <span className={cls.icon} aria-hidden="true">
+                  <Icon width={24} height={24} />
+                </span>
+              ) : null}
+              <Title id={titleId} className={cls.title}>
+                {heading}
+              </Title>
+              {hasContent(description) ? <p className={cls.text}>{description}</p> : null}
+              {hasAction ? (
+                <div className={cls.action}>{action}</div>
+              ) : view.showRetry ? (
+                <div className={cls.action}>
+                  <Button variant="secondary" tone="default" onClick={onRetry}>
+                    {retryLabel}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -651,7 +651,15 @@ describe('InlineEdit', () => {
 
 /** Оформленный покой (K-45, X-TW.1): текст со ссылками, вход — «Изменить». */
 describe('InlineEdit (react) — rich view', () => {
-  const Rich = ({ fieldRef }: { fieldRef?: Ref<HTMLTextAreaElement | HTMLInputElement> }) => {
+  const Rich = ({
+    fieldRef,
+    editButtonLabel,
+    onEditingChange,
+  }: {
+    fieldRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
+    editButtonLabel?: string;
+    onEditingChange?: (editing: boolean) => void;
+  }) => {
     const [value, setValue] = useState('Схема — в [[wiki:42]]');
     const [editing, setEditing] = useState(false);
     return (
@@ -661,9 +669,13 @@ describe('InlineEdit (react) — rich view', () => {
         value={value}
         onChange={setValue}
         editing={editing}
-        onEditingChange={setEditing}
+        onEditingChange={(next) => {
+          onEditingChange?.(next);
+          setEditing(next);
+        }}
         label="Описание"
         editButtonText="Изменить"
+        editButtonLabel={editButtonLabel}
         fieldLabel="Описание задачи"
         fieldRef={fieldRef}
         renderValue={(text) => (
@@ -695,5 +707,28 @@ describe('InlineEdit (react) — rich view', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Изменить: Описание' })).toHaveFocus();
     expect(fieldRef.current).toBeNull();
+  });
+
+  // TaskDrawer: кнопка «Изменить» названа «Изменить описание», а не склейкой.
+  it('names the edit button by editButtonLabel', () => {
+    render(<Rich editButtonLabel="Изменить описание" />);
+
+    const edit = screen.getByRole('button', { name: 'Изменить описание' });
+    expect(edit).toHaveTextContent('Изменить');
+    expect(screen.queryByRole('button', { name: 'Изменить: Описание' })).toBeNull();
+  });
+
+  // Покой — не кнопка: нажатие на ссылку в тексте открывает её, а не правку.
+  it('stays at rest on a press on a link of the text', async () => {
+    const user = userEvent.setup();
+    const onEditingChange = vi.fn();
+    render(<Rich onEditingChange={onEditingChange} />);
+    const link = screen.getByRole('link', { name: 'Комментарии к задачам' });
+    link.addEventListener('click', (event) => event.preventDefault());
+
+    await user.click(link);
+
+    expect(onEditingChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

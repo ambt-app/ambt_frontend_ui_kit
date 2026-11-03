@@ -515,34 +515,150 @@ describe('RichTextEditor (react) — code block in reading', () => {
     expect(field().querySelector('pre')).not.toHaveAttribute('tabindex');
     expect(screen.queryByRole('region')).toBeNull();
   });
+});
 
-  /** WK-12: в правке нажатие по чипу и упоминанию не трогает каретку и выделение. */
-  describe('RichTextEditor (react) — links while editing keep the draft', () => {
-    it('keeps the focus and the caret on mousedown over a chip and a mention', async () => {
-      render(
-        <RichTextEditor
-          content={NODES}
-          label="Текст страницы"
-          editable
-          linksWhileEditing
-          {...resolvers}
-          resolvePerson={(id: string) =>
-            id === PERSON
-              ? {
-                  label: 'Д. Соколова',
-                  href: `/wiki/p/12?user=${PERSON}`,
-                  ariaLabel: 'Открыть карточку: Д. Соколова',
-                }
-              : null
-          }
-          onOpenPerson={vi.fn()}
-        />,
-      );
+/**
+ * WK-12.23…12.29: в правке с `linksWhileEditing` чип и упоминание — ссылки.
+ * Нажатие по ним не трогает каретку и выделение, клавиатура в фокусе на них —
+ * их, а не редактора: черновик не рвётся и не стирается (заметка 13b).
+ */
+describe('RichTextEditor (react) — links while editing keep the draft', () => {
+  const sokolova = {
+    label: 'Д. Соколова',
+    href: `/wiki/p/12?user=${PERSON}`,
+    ariaLabel: 'Открыть карточку: Д. Соколова',
+  };
 
-      const mention = await screen.findByRole('link', { name: 'Открыть карточку: Д. Соколова' });
-      expect(fireEvent.mouseDown(mention)).toBe(false);
-      const chip = screen.getByRole('link', { name: /DEV-14/ });
-      expect(fireEvent.mouseDown(chip)).toBe(false);
-    });
+  const renderLinks = ({ href = true }: { href?: boolean } = {}) => {
+    const onChange = vi.fn();
+    const onOpenPerson = vi.fn();
+    const onOpenTask = vi.fn();
+    render(
+      <RichTextEditor
+        content={NODES}
+        label="Текст страницы"
+        editable
+        linksWhileEditing
+        onChange={onChange}
+        resolvePerson={(id: string) =>
+          id === PERSON ? { ...sokolova, href: href ? sokolova.href : undefined } : null
+        }
+        resolveTask={(key: string) =>
+          key === 'DEV-14'
+            ? {
+                title: 'Схема документа',
+                status: 'В работе',
+                href: '/t/DEV-14',
+                // Шторка задачи вместо перехода — как у вики.
+                onClick: (event: { preventDefault: () => void }) => {
+                  event.preventDefault();
+                  onOpenTask(key);
+                },
+              }
+            : null
+        }
+        onOpenPerson={onOpenPerson}
+      />,
+    );
+    return { onChange, onOpenPerson, onOpenTask };
+  };
+
+  it('keeps the focus and the caret on mousedown over a chip and a mention', async () => {
+    renderLinks();
+
+    const mention = await screen.findByRole('link', { name: 'Открыть карточку: Д. Соколова' });
+    expect(fireEvent.mouseDown(mention)).toBe(false);
+    const chip = screen.getByRole('link', { name: /DEV-14/ });
+    expect(fireEvent.mouseDown(chip)).toBe(false);
+  });
+
+  // WK-12.26 «чип в фокусе», WK-12.29 «упоминание в фокусе»: Enter — шторка, а
+  // не `splitBlock` по сохранённому выделению.
+  it('opens a focused chip and mention on Enter and leaves the draft as it is', async () => {
+    const user = userEvent.setup();
+    const { onChange, onOpenPerson, onOpenTask } = renderLinks();
+
+    const chip = await screen.findByRole('link', { name: /DEV-14/ });
+    act(() => chip.focus());
+    await user.keyboard('{Enter}');
+    expect(onOpenTask).toHaveBeenCalledWith('DEV-14');
+
+    const mention = screen.getByRole('link', { name: 'Открыть карточку: Д. Соколова' });
+    act(() => mention.focus());
+    await user.keyboard('{Enter}');
+    expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field().querySelectorAll('p')).toHaveLength(2);
+  });
+
+  // Человек без адреса — кнопка: её жмут и Enter, и пробел.
+  it('opens a focused mention button on Enter and Space', async () => {
+    const user = userEvent.setup();
+    const { onChange, onOpenPerson } = renderLinks({ href: false });
+
+    const mention = await screen.findByRole('button', { name: 'Открыть карточку: Д. Соколова' });
+    act(() => mention.focus());
+    await user.keyboard('{Enter}');
+    expect(onOpenPerson).toHaveBeenCalledTimes(1);
+    await user.keyboard(' ');
+    expect(onOpenPerson).toHaveBeenCalledTimes(2);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field().querySelectorAll('p')).toHaveLength(2);
+  });
+
+  // Выделение в тексте осталось, фокус — на ссылке: Backspace стёр бы выделенное.
+  it('keeps the text on Backspace over a focused link', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderLinks();
+    const chip = await screen.findByRole('link', { name: /DEV-14/ });
+    await user.click(field());
+    await user.keyboard('{Control>}a{/Control}');
+
+    act(() => chip.focus());
+    await user.keyboard('{Backspace}');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field()).toHaveTextContent('Фикстуры');
+  });
+
+  // Нажатие по чипу не ставит NodeSelection — ни в правке, ни в чтении: иначе
+  // первая буква после закрытия шторки заменила бы чип. jsdom тут же меняет её
+  // на каретку из выделения DOM, поэтому смотрим историю класса узла.
+  it('never selects the chip node under a press', async () => {
+    const user = userEvent.setup();
+    const props = { content: NODES, label: 'Текст страницы', ...resolvers };
+    const { rerender } = render(<RichTextEditor {...props} editable={false} />);
+    const pressSelects = async (): Promise<boolean> => {
+      const chip = await screen.findByRole('link', { name: /DEV-14/ });
+      chip.addEventListener('click', (event) => event.preventDefault());
+      const classes: string[] = [];
+      const record = (records: MutationRecord[]): void => {
+        for (const { oldValue, target } of records) {
+          classes.push(oldValue ?? '', (target as Element).getAttribute('class') ?? '');
+        }
+      };
+      const observer = new MutationObserver(record);
+      observer.observe(field(), {
+        subtree: true,
+        attributeFilter: ['class'],
+        attributeOldValue: true,
+      });
+      // Узел под курсором ProseMirror ищет `elementFromPoint`: раскладки у jsdom нет.
+      document.elementFromPoint = () => chip;
+      try {
+        await user.click(chip);
+      } finally {
+        document.elementFromPoint = () => null;
+      }
+      record(observer.takeRecords());
+      observer.disconnect();
+      return classes.some((name) => name.includes('ProseMirror-selectednode'));
+    };
+
+    expect(await pressSelects()).toBe(false);
+    rerender(<RichTextEditor {...props} editable linksWhileEditing />);
+    expect(await pressSelects()).toBe(false);
   });
 });

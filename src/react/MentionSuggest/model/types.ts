@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type {
+  MentionAnchorMode,
   MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
@@ -9,6 +10,7 @@ import type {
 } from '../../../core';
 
 export type {
+  MentionAnchorMode,
   MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
@@ -77,6 +79,15 @@ export interface MentionSuggestProps {
    * ручки), над полем и под ним — от строки каретки, а не от всего узла.
    */
   anchor: HTMLTextAreaElement | HTMLInputElement | MentionVirtualAnchor | null;
+  /**
+   * Где подсказка у поля ввода. `field` (по умолчанию) — над полем, левым краем
+   * под «@» (поле комментария, K-14, NF-07.5). `caret` — под строкой каретки, а
+   * если снизу тесно — над ней (описание задачи, NF-17.5…17.11): высокое поле не
+   * уводит панель на шапку шторки. Строка — по `selectionStart` поля, перемер —
+   * на вводе, прокрутке поля и ресайзе. Виртуальный якорь и так стоит у строки
+   * каретки — ему режим не нужен.
+   */
+  anchorMode?: MentionAnchorMode;
   /**
    * Номер символа «@» в значении поля: от 768 левый край панели встаёт под
    * ним (K-14). Ниже 768 подсказка над полем во всю ширину, номер не нужен.

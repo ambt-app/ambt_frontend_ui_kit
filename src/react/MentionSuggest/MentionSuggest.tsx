@@ -25,6 +25,7 @@ import {
   planMentionSuggest,
   raiseSelectDropdown,
   resolveMentionActiveIndex,
+  resolveMentionCaretField,
   resolveMentionKey,
   resolveMentionOptionView,
   resolveMentionPanelStyle,
@@ -76,6 +77,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   note,
   open,
   anchor,
+  anchorMode = 'field',
   caretIndex = 0,
   options,
   onSelect,
@@ -100,6 +102,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const virtual = isVirtualAnchor(anchor) ? anchor : null;
   /** Узел с фокусом: поле ввода или `element` виртуального якоря. */
   const element: HTMLElement | null = isVirtualAnchor(anchor) ? anchor.element : anchor;
+  /** Поле ввода, у которого подсказка встаёт под строкой каретки (NF-17.5). */
+  const atCaret = virtual === null && anchorMode === 'caret';
   const shown = open && element !== null;
   /** Лист прижат к низу над панелью редактора (WK-14.6); `null` — над полем. */
   const dock = resolved === 'sheet' && sheetBottom !== undefined ? sheetBottom : null;
@@ -197,11 +201,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     setLiveReady(shown && portalTarget !== null);
   }, [shown, portalTarget]);
 
-  // Место панели: у каретки над полем (от 768) или над полем во всю ширину.
-  // Перемер — на ресайзе окна, на сдвиге видимой области (клавиатура iOS), на
-  // прокрутке и на росте самого поля. Виртуальный якорь потребитель передаёт
-  // заново, когда место «@» сдвигается (подсказка TipTap — на каждом
-  // `onUpdate`): новый якорь — новый замер.
+  // Место панели: у каретки над полем (от 768) или над полем во всю ширину; с
+  // `anchorMode="caret"` — под строкой каретки. Перемер — на ресайзе окна, на
+  // сдвиге видимой области (клавиатура iOS), на прокрутке (и самого поля:
+  // слушатель окна — в фазе захвата) и на росте поля. Виртуальный якорь
+  // потребитель передаёт заново, когда место «@» сдвигается (подсказка TipTap —
+  // на каждом `onUpdate`): новый якорь — новый замер.
   useLayoutEffect(() => {
     if (!shown || !portalTarget || !anchor || !element) {
       setPlan(null);
@@ -213,10 +218,15 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         const caret = anchor.getRect();
         return caret ? resolveMentionVirtualField(element.getBoundingClientRect(), caret) : null;
       }
-      return {
-        field: anchor.getBoundingClientRect(),
-        caretLeft: resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left,
-      };
+      const field = anchor.getBoundingClientRect();
+      const caretLeft = resolved === 'sheet' ? 0 : measureTextareaCaret(anchor, caretIndex).left;
+      if (atCaret) {
+        // Строка — там, где каретка сейчас: набранное после «[[» могло
+        // перенестись на следующую строку.
+        const line = measureTextareaCaret(anchor, anchor.selectionStart ?? caretIndex);
+        return resolveMentionCaretField(field, line, caretLeft);
+      }
+      return { field, caretLeft };
     };
     raiseSelectDropdown(panelRef.current);
     const measure = (): void => {
@@ -244,8 +254,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         panelWidth,
         maxWidth: kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH,
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
-        // Поле комментария — над полем, как прежде (K-14, NF-07.5).
-        prefer: isVirtualAnchor(anchor) ? 'bottom' : 'top',
+        // Описание задачи — под строкой каретки (NF-17.5). Поле комментария —
+        // над полем, как прежде (K-14, NF-07.5).
+        prefer: isVirtualAnchor(anchor) || atCaret ? 'bottom' : 'top',
         dock,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
@@ -269,7 +280,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock, kind]);
+  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock, kind, atCaret]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
@@ -385,6 +396,12 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         : view.statusKind === 'empty'
           ? emptyText
           : null;
+  /**
+   * Что читает живой регион: строку состояния или сноску «первые 20» (K-44) —
+   * сигнал уточнить запрос появляется вместе с выдачей, а фокус в поле, и без
+   * региона скринридер его не услышал бы.
+   */
+  const liveText = statusText ?? (withNote ? note : null);
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: нажатие только удерживает фокус в поле, своего действия у панели нет
@@ -478,22 +495,29 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
           ))}
         </div>
       ) : null}
-      {view.showList && note ? <div className={mentionSuggestClassNames.note}>{note}</div> : null}
+      {/* Сноску на экране читает живой регион ниже: здесь она дважды не звучит. */}
+      {withNote ? (
+        <div className={mentionSuggestClassNames.note} aria-hidden="true">
+          {note}
+        </div>
+      ) : null}
       {/* Строка состояния — живой регион, смонтированный заранее: текст,
           появившийся вместе с узлом, скринридеры часто не читают. Поэтому узел
           есть всегда, а текст в него приходит следующим коммитом после
-          открытия (`liveReady`). Без текста у узла нет полей. */}
+          открытия (`liveReady`). Без текста у узла нет полей. Сноска и
+          подпись загрузки страниц на экране свои (сноска, скелет) — в регионе
+          они только для скринридера. */}
       <div
         role="status"
         className={
-          liveReady && statusText
-            ? kind === 'pages' && view.statusKind === 'loading'
+          liveReady && liveText
+            ? statusText === null || (kind === 'pages' && view.statusKind === 'loading')
               ? mentionSuggestClassNames.statusHidden
               : view.statusClassName
             : undefined
         }
       >
-        {liveReady ? statusText : null}
+        {liveReady ? liveText : null}
       </div>
     </div>,
     portalTarget,

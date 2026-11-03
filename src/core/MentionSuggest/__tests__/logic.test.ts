@@ -9,6 +9,7 @@ import {
   measureMentionListLimit,
   planMentionSuggest,
   resolveMentionActiveIndex,
+  resolveMentionCaretField,
   resolveMentionKey,
   resolveMentionOptionView,
   resolveMentionPanelStyle,
@@ -377,6 +378,84 @@ describe('resolveMentionVirtualField', () => {
     const plan = planMentionSuggest({ field, caretLeft, viewport, presentation: 'panel' });
 
     expect(plan).toMatchObject({ placement: 'bottom', top: 62 + POPOVER_GAP });
+  });
+});
+
+/**
+ * Подсказка «[[» в описании задачи (NF-17.5…17.11, TW-14.57): под строкой
+ * курсора, а не над полем — поле растёт до 600 (TaskDrawer: listbox `top: 96`
+ * под четвёртой строкой, на 375 — 68 под третьей).
+ */
+describe('resolveMentionCaretField', () => {
+  const viewport = { width: 1440, height: 900 };
+  // Описание в правке: от шапки шторки почти до низа окна.
+  const field = { left: 400, top: 160, bottom: 760, width: 700 };
+  // Четвёртая строка: поле 6 и три строки по 21.
+  const line = { left: 0, top: 69, height: 21 };
+
+  it('stands under the caret line at the «[[», not over the whole field', () => {
+    const at = resolveMentionCaretField(field, line, 96);
+    expect(at).toEqual({ field: { left: 400, top: 229, bottom: 250, width: 700 }, caretLeft: 96 });
+
+    const plan = planMentionSuggest({
+      ...at,
+      viewport,
+      presentation: 'panel',
+      prefer: 'bottom',
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+    expect(plan).toMatchObject({
+      placement: 'bottom',
+      left: 496,
+      top: 250 + POPOVER_GAP,
+      bottom: null,
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+  });
+
+  it('goes over the caret line when the bottom is cramped', () => {
+    const tall = { ...field, bottom: 890 };
+    const at = resolveMentionCaretField(tall, { ...line, top: 690 }, 96);
+    const plan = planMentionSuggest({ ...at, viewport, presentation: 'panel', prefer: 'bottom' });
+
+    expect(plan.placement).toBe('top');
+    expect(plan.bottom).toBe(viewport.height - 850 + POPOVER_GAP);
+  });
+
+  // 375 (TW-14.59): во всю ширину поля под строкой каретки.
+  it('spans the field under the caret line on a narrow screen', () => {
+    const narrow = { width: 375, height: 812 };
+    const at = resolveMentionCaretField({ left: 16, top: 120, bottom: 420, width: 343 }, line, 0);
+    const plan = planMentionSuggest({
+      ...at,
+      viewport: narrow,
+      presentation: 'sheet',
+      prefer: 'bottom',
+    });
+
+    expect(plan).toMatchObject({
+      left: 16,
+      width: 343,
+      placement: 'bottom',
+      top: 210 + POPOVER_GAP,
+    });
+  });
+
+  // Строка прокручена за край поля — панель у края поля, а не над шапкой
+  // шторки и не под низом окна.
+  it('keeps a line scrolled out of the field at the edge of the field', () => {
+    const above = resolveMentionCaretField(field, { left: 0, top: -120, height: 21 }, 96);
+    expect(above.field).toEqual({ left: 400, top: 160, bottom: 160, width: 700 });
+    const below = resolveMentionCaretField(field, { left: 0, top: 640, height: 21 }, 96);
+    expect(below.field).toEqual({ left: 400, top: 760, bottom: 760, width: 700 });
+    // Видна половина строки — по видимой половине.
+    const half = resolveMentionCaretField(field, { left: 0, top: -10, height: 21 }, 96);
+    expect(half.field).toMatchObject({ top: 160, bottom: 171 });
+  });
+
+  it('keeps the «[[» inside the field', () => {
+    expect(resolveMentionCaretField(field, line, -40).caretLeft).toBe(0);
+    expect(resolveMentionCaretField(field, line, 900).caretLeft).toBe(700);
   });
 });
 

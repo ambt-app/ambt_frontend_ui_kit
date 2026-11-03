@@ -49,6 +49,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
   renderValue,
   label,
   editButtonText = 'Edit',
+  editButtonLabel,
   fieldRef: fieldRefProp,
   className,
   ...rest
@@ -94,7 +95,7 @@ export const InlineEdit: FC<InlineEditProps> = ({
             ref={triggerRef}
             type="button"
             className={inlineEditClassNames.editButton}
-            aria-label={label ? `${editButtonText}: ${label}` : undefined}
+            aria-label={editButtonLabel ?? (label ? `${editButtonText}: ${label}` : undefined)}
             onClick={() => onEditingChange(true)}
           >
             <span className={inlineEditClassNames.editIcon} aria-hidden="true">

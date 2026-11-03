@@ -83,6 +83,12 @@ export interface InlineEditProps
   /** Видимая подпись кнопки входа в правку (с `renderValue`). По умолчанию `Edit`. */
   editButtonText?: string;
   /**
+   * Доступное имя кнопки «Изменить» (с `renderValue`): «Изменить описание», как
+   * в кадре (TaskDrawer). Без него — «`editButtonText`: `label`» («Изменить:
+   * Описание»), без `label` — видимая подпись.
+   */
+  editButtonLabel?: string;
+  /**
    * Поле правки — якорь подсказки упоминаний (`MentionSuggest anchor`) и
    * место каретки. `ref` компонента садится на корень.
    */
