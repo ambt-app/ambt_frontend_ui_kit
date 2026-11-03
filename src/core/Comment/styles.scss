@@ -97,6 +97,30 @@
   font-weight: 500;
 }
 
+/* Кликабельное упоминание (ADR-074): вид прежний, у кнопки сняты поля, рамка
+ * и подложка браузера; под курсором — подчёркивание, фокус — кольцо кита. */
+.ambt-comment__mention--link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* K-41: подчёркивание с отступом 3 и толщиной 1. */
+.ambt-comment__mention--link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.ambt-comment__mention--link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Ссылка http(s): --accT, подчёркнута с отступом 2. */
 .ambt-comment__link {
   color: var(--accT);

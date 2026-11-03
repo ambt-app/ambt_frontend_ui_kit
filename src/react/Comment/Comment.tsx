@@ -1,6 +1,8 @@
 import {
   type FC,
+  type HTMLAttributes,
   type KeyboardEvent,
+  type MouseEventHandler,
   type Ref,
   useCallback,
   useEffect,
@@ -12,6 +14,7 @@ import {
   canSaveComment,
   commentClassNames,
   isCommentLinkHref,
+  isPlainBreadcrumbClick,
   resolveCommentLabel,
   resolveCommentView,
 } from '../../core';
@@ -225,11 +228,65 @@ export const Comment: FC<CommentProps> = ({
 };
 
 /** Упоминание в тексте комментария: «@К. Кузнецова» акцентом. */
-export const CommentMention: FC<CommentMentionProps> = ({ className, children, ...rest }) => (
-  <span {...rest} className={[commentClassNames.mention, className].filter(Boolean).join(' ')}>
-    {children}
-  </span>
-);
+export const CommentMention: FC<CommentMentionProps> = ({
+  href,
+  onOpen,
+  onClick,
+  className,
+  children,
+  ...spanRest
+}) => {
+  // Атрибуты описаны для `span`, а корнем бывает и ссылка, и кнопка: набор
+  // общий (HTMLAttributes), различается только тип элемента в событиях.
+  const rest = spanRest as HTMLAttributes<HTMLElement>;
+  const handleClick = onClick as MouseEventHandler<HTMLElement> | undefined;
+  const clickable = Boolean(href) || Boolean(onOpen);
+  const classes = [commentClassNames.mention, clickable && commentClassNames.mentionLink, className]
+    .filter(Boolean)
+    .join(' ');
+  if (href) {
+    return (
+      <a
+        {...rest}
+        href={href}
+        className={classes}
+        onClick={(event) => {
+          handleClick?.(event);
+          if (event.defaultPrevented || !onOpen || !isPlainBreadcrumbClick(event)) {
+            return;
+          }
+          event.preventDefault();
+          onOpen();
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  if (onOpen) {
+    return (
+      <button
+        {...rest}
+        type="button"
+        className={classes}
+        onClick={(event) => {
+          handleClick?.(event);
+          if (!event.defaultPrevented) {
+            onOpen();
+          }
+        }}
+      >
+        {children}
+      </button>
+    );
+  }
+  return (
+    // Текст — как раньше: атрибуты и обработчики потребителя на корне.
+    <span {...spanRest} {...{ onClick }} className={classes}>
+      {children}
+    </span>
+  );
+};
 
 /**
  * Ссылка в тексте комментария: только `http(s)`, в новой вкладке без доступа к

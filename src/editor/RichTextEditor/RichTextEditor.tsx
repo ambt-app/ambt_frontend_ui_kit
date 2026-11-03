@@ -102,6 +102,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   resolveTask,
   resolveImage,
   onOpenImage,
+  onOpenPerson,
+  linksWhileEditing = false,
   onMentionQuery,
   mentionOptions = [],
   mentionStatus,
@@ -518,8 +520,28 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   openLinkRef.current = openLink;
 
   const context = useMemo<RichTextContextValue>(
-    () => ({ resolvePerson, resolveTask, resolveImage, onOpenImage, labels, compact }),
-    [resolvePerson, resolveTask, resolveImage, onOpenImage, labels, compact],
+    () => ({
+      resolvePerson,
+      resolveTask,
+      resolveImage,
+      onOpenImage,
+      onOpenPerson,
+      linksWhileEditing,
+      labels,
+      compact,
+      editable: view.editable,
+    }),
+    [
+      resolvePerson,
+      resolveTask,
+      resolveImage,
+      onOpenImage,
+      onOpenPerson,
+      linksWhileEditing,
+      labels,
+      compact,
+      view.editable,
+    ],
   );
 
   const mentionAnchor = useMemo(

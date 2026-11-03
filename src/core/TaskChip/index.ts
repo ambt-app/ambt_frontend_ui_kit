@@ -4,6 +4,7 @@ export type {
   TaskChipLabelInput,
   TaskChipStatusTone,
   TaskChipType,
+  TaskChipUnavailable,
   TaskChipView,
   TaskChipViewInput,
 } from './model/types';

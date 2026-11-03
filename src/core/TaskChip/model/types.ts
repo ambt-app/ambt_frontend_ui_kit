@@ -4,7 +4,17 @@ export type TaskChipType = 'epic' | 'story' | 'task' | 'bug' | 'subtask';
 /** Категория колонки статуса — цвет точки: к выполнению, в работе, готово. */
 export type TaskChipStatusTone = 'todo' | 'progress' | 'done';
 
+/**
+ * Задача недоступна читателю (ADR-074, решение 5): `noAccess` — нет гранта или
+ * лицензии трекера, `deleted` — задачи нет (`not_found`: очищена, опечатка,
+ * чужая организация). Ключ остаётся — он и есть упоминание;
+ * названия, типа и статуса нет; у «нет доступа» — замок, у обоих — пунктир,
+ * «· подпись» и не ссылка (K-39).
+ */
+export type TaskChipUnavailable = 'noAccess' | 'deleted';
+
 export interface TaskChipViewInput {
+  unavailable?: TaskChipUnavailable;
   type?: TaskChipType;
   statusTone?: TaskChipStatusTone;
   archived?: boolean;
@@ -20,6 +30,13 @@ export interface TaskChipView {
   titleClassName: string;
   statusClassName: string;
   dotClassName: string;
+  stateClassName: string;
+  /** Иконка состояния вместо типа: замок у «нет доступа»; у «удалена» — без иконки (K-39). */
+  stateIcon: 'lock' | null;
+  /** Чип — ссылка: у «нет доступа» и «удалена» нет, даже если адрес передан (K-39). */
+  interactive: boolean;
+  /** Подпись состояния вместо названия и статуса. */
+  showState: boolean;
   /** Иконка типа — у живой задачи с известным типом; в архиве её нет. */
   showType: boolean;
   showTitle: boolean;
@@ -30,6 +47,9 @@ export interface TaskChipView {
 
 export interface TaskChipLabelInput {
   taskKey: string;
+  unavailable?: TaskChipUnavailable;
+  /** Подпись состояния, уже выбранная по `unavailable`. */
+  stateLabel?: string;
   title?: string;
   status?: string;
 }

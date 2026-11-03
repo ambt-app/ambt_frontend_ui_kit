@@ -223,7 +223,12 @@ export {
 } from './Table';
 export type { TabsDot, TabsItem, TabsProps, TabsVariant } from './Tabs';
 export { Tabs } from './Tabs';
-export type { TaskChipProps, TaskChipStatusTone, TaskChipType } from './TaskChip';
+export type {
+  TaskChipProps,
+  TaskChipStatusTone,
+  TaskChipType,
+  TaskChipUnavailable,
+} from './TaskChip';
 export { TaskChip } from './TaskChip';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
@@ -254,3 +259,5 @@ export type { UploadZoneProps } from './UploadZone';
 export { UploadZone } from './UploadZone';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
 export { VersionList } from './VersionList';
+export type { WikiPageChipProps, WikiPageChipUnavailable } from './WikiPageChip';
+export { WikiPageChip } from './WikiPageChip';

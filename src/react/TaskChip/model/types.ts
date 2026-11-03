@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import type { TaskChipStatusTone, TaskChipType } from '../../../core';
+import type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable } from '../../../core';
 
-export type { TaskChipStatusTone, TaskChipType };
+export type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable };
 
 /**
  * Атрибуты и обработчики (`id`, `data-*`, `onClick`) ложатся на корень в обоих
@@ -26,4 +26,15 @@ export interface TaskChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   type?: TaskChipType;
   /** Задача в архиве: пунктир, --sub, без иконки и точки. */
   archived?: boolean;
+  /**
+   * Задача недоступна (ADR-074, решение 5; K-39): `noAccess` — замок и
+   * «· нет доступа», `deleted` — «· удалена»; пунктир, --sub и не ссылка,
+   * даже если `href` передан. Остаются ключ и подпись; `title`, `status` и
+   * `type` не рисуются, даже если переданы.
+   */
+  unavailable?: TaskChipUnavailable;
+  /** Подпись после «·». Кит без словаря — по умолчанию `no access`. */
+  noAccessLabel?: string;
+  /** Подпись после «·». По умолчанию `deleted`. */
+  deletedLabel?: string;
 }

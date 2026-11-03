@@ -1,0 +1,79 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Чип страницы вики в тексте задачи (K-38, PageChip): `display:inline-flex;
+ * align-items:center;gap:6px;max-width:100%;padding:3px 8px 3px 6px;
+ * border:var(--bw) solid var(--line);border-radius:var(--rb);
+ * background:var(--s2);font-size:13px;line-height:1`. В строке текста кадр
+ * опускает его на 5 к базовой (NF-17.1, «Образцы»). */
+.ambt-wiki-page-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 8px 3px 6px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--s2);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: -5px;
+}
+
+/* Наведение и нажатие — рамка --ink; только у ссылки и не у «пунктирных». */
+a.ambt-wiki-page-chip:not(.ambt-wiki-page-chip--off):hover,
+a.ambt-wiki-page-chip:not(.ambt-wiki-page-chip--off):active {
+  border-color: var(--ink);
+}
+
+.ambt-wiki-page-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* В корзине, архивное пространство, нет доступа, удалена: пунктир без
+ * подложки, название --sub. */
+.ambt-wiki-page-chip--off {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Иконка 13 --sub во всех состояниях: страница, замок, «удалено». */
+.ambt-wiki-page-chip__icon {
+  display: inline-flex;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--sub);
+}
+
+/* Предел названия — 220 (1440, 768) и 120 (375). */
+.ambt-wiki-page-chip__title {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-wiki-page-chip--off .ambt-wiki-page-chip__title {
+  color: var(--sub);
+}
+
+/* «· пространство», «· нет доступа», «· в корзине» — 12 --sub, не режется. */
+.ambt-wiki-page-chip__note {
+  flex: none;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .ambt-wiki-page-chip__title {
+    max-width: 120px;
+  }
+}

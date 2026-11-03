@@ -1,4 +1,5 @@
 import {
+  LockIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -6,7 +7,12 @@ import {
   TypeTaskIcon,
 } from '@ambt-app/icons/react';
 import type { FC } from 'react';
-import { resolveTaskChipLabel, resolveTaskChipView, type TaskChipType } from '../../core';
+import {
+  resolveTaskChipLabel,
+  resolveTaskChipView,
+  type TaskChipType,
+  taskChipClassNames,
+} from '../../core';
 import type { TaskChipProps } from './model/types';
 
 const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
@@ -24,6 +30,10 @@ const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
  * С `href` — ссылка (откроется задача; `target` и `rel` задаёт потребитель),
  * её доступное имя — «ключ · название · статус» целиком, даже когда название
  * на экране обрезано. Без `href` — текст.
+ *
+ * `unavailable` (AMBT-171) — «Нет доступа» или «Удалено»: ключ, замок или
+ * корзина и подпись `noAccessLabel` / `deletedLabel`; название, тип и статус
+ * не рисуются.
  */
 export const TaskChip: FC<TaskChipProps> = ({
   taskKey,
@@ -32,6 +42,9 @@ export const TaskChip: FC<TaskChipProps> = ({
   statusTone,
   type,
   archived,
+  unavailable,
+  noAccessLabel = 'no access',
+  deletedLabel = 'deleted',
   className,
   href,
   target,
@@ -43,16 +56,28 @@ export const TaskChip: FC<TaskChipProps> = ({
     type,
     statusTone,
     archived,
+    unavailable,
     hasTitle: Boolean(title),
     hasStatus: Boolean(status),
     className,
   });
   const TypeIcon = type ? TYPE_ICONS[type] : null;
+  const stateLabel =
+    unavailable === 'noAccess'
+      ? noAccessLabel
+      : unavailable === 'deleted'
+        ? deletedLabel
+        : undefined;
   const body = (
     <>
       {view.showType && TypeIcon ? (
         <span className={view.typeClassName} aria-hidden="true">
           <TypeIcon width={14} height={14} />
+        </span>
+      ) : null}
+      {view.stateIcon === 'lock' ? (
+        <span className={taskChipClassNames.lock} aria-hidden="true">
+          <LockIcon width={13} height={13} />
         </span>
       ) : null}
       <span className={view.keyClassName}>{taskKey}</span>
@@ -63,19 +88,21 @@ export const TaskChip: FC<TaskChipProps> = ({
           {status}
         </span>
       ) : null}
+      {view.showState ? <span className={view.stateClassName}>· {stateLabel}</span> : null}
     </>
   );
   // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
   // читает его целиком, а имя у безролевого узла не допускается — `aria-label`
   // здесь не ставится. Остальные атрибуты и обработчики — на корень.
-  if (!href) {
+  if (!href || !view.interactive) {
     return (
       <span {...rest} className={view.rootClassName}>
         {body}
       </span>
     );
   }
-  const label = ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status });
+  const label =
+    ariaLabel ?? resolveTaskChipLabel({ taskKey, title, status, unavailable, stateLabel });
   return (
     <a
       {...rest}
