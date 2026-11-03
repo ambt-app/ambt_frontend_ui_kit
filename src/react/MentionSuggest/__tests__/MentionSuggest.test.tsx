@@ -333,7 +333,10 @@ describe('MentionSuggest (react) — under the caret line', () => {
     vi.restoreAllMocks();
   });
 
-  /** Поле от шапки шторки до низа окна; строка зеркала — 20 на каждый перенос до каретки. */
+  /**
+   * Поле от шапки шторки до низа окна; строка зеркала — 20 на каждый перенос до
+   * каретки, знак — 8 от начала её строки.
+   */
   const layOut = (): HTMLTextAreaElement => {
     const description = screen.getByRole('textbox', { name: 'Описание' }) as HTMLTextAreaElement;
     description.getBoundingClientRect = () =>
@@ -343,6 +346,12 @@ describe('MentionSuggest (react) — under the caret line', () => {
     ) {
       const before = this.previousSibling?.textContent ?? '';
       return (before.split('\n').length - 1) * 20;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const before = this.previousSibling?.textContent ?? '';
+      return (before.split('\n').at(-1)?.length ?? 0) * 8;
     });
     return description;
   };
@@ -384,6 +393,20 @@ describe('MentionSuggest (react) — under the caret line', () => {
 
     await user.keyboard('{Shift>}{Enter}{/Shift}Ком');
 
+    expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
+  });
+
+  // Строка — по каретке, левый край — по «@» (`caretIndex`): набранное после
+  // него панель вбок не двигает.
+  it('keeps the left edge under the trigger as the query grows', async () => {
+    const user = userEvent.setup();
+    render(<Description anchorMode="caret" />);
+    await user.click(layOut());
+
+    await user.keyboard('Контекст{Shift>}{Enter}{/Shift}Схема — в @Ком');
+
+    // «@» — после десяти знаков второй строки: 40 + 10 × 8.
+    expect(panel()?.style.left).toBe('120px');
     expect(panel()?.style.top).toBe(`${140 + POPOVER_GAP}px`);
   });
 

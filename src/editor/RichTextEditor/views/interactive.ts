@@ -17,10 +17,10 @@ const EDITOR_EVENTS = new Set(['dragover', 'dragenter', 'drop', 'copy', 'cut', '
 /**
  * Событие пришло из ссылки или кнопки внутри узла `dom` (чип задачи,
  * упоминание) — ProseMirror его не видит. Клавиатура и перетаскивание ссылки
- * остаются браузеру: Enter и пробел на ссылке в фокусе открывают шторку, а не
- * рвут абзац черновика, Backspace не стирает текст у каретки (WK-12.26,
- * WK-12.29). Мышь — тоже: нажатие не ставит NodeSelection на узел, и после
- * закрытия шторки первая набранная буква не заменит чип.
+ * остаются браузеру: Enter на ссылке или кнопке в фокусе (на кнопке — и пробел)
+ * открывает шторку, а не рвёт абзац черновика, Backspace не стирает текст у
+ * каретки (WK-12.26, WK-12.29). Мышь — тоже: нажатие не ставит NodeSelection на
+ * узел, и после закрытия шторки первая набранная буква не заменит чип.
  *
  * Ссылка снаружи узла (метка `link` вокруг упоминания) — не его: такое событие
  * решает умолчание TipTap.
@@ -38,14 +38,28 @@ export const isInteractiveEvent = (dom: Node, event: Event): boolean => {
  * события из них ProseMirror не видит (`isInteractiveEvent`), остальные решает
  * умолчание TipTap. Опция `stopEvent` рендерера заменила бы умолчание целиком —
  * и нажатия по самому узлу ушли бы ProseMirror без его правил.
+ *
+ * Правку из ссылки (`beforeinput`) рендерер отменяет: своей правки у ссылки и
+ * кнопки нет, а выделение может остаться в тексте вокруг узла (⌘A, затем Tab на
+ * ссылку). Браузер применил бы к нему Backspace, букву или пробел сам, мимо
+ * ProseMirror, и тот прочёл бы изменённый DOM — черновик потерял бы выделенное.
+ * Отменяет сам `stopEvent`: так умолчание TipTap отменяет перетаскивание узла
+ * без `draggable`.
  */
 export const withInteractiveEvents =
   (render: NodeViewRenderer): NodeViewRenderer =>
   (props) => {
     const view = render(props);
     const fallback = view.stopEvent?.bind(view);
-    view.stopEvent = (event: Event): boolean =>
-      isInteractiveEvent(view.dom, event) || (fallback?.(event) ?? false);
+    view.stopEvent = (event: Event): boolean => {
+      if (!isInteractiveEvent(view.dom, event)) {
+        return fallback?.(event) ?? false;
+      }
+      if (event.type === 'beforeinput') {
+        event.preventDefault();
+      }
+      return true;
+    };
     return view;
   };
 

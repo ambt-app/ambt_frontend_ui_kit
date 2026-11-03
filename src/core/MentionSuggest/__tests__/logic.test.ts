@@ -520,6 +520,32 @@ describe('measureTextareaCaret', () => {
     append.mockRestore();
     field.remove();
   });
+
+  // Верх маркера — верх его букв: строка 21, буквы 16 — над ними часть
+  // интерлиньяжа, у Chrome округлённая вниз половина, 2. Строка — от её верха,
+  // целым числом строк: «под строкой» встаёт на зазор кадра, а не ниже (TW-14.57).
+  it('takes the top of the line, not of the letters', () => {
+    const field = document.createElement('textarea');
+    field.value = 'Контекст\nЧто сделать @\nещё\nи ещё';
+    field.style.lineHeight = '21px';
+    field.style.paddingTop = '12px';
+    field.style.borderTopWidth = '3px';
+    field.style.borderStyle = 'solid';
+    document.body.append(field);
+    // Вторая строка: поле 12, строка 21 и 2 над буквами. Маркер с остатком
+    // текста — в три строки: высота шрифта — у первого фрагмента.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(12 + 21 + 2);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(21 * 2 + 16);
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      { height: 16 },
+    ] as unknown as DOMRectList);
+
+    const caret = measureTextareaCaret(field, field.value.indexOf('@'));
+
+    expect(caret.top).toBe(3 + 12 + 21);
+    expect(caret.height).toBe(21);
+    field.remove();
+  });
 });
 
 describe('measureFixedOrigin', () => {

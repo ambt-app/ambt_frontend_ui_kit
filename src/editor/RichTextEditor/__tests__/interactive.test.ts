@@ -9,15 +9,16 @@ const node = (html: string): { dom: HTMLElement; inner: Element } => {
   return { dom, inner: dom.querySelector('i') as Element };
 };
 
-const eventAt = (type: string, target: EventTarget): Event => {
-  const event = new Event(type);
+const eventAt = (type: string, target: EventTarget, init?: EventInit): Event => {
+  const event = new Event(type, init);
   Object.defineProperty(event, 'target', { value: target });
   return event;
 };
 
 /**
  * WK-12.26, WK-12.29: события из ссылки и кнопки узла ProseMirror не видит —
- * Enter и пробел открывают шторку, а не рвут абзац; мышь не ставит NodeSelection.
+ * Enter (на кнопке — и пробел) открывает шторку, а не рвёт абзац; мышь не
+ * ставит NodeSelection.
  */
 describe('isInteractiveEvent', () => {
   it.each([
@@ -83,5 +84,24 @@ describe('withInteractiveEvents', () => {
     const view = withInteractiveEvents(() => ({ dom }))(props);
 
     expect(view.stopEvent?.(eventAt('keydown', dom))).toBe(false);
+  });
+
+  // ⌘A, затем Tab на ссылку: правку браузер применил бы к выделению в тексте.
+  it('cancels an edit from a link and leaves the other events as they are', () => {
+    const { dom, inner } = node('<a href="#"><i></i></a>');
+    const view = withInteractiveEvents(() => ({ dom, stopEvent: () => false }))(props);
+    const cancelable = { cancelable: true };
+
+    const edit = eventAt('beforeinput', inner, cancelable);
+    expect(view.stopEvent?.(edit)).toBe(true);
+    expect(edit.defaultPrevented).toBe(true);
+
+    const key = eventAt('keydown', inner, cancelable);
+    expect(view.stopEvent?.(key)).toBe(true);
+    expect(key.defaultPrevented).toBe(false);
+
+    const outside = eventAt('beforeinput', dom, cancelable);
+    expect(view.stopEvent?.(outside)).toBe(false);
+    expect(outside.defaultPrevented).toBe(false);
   });
 });

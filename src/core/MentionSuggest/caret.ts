@@ -40,11 +40,31 @@ const MIRRORED = [
 export interface TextCaretPosition {
   /** От левого края рамки поля, с поправкой на прокрутку поля. */
   left: number;
-  /** От верхнего края рамки поля. */
+  /** Верх строки от верхнего края рамки поля, с поправкой на прокрутку поля. */
   top: number;
   /** Высота строки. */
   height: number;
 }
+
+/**
+ * Верх строки маркера от края полей зеркала. `offsetTop` маркера — верх букв, а
+ * не строки: над ними часть интерлиньяжа, около (высота строки − высота шрифта)
+ * / 2, и движки делят её по-своему (Chrome — с округлением вниз). Строки поля
+ * одной высоты, с эмодзи и иероглифами тоже, — верх строки считается целым
+ * числом строк от верха текста, номер строки округляется. Без поправки «под
+ * строкой» вставало бы ниже кадра (TW-14.57). Высота шрифта — у первого
+ * фрагмента: маркер с остатком текста бывает в несколько строк. Без раскладки
+ * (jsdom) фрагментов нет — `offsetTop` как есть.
+ */
+const measureLineTop = (marker: HTMLElement, paddingTop: number, lineHeight: number): number => {
+  const fragment = marker.getClientRects()[0];
+  if (!fragment || !Number.isFinite(lineHeight) || lineHeight <= 0) {
+    return marker.offsetTop;
+  }
+  const leading = (lineHeight - fragment.height) / 2;
+  const line = Math.round((marker.offsetTop - paddingTop - leading) / lineHeight);
+  return paddingTop + Math.max(line, 0) * lineHeight;
+};
 
 export const measureTextareaCaret = (
   field: HTMLTextAreaElement | HTMLInputElement,
@@ -89,10 +109,11 @@ export const measureTextareaCaret = (
 
   const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
   const borderTop = Number.parseFloat(style.borderTopWidth) || 0;
+  const paddingTop = Number.parseFloat(style.paddingTop) || 0;
   const lineHeight = Number.parseFloat(style.lineHeight);
   const position = {
     left: marker.offsetLeft + borderLeft - field.scrollLeft,
-    top: marker.offsetTop + borderTop - field.scrollTop,
+    top: measureLineTop(marker, paddingTop, lineHeight) + borderTop - field.scrollTop,
     height: Number.isFinite(lineHeight) ? lineHeight : marker.offsetHeight,
   };
   mirror.remove();

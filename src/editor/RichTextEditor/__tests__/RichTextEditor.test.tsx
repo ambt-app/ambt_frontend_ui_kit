@@ -608,7 +608,8 @@ describe('RichTextEditor (react) — links while editing keep the draft', () => 
     expect(field().querySelectorAll('p')).toHaveLength(2);
   });
 
-  // Выделение в тексте осталось, фокус — на ссылке: Backspace стёр бы выделенное.
+  // Выделение в тексте осталось, фокус — на ссылке: Backspace из раскладки
+  // ProseMirror (`deleteSelection`) стёр бы выделенное.
   it('keeps the text on Backspace over a focused link', async () => {
     const user = userEvent.setup();
     const { onChange } = renderLinks();
@@ -623,42 +624,105 @@ describe('RichTextEditor (react) — links while editing keep the draft', () => 
     expect(field()).toHaveTextContent('Фикстуры');
   });
 
+  // ⌘A, затем Tab на ссылку: правку (`beforeinput`) Chrome применил бы к
+  // выделению сам, мимо ProseMirror, — и тот прочёл бы изменённый DOM. Узел её
+  // отменяет; правка в тексте остаётся браузеру и ProseMirror.
+  it('cancels the native edit from a focused chip and mention', async () => {
+    const { onChange } = renderLinks();
+    const chip = await screen.findByRole('link', { name: /DEV-14/ });
+    const mention = screen.getByRole('link', { name: 'Открыть карточку: Д. Соколова' });
+    const edit = (target: Element): boolean => {
+      const event = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'deleteContentBackward',
+      });
+      act(() => {
+        target.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+
+    act(() => chip.focus());
+    expect(edit(chip)).toBe(true);
+    act(() => mention.focus());
+    expect(edit(mention)).toBe(true);
+    // Правка в тексте — как прежде: её ведут браузер и ProseMirror.
+    expect(edit(field().querySelector('p') as Element)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Было ли под нажатием по чипу NodeSelection: jsdom тут же меняет её на
+   * каретку из выделения DOM, поэтому смотрим историю класса узла.
+   */
+  const pressSelects = async (
+    user: ReturnType<typeof userEvent.setup>,
+    chip: Element,
+  ): Promise<boolean> => {
+    chip.addEventListener('click', (event) => event.preventDefault());
+    const classes: string[] = [];
+    const record = (records: MutationRecord[]): void => {
+      for (const { oldValue, target } of records) {
+        classes.push(oldValue ?? '', (target as Element).getAttribute('class') ?? '');
+      }
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(field(), {
+      subtree: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+    });
+    // Узел под курсором ProseMirror ищет `elementFromPoint`: раскладки у jsdom нет.
+    document.elementFromPoint = () => chip;
+    try {
+      await user.click(chip);
+    } finally {
+      document.elementFromPoint = () => null;
+    }
+    record(observer.takeRecords());
+    observer.disconnect();
+    return classes.some((name) => name.includes('ProseMirror-selectednode'));
+  };
+
   // Нажатие по чипу не ставит NodeSelection — ни в правке, ни в чтении: иначе
-  // первая буква после закрытия шторки заменила бы чип. jsdom тут же меняет её
-  // на каретку из выделения DOM, поэтому смотрим историю класса узла.
+  // первая буква после закрытия шторки заменила бы чип.
   it('never selects the chip node under a press', async () => {
     const user = userEvent.setup();
     const props = { content: NODES, label: 'Текст страницы', ...resolvers };
     const { rerender } = render(<RichTextEditor {...props} editable={false} />);
-    const pressSelects = async (): Promise<boolean> => {
-      const chip = await screen.findByRole('link', { name: /DEV-14/ });
-      chip.addEventListener('click', (event) => event.preventDefault());
-      const classes: string[] = [];
-      const record = (records: MutationRecord[]): void => {
-        for (const { oldValue, target } of records) {
-          classes.push(oldValue ?? '', (target as Element).getAttribute('class') ?? '');
-        }
-      };
-      const observer = new MutationObserver(record);
-      observer.observe(field(), {
-        subtree: true,
-        attributeFilter: ['class'],
-        attributeOldValue: true,
-      });
-      // Узел под курсором ProseMirror ищет `elementFromPoint`: раскладки у jsdom нет.
-      document.elementFromPoint = () => chip;
-      try {
-        await user.click(chip);
-      } finally {
-        document.elementFromPoint = () => null;
-      }
-      record(observer.takeRecords());
-      observer.disconnect();
-      return classes.some((name) => name.includes('ProseMirror-selectednode'));
-    };
 
-    expect(await pressSelects()).toBe(false);
+    expect(await pressSelects(user, await screen.findByRole('link', { name: /DEV-14/ }))).toBe(
+      false,
+    );
     rerender(<RichTextEditor {...props} editable linksWhileEditing />);
-    expect(await pressSelects()).toBe(false);
+    expect(await pressSelects(user, await screen.findByRole('link', { name: /DEV-14/ }))).toBe(
+      false,
+    );
+  });
+
+  // Без `linksWhileEditing` чип в правке — текст, и нажатие по нему решает
+  // умолчание TipTap (`NodeView.stopEvent` своего узла): узел выделяется, как
+  // у любого атома, и без сбоев в обработчике.
+  it('leaves a press on a plain chip to the default of TipTap', async () => {
+    const user = userEvent.setup();
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent): void => {
+      errors.push(event.error);
+    };
+    window.addEventListener('error', onError);
+    try {
+      render(<RichTextEditor content={NODES} label="Текст страницы" editable {...resolvers} />);
+      const chip = await waitFor(() => {
+        const found = field().querySelector('[data-task-key="DEV-14"] .ambt-task-chip');
+        expect(found).not.toBeNull();
+        return found as Element;
+      });
+
+      expect(await pressSelects(user, chip)).toBe(true);
+      expect(errors).toEqual([]);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
   });
 });
