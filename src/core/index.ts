@@ -225,6 +225,15 @@ export {
   withEntityDrawerParam,
 } from './EntityDrawer';
 export {
+  ENTITY_DRAWER_STATE_TITLES,
+  type EntityDrawerStateKind,
+  type EntityDrawerStateShape,
+  type EntityDrawerStateView,
+  type EntityDrawerStateViewInput,
+  entityDrawerStateClassNames,
+  resolveEntityDrawerStateView,
+} from './EntityDrawerState';
+export {
   type FieldButtonHaspopup,
   type FieldButtonTone,
   type FieldButtonView,
@@ -398,6 +407,14 @@ export {
   syncModalDialog,
   toggleSheetDetent,
 } from './Modal';
+export {
+  type PersonCardFactInput,
+  type PersonCardStatus,
+  type PersonCardView,
+  type PersonCardViewInput,
+  personCardClassNames,
+  resolvePersonCardView,
+} from './PersonCard';
 export {
   fitPopoverWidth,
   measurePopover,

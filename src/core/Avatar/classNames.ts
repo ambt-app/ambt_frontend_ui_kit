@@ -11,9 +11,14 @@ export const avatarClassNames = {
   size26: 'ambt-avatar--26',
   size28: 'ambt-avatar--28',
   size30: 'ambt-avatar--30',
+  size40: 'ambt-avatar--40',
   size64: 'ambt-avatar--64',
   size76: 'ambt-avatar--76',
   primary: 'ambt-avatar--primary',
   secondary: 'ambt-avatar--secondary',
   onColor: 'ambt-avatar--on-color',
+  /** Бывший участник: заглушка с иконкой человека (K-46). */
+  former: 'ambt-avatar--former',
+  /** Фотография на всю плашку (K-46). */
+  image: 'ambt-avatar__image',
 } as const;
