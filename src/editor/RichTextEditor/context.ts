@@ -102,7 +102,12 @@ export const mergeRichTextLabels = (input: RichTextLabelsInput = {}): RichTextLa
 export interface RichTextContextValue
   extends Pick<
     RichTextEditorProps,
-    'resolvePerson' | 'resolveTask' | 'resolveImage' | 'onOpenImage' | 'onOpenPerson'
+    | 'resolvePerson'
+    | 'resolveTask'
+    | 'resolveImage'
+    | 'onOpenImage'
+    | 'onOpenPerson'
+    | 'linksWhileEditing'
   > {
   labels: RichTextLabels;
   /** 375: картинки и таблицы только для просмотра (WK-12.10). */

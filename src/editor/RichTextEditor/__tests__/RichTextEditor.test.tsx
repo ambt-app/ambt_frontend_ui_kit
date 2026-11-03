@@ -217,6 +217,31 @@ describe('RichTextEditor (react) — nodes', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull());
   });
 
+  // K-41 и WK-12.23…12.29: в правке ссылки — только с linksWhileEditing.
+  it('keeps mentions and task chips plain while editing unless links are allowed', async () => {
+    const user = userEvent.setup();
+    const onOpenPerson = vi.fn();
+    const props = {
+      content: NODES,
+      label: 'Текст страницы',
+      ...resolvers,
+      resolvePerson: (id: string) =>
+        id === PERSON ? { label: 'Д. Соколова', href: `/wiki/p/12?user=${PERSON}` } : null,
+      onOpenPerson,
+    };
+    const { rerender } = render(<RichTextEditor {...props} editable />);
+
+    expect(await screen.findByText('@Д. Соколова')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '@Д. Соколова' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /DEV-14/ })).toBeNull();
+
+    rerender(<RichTextEditor {...props} editable linksWhileEditing />);
+    const mention = await screen.findByRole('link', { name: '@Д. Соколова' });
+    await user.click(mention);
+    expect(onOpenPerson).toHaveBeenCalledWith(PERSON);
+    expect(screen.getByRole('link', { name: /DEV-14/ })).toHaveAttribute('href', '/t/DEV-14');
+  });
+
   // TipTap сам `disabled` не ставит: флажок оставался в обходе Tab, и Space
   // переключал его и тут же откатывал. Режим меняется без пересоздания пунктов.
   it('takes the checklist checkbox out of reach while reading', async () => {

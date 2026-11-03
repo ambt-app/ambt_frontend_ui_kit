@@ -11,14 +11,15 @@ import { useRichTextContext } from '../context';
  *
  * В чтении упоминание открывает карточку человека (ADR-074, решение 2): с
  * `href` у человека — ссылка (модификатор или средняя кнопка — новая вкладка,
- * обычный клик — `onOpenPerson`), без `href` — кнопка. В правке и у бывшего
- * участника — текст.
+ * обычный клик — `onOpenPerson`), без `href` — кнопка. У бывшего участника —
+ * текст; в правке — текст (K-41), с `linksWhileEditing` — ссылка (WK-12.23).
  */
 export const MentionView: FC<ReactNodeViewProps> = ({ node, editor }) => {
   const {
     resolvePerson,
     onOpenPerson,
     labels,
+    linksWhileEditing = false,
     editable = editor.isEditable,
   } = useRichTextContext();
   const id = typeof node.attrs.id === 'string' ? node.attrs.id : '';
@@ -26,7 +27,8 @@ export const MentionView: FC<ReactNodeViewProps> = ({ node, editor }) => {
   const former = person === null || person.former === true;
   const text = `@${former ? labels.formerPerson : person.label}`;
   const href = former ? undefined : person.href;
-  const clickable = !editable && !former && (Boolean(href) || Boolean(onOpenPerson));
+  const clickable =
+    (!editable || linksWhileEditing) && !former && (Boolean(href) || Boolean(onOpenPerson));
   // Класс — на внутреннем узле: обёртка TipTap ставит `white-space: normal`
   // встроенным стилем, и `nowrap` упоминания на ней не сработал бы.
   const className = [
