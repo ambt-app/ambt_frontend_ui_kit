@@ -1,6 +1,5 @@
 import {
   LockIcon,
-  TrashIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -8,7 +7,12 @@ import {
   TypeTaskIcon,
 } from '@ambt-app/icons/react';
 import type { FC } from 'react';
-import { resolveTaskChipLabel, resolveTaskChipView, type TaskChipType } from '../../core';
+import {
+  resolveTaskChipLabel,
+  resolveTaskChipView,
+  type TaskChipType,
+  taskChipClassNames,
+} from '../../core';
 import type { TaskChipProps } from './model/types';
 
 const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
@@ -39,8 +43,8 @@ export const TaskChip: FC<TaskChipProps> = ({
   type,
   archived,
   unavailable,
-  noAccessLabel = 'No access',
-  deletedLabel = 'Deleted',
+  noAccessLabel = 'no access',
+  deletedLabel = 'deleted',
   className,
   href,
   target,
@@ -64,8 +68,6 @@ export const TaskChip: FC<TaskChipProps> = ({
       : unavailable === 'deleted'
         ? deletedLabel
         : undefined;
-  const StateIcon =
-    view.stateIcon === 'lock' ? LockIcon : view.stateIcon === 'trash' ? TrashIcon : null;
   const body = (
     <>
       {view.showType && TypeIcon ? (
@@ -73,9 +75,9 @@ export const TaskChip: FC<TaskChipProps> = ({
           <TypeIcon width={14} height={14} />
         </span>
       ) : null}
-      {StateIcon ? (
-        <span className={view.typeClassName} aria-hidden="true">
-          <StateIcon width={14} height={14} />
+      {view.stateIcon === 'lock' ? (
+        <span className={taskChipClassNames.lock} aria-hidden="true">
+          <LockIcon width={13} height={13} />
         </span>
       ) : null}
       <span className={view.keyClassName}>{taskKey}</span>
@@ -86,13 +88,13 @@ export const TaskChip: FC<TaskChipProps> = ({
           {status}
         </span>
       ) : null}
-      {view.showState ? <span className={view.stateClassName}>{stateLabel}</span> : null}
+      {view.showState ? <span className={view.stateClassName}>· {stateLabel}</span> : null}
     </>
   );
   // Без ссылки — обычный текст: обрезка названия только визуальная, скринридер
   // читает его целиком, а имя у безролевого узла не допускается — `aria-label`
   // здесь не ставится. Остальные атрибуты и обработчики — на корень.
-  if (!href) {
+  if (!href || !view.interactive) {
     return (
       <span {...rest} className={view.rootClassName}>
         {body}

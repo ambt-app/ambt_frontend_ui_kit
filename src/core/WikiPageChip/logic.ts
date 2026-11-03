@@ -1,60 +1,59 @@
 import { wikiPageChipClassNames } from './classNames';
-import type {
-  WikiPageChipLabelInput,
-  WikiPageChipView,
-  WikiPageChipViewInput,
-} from './model/types';
+import type { WikiPageChipNoteInput, WikiPageChipView, WikiPageChipViewInput } from './model/types';
 
 /**
- * Чип страницы вики в тексте задачи трекера (ADR-074, решения 5–6), по образцу
- * чипа задачи (K-25): иконка страницы, название и пространство. Нет доступа —
- * замок и подпись без названия; страницы нет — корзина, пунктир и «Удалено»;
- * в корзине — название, пунктир и пометка; пока грузится сводка — заглушка.
- * Сведения о странице приносит потребитель: кит в API не ходит (ADR-067,
- * решение 7).
+ * Чип страницы вики в тексте задачи (K-38; компонент PageChip проекта,
+ * NF-17.1…17.3): иконка 13, название и «· пространство». Наведение — рамка
+ * --ink; в корзине и в архивном пространстве — пунктир и --sub, ссылка
+ * остаётся; «нет доступа» (замок) и «удалена» — «Страница N», пунктир,
+ * --sub и не ссылка. Сведения приносит потребитель: кит в API не ходит
+ * (ADR-067, решение 7), подписи — тоже его (кит без i18n).
  */
 export const resolveWikiPageChipView = ({
   unavailable,
   trashed = false,
-  loading = false,
-  hasSpace,
+  archived = false,
   className,
 }: WikiPageChipViewInput): WikiPageChipView => {
-  // Состояние доступа сильнее загрузки и корзины: о странице без доступа не
-  // известно и то, что она в корзине.
-  const known = !unavailable && !loading;
-  const inTrash = known && trashed;
-  const stateClass =
-    unavailable === 'noAccess'
-      ? wikiPageChipClassNames.noAccess
-      : unavailable === 'deleted'
-        ? wikiPageChipClassNames.deleted
-        : inTrash && wikiPageChipClassNames.trashed;
+  const off = Boolean(unavailable) || trashed || archived;
 
   return {
-    rootClassName: [wikiPageChipClassNames.root, stateClass, className].filter(Boolean).join(' '),
+    rootClassName: [wikiPageChipClassNames.root, off && wikiPageChipClassNames.off, className]
+      .filter(Boolean)
+      .join(' '),
     iconClassName: wikiPageChipClassNames.icon,
     titleClassName: wikiPageChipClassNames.title,
-    spaceClassName: wikiPageChipClassNames.space,
-    stateClassName: wikiPageChipClassNames.state,
-    placeholderClassName: wikiPageChipClassNames.placeholder,
-    icon: unavailable === 'noAccess' ? 'lock' : unavailable === 'deleted' ? 'trash' : 'page',
-    showPlaceholder: !unavailable && loading,
-    showTitle: known,
-    showSpace: known && hasSpace,
-    showState: Boolean(unavailable) || inTrash,
+    noteClassName: wikiPageChipClassNames.note,
+    icon: unavailable === 'noAccess' ? 'lock' : unavailable === 'deleted' ? 'deleted' : 'page',
+    interactive: !unavailable,
+    showNumber: Boolean(unavailable),
   };
 };
 
 /**
- * Доступное имя ссылки: «Регламент релиза · Разработка», в корзине — с
- * пометкой. Недоступная страница называется только подписью состояния:
- * название в имя не попадает, даже если потребитель его передал.
+ * Подпись после «·» (PageChip): пространство; «нет доступа»; «удалена»;
+ * «в корзине» вместо пространства; «пространство · в архиве». Пусто — без
+ * подписи. Недоступная страница не показывает пространство, даже если его
+ * передали.
  */
-export const resolveWikiPageChipLabel = ({
-  title,
+export const resolveWikiPageChipNote = ({
   space,
-  stateLabel,
   unavailable,
-}: WikiPageChipLabelInput): string =>
-  (unavailable ? [stateLabel] : [title, space, stateLabel]).filter(Boolean).join(' · ');
+  trashed = false,
+  archived = false,
+  labels,
+}: WikiPageChipNoteInput): string => {
+  if (unavailable === 'noAccess') {
+    return labels.noAccess;
+  }
+  if (unavailable === 'deleted') {
+    return labels.deleted;
+  }
+  if (trashed) {
+    return labels.trashed;
+  }
+  if (archived) {
+    return [space, labels.archived].filter(Boolean).join(' · ');
+  }
+  return space ?? '';
+};

@@ -1,90 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { wikiPageChipClassNames } from '../classNames';
-import { resolveWikiPageChipLabel, resolveWikiPageChipView } from '../logic';
+import { resolveWikiPageChipNote, resolveWikiPageChipView } from '../logic';
 
-/** Чип страницы вики в задаче (ADR-074, решения 5–6). */
+const LABELS = {
+  noAccess: 'нет доступа',
+  deleted: 'удалена',
+  trashed: 'в корзине',
+  archived: 'в архиве',
+};
+
+/** Чип страницы вики (K-38, PageChip). */
 describe('resolveWikiPageChipView', () => {
-  it('shows the page icon, the title and the space of an available page', () => {
-    const view = resolveWikiPageChipView({ hasSpace: true, className: 'extra' });
+  it('links an available page with the page icon', () => {
+    const view = resolveWikiPageChipView({ className: 'extra' });
 
     expect(view.rootClassName).toBe(`${wikiPageChipClassNames.root} extra`);
-    expect(view).toMatchObject({
-      icon: 'page',
-      showPlaceholder: false,
-      showTitle: true,
-      showSpace: true,
-      showState: false,
-    });
-  });
-
-  it('hides the space when it is unknown', () => {
-    expect(resolveWikiPageChipView({ hasSpace: false }).showSpace).toBe(false);
+    expect(view).toMatchObject({ icon: 'page', interactive: true, showNumber: false });
   });
 
   it.each([
-    ['noAccess', wikiPageChipClassNames.noAccess, 'lock'],
-    ['deleted', wikiPageChipClassNames.deleted, 'trash'],
-  ] as const)(
-    'draws %s without the title, the space and the trash mark',
-    (unavailable, className, icon) => {
-      const view = resolveWikiPageChipView({
-        unavailable,
-        trashed: true,
-        loading: true,
-        hasSpace: true,
-      });
+    ['trashed', { trashed: true }],
+    ['archived', { archived: true }],
+  ] as const)('keeps the link of a %s page and dashes it', (_name, input) => {
+    const view = resolveWikiPageChipView(input);
 
-      expect(view.rootClassName).toBe(`${wikiPageChipClassNames.root} ${className}`);
-      expect(view).toMatchObject({
-        icon,
-        showPlaceholder: false,
-        showTitle: false,
-        showSpace: false,
-        showState: true,
-      });
-    },
-  );
-
-  it('keeps the title of a trashed page and adds the mark', () => {
-    const view = resolveWikiPageChipView({ trashed: true, hasSpace: true });
-
-    expect(view.rootClassName).toBe(
-      `${wikiPageChipClassNames.root} ${wikiPageChipClassNames.trashed}`,
-    );
-    expect(view).toMatchObject({ icon: 'page', showTitle: true, showSpace: true, showState: true });
+    expect(view.rootClassName).toBe(`${wikiPageChipClassNames.root} ${wikiPageChipClassNames.off}`);
+    expect(view).toMatchObject({ icon: 'page', interactive: true, showNumber: false });
   });
 
-  it('shows only the placeholder while loading', () => {
-    expect(resolveWikiPageChipView({ loading: true, trashed: true, hasSpace: true })).toMatchObject(
-      {
-        rootClassName: wikiPageChipClassNames.root,
-        showPlaceholder: true,
-        showTitle: false,
-        showSpace: false,
-        showState: false,
-      },
-    );
+  it.each([
+    ['noAccess', 'lock'],
+    ['deleted', 'deleted'],
+  ] as const)('shows a %s page by its number without a link', (unavailable, icon) => {
+    const view = resolveWikiPageChipView({ unavailable, trashed: true });
+
+    expect(view.rootClassName).toBe(`${wikiPageChipClassNames.root} ${wikiPageChipClassNames.off}`);
+    expect(view).toMatchObject({ icon, interactive: false, showNumber: true });
   });
 });
 
-describe('resolveWikiPageChipLabel', () => {
-  it('reads the title, the space and the trash mark', () => {
-    expect(resolveWikiPageChipLabel({ title: 'Регламент релиза', space: 'Разработка' })).toBe(
-      'Регламент релиза · Разработка',
-    );
-    expect(
-      resolveWikiPageChipLabel({ title: 'Черновик', space: 'Разработка', stateLabel: 'в корзине' }),
-    ).toBe('Черновик · Разработка · в корзине');
-  });
-
-  it('never reads the title of an unavailable page', () => {
-    expect(
-      resolveWikiPageChipLabel({
-        title: 'Секрет',
-        space: 'Закрытое',
-        unavailable: 'noAccess',
-        stateLabel: 'Нет доступа',
-      }),
-    ).toBe('Нет доступа');
+describe('resolveWikiPageChipNote', () => {
+  it.each([
+    [{ space: 'Разработка' }, 'Разработка'],
+    [{ space: 'Разработка', trashed: true }, 'в корзине'],
+    [{ space: 'Разработка', archived: true }, 'Разработка · в архиве'],
+    [{ space: 'Закрытое', unavailable: 'noAccess' as const }, 'нет доступа'],
+    [{ space: 'Закрытое', unavailable: 'deleted' as const }, 'удалена'],
+    [{}, ''],
+  ])('%j → %s', (input, expected) => {
+    expect(resolveWikiPageChipNote({ ...input, labels: LABELS })).toBe(expected);
   });
 });

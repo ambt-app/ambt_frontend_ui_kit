@@ -49,7 +49,7 @@ describe('resolveTaskChipView', () => {
   // AMBT-171: без доступа и удалённая — только ключ и состояние, архив не виден.
   it.each([
     ['noAccess', taskChipClassNames.noAccess, 'lock'],
-    ['deleted', taskChipClassNames.deleted, 'trash'],
+    ['deleted', taskChipClassNames.deleted, null],
   ] as const)('keeps only the key and the state of a %s task', (unavailable, className, icon) => {
     const view = resolveTaskChipView({
       type: 'bug',
@@ -64,6 +64,7 @@ describe('resolveTaskChipView', () => {
     expect(view.typeClassName).toBe(taskChipClassNames.type);
     expect(view).toMatchObject({
       stateIcon: icon,
+      interactive: false,
       showState: true,
       showType: false,
       showTitle: false,

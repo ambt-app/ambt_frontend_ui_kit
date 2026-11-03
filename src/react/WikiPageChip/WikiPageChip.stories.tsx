@@ -8,13 +8,15 @@ const meta: Meta<typeof WikiPageChip> = {
   component: WikiPageChip,
   parameters: { layout: 'padded' },
   args: {
-    href: '?wiki=128',
-    title: 'Регламент релиза',
+    href: '?wiki=91',
+    number: '91',
+    title: 'Комментарии к задачам',
     space: 'Разработка',
-    noAccessLabel: 'Нет доступа',
-    deletedLabel: 'Удалено',
+    pageLabel: 'Страница',
+    noAccessLabel: 'нет доступа',
+    deletedLabel: 'удалена',
     trashedLabel: 'в корзине',
-    loadingLabel: 'Загрузка',
+    archivedLabel: 'в архиве',
   },
   argTypes: {
     unavailable: { control: 'inline-radio', options: [undefined, 'noAccess', 'deleted'] },
@@ -25,55 +27,57 @@ export default meta;
 
 type Story = StoryObj<typeof WikiPageChip>;
 
-/** ADR-074, решение 6: иконка страницы, название и пространство. */
+/** K-38 · обычная: иконка страницы, название, «· пространство». */
 export const Default: Story = {};
 
-/** Сводка ещё грузится: иконка и заглушка. */
-export const Loading: Story = { args: { loading: true } };
-
-/** Нет доступа: замок и подпись, без названия и пространства. */
-export const NoAccess: Story = { args: { unavailable: 'noAccess' } };
-
-/** Страницы нет: корзина, пунктир и «Удалено». */
-export const Deleted: Story = { args: { unavailable: 'deleted' } };
-
-/** В корзине: название и пространство, пунктир и пометка. */
-export const Trashed: Story = { args: { trashed: true } };
+const LONG = 'Согласование формата событий между трекером, вики и будущим продуктом уведомлений';
 
 /**
- * Чипы в описании задачи на 720 и 343: страница, длинное название и
- * пространство, в корзине, нет доступа, удалена — и чип задачи «Нет доступа».
+ * K-38, NF-17.1: лист состояний — обычная, в корзине, архивное пространство,
+ * нет доступа, удалена, длинное название. Наведение и фокус — мышью и Tab.
+ */
+export const States: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gridTemplateColumns: '180px minmax(0, 1fr)', gap: 16 }}>
+      {(
+        [
+          ['обычная', {}],
+          ['в корзине', { trashed: true }],
+          ['архивное пространство', { archived: true }],
+          ['нет доступа', { unavailable: 'noAccess' }],
+          ['удалена', { unavailable: 'deleted' }],
+          ['длинное название', { title: LONG }],
+          ['длинное · в корзине', { title: LONG, trashed: true }],
+        ] as const
+      ).map(([name, state]) => (
+        <div key={name} style={{ display: 'contents' }}>
+          <span style={{ color: 'var(--sub)', fontSize: 11 }}>{name}</span>
+          <div style={{ minWidth: 0 }}>
+            <WikiPageChip {...args} {...state} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * NF-17.1 «Образцы» и K-39: чипы в тексте задачи на 720 и 343 — страница,
+ * в корзине, нет доступа, удалена — и чип задачи «нет доступа» рядом.
  */
 export const InText: Story = {
-  render: () => (
+  render: (args) => (
     <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
       {[720, 343].map((width) => (
-        <p key={width} style={{ width, margin: 0, fontSize: 15, lineHeight: 1.6 }}>
-          Порядок выката описан в{' '}
-          <WikiPageChip href="?wiki=128" title="Регламент релиза" space="Разработка" />, схема
-          стенда —{' '}
-          <WikiPageChip
-            href="?wiki=131"
-            title="Стенд прод-компоуза: порты, сертификаты и проверка"
-            space="Инфраструктура и эксплуатация"
-          />
-          , черновик —{' '}
-          <WikiPageChip
-            href="?wiki=135"
-            title="Черновик плана"
-            space="Разработка"
-            trashed
-            trashedLabel="в корзине"
-          />
-          , закрытая заметка —{' '}
-          <WikiPageChip href="?wiki=140" unavailable="noAccess" noAccessLabel="Нет доступа" />,
-          старая — <WikiPageChip unavailable="deleted" deletedLabel="Удалено" />, задача
-          безопасности —{' '}
+        <p key={width} style={{ width, margin: 0, fontSize: 13.5, lineHeight: 1.7 }}>
+          Схема — в <WikiPageChip {...args} />, черновик — <WikiPageChip {...args} trashed />,
+          закрытая заметка — <WikiPageChip {...args} number="140" unavailable="noAccess" />, старая
+          — <WikiPageChip {...args} number="12" unavailable="deleted" />, задача безопасности —{' '}
           <TaskChip
-            href="?task=SEC-2"
-            taskKey="SEC-2"
+            href="?task=OPS-7"
+            taskKey="OPS-7"
             unavailable="noAccess"
-            noAccessLabel="Нет доступа"
+            noAccessLabel="нет доступа"
           />
           .
         </p>

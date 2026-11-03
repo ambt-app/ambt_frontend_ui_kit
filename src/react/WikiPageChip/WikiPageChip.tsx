@@ -1,93 +1,72 @@
-import { LockIcon, PageIcon, TrashIcon } from '@ambt-app/icons/react';
+import { DeletedIcon, LockIcon, PageIcon } from '@ambt-app/icons/react';
 import type { FC } from 'react';
-import { resolveWikiPageChipLabel, resolveWikiPageChipView } from '../../core';
+import { resolveWikiPageChipNote, resolveWikiPageChipView } from '../../core';
 import type { WikiPageChipProps } from './model/types';
 
-const ICONS = { page: PageIcon, lock: LockIcon, trash: TrashIcon } as const;
+const ICONS = { page: PageIcon, lock: LockIcon, deleted: DeletedIcon } as const;
 
 /**
- * Чип страницы вики в тексте задачи (ADR-074, решение 6). Логика — в ядре
+ * Чип страницы вики в тексте задачи (K-38, PageChip). Логика — в ядре
  * (`core/WikiPageChip`), здесь — разметка.
  *
- * С `href` — ссылка; её доступное имя — «название · пространство» целиком,
- * даже когда название на экране обрезано, а у недоступной страницы — только
- * подпись состояния. Без `href` — текст. Пока грузится — `aria-busy`.
+ * С `href` — ссылка с именем «Открыть страницу: название · пространство»
+ * (имя строит потребитель — `aria-label`; без него читается видимый текст).
+ * «Нет доступа» и «удалена» — текст «Страница N · …» без ссылки.
  */
 export const WikiPageChip: FC<WikiPageChipProps> = ({
+  number,
   title,
   space,
   unavailable,
   trashed,
-  loading,
-  noAccessLabel = 'No access',
-  deletedLabel = 'Deleted',
-  trashedLabel = 'In trash',
-  loadingLabel = 'Loading',
+  archived,
+  pageLabel = 'Page',
+  noAccessLabel = 'no access',
+  deletedLabel = 'deleted',
+  trashedLabel = 'in trash',
+  archivedLabel = 'archived',
   className,
   href,
   target,
   rel,
-  'aria-label': ariaLabel,
   ...rest
 }) => {
-  const view = resolveWikiPageChipView({
+  const view = resolveWikiPageChipView({ unavailable, trashed, archived, className });
+  const Icon = ICONS[view.icon];
+  const note = resolveWikiPageChipNote({
+    space,
     unavailable,
     trashed,
-    loading,
-    hasSpace: Boolean(space),
-    className,
+    archived,
+    labels: {
+      noAccess: noAccessLabel,
+      deleted: deletedLabel,
+      trashed: trashedLabel,
+      archived: archivedLabel,
+    },
   });
-  const Icon = ICONS[view.icon];
-  const stateLabel = !view.showState
-    ? undefined
-    : unavailable === 'noAccess'
-      ? noAccessLabel
-      : unavailable === 'deleted'
-        ? deletedLabel
-        : trashedLabel;
+  const name = view.showNumber ? [pageLabel, number].filter(Boolean).join(' ') : title;
   const body = (
     <>
       <span className={view.iconClassName} aria-hidden="true">
-        <Icon width={14} height={14} />
+        <Icon width={13} height={13} />
       </span>
-      {view.showPlaceholder ? (
-        <span className={view.placeholderClassName} aria-hidden="true" />
-      ) : null}
-      {view.showTitle ? <span className={view.titleClassName}>{title}</span> : null}
-      {view.showSpace ? <span className={view.spaceClassName}>{space}</span> : null}
-      {view.showState ? <span className={view.stateClassName}>{stateLabel}</span> : null}
+      <span className={view.titleClassName}>{name}</span>
+      {note ? <span className={view.noteClassName}>· {note}</span> : null}
     </>
   );
-  const busy = view.showPlaceholder || undefined;
-  // Без ссылки — обычный текст: имя у безролевого узла не допускается, скринридер
-  // читает видимый текст целиком.
-  if (!href) {
+  // Без ссылки — обычный текст: имя у безролевого узла не допускается,
+  // скринридер читает видимый текст целиком.
+  if (!href || !view.interactive) {
+    const { 'aria-label': _label, ...plain } = rest;
     return (
-      <span {...rest} className={view.rootClassName} aria-busy={busy}>
+      <span {...plain} className={view.rootClassName}>
         {body}
       </span>
     );
   }
-  const label =
-    ariaLabel ??
-    (view.showPlaceholder
-      ? loadingLabel
-      : resolveWikiPageChipLabel({
-          title: view.showTitle ? title : undefined,
-          space: view.showSpace ? space : undefined,
-          stateLabel,
-          unavailable,
-        }));
   return (
-    <a
-      {...rest}
-      href={href}
-      target={target}
-      rel={rel}
-      className={view.rootClassName}
-      aria-busy={busy}
-      aria-label={label || undefined}
-    >
+    <a {...rest} href={href} target={target} rel={rel} className={view.rootClassName}>
       {body}
     </a>
   );

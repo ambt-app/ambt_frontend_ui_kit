@@ -6,12 +6,9 @@
  */
 export const wikiPageChipClassNames = {
   root: 'ambt-wiki-page-chip',
-  noAccess: 'ambt-wiki-page-chip--no-access',
-  deleted: 'ambt-wiki-page-chip--deleted',
-  trashed: 'ambt-wiki-page-chip--trashed',
+  /** Пунктир и --sub: в корзине, архивное пространство, нет доступа, удалена. */
+  off: 'ambt-wiki-page-chip--off',
   icon: 'ambt-wiki-page-chip__icon',
   title: 'ambt-wiki-page-chip__title',
-  space: 'ambt-wiki-page-chip__space',
-  state: 'ambt-wiki-page-chip__state',
-  placeholder: 'ambt-wiki-page-chip__placeholder',
+  note: 'ambt-wiki-page-chip__note',
 } as const;

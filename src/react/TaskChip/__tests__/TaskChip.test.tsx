@@ -54,7 +54,8 @@ describe('TaskChip (react)', () => {
     expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
   });
 
-  it('shows the key, a lock and the label without access to the task', () => {
+  // K-39: «OPS-7 · нет доступа» — замок, пунктир, не ссылка (был голый ключ).
+  it('shows the key, a lock and the label without access and drops the link', () => {
     render(
       <TaskChip
         href="?task=SEC-2"
@@ -63,22 +64,32 @@ describe('TaskChip (react)', () => {
         status="В работе"
         type="bug"
         unavailable="noAccess"
-        noAccessLabel="Нет доступа"
+        noAccessLabel="нет доступа"
+        data-testid="chip"
       />,
     );
 
-    const chip = screen.getByRole('link', { name: 'SEC-2 · Нет доступа' });
+    expect(screen.queryByRole('link')).toBeNull();
+    const chip = screen.getByTestId('chip');
+    expect(chip.tagName).toBe('SPAN');
     expect(chip).toHaveClass(taskChipClassNames.noAccess);
-    expect(chip).toHaveTextContent(/^SEC-2Нет доступа$/);
-    expect(chip.querySelector(`.${taskChipClassNames.type} svg`)).not.toBeNull();
-    expect(chip.querySelector(`.${taskChipClassNames.typeBug}`)).toBeNull();
+    expect(chip).toHaveTextContent(/^SEC-2· нет доступа$/);
+    expect(chip.querySelector(`.${taskChipClassNames.lock} svg`)).not.toBeNull();
+    expect(chip.querySelector(`.${taskChipClassNames.type}`)).toBeNull();
     expect(chip.querySelector(`.${taskChipClassNames.dot}`)).toBeNull();
   });
 
-  it('draws a deleted task dashed with its label', () => {
-    render(<TaskChip taskKey="DEV-9" unavailable="deleted" />);
+  // K-39: «DEV-6 · удалена» — без иконки, пунктир, не ссылка.
+  it('draws a deleted task dashed without an icon and a link', () => {
+    render(
+      <TaskChip href="?task=DEV-9" taskKey="DEV-9" unavailable="deleted" data-testid="chip" />,
+    );
 
-    expect(screen.getByText('Deleted').parentElement).toHaveClass(taskChipClassNames.deleted);
+    const chip = screen.getByTestId('chip');
+    expect(chip.tagName).toBe('SPAN');
+    expect(chip).toHaveClass(taskChipClassNames.deleted);
+    expect(chip).toHaveTextContent(/^DEV-9· deleted$/);
+    expect(chip.querySelector('svg')).toBeNull();
   });
 
   // Без ссылки атрибуты и обработчики потребителя не теряются (ревью #103).

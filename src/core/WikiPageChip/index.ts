@@ -1,7 +1,7 @@
 export { wikiPageChipClassNames } from './classNames';
-export { resolveWikiPageChipLabel, resolveWikiPageChipView } from './logic';
+export { resolveWikiPageChipNote, resolveWikiPageChipView } from './logic';
 export type {
-  WikiPageChipLabelInput,
+  WikiPageChipNoteInput,
   WikiPageChipUnavailable,
   WikiPageChipView,
   WikiPageChipViewInput,

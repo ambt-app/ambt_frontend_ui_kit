@@ -1,18 +1,16 @@
 /**
- * Страница недоступна читателю (ADR-074, решение 5): `noAccess` — нет доступа
- * к вики, пространству или странице; `deleted` — страницы нет (`not_found`:
- * очищена, опечатка, чужая организация). Ни названия, ни пространства чип в
- * этих состояниях не показывает.
+ * Страница недоступна читателю (ADR-074, решение 5; K-38): `noAccess` — нет
+ * доступа к вики, пространству или странице; `deleted` — страницы нет
+ * (`not_found`). Вместо названия — «Страница N», ссылки нет.
  */
 export type WikiPageChipUnavailable = 'noAccess' | 'deleted';
 
 export interface WikiPageChipViewInput {
   unavailable?: WikiPageChipUnavailable;
-  /** Страница в корзине: название и пространство видны, пунктир и пометка. */
+  /** Страница в корзине: название, «· в корзине», пунктир; ссылка остаётся. */
   trashed?: boolean;
-  /** Сводка ещё грузится: иконка и заглушка вместо названия. */
-  loading?: boolean;
-  hasSpace: boolean;
+  /** Пространство в архиве: название, «· пространство · в архиве», пунктир; ссылка остаётся. */
+  archived?: boolean;
   className?: string;
 }
 
@@ -20,24 +18,24 @@ export interface WikiPageChipView {
   rootClassName: string;
   iconClassName: string;
   titleClassName: string;
-  spaceClassName: string;
-  stateClassName: string;
-  placeholderClassName: string;
-  /** Иконка: страница у доступной, замок у «Нет доступа», корзина у «Удалено». */
-  icon: 'page' | 'lock' | 'trash';
-  /** Заглушка вместо названия — пока грузится сводка. */
-  showPlaceholder: boolean;
-  /** Название и пространство — у доступной страницы и в корзине. */
-  showTitle: boolean;
-  showSpace: boolean;
-  /** Подпись состояния: «Нет доступа», «Удалено» — вместо названия, «в корзине» — после. */
-  showState: boolean;
+  noteClassName: string;
+  /** Иконка 13: страница, замок у «нет доступа», «удалено» у удалённой. */
+  icon: 'page' | 'lock' | 'deleted';
+  /** Чип — ссылка: у «нет доступа» и «удалена» нет, даже если адрес передан. */
+  interactive: boolean;
+  /** Вместо названия — «Страница N». */
+  showNumber: boolean;
 }
 
-export interface WikiPageChipLabelInput {
-  title?: string;
+export interface WikiPageChipNoteInput {
   space?: string;
-  /** Подпись состояния, уже выбранная по `unavailable` / `trashed`. */
-  stateLabel?: string;
   unavailable?: WikiPageChipUnavailable;
+  trashed?: boolean;
+  archived?: boolean;
+  labels: {
+    noAccess: string;
+    deleted: string;
+    trashed: string;
+    archived: string;
+  };
 }

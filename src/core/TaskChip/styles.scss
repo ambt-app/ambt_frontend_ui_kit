@@ -36,12 +36,26 @@
   background: transparent;
 }
 
-/* Нет доступа и удалена (AMBT-171): ключ --sub, вместо названия — подпись.
- * Удалённая — пунктиром без подложки, как архив; без доступа — обычная рамка:
- * задача есть, но не читателю. */
+/* Нет доступа и удалена (K-39): ключ --sub, «· подпись», пунктир без
+ * подложки, не ссылка. */
+.ambt-task-chip--no-access,
 .ambt-task-chip--deleted {
   border-style: dashed;
   background: transparent;
+}
+
+/* Наведение — рамка --ink (K-39); только у ссылки на живую задачу. */
+a.ambt-task-chip:not(.ambt-task-chip--archived):hover {
+  border-color: var(--ink);
+}
+
+/* Замок «нет доступа» — 13 --sub (K-39), меньше иконки типа. */
+.ambt-task-chip__lock {
+  display: inline-flex;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--sub);
 }
 
 .ambt-task-chip__type {

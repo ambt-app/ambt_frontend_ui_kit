@@ -27,7 +27,17 @@ describe('TaskChip styles', () => {
     });
   });
 
-  it('рисует удалённую задачу пунктиром, ключ без доступа и удалённой — --sub', () => {
+  it('рисует недоступную и удалённую задачу пунктиром, ключ — --sub, наведение — --ink', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `a.${taskChipClassNames.root}:not(.${taskChipClassNames.archived}):hover`,
+      ),
+    ).toStrictEqual({ 'border-color': 'var(--ink)' });
+    expect(scssDeclarations(rules, `.${taskChipClassNames.noAccess}`)).toStrictEqual({
+      'border-style': 'dashed',
+      background: 'transparent',
+    });
     expect(scssDeclarations(rules, `.${taskChipClassNames.deleted}`)).toStrictEqual({
       'border-style': 'dashed',
       background: 'transparent',

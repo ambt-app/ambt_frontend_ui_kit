@@ -4,41 +4,49 @@ import { wikiPageChipClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/WikiPageChip/styles.scss');
 
-/** Чип страницы вики — геометрия чипа задачи K-25. jsdom стилей не применяет. */
+/** Чип страницы вики (K-38, PageChip). jsdom стилей не применяет. */
 describe('WikiPageChip styles', () => {
-  it('ставит чип 24 в строку текста: --s2, рамка --line, радиус --rb', () => {
+  it('ставит чип в строку текста по кадру: поля 3/8/3/6, рамка --line, подложка --s2', () => {
     expect(scssDeclarations(rules, `.${wikiPageChipClassNames.root}`)).toMatchObject({
       display: 'inline-flex',
-      height: '24px',
-      padding: '0 7px',
+      gap: '6px',
+      padding: '3px 8px 3px 6px',
       border: 'var(--bw) solid var(--line)',
       'border-radius': 'var(--rb)',
       background: 'var(--s2)',
-      'vertical-align': '-3px',
+      'font-size': '13px',
+      'vertical-align': '-5px',
     });
   });
 
-  it('рисует удалённую страницу пунктиром без подложки', () => {
-    expect(scssDeclarations(rules, `.${wikiPageChipClassNames.deleted}`)).toStrictEqual({
+  it('обводит ссылку --ink при наведении и пунктирует недоступные', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `a.${wikiPageChipClassNames.root}:not(.${wikiPageChipClassNames.off}):hover`,
+      ),
+    ).toStrictEqual({ 'border-color': 'var(--ink)' });
+    expect(scssDeclarations(rules, `.${wikiPageChipClassNames.off}`)).toStrictEqual({
       'border-style': 'dashed',
       background: 'transparent',
     });
   });
 
-  it('режет название на 220 и пространство на 140 (375 — 120 и 80)', () => {
+  it('набирает иконку 13 --sub и режет название на 220 (375 — 120)', () => {
+    expect(scssDeclarations(rules, `.${wikiPageChipClassNames.icon}`)).toMatchObject({
+      width: '13px',
+      height: '13px',
+      color: 'var(--sub)',
+    });
     expect(scssDeclarations(rules, `.${wikiPageChipClassNames.title}`)).toMatchObject({
       'max-width': '220px',
-      'text-overflow': 'ellipsis',
-    });
-    expect(scssDeclarations(rules, `.${wikiPageChipClassNames.space}`)).toMatchObject({
-      'max-width': '140px',
-      color: 'var(--sub)',
     });
     expect(
       scssDeclarations(rules, `@media (max-width: 767px) .${wikiPageChipClassNames.title}`),
     ).toStrictEqual({ 'max-width': '120px' });
-    expect(
-      scssDeclarations(rules, `@media (max-width: 767px) .${wikiPageChipClassNames.space}`),
-    ).toStrictEqual({ 'max-width': '80px' });
+    expect(scssDeclarations(rules, `.${wikiPageChipClassNames.note}`)).toMatchObject({
+      color: 'var(--sub)',
+      'font-size': '12px',
+    });
   });
 });

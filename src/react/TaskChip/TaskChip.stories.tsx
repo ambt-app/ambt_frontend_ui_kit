@@ -69,17 +69,17 @@ export const InText: Story = {
   ),
 };
 
-/** AMBT-171: нет доступа к задаче — ключ, замок и подпись; ни названия, ни статуса. */
+/** K-39: «OPS-7 · нет доступа» — замок, пунктир, --sub, не ссылка. */
 export const Denied: Story = {
   args: {
     href: '?task=SEC-2',
-    taskKey: 'SEC-2',
+    taskKey: 'OPS-7',
     unavailable: 'noAccess',
-    noAccessLabel: 'Нет доступа',
+    noAccessLabel: 'нет доступа',
   },
 };
 
-/** AMBT-171: задача удалена — ключ, корзина, пунктир и подпись. */
+/** K-39: «DEV-6 · удалена» — пунктир, --sub, не ссылка. */
 export const Deleted: Story = {
-  args: { href: undefined, taskKey: 'DEV-9', unavailable: 'deleted', deletedLabel: 'Удалено' },
+  args: { href: '?task=DEV-6', taskKey: 'DEV-6', unavailable: 'deleted', deletedLabel: 'удалена' },
 };

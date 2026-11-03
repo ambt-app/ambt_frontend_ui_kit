@@ -23,4 +23,5 @@ export const taskChipClassNames = {
   dotProgress: 'ambt-task-chip__dot--progress',
   dotDone: 'ambt-task-chip__dot--done',
   state: 'ambt-task-chip__state',
+  lock: 'ambt-task-chip__lock',
 } as const;

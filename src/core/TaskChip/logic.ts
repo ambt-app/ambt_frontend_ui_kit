@@ -61,7 +61,9 @@ export const resolveTaskChipView = ({
     statusClassName: taskChipClassNames.status,
     dotClassName: `${taskChipClassNames.dot} ${dotClass[statusTone]}`,
     stateClassName: taskChipClassNames.state,
-    stateIcon: unavailable === 'noAccess' ? 'lock' : unavailable === 'deleted' ? 'trash' : null,
+    // K-39: у «нет доступа» — замок 13, у «удалена» иконки нет.
+    stateIcon: unavailable === 'noAccess' ? 'lock' : null,
+    interactive: live,
     showType: live && Boolean(type) && !archived,
     showTitle: live && hasTitle,
     showStatus: live && hasStatus,

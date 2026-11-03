@@ -711,9 +711,9 @@ export {
   versionListClassNames,
 } from './VersionList';
 export {
-  resolveWikiPageChipLabel,
+  resolveWikiPageChipNote,
   resolveWikiPageChipView,
-  type WikiPageChipLabelInput,
+  type WikiPageChipNoteInput,
   type WikiPageChipUnavailable,
   type WikiPageChipView,
   type WikiPageChipViewInput,
