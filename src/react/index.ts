@@ -120,6 +120,12 @@ export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
 export type { DrawerContentProps, DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
 export { Drawer, DrawerContent } from './Drawer';
+export type {
+  EntityDrawerStateKind,
+  EntityDrawerStateProps,
+  EntityDrawerStateShape,
+} from './EntityDrawerState';
+export { EntityDrawerState } from './EntityDrawerState';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
 export type { ImageViewerProps } from './ImageViewer';
@@ -160,6 +166,14 @@ export type {
   ModalSize,
 } from './Modal';
 export { Modal } from './Modal';
+export type {
+  PersonCardMoreProps,
+  PersonCardProps,
+  PersonCardSectionProps,
+  PersonCardStatus,
+  PersonCardTaskProps,
+} from './PersonCard';
+export { PersonCard, PersonCardMore, PersonCardSection, PersonCardTask } from './PersonCard';
 export type { PopoverCloseReason, PopoverProps } from './Popover';
 export { Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone, PopupProps } from './Popup';

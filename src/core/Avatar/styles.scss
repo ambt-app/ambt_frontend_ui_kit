@@ -71,11 +71,19 @@
  * это даёт 900 и Rubik, тогда как малая плашка остаётся на 600 и основной
  * гарнитуре. Так набраны обе крупные плашки прототипа — 64 в шапке профиля и
  * 76 в модалке «Фото профиля». */
+.ambt-avatar--40,
 .ambt-avatar--64,
 .ambt-avatar--76 {
   border-radius: var(--rc);
   font-family: var(--fd);
   font-weight: var(--fwd);
+}
+
+/* 40 — ступень K-46 между строкой и карточкой: инициалы 14. */
+.ambt-avatar--40 {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
 }
 
 .ambt-avatar--64 {
@@ -109,4 +117,25 @@
    * border-style и border-width ничего не рисовало. */
   background: color-mix(in srgb, var(--accInk) 18%, transparent);
   color: var(--accInk);
+}
+
+/* Бывший участник (K-46, NF-16.10): --s2, рамка --line, иконка человека
+ * --sub на 40 % стороны. Рамка внутри размера плашки. */
+.ambt-avatar--former {
+  border: var(--bw) solid var(--line);
+  background: var(--s2);
+  color: var(--sub);
+
+  > svg {
+    width: 40%;
+    height: 40%;
+  }
+}
+
+/* Фотография (K-46): на всю плашку, обрезка — радиусом корня. */
+.ambt-avatar__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
