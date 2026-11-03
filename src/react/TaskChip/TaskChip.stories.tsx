@@ -68,3 +68,18 @@ export const InText: Story = {
     </div>
   ),
 };
+
+/** K-39: «OPS-7 · нет доступа» — замок, пунктир, --sub, не ссылка. */
+export const Denied: Story = {
+  args: {
+    href: '?task=SEC-2',
+    taskKey: 'OPS-7',
+    unavailable: 'noAccess',
+    noAccessLabel: 'нет доступа',
+  },
+};
+
+/** K-39: «DEV-6 · удалена» — пунктир, --sub, не ссылка. */
+export const Deleted: Story = {
+  args: { href: '?task=DEV-6', taskKey: 'DEV-6', unavailable: 'deleted', deletedLabel: 'удалена' },
+};

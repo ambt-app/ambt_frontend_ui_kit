@@ -7,6 +7,8 @@
 export const taskChipClassNames = {
   root: 'ambt-task-chip',
   archived: 'ambt-task-chip--archived',
+  noAccess: 'ambt-task-chip--no-access',
+  deleted: 'ambt-task-chip--deleted',
   type: 'ambt-task-chip__type',
   typeEpic: 'ambt-task-chip__type--epic',
   typeStory: 'ambt-task-chip__type--story',
@@ -20,4 +22,6 @@ export const taskChipClassNames = {
   dotTodo: 'ambt-task-chip__dot--todo',
   dotProgress: 'ambt-task-chip__dot--progress',
   dotDone: 'ambt-task-chip__dot--done',
+  state: 'ambt-task-chip__state',
+  lock: 'ambt-task-chip__lock',
 } as const;

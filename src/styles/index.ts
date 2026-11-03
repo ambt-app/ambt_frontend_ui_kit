@@ -53,3 +53,4 @@ import '../core/Toast/styles.scss';
 import '../core/Tree/styles.scss';
 import '../core/UploadZone/styles.scss';
 import '../core/VersionList/styles.scss';
+import '../core/WikiPageChip/styles.scss';

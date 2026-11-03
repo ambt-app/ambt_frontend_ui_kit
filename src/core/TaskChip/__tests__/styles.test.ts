@@ -27,6 +27,26 @@ describe('TaskChip styles', () => {
     });
   });
 
+  it('рисует недоступную и удалённую задачу пунктиром, ключ — --sub, наведение — --ink', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `a.${taskChipClassNames.root}:not(.${taskChipClassNames.archived}):hover`,
+      ),
+    ).toStrictEqual({ 'border-color': 'var(--ink)' });
+    expect(scssDeclarations(rules, `.${taskChipClassNames.noAccess}`)).toStrictEqual({
+      'border-style': 'dashed',
+      background: 'transparent',
+    });
+    expect(scssDeclarations(rules, `.${taskChipClassNames.deleted}`)).toStrictEqual({
+      'border-style': 'dashed',
+      background: 'transparent',
+    });
+    expect(
+      scssDeclarations(rules, `.${taskChipClassNames.noAccess} .${taskChipClassNames.key}`),
+    ).toStrictEqual({ color: 'var(--sub)' });
+  });
+
   it('набирает ключ моно 12/500 --accT и режет название на 220 (375 — 120)', () => {
     expect(scssDeclarations(rules, `.${taskChipClassNames.key}`)).toMatchObject({
       color: 'var(--accT)',
