@@ -174,6 +174,33 @@ describe('Drawer left styles', () => {
     });
   });
 
+  it('даёт раскладке DrawerContent поля панели только вне обычной панели', () => {
+    expect(scssDeclarations(rules, `.${drawerClassNames.content}`)).toMatchObject({
+      display: 'flex',
+      'flex-direction': 'column',
+      'min-height': '0',
+      padding: '26px 30px 0',
+    });
+    expect(
+      scssDeclarations(
+        rules,
+        `.${drawerClassNames.panel}:not(.${drawerClassNames.panelFlush}) > .${drawerClassNames.content}`,
+      ),
+    ).toStrictEqual({ padding: '0' });
+    expect(
+      scssDeclarations(rules, `@media (max-width: 767px) .${drawerClassNames.content}`),
+    ).toStrictEqual({ padding: '20px 16px 0' });
+  });
+
+  it('сужает панель справа до 480, а до 767 отдаёт ей всю ширину', () => {
+    const narrow = `.${drawerClassNames.layerNarrow} > .${drawerClassNames.panel}`;
+    expect(scssDeclarations(rules, narrow)).toStrictEqual({ width: 'min(480px, 100%)' });
+    // Окно 481–767: шторка уже без рамки слева, полосы раздела быть не должно (ревью #122).
+    expect(scssDeclarations(rules, `@media (max-width: 767px) ${narrow}`)).toStrictEqual({
+      width: '100%',
+    });
+  });
+
   it('снимает поля панели без шапки кита позже мобильного правила', () => {
     expect(scssDeclarations(rules, `.${drawerClassNames.panelFlush}`)).toStrictEqual({
       padding: '0',

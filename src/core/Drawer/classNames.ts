@@ -9,9 +9,16 @@ export const drawerClassNames = {
   layerClosing: 'ambt-drawer--closing',
   /** Шторка слева от края рейла (K-31). */
   layerLeft: 'ambt-drawer--left',
+  /** Узкая панель справа — карточка человека (ADR-074, решение 9). */
+  layerNarrow: 'ambt-drawer--narrow',
   panel: 'ambt-drawer__panel',
   /** Панель без полей кита: шапку рисует содержимое. */
   panelFlush: 'ambt-drawer__panel--flush',
+  /**
+   * Раскладка шторки без слоя (`DrawerContent`): шапка, тело, полоса и подвал.
+   * В обычной панели поля несёт панель, в `flush` — сама раскладка.
+   */
+  content: 'ambt-drawer__content',
   header: 'ambt-drawer__header',
   headerOverline: 'ambt-drawer__header--overline',
   overline: 'ambt-drawer__overline',

@@ -6,6 +6,7 @@ import { KeyChip } from '../KeyChip';
 import { Text } from '../Text';
 import { Textarea } from '../Textarea';
 import { Drawer } from './Drawer';
+import { DrawerContent } from './DrawerContent';
 
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Drawer> = {
@@ -235,4 +236,65 @@ export const TaskCardWithComposer: Story = {
       ))}
     </Demo>
   ),
+};
+
+/**
+ * Узкая шторка `width="narrow"` — 480, под карточку человека (ADR-074). На
+ * ≤ 767 панель во всю ширину, как и обычная.
+ */
+export const Narrow: Story = {
+  render: () => {
+    const [open, setOpen] = useState(true);
+    return (
+      <div style={{ padding: 24 }}>
+        <Button onClick={() => setOpen(true)}>Открыть шторку</Button>
+        <Drawer
+          open={open}
+          width="narrow"
+          title="Дарья Соколова"
+          subtitle="Разработка · Администратор"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+        >
+          <Text>Карточка человека: аватар, почта, отдел, роль и блоки продуктов.</Text>
+        </Drawer>
+      </div>
+    );
+  },
+};
+
+/**
+ * Экспоз шторки задачи в хосте (ADR-074, решение 3): хост рисует `Drawer flush`,
+ * содержимое — `DrawerContent` с шапкой карточки. Вид — как у `TaskCard`.
+ */
+export const FlushWithContent: Story = {
+  render: () => {
+    const [open, setOpen] = useState(true);
+    return (
+      <div style={{ padding: 24 }}>
+        <Button onClick={() => setOpen(true)}>Открыть шторку</Button>
+        <Drawer
+          open={open}
+          flush
+          title="Починить импорт CSV с BOM"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+        >
+          <DrawerContent
+            title="Починить импорт CSV с BOM"
+            overline={taskOverline}
+            actionsStart={taskActionsStart}
+            actions={taskActions}
+            closeLabel="Закрыть"
+            onClose={() => setOpen(false)}
+          >
+            <Text>
+              При импорте CSV с BOM-маркером первая колонка получает «кривое» имя, и маппинг полей
+              слетает.
+            </Text>
+          </DrawerContent>
+        </Drawer>
+      </div>
+    );
+  },
 };
