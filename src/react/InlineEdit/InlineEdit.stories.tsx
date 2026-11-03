@@ -1,6 +1,7 @@
 import { type ComponentProps, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { CommentMention } from '../Comment';
 import { Drawer } from '../Drawer';
 import { InlineEdit } from './InlineEdit';
 
@@ -205,4 +206,44 @@ export const LongDescription: Story = {
 export const ErrorTooLong: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => <LongDescriptionDemo initialLength={DESCRIPTION_LIMIT + 40} />,
+};
+
+const RichDemo = () => {
+  const [value, setValue] = useState('Схема — в [[Комментарии к задачам]], отвечает @Д. Соколова.');
+  const [editing, setEditing] = useState(false);
+  return (
+    <div style={{ maxWidth: 640, padding: 24 }}>
+      <InlineEdit
+        variant="body"
+        multiline
+        autoGrow
+        value={value}
+        onChange={setValue}
+        editing={editing}
+        onEditingChange={setEditing}
+        label="Описание"
+        editButtonText="Изменить"
+        fieldLabel="Описание задачи"
+        hint="⌘↵ сохранить · Esc отменить"
+        renderValue={() => (
+          <>
+            Схема — в{' '}
+            <a href="#wiki-91" style={{ textDecoration: 'none' }}>
+              Комментарии к задачам
+            </a>
+            , отвечает <CommentMention>@Д. Соколова</CommentMention>.
+          </>
+        )}
+      />
+    </div>
+  );
+};
+
+/**
+ * K-45, X-TW.1 (TW-14.53…14.58): в покое — текст с чипами и упоминаниями-
+ * ссылками, вход в правку — «Изменить» у подписи; в правке — исходный текст.
+ */
+export const RichView: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <RichDemo />,
 };

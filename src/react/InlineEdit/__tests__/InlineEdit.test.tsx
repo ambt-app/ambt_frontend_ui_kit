@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type Ref, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { inlineEditClassNames } from '../../../core';
 import { Comment } from '../../Comment';
@@ -646,5 +646,54 @@ describe('InlineEdit', () => {
 
       expect(container.querySelector(`.${inlineEditClassNames.autoGrow}`)).toBeNull();
     });
+  });
+});
+
+/** Оформленный покой (K-45, X-TW.1): текст со ссылками, вход — «Изменить». */
+describe('InlineEdit (react) — rich view', () => {
+  const Rich = ({ fieldRef }: { fieldRef?: Ref<HTMLTextAreaElement | HTMLInputElement> }) => {
+    const [value, setValue] = useState('Схема — в [[wiki:42]]');
+    const [editing, setEditing] = useState(false);
+    return (
+      <InlineEdit
+        variant="body"
+        multiline
+        value={value}
+        onChange={setValue}
+        editing={editing}
+        onEditingChange={setEditing}
+        label="Описание"
+        editButtonText="Изменить"
+        fieldLabel="Описание задачи"
+        fieldRef={fieldRef}
+        renderValue={(text) => (
+          <>
+            {text.replace(/\[\[wiki:\d+\]\]/, '')}
+            <a href="?wiki=42">Комментарии к задачам</a>
+          </>
+        )}
+      />
+    );
+  };
+
+  it('keeps the links of the rest clickable and enters editing by the button', async () => {
+    const user = userEvent.setup();
+    const fieldRef = createRef<HTMLTextAreaElement | HTMLInputElement>();
+    render(<Rich fieldRef={fieldRef} />);
+
+    expect(screen.getByRole('link', { name: 'Комментарии к задачам' })).toBeInTheDocument();
+    expect(screen.getByText('Описание')).toHaveClass(inlineEditClassNames.label);
+    const edit = screen.getByRole('button', { name: 'Изменить: Описание' });
+    expect(edit.querySelector('svg')).not.toBeNull();
+
+    await user.click(edit);
+    const field = screen.getByRole('textbox', { name: 'Описание задачи' });
+    expect(field).toHaveValue('Схема — в [[wiki:42]]');
+    expect(fieldRef.current).toBe(field);
+    expect(screen.queryByRole('button', { name: /Изменить/ })).toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Изменить: Описание' })).toHaveFocus();
+    expect(fieldRef.current).toBeNull();
   });
 });

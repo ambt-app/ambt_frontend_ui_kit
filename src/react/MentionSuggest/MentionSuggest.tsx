@@ -1,3 +1,4 @@
+import { PageIcon } from '@ambt-app/icons/react';
 import {
   type FC,
   type MouseEvent,
@@ -11,12 +12,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   type MentionFieldRect,
   type MentionPlan,
   measureFixedOrigin,
   measureMentionLimit,
   measureMentionWidth,
   measureTextareaCaret,
+  mentionSuggestClassNames,
   planMentionSuggest,
   raiseSelectDropdown,
   resolveMentionActiveIndex,
@@ -26,6 +30,7 @@ import {
   resolveMentionSuggestView,
   resolveMentionVirtualField,
   resolveSelectDropdownTarget,
+  splitMentionMatch,
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
@@ -65,6 +70,9 @@ const keepFieldFocus = (event: MouseEvent): void => {
  * якоря нет.
  */
 export const MentionSuggest: FC<MentionSuggestProps> = ({
+  kind = 'people',
+  query,
+  note,
   open,
   anchor,
   caretIndex = 0,
@@ -95,6 +103,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   /** Лист прижат к низу над панелью редактора (WK-14.6); `null` — над полем. */
   const dock = resolved === 'sheet' && sheetBottom !== undefined ? sheetBottom : null;
   const view = resolveMentionSuggestView({
+    kind,
     presentation: resolved,
     status,
     count: options.length,
@@ -228,6 +237,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         visible,
         origin,
         panelWidth,
+        maxWidth: kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH,
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
         // Поле комментария — над полем, как прежде (K-14, NF-07.5).
         prefer: isVirtualAnchor(anchor) ? 'bottom' : 'top',
@@ -254,7 +264,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock]);
+  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock, kind]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом
@@ -381,7 +391,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
               const optionView = resolveMentionOptionView({
                 active: index === active,
                 hasHint: Boolean(option.hint),
+                hasMeta: Boolean(option.meta),
               });
+              const parts = kind === 'pages' ? splitMentionMatch(option.label, query) : null;
               return (
                 // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
                 <div
@@ -393,25 +405,71 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
                   onMouseMove={() => setActiveValue(option.value)}
                   onClick={() => onSelect(option)}
                 >
-                  <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
-                    {option.initials}
-                  </Avatar>
+                  {parts ? (
+                    <span className={optionView.iconClassName} aria-hidden="true">
+                      <PageIcon width={14} height={14} />
+                    </span>
+                  ) : (
+                    <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
+                      {option.initials}
+                    </Avatar>
+                  )}
                   <span className={optionView.textClassName}>
-                    <span className={optionView.labelClassName}>{option.label}</span>
+                    <span className={optionView.labelClassName}>
+                      {parts ? (
+                        <>
+                          {parts.before}
+                          {parts.match ? (
+                            <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
+                          ) : null}
+                          {parts.after}
+                        </>
+                      ) : (
+                        option.label
+                      )}
+                    </span>
                     {optionView.showHint ? (
                       <span className={optionView.hintClassName}>{option.hint}</span>
                     ) : null}
                   </span>
+                  {parts && optionView.showMeta ? (
+                    <span className={optionView.metaClassName}>{option.meta}</span>
+                  ) : null}
                 </div>
               );
             })
           : null}
       </div>
+      {/* Скелет загрузки подсказки страниц (NF-17.8): три строки иконка и две
+          полосы. Подпись загрузки остаётся в живом регионе ниже. */}
+      {kind === 'pages' && view.statusKind === 'loading' ? (
+        <div aria-hidden="true">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className={mentionSuggestClassNames.skeleton}>
+              <span className={mentionSuggestClassNames.skeletonIcon} />
+              <span className={mentionSuggestClassNames.skeletonText}>
+                <span className={mentionSuggestClassNames.skeletonBar} />
+                <span className={mentionSuggestClassNames.skeletonBar} />
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {view.showList && note ? <div className={mentionSuggestClassNames.note}>{note}</div> : null}
       {/* Строка состояния — живой регион, смонтированный заранее: текст,
           появившийся вместе с узлом, скринридеры часто не читают. Поэтому узел
           есть всегда, а текст в него приходит следующим коммитом после
           открытия (`liveReady`). Без текста у узла нет полей. */}
-      <div role="status" className={liveReady && statusText ? view.statusClassName : undefined}>
+      <div
+        role="status"
+        className={
+          liveReady && statusText
+            ? kind === 'pages' && view.statusKind === 'loading'
+              ? mentionSuggestClassNames.statusHidden
+              : view.statusClassName
+            : undefined
+        }
+      >
         {liveReady ? statusText : null}
       </div>
     </div>,

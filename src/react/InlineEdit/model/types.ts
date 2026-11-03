@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef } from 'react';
+import type { ComponentPropsWithRef, ReactNode, Ref } from 'react';
 import type { InlineEditVariant } from '../../../core';
 
 export type { InlineEditVariant };
@@ -71,4 +71,20 @@ export interface InlineEditProps
    * прокручивается само (TW-14.40, TW-14.43). Ручного ресайза у такого поля нет.
    */
   autoGrow?: boolean;
+  /**
+   * Оформленный покой (K-45, X-TW.1): своё содержимое покоя вместо строки —
+   * текст с чипами страниц и упоминаниями-ссылками. Покой тогда не кнопка
+   * (вложенные ссылки внутри кнопки недопустимы): вход в правку — кнопкой
+   * «Изменить» в строке подписи. Пустое значение — `emptyText`.
+   */
+  renderValue?: (value: string) => ReactNode;
+  /** Подпись поля в строке над текстом: «Описание» (с `renderValue`). */
+  label?: string;
+  /** Видимая подпись кнопки входа в правку (с `renderValue`). По умолчанию `Edit`. */
+  editButtonText?: string;
+  /**
+   * Поле правки — якорь подсказки упоминаний (`MentionSuggest anchor`) и
+   * место каретки. `ref` компонента садится на корень.
+   */
+  fieldRef?: Ref<HTMLTextAreaElement | HTMLInputElement>;
 }

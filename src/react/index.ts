@@ -135,6 +135,7 @@ export type {
   MentionOption,
   MentionSuggestCloseReason,
   MentionSuggestHandle,
+  MentionSuggestKind,
   MentionSuggestProps,
   MentionSuggestStatus,
   MentionVirtualAnchor,

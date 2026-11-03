@@ -26,6 +26,9 @@ import type {
 /** Наибольшая ширина панели — 340 (NF-07.5, `max-width:340px`). */
 export const MENTION_MAX_WIDTH = 340;
 
+/** Подсказка страниц шире — название и пространство (K-44, `max-width:380px`). */
+export const MENTION_PAGES_MAX_WIDTH = 380;
+
 /**
  * Пунктов на высоту панели, дальше список прокручивается: тот же предел, что у
  * списка `Select` (`measureSelectDropdown`). Над полем комментария иначе вся
@@ -40,6 +43,7 @@ export const MENTION_VISIBLE_OPTIONS = 5;
 const MENTION_MIN_HEIGHT = 96;
 
 export const resolveMentionSuggestView = ({
+  kind = 'people',
   presentation = 'panel',
   status = 'ready',
   count,
@@ -54,6 +58,7 @@ export const resolveMentionSuggestView = ({
       mentionSuggestClassNames.root,
       isSheet ? mentionSuggestClassNames.rootSheet : undefined,
       isSheet && docked ? mentionSuggestClassNames.rootDocked : undefined,
+      kind === 'pages' ? mentionSuggestClassNames.rootPages : undefined,
       className,
     ]
       .filter(Boolean)
@@ -69,9 +74,11 @@ export const resolveMentionSuggestView = ({
 export const resolveMentionOptionView = ({
   active,
   hasHint,
+  hasMeta = false,
 }: {
   active: boolean;
   hasHint: boolean;
+  hasMeta?: boolean;
 }): MentionOptionView => ({
   className: [mentionSuggestClassNames.option, active && mentionSuggestClassNames.optionActive]
     .filter(Boolean)
@@ -80,7 +87,30 @@ export const resolveMentionOptionView = ({
   labelClassName: mentionSuggestClassNames.label,
   hintClassName: mentionSuggestClassNames.hint,
   showHint: hasHint,
+  iconClassName: mentionSuggestClassNames.icon,
+  metaClassName: mentionSuggestClassNames.meta,
+  showMeta: hasMeta,
 });
+
+/**
+ * Куски названия для подсветки совпадения (K-44): первое вхождение набранного
+ * без учёта регистра. Нет запроса или совпадения — один кусок без подсветки.
+ */
+export const splitMentionMatch = (
+  label: string,
+  query: string | undefined,
+): { before: string; match: string; after: string } => {
+  const needle = query?.trim() ?? '';
+  const at = needle ? label.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase()) : -1;
+  if (at < 0) {
+    return { before: label, match: '', after: '' };
+  }
+  return {
+    before: label.slice(0, at),
+    match: label.slice(at, at + needle.length),
+    after: label.slice(at + needle.length),
+  };
+};
 
 /**
  * Активный пункт после смены выдачи: тот же участник, если он остался, иначе
@@ -158,6 +188,7 @@ export const planMentionSuggest = ({
   panelWidth = null,
   prefer = 'top',
   dock = null,
+  maxWidth: maxWidthInput = MENTION_MAX_WIDTH,
 }: MentionPlanInput): MentionPlan => {
   if (presentation === 'sheet' && dock !== null) {
     // Над листом — только видимая полоса: iOS сдвигает видимую область вниз
@@ -211,7 +242,7 @@ export const planMentionSuggest = ({
   if (presentation === 'sheet') {
     return { left: field.left - origin.x, width: field.width, maxWidth: null, ...vertical };
   }
-  const maxWidth = Math.min(MENTION_MAX_WIDTH, Math.max(viewport.width - margin * 2, 0));
+  const maxWidth = Math.min(maxWidthInput, Math.max(viewport.width - margin * 2, 0));
   const width = panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
   return {
     left: clamp(field.left + caretLeft, margin, viewport.width - margin - width) - origin.x,

@@ -2,6 +2,7 @@ export { measureTextareaCaret, type TextCaretPosition } from './caret';
 export { mentionSuggestClassNames } from './classNames';
 export {
   MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
   measureFixedOrigin,
   measureMentionLimit,
@@ -13,6 +14,7 @@ export {
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveMentionVirtualField,
+  splitMentionMatch,
 } from './logic';
 export type {
   MentionFieldRect,
@@ -24,6 +26,7 @@ export type {
   MentionPlan,
   MentionPlanInput,
   MentionSuggestCloseReason,
+  MentionSuggestKind,
   MentionSuggestStatus,
   MentionSuggestView,
   MentionSuggestViewInput,

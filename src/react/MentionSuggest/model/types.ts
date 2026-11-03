@@ -3,11 +3,18 @@ import type {
   MentionFieldRect,
   MentionOption,
   MentionSuggestCloseReason,
+  MentionSuggestKind,
   MentionSuggestStatus,
   SheetPresentation,
 } from '../../../core';
 
-export type { MentionFieldRect, MentionOption, MentionSuggestCloseReason, MentionSuggestStatus };
+export type {
+  MentionFieldRect,
+  MentionOption,
+  MentionSuggestCloseReason,
+  MentionSuggestKind,
+  MentionSuggestStatus,
+};
 
 /**
  * Якорь без поля ввода — редактор оформленного текста (ADR-067, решение 7).
@@ -44,6 +51,20 @@ export interface MentionSuggestHandle {
 }
 
 export interface MentionSuggestProps {
+  /**
+   * Вид строки: `people` (по умолчанию) — плашка, имя и почта (K-14);
+   * `pages` — подсказка страниц вики «[[» (K-44): иконка страницы, название
+   * с подсветкой `query`, пространство (`hint`) и номер (`meta`), ширина до
+   * 380, загрузка — скелет. Триггер «[[» и формат токена — дело потребителя.
+   */
+  kind?: MentionSuggestKind;
+  /** Набранное после триггера — подсветка совпадения в названии (K-44). */
+  query?: string;
+  /**
+   * Сноска под списком, 12.5 --sub: «Показаны первые 20 — уточните запрос»
+   * (NF-17.10). «Пусто до ввода» — это `emptyText` при пустом `query`.
+   */
+  note?: string;
   /** Подсказка открыта. Открывает и закрывает потребитель: он разбирает «@». */
   open: boolean;
   /**

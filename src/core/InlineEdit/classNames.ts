@@ -19,4 +19,13 @@ export const inlineEditClassNames = {
   field: 'ambt-inline-edit__field',
   hint: 'ambt-inline-edit__hint',
   errorMessage: 'ambt-inline-edit__error',
+  /**
+   * Оформленный покой (K-45, X-TW.1): строка с подписью поля и кнопкой
+   * «Изменить», под ней — текст потребителя с чипами и ссылками.
+   */
+  head: 'ambt-inline-edit__head',
+  label: 'ambt-inline-edit__label',
+  editButton: 'ambt-inline-edit__edit',
+  editIcon: 'ambt-inline-edit__edit-icon',
+  rich: 'ambt-inline-edit__rich',
 } as const;

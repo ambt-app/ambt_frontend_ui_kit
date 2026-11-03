@@ -284,6 +284,7 @@ export {
 } from './Live';
 export {
   MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
   type MentionFieldRect,
   type MentionKeyAction,
@@ -294,6 +295,7 @@ export {
   type MentionPlan,
   type MentionPlanInput,
   type MentionSuggestCloseReason,
+  type MentionSuggestKind,
   type MentionSuggestStatus,
   type MentionSuggestView,
   type MentionSuggestViewInput,
@@ -309,6 +311,7 @@ export {
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveMentionVirtualField,
+  splitMentionMatch,
   type TextCaretPosition,
 } from './MentionSuggest';
 export {

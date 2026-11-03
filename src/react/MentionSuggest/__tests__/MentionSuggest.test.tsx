@@ -570,3 +570,53 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(editor()).not.toHaveAttribute('aria-activedescendant');
   });
 });
+
+/** Подсказка страниц вики «[[» (K-44, NF-17.5…17.11). */
+describe('MentionSuggest (react) — pages', () => {
+  afterEach(cleanup);
+
+  const PAGES: MentionOption[] = [
+    { value: '42', label: 'Комментарии к задачам', hint: 'Разработка', meta: '42' },
+    { value: '58', label: 'Комментарии к релизам', hint: 'Общее', meta: '58' },
+  ];
+
+  const open = async (props: Partial<MentionSuggestProps>) => {
+    const user = userEvent.setup();
+    render(<Composer kind="pages" options={PAGES} label="Сослаться на страницу" {...props} />);
+    await user.type(screen.getByRole('textbox', { name: 'Комментарий' }), '@');
+  };
+
+  it('draws a page row: icon, title with the match, space and number', async () => {
+    await open({ query: 'нт' });
+
+    const listbox = screen.getByRole('listbox', { name: 'Сослаться на страницу' });
+    expect(listbox.closest(`.${mentionSuggestClassNames.root}`)).toHaveClass(
+      mentionSuggestClassNames.rootPages,
+    );
+    const [first] = screen.getAllByRole('option');
+    expect(first?.querySelector(`.${mentionSuggestClassNames.icon} svg`)).not.toBeNull();
+    expect(first?.querySelector(`.${avatarClassNames.root}`)).toBeNull();
+    expect(first?.querySelector('mark')).toHaveTextContent(/^нт$/);
+    expect(first?.querySelector(`.${mentionSuggestClassNames.hint}`)).toHaveTextContent(
+      'Разработка',
+    );
+    expect(first?.querySelector(`.${mentionSuggestClassNames.meta}`)).toHaveTextContent('42');
+  });
+
+  it('adds the note under the list', async () => {
+    await open({ note: 'Показаны первые 20 — уточните запрос' });
+
+    expect(screen.getByText('Показаны первые 20 — уточните запрос')).toHaveClass(
+      mentionSuggestClassNames.note,
+    );
+  });
+
+  it('shows a skeleton while loading and keeps the label for screen readers', async () => {
+    await open({ options: [], status: 'loading', loadingText: 'Загрузка…' });
+
+    const root = document.querySelector(`.${mentionSuggestClassNames.root}`);
+    expect(root?.querySelectorAll(`.${mentionSuggestClassNames.skeleton}`)).toHaveLength(3);
+    const status = await screen.findByText('Загрузка…');
+    expect(status).toHaveClass(mentionSuggestClassNames.statusHidden);
+  });
+});

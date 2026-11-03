@@ -4,6 +4,7 @@ import { measureTextareaCaret } from '../caret';
 import { mentionSuggestClassNames } from '../classNames';
 import {
   MENTION_MAX_WIDTH,
+  MENTION_PAGES_MAX_WIDTH,
   measureFixedOrigin,
   planMentionSuggest,
   resolveMentionActiveIndex,
@@ -12,6 +13,7 @@ import {
   resolveMentionPanelStyle,
   resolveMentionSuggestView,
   resolveMentionVirtualField,
+  splitMentionMatch,
 } from '../logic';
 import type { MentionOption } from '../model/types';
 
@@ -453,5 +455,30 @@ describe('measureFixedOrigin', () => {
     expect(panel.style.bottom).toBe('100px');
     expect(panel.style.top).toBe('');
     expect(measureFixedOrigin(null)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('splitMentionMatch (K-44)', () => {
+  it.each([
+    ['Комментарии к задачам', 'НТ', ['Комме', 'нт', 'арии к задачам']],
+    ['Комментарии к задачам', '', ['Комментарии к задачам', '', '']],
+    ['Комментарии к задачам', 'xyz', ['Комментарии к задачам', '', '']],
+    ['Комментарии к задачам', undefined, ['Комментарии к задачам', '', '']],
+  ] as const)('%s / %s', (label, query, [before, match, after]) => {
+    expect(splitMentionMatch(label, query)).toStrictEqual({ before, match, after });
+  });
+});
+
+describe('planMentionSuggest — max width', () => {
+  it('lets the pages suggest grow to 380', () => {
+    const plan = planMentionSuggest({
+      field: { left: 100, top: 400, bottom: 440, width: 600 },
+      caretLeft: 0,
+      viewport: { width: 1440, height: 900 },
+      presentation: 'panel',
+      maxWidth: MENTION_PAGES_MAX_WIDTH,
+    });
+
+    expect(plan.maxWidth).toBe(380);
   });
 });
