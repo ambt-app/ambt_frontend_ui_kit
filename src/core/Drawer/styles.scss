@@ -115,6 +115,29 @@
   }
 }
 
+/* Раскладка шторки без слоя (`DrawerContent`, ADR-074, решение 3): колонка
+ * на всю высоту панели — шапка, тело с прокруткой, полоса и подвал. Своими
+ * полями (поля панели, 26 30 / 20 16) она встаёт в панель `flush` хоста; в
+ * обычной панели поля уже у панели, и раскладка их не повторяет. */
+.ambt-drawer__content {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 26px 30px 0;
+}
+
+.ambt-drawer__panel:not(.ambt-drawer__panel--flush) > .ambt-drawer__content {
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .ambt-drawer__content {
+    padding: 20px 16px 0;
+  }
+}
+
 .ambt-drawer__header {
   display: flex;
   flex-shrink: 0;
@@ -379,6 +402,20 @@
     width: min(320px, 100%);
     border-right: var(--bw) solid var(--line);
     border-left: 0;
+  }
+}
+
+/* Узкая панель справа — карточка человека (ADR-074, решение 9): 480 вместо
+ * 760. Слева ширина своя (320) — ядро не ставит этот класс вместе с `--left`. */
+.ambt-drawer--narrow > .ambt-drawer__panel {
+  width: min(480px, 100%);
+}
+
+/* До 767 шторка — экран целиком (`--ovL` 0, у панели нет левой рамки), а
+ * `min(480px, 100%)` на окне 481–767 оставил бы слева полосу раздела. */
+@media (max-width: 767px) {
+  .ambt-drawer--narrow > .ambt-drawer__panel {
+    width: 100%;
   }
 }
 
