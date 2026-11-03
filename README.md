@@ -64,6 +64,50 @@ peer-зависимости (`peerDependenciesMeta.optional`): в бандл п�
 попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
 React (и наоборот).
 
+## Что нового в 1.25.0
+
+Упоминания и шторки сущностей по кадрам K-38…K-47 (стр. 08 проекта Claude Design; ADR-074,
+история AMBT-171, подзадача AMBT-181). Нужен `@ambt-app/icons` ^0.8.0 (`DeletedIcon`,
+`PencilIcon`). Подписи — пропсами с английскими умолчаниями: кит без словаря.
+
+- **`WikiPageChip` — чип страницы вики** (K-38, PageChip): иконка 13 `--sub`, название,
+  «· пространство»; наведение — рамка `--ink`. `trashed` — «· в корзине», `archived` —
+  «· пространство · в архиве»: пунктир, `--sub`, ссылка остаётся. `unavailable="noAccess"`
+  (замок) и `"deleted"` (`DeletedIcon`) — «Страница N · нет доступа / удалена», пунктир,
+  **не ссылка**, даже если `href` передан. Пропсы `number`, `title`, `space`, подписи
+  `pageLabel`, `noAccessLabel`, `deletedLabel`, `trashedLabel`, `archivedLabel`.
+- **`TaskChip`: `unavailable="noAccess" | "deleted"`** (K-39): ключ, «· нет доступа» с
+  замком 13 или «· удалена» без иконки, пунктир, `--sub`, не ссылка; название, тип и статус не
+  рисуются. Наведение — рамка `--ink`.
+- **`PersonCard`** (K-40, NF-16) для `Drawer flush width="narrow"`: аватар 76, имя, должность,
+  «Закрыть ✕»; сведения плашкой 2×2 (почта, роль — `memberRole`, отдел, дата); блоки —
+  `PersonCardSection` (`emptyText`), `PersonCardTask`, `PersonCardMore`. Статусы `former`
+  (заглушка), `loading`, `noAccess`, `error`.
+- **`EntityDrawerState`** (K-43) — общий вид состояний шторки сущности: шапка с «Закрыть ✕» и
+  панель (иконка 24, заголовок 14/600, строка 13 `--sub`, одно действие — `onRetry` или
+  `action`). `state`: `loading` (скелет по `shape`), `noAccess`, `deleted`, `trashed`,
+  `error`, `empty`.
+- **`Drawer width="narrow"` — 440** вместо 480 (K-42).
+- **`Avatar`** (K-46): ступень 40, фото (`src`, `alt`), `tone="former"` — заглушка бывшего
+  участника.
+- **Упоминание человека — ссылка на карточку** (K-41): `RichTextPerson.href` и `onOpenPerson` у
+  `RichTextEditor`, `href` и `onOpen` у `CommentMention`; обычный клик — `onOpen…`, модификатор
+  и средняя кнопка — браузер по `href`. При наведении — подчёркивание (отступ 3, толщина 1).
+  В правке — текст; `linksWhileEditing` (правка страницы вики, WK-12.23…12.29) делает ссылками
+  и упоминания, и чипы задач.
+- **`MentionSuggest kind="pages"`** — подсказка страниц «[[» (K-44): иконка страницы,
+  название с подсветкой `query`, пространство (`hint`), номер (`meta`); `note` — «Показаны
+  первые 20…»; загрузка — скелет; панель до 380.
+- **`InlineEdit` с оформленным покоем** (K-45, X-TW.1): `renderValue` — покой с чипами и
+  ссылками, вход — кнопкой «Изменить» (`editButtonText`, карандаш) в строке подписи `label`;
+  `fieldRef` — поле правки для якоря `MentionSuggest`.
+
+**Потребителям.** Хосту: карточка — `PersonCard` в `Drawer flush width="narrow"`, состояния
+оболочки — `EntityDrawerState`. Трекеру: чип страницы — `WikiPageChip`, описание —
+`InlineEdit` с `renderValue` и `fieldRef`, подсказка «[[» — `MentionSuggest kind="pages"`.
+Вики: `TaskChip unavailable`, в правке — `linksWhileEditing`. `TaskChip` и `WikiPageChip` у
+недоступных сущностей больше не ссылки: тесты, которые искали там `link`, — на текст.
+
 ## Что нового в 1.24.0
 
 Шторки сущностей поверх любого раздела — ADR-074, решения 1–3 (история AMBT-171, подзадача
