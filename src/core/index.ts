@@ -93,6 +93,7 @@ export {
 export {
   assertButtonProps,
   type ButtonIconPosition,
+  type ButtonIconSize,
   type ButtonSize,
   type ButtonTone,
   type ButtonVariant,
@@ -232,6 +233,7 @@ export {
   type EntityDrawerStateShape,
   type EntityDrawerStateView,
   type EntityDrawerStateViewInput,
+  entityDrawerFrameClassNames,
   entityDrawerStateClassNames,
   resolveEntityDrawerStateView,
 } from './EntityDrawerState';

@@ -18,6 +18,7 @@ export const Button: FC<ButtonProps> = ({
   icon,
   iconPosition = 'left',
   iconOnly = false,
+  iconSize,
   to,
   'aria-label': ariaLabel,
   ...rest
@@ -29,6 +30,7 @@ export const Button: FC<ButtonProps> = ({
     size,
     iconPosition,
     iconOnly,
+    iconSize,
     hasIcon: Boolean(icon),
     hasChildren: children != null,
     loading,

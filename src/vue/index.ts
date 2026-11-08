@@ -89,6 +89,7 @@ export type { BannerProps, BannerTone } from './Banner';
 export { default as Banner } from './Banner';
 export type {
   ButtonIconPosition,
+  ButtonIconSize,
   ButtonProps,
   ButtonSize,
   ButtonTone,

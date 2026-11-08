@@ -26,6 +26,7 @@ const view = computed(() => {
     size: props.size,
     iconPosition: props.iconPosition,
     iconOnly: props.iconOnly,
+    iconSize: props.iconSize,
     hasIcon: Boolean(slots.icon),
     hasChildren: Boolean(slots.default),
     loading: props.loading ?? false,

@@ -22,6 +22,8 @@ export type EntityDrawerStateShape = 'task' | 'page' | 'person';
 export interface EntityDrawerStateViewInput {
   state: EntityDrawerStateKind;
   hasRetry: boolean;
+  /** `false` — внутри рамы шторки (K-48): без своих полей, «Закрыть» и прокрутки. */
+  framed?: boolean;
   className?: string;
 }
 

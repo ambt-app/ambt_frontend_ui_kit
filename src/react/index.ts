@@ -98,6 +98,7 @@ export type { BreadcrumbItem, BreadcrumbsCollapse, BreadcrumbsProps } from './Br
 export { Breadcrumbs } from './Breadcrumbs';
 export type {
   ButtonIconPosition,
+  ButtonIconSize,
   ButtonProps,
   ButtonSize,
   ButtonTone,
@@ -122,6 +123,8 @@ export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
 export type { DrawerContentProps, DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
 export { Drawer, DrawerContent } from './Drawer';
+export type { EntityDrawerFrameProps, EntityDrawerHeadingProps } from './EntityDrawerFrame';
+export { EntityDrawerFrame, EntityDrawerHeading } from './EntityDrawerFrame';
 export type {
   EntityDrawerStateKind,
   EntityDrawerStateProps,

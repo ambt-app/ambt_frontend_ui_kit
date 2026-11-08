@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
-import { entityDrawerStateClassNames as cls } from '../classNames';
+import {
+  entityDrawerStateClassNames as cls,
+  entityDrawerFrameClassNames as frame,
+} from '../classNames';
 
 const rules = readScssRules('src/core/EntityDrawerState/styles.scss');
 
@@ -54,6 +57,61 @@ describe('EntityDrawerState styles', () => {
     });
     expect(scssDeclarations(rules, `@media (max-width: 767px) .${cls.body}`)).toStrictEqual({
       padding: '16px 16px 24px',
+    });
+  });
+});
+
+/** Рама шторки сущности и её сведения (K-48; NF-15, WK-32). */
+describe('EntityDrawerFrame styles', () => {
+  it('держит шапку, «Закрыть» и тело заодно с состоянием', () => {
+    for (const [own, shared] of [
+      [frame.head, cls.head],
+      [frame.close, cls.close],
+      [frame.body, cls.body],
+    ]) {
+      expect(scssDeclarations(rules, `.${own}`)).toStrictEqual(
+        scssDeclarations(rules, `.${shared}`),
+      );
+    }
+    expect(scssDeclarations(rules, `.${frame.close}`)).toMatchObject({
+      'font-family': 'var(--fm)',
+      'font-size': '11px',
+      'letter-spacing': '0.06em',
+      'text-transform': 'uppercase',
+      color: 'var(--sub)',
+      padding: '4px 0 0',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) .${frame.close}`)).toMatchObject({
+      'min-height': '44px',
+    });
+  });
+
+  it('набирает заголовок 19/1.35 --fd с переносом длинного', () => {
+    expect(scssDeclarations(rules, `.${frame.title}`)).toMatchObject({
+      margin: '0',
+      'font-family': 'var(--fd)',
+      'font-size': 'calc(19px * var(--fdx))',
+      'font-weight': 'var(--fwd)',
+      'line-height': '1.35',
+      'overflow-wrap': 'anywhere',
+      'text-wrap': 'pretty',
+    });
+    for (const line of [frame.overline, frame.meta]) {
+      expect(scssDeclarations(rules, `.${line}`)).toMatchObject({
+        color: 'var(--sub)',
+        'font-size': '12.5px',
+      });
+    }
+  });
+
+  it('снимает поля и прокрутку у состояния внутри рамы', () => {
+    expect(scssDeclarations(rules, `.${cls.inline} .${cls.head}`)).toMatchObject({
+      padding: '0',
+      'margin-bottom': '20px',
+    });
+    expect(scssDeclarations(rules, `.${cls.inline} .${cls.body}`)).toMatchObject({
+      padding: '0',
+      overflow: 'visible',
     });
   });
 });

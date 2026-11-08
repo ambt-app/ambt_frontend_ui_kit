@@ -1,7 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { ButtonIconPosition, ButtonSize, ButtonTone, ButtonVariant } from '../../../core';
+import type {
+  ButtonIconPosition,
+  ButtonIconSize,
+  ButtonSize,
+  ButtonTone,
+  ButtonVariant,
+} from '../../../core';
 
-export type { ButtonIconPosition, ButtonSize, ButtonTone, ButtonVariant };
+export type { ButtonIconPosition, ButtonIconSize, ButtonSize, ButtonTone, ButtonVariant };
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children?: ReactNode;
@@ -28,6 +34,12 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   iconPosition?: ButtonIconPosition;
   /** Квадратная кнопка только с иконкой. Без подписи; задайте `aria-label`. */
   iconOnly?: boolean;
+  /**
+   * Размер значка, px, — когда кадр задаёт его отдельно от размера кнопки:
+   * «Открыть на доске» 15, карандаш «Изменить эпик/родителя» 13 (K-49, X-TW.2,
+   * X-TW.3). Без него значок — по размеру кнопки: 14 / 16 / 20.
+   */
+  iconSize?: ButtonIconSize;
   /**
    * Если задан — рендерит react-router `Link` со стилями кнопки.
    * Для навигации: средняя кнопка мыши / копирование ссылки / строка статуса работают.
