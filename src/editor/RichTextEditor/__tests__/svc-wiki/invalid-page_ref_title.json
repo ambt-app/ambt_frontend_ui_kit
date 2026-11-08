@@ -1,0 +1,15 @@
+{
+  "expect": {
+    "path": "content[0].content[0].attrs.title",
+    "construct": "pageRef.title"
+  },
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [{ "type": "pageRef", "attrs": { "number": "21", "title": "Онбординг" } }]
+      }
+    ]
+  }
+}

@@ -100,10 +100,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   errorText = 'It contains blocks this version cannot show. Nothing was changed.',
   resolvePerson,
   resolveTask,
+  resolvePage,
   resolveImage,
   onOpenImage,
   onOpenPerson,
   linksWhileEditing = false,
+  entityLinkOrigin,
   onMentionQuery,
   mentionOptions = [],
   mentionStatus,
@@ -173,6 +175,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onAttachFile,
     onDropFiles,
     emptyHints,
+    entityLinkOrigin,
   });
   latest.current = {
     uploadImage,
@@ -188,6 +191,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onAttachFile,
     onDropFiles,
     emptyHints,
+    entityLinkOrigin,
   };
 
   // Подсказки TipTap живут в плагинах, их состояние — здесь.
@@ -261,6 +265,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         canDropFiles: () => latest.current.canUpload,
         tableLock,
         cellMenu,
+        entityLinkOrigin: () => latest.current.entityLinkOrigin,
       }),
     [],
   );
@@ -523,6 +528,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     () => ({
       resolvePerson,
       resolveTask,
+      resolvePage,
       resolveImage,
       onOpenImage,
       onOpenPerson,
@@ -534,6 +540,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     [
       resolvePerson,
       resolveTask,
+      resolvePage,
       resolveImage,
       onOpenImage,
       onOpenPerson,

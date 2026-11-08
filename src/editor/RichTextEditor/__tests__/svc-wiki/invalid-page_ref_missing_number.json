@@ -1,0 +1,10 @@
+{
+  "expect": {
+    "path": "content[0].content[0].attrs.number",
+    "construct": "pageRef.number"
+  },
+  "doc": {
+    "type": "doc",
+    "content": [{ "type": "paragraph", "content": [{ "type": "pageRef", "attrs": {} }] }]
+  }
+}

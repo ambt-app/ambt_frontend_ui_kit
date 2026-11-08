@@ -6,6 +6,7 @@ import {
   isEntityDrawerTarget,
   openEntityDrawer,
   readEntityDrawerTarget,
+  readEntityLinkTarget,
   withEntityDrawerParam,
 } from '../utils/entityDrawer';
 
@@ -126,5 +127,77 @@ describe('entity drawer address', () => {
     expect(entityDrawerHref({ kind: 'task', ref: 'AMBT-15' })).toBe(
       '/wiki/p/12?history=1&task=AMBT-15',
     );
+  });
+});
+
+/** Ссылка своего стенда — упоминание (ADR-074, решение 11, шаги разбора). */
+describe('readEntityLinkTarget', () => {
+  const ORIGIN = 'https://ambt.dev';
+  const task = (ref: string) => ({ kind: 'task', ref });
+  const page = (ref: string) => ({ kind: 'wiki', ref });
+
+  it.each([
+    // Кандидаты: точный путь и параметр шторки на пути любого продукта.
+    ['https://ambt.dev/tracker/t/TEST-16', task('TEST-16')],
+    ['https://ambt.dev/wiki/p/21', page('21')],
+    ['https://ambt.dev/tracker/boards/7?task=DEV-3', task('DEV-3')],
+    ['https://ambt.dev/home?wiki=128', page('128')],
+    ['https://ambt.dev:443/wiki/p/21', page('21')],
+    // Выбор: query шторки раньше пути, `task` раньше `wiki`.
+    ['https://ambt.dev/wiki/p/21?task=TEST-16', task('TEST-16')],
+    ['https://ambt.dev/tracker/t/TEST-16?wiki=5', page('5')],
+    ['https://ambt.dev/home?wiki=5&task=TEST-16', task('TEST-16')],
+    [`https://ambt.dev/wiki/p/21?wiki=5&user=${USER_ID}`, page('5')],
+    // Некорректный параметр шторки не кандидат — остаётся путь.
+    ['https://ambt.dev/wiki/p/21?task=abc', page('21')],
+  ])('%s → %j', (href, expected) => {
+    expect(readEntityLinkTarget(href, ORIGIN)).toStrictEqual(expected);
+  });
+
+  it.each([
+    // Чужой стенд: домен, порт, схема.
+    'https://ambt.app/tracker/t/TEST-16',
+    'https://ambt.dev:8443/wiki/p/21',
+    'http://ambt.dev/wiki/p/21',
+    'https://evil.ambt.dev/wiki/p/21',
+    // Отсечь: фрагмент, параметр вида, лишний сегмент.
+    'https://ambt.dev/wiki/p/21#h-1',
+    'https://ambt.dev/wiki/p/21#',
+    'https://ambt.dev/tracker/t/TEST-16?comment=c1',
+    'https://ambt.dev/tracker/boards/7?task=DEV-3&comment=c1',
+    'https://ambt.dev/wiki/p/21?version=3',
+    'https://ambt.dev/wiki/p/21?history',
+    'https://ambt.dev/tracker?q=TEST-16',
+    'https://ambt.dev/wiki/p/21/history',
+    'https://ambt.dev/wiki/p/21/',
+    'https://ambt.dev/tracker/t/TEST-16/edit',
+    // Человек и организация: шторка называет их, а не фон.
+    `https://ambt.dev/wiki/p/21?user=${USER_ID}`,
+    'https://ambt.dev/tracker/t/TEST-16?organization=1',
+    `https://ambt.dev/home?user=${USER_ID}`,
+    // Не сущность или не та форма.
+    'https://ambt.dev/tracker/boards/7',
+    'https://ambt.dev/tracker/t/test-16',
+    'https://ambt.dev/tracker/t/TEST-0',
+    'https://ambt.dev/wiki/p/021',
+    'https://ambt.dev/wiki/p/1234567890123456789',
+    'https://ambt.dev/home?wiki=abc',
+    'https://ambt.dev/Wiki/p/21',
+    // Не абсолютный http(s) адрес и учётные данные в адресе.
+    '/wiki/p/21',
+    'wiki/p/21',
+    'javascript:alert(1)',
+    'https://user:pw@ambt.dev/wiki/p/21',
+    '',
+  ])('%s → null', (href) => {
+    expect(readEntityLinkTarget(href, ORIGIN)).toBeNull();
+  });
+
+  it('normalises the given origin and takes location.origin without it', () => {
+    expect(readEntityLinkTarget('https://ambt.dev/wiki/p/21', 'https://ambt.dev/')).toStrictEqual(
+      page('21'),
+    );
+    expect(readEntityLinkTarget('https://ambt.dev/wiki/p/21', 'not a url')).toBeNull();
+    expect(readEntityLinkTarget(`${window.location.origin}/wiki/p/7`)).toStrictEqual(page('7'));
   });
 });

@@ -1,0 +1,7 @@
+{
+  "expect": {
+    "path": "content[0]",
+    "construct": "pageRef"
+  },
+  "doc": { "type": "doc", "content": [{ "type": "pageRef", "attrs": { "number": "21" } }] }
+}

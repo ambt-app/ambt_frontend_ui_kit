@@ -104,6 +104,7 @@ export interface RichTextContextValue
     RichTextEditorProps,
     | 'resolvePerson'
     | 'resolveTask'
+    | 'resolvePage'
     | 'resolveImage'
     | 'onOpenImage'
     | 'onOpenPerson'

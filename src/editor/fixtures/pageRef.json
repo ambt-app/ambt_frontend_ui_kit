@@ -1,0 +1,39 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Страница "
+        },
+        {
+          "type": "pageRef",
+          "attrs": {
+            "number": "21"
+          }
+        },
+        {
+          "type": "text",
+          "text": " и "
+        },
+        {
+          "type": "pageRef",
+          "attrs": {
+            "number": "7"
+          },
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "; набранный [[wiki:22]] — текст."
+        }
+      ]
+    }
+  ]
+}

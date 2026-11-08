@@ -2,11 +2,13 @@ import type { Extensions } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { richTextClassNames } from '../../../core/RichText';
 import type { RichTextEmptyHints } from '../model/types';
+import { createRichTextEntityLinks } from './entityLinks';
 import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
 import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
+import { RichTextPageRef } from './pageRef';
 import { createRichTextPlaceholder } from './placeholder';
 import { createRichTextReadingCode } from './readingCode';
 import { RichTextSanitize } from './sanitize';
@@ -38,7 +40,7 @@ export type {
  * Узлы и метки редактора — белый список ADR-067 (решение 6), и только он:
  * StarterKit без подчёркивания, без своей ссылки и заголовка и без
  * нумерованного списка с `type`; сверх него — чек-лист, таблица, картинка,
- * упоминание и ключ задачи. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
+ * упоминание, ключ задачи и страница вики. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
  */
 export interface RichTextExtensionsInput {
@@ -55,6 +57,12 @@ export interface RichTextExtensionsInput {
   canDropFiles?: () => boolean;
   tableLock?: RichTextTableLock;
   cellMenu?: RichTextCellMenuBridge;
+  /**
+   * Origin своего стенда (ADR-074, решение 11): ссылка на задачу или страницу
+   * с него при вставке и автоссылке становится узлом. Читается при каждом
+   * вводе; `undefined` — ссылки остаются ссылками.
+   */
+  entityLinkOrigin?: () => string | undefined;
 }
 
 export const createRichTextExtensions = ({
@@ -67,6 +75,7 @@ export const createRichTextExtensions = ({
   canDropFiles = () => false,
   tableLock = { current: null },
   cellMenu = { current: null },
+  entityLinkOrigin = () => undefined,
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
@@ -95,6 +104,9 @@ export const createRichTextExtensions = ({
   createRichTextFileDrop(canDropFiles),
   createRichTextMention(mention),
   RichTextTaskRef,
+  RichTextPageRef,
+  // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
+  createRichTextEntityLinks(entityLinkOrigin),
   RichTextSanitize,
   createRichTextSlash(slash),
   // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя

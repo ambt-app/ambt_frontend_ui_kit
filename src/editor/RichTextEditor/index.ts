@@ -6,6 +6,7 @@ export type {
   RichTextImage,
   RichTextImageWidth,
   RichTextLabels,
+  RichTextPage,
   RichTextPerson,
   RichTextTask,
 } from './model/types';

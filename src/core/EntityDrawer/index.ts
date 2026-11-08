@@ -3,6 +3,7 @@ export type {
   EntityDrawerEventDetail,
   EntityDrawerKind,
   EntityDrawerTarget,
+  EntityLinkTarget,
 } from './model/events';
 export {
   ENTITY_DRAWER_COMPANION_PARAMS,
@@ -18,5 +19,6 @@ export {
   isEntityDrawerTarget,
   openEntityDrawer,
   readEntityDrawerTarget,
+  readEntityLinkTarget,
   withEntityDrawerParam,
 } from './utils/entityDrawer';

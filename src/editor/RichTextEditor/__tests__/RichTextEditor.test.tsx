@@ -742,3 +742,83 @@ describe('RichTextEditor (react) — links while editing keep the draft', () => 
     }
   });
 });
+
+/** Узел страницы вики — чип K-38 (ADR-074, решение 12, п. 2). */
+describe('RichTextEditor (react) — page references', () => {
+  const PAGES: RichTextDocument = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'pageRef', attrs: { number: '21' } },
+          { type: 'text', text: ' ' },
+          { type: 'pageRef', attrs: { number: '91' } },
+          { type: 'text', text: ' ' },
+          { type: 'pageRef', attrs: { number: '7' } },
+          { type: 'text', text: ' ' },
+          {
+            type: 'pageRef',
+            attrs: { number: '21' },
+            marks: [{ type: 'link', attrs: { href: 'https://ambt.app' } }],
+          },
+        ],
+      },
+    ],
+  };
+  const resolvePage = (number: string) =>
+    number === '21'
+      ? { title: 'Протокол', space: 'Разработка', href: '/wiki/p/21?wiki=21' }
+      : number === '91'
+        ? { unavailable: 'noAccess' as const, pageLabel: 'Страница', noAccessLabel: 'нет доступа' }
+        : null;
+
+  it('draws page chips, an unavailable page and the token for the rest', async () => {
+    const onClick = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <RichTextEditor
+        content={PAGES}
+        label="Текст страницы"
+        editable={false}
+        resolvePage={(number) => {
+          const page = resolvePage(number);
+          return page && 'href' in page ? { ...page, onClick } : page;
+        }}
+      />,
+    );
+    const chip = await screen.findByRole('link', { name: /Протокол/ });
+    expect(chip).toHaveAttribute('href', '/wiki/p/21?wiki=21');
+    fireEvent.click(chip);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(field()).toHaveTextContent('Страница 91');
+    // Сводки нет — токен текстом; узел под ссылкой — тоже токен, без второй ссылки.
+    expect(field()).toHaveTextContent('[[wiki:7]]');
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: '[[wiki:21]]' })).toHaveAttribute(
+      'href',
+      'https://ambt.app',
+    );
+  });
+
+  it('keeps the chip as text while editing unless links are on', async () => {
+    const { unmount } = render(
+      <RichTextEditor content={PAGES} label="Текст страницы" resolvePage={resolvePage} />,
+    );
+    expect(await screen.findByText('Протокол')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Протокол/ })).toBeNull();
+    unmount();
+
+    render(
+      <RichTextEditor
+        content={PAGES}
+        label="Текст страницы"
+        resolvePage={resolvePage}
+        linksWhileEditing
+      />,
+    );
+    expect(await screen.findByRole('link', { name: /Протокол/ })).toHaveAttribute(
+      'href',
+      '/wiki/p/21?wiki=21',
+    );
+  });
+});

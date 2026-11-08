@@ -1,0 +1,21 @@
+{
+  "expect": {
+    "path": "content[0].content[0].marks[0]",
+    "construct": "code"
+  },
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "pageRef",
+            "attrs": { "number": "21" },
+            "marks": [{ "type": "code" }, { "type": "bold" }]
+          }
+        ]
+      }
+    ]
+  }
+}
