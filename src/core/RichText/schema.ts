@@ -30,6 +30,12 @@ const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 /** Ключ задачи трекера: «DEV-14». */
 export const TASK_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}-[1-9]\d{0,17}$/;
 
+/**
+ * Номер страницы вики в организации — строкой, как в `/wiki/p/<номер>` и на
+ * проводе (ADR-074, решение 7).
+ */
+export const WIKI_PAGE_NUMBER_PATTERN = /^[1-9][0-9]{0,17}$/;
+
 /** Идентификатор человека и вложения — UUID в нижнем регистре. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -62,7 +68,7 @@ const BLOCKS = new Set([
   'table',
   'image',
 ]);
-const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef']);
+const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef', 'pageRef']);
 const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
 
 type Check = (node: RichTextJSON, path: string, depth: number) => void;
@@ -182,6 +188,14 @@ export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
           const { key } = attrsOnly(node, path, ['key']);
           if (typeof key !== 'string' || !TASK_KEY_PATTERN.test(key)) {
             fail(`${path}.attrs.key`, 'taskRef.key');
+          }
+          noContent(node, path);
+          return;
+        }
+        case 'pageRef': {
+          const { number } = attrsOnly(node, path, ['number']);
+          if (typeof number !== 'string' || !WIKI_PAGE_NUMBER_PATTERN.test(number)) {
+            fail(`${path}.attrs.number`, 'pageRef.number');
           }
           noContent(node, path);
           return;

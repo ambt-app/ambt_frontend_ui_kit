@@ -25,7 +25,7 @@ const SCHEMA_PNG = `data:image/svg+xml;utf8,${encodeURIComponent(
 
 const consumer: Pick<
   RichTextEditorProps,
-  'resolvePerson' | 'resolveTask' | 'resolveImage' | 'labels'
+  'resolvePerson' | 'resolveTask' | 'resolvePage' | 'resolveImage' | 'labels'
 > = {
   resolvePerson: (id) => (PEOPLE[id] ? { label: PEOPLE[id] } : null),
   resolveTask: (key) =>
@@ -37,6 +37,11 @@ const consumer: Pick<
           statusTone: 'progress',
           type: 'task',
         }
+      : null,
+  // Страница 128 из `all.json` — чип K-38 (ADR-074, решение 12, п. 2).
+  resolvePage: (number) =>
+    number === '128'
+      ? { href: '#wiki-128', title: 'Протокол встречи 07.11', space: 'Разработка' }
       : null,
   resolveImage: () => ({ src: SCHEMA_PNG, name: 'схема-потоков-v2.png' }),
   labels: {
@@ -177,6 +182,8 @@ const Page = ({ width, editable, content }: PageProps) => {
         uploadImage={fakeUpload}
         onAttachFile={() => undefined}
         presentation={width === 343 ? 'sheet' : 'panel'}
+        // Ссылка этого Storybook на задачу или страницу (`/wiki/p/21`) при вставке — узел.
+        entityLinkOrigin={window.location.origin}
         {...consumer}
       />
     </div>

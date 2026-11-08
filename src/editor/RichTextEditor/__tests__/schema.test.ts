@@ -62,6 +62,7 @@ describe('rich text schema — fixtures (ADR-067, decision 6)', () => {
         'marks',
         'mention',
         'orderedList',
+        'pageRef',
         'paragraph',
         'table',
         'taskList',

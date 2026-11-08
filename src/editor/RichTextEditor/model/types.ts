@@ -3,6 +3,7 @@ import type {
   MentionSuggestStatus,
   SheetPresentation,
   TaskChipProps,
+  WikiPageChipProps,
 } from '@ambt-app/ui-kit/react';
 import type { JSONContent } from '@tiptap/core';
 import type { HTMLAttributes } from 'react';
@@ -41,6 +42,14 @@ export interface RichTextPerson {
  * нет в тексте как задачи — `null`: ключ текстом.
  */
 export type RichTextTask = Omit<TaskChipProps, 'taskKey'>;
+
+/**
+ * Сводка страницы для чипа K-38 (`WikiPageChip`): всё, кроме номера, — ссылка
+ * шторки (`href`, `onClick`), название и пространство или состояние
+ * (`unavailable`, `trashed`, `archived`, ADR-074, решение 5). Сводки ещё
+ * нет — `null`: токен `[[wiki:N]]` текстом.
+ */
+export type RichTextPage = Omit<WikiPageChipProps, 'number'>;
 
 /** Картинка-вложение: адрес и имя файла. Вложения нет — `null`. */
 export interface RichTextImage {
@@ -147,6 +156,8 @@ export interface RichTextEditorProps
   resolvePerson?: (id: string) => RichTextPerson | null;
   /** Сводка задачи по ключу; `null` — задачи нет, ключ остаётся текстом (WK-09.1). */
   resolveTask?: (key: string) => RichTextTask | null;
+  /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */
+  resolvePage?: (number: string) => RichTextPage | null;
   /** Адрес картинки по `attachmentId`; `null` — вложение удалено. */
   resolveImage?: (attachmentId: string) => RichTextImage | null;
   /** Нажатие по картинке в чтении — просмотр K-30 у потребителя. */
@@ -165,6 +176,14 @@ export interface RichTextEditorProps
    * трекера в редакторе упоминание — не ссылка (K-41), чип задачи — текст.
    */
   linksWhileEditing?: boolean;
+  /**
+   * Origin своего стенда — `window.location.origin` (ADR-074, решение 11).
+   * С ним ссылка на задачу или страницу этого стенда при вставке и автоссылке
+   * становится узлом `taskRef` или `pageRef` без метки `link`; ⌘/Ctrl+Z
+   * сразу после — снова ссылка. Ссылка с подписью, в коде, с `#…` или
+   * `?comment=` остаётся ссылкой. Без него превращения нет.
+   */
+  entityLinkOrigin?: string;
 
   /**
    * Набранное после «@»: потребитель фильтрует справочник и отдаёт

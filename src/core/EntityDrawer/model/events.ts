@@ -21,6 +21,15 @@ export interface EntityDrawerTarget {
   ref: string;
 }
 
+/**
+ * Сущность по ссылке своего стенда (ADR-074, решение 11): задача по ключу или
+ * страница вики по номеру. Человек по ссылке упоминанием не становится.
+ */
+export interface EntityLinkTarget {
+  kind: 'task' | 'wiki';
+  ref: string;
+}
+
 /** Payload `ambt:drawer:v1`: открыть шторку `{ kind, ref }` или закрыть открытую `{ kind: null }`. */
 export type EntityDrawerEventDetail = EntityDrawerTarget | { kind: null };
 

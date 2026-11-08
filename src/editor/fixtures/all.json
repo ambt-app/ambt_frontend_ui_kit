@@ -526,6 +526,25 @@
           "text": " в работе."
         }
       ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Протокол — "
+        },
+        {
+          "type": "pageRef",
+          "attrs": {
+            "number": "128"
+          }
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
     }
   ]
 }

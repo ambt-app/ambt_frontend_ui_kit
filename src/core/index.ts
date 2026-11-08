@@ -218,10 +218,12 @@ export {
   type EntityDrawerKind,
   type EntityDrawerLocation,
   type EntityDrawerTarget,
+  type EntityLinkTarget,
   entityDrawerHref,
   isEntityDrawerTarget,
   openEntityDrawer,
   readEntityDrawerTarget,
+  readEntityLinkTarget,
   withEntityDrawerParam,
 } from './EntityDrawer';
 export {

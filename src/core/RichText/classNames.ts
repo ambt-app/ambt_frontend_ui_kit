@@ -50,6 +50,8 @@ export const richTextClassNames = {
   /** Упоминание в чтении открывает карточку человека: ссылка или кнопка. */
   mentionLink: 'ambt-rich-text__mention--link',
   taskRef: 'ambt-rich-text__task',
+  /** Узел страницы вики (`pageRef`) — чип K-38. */
+  pageRef: 'ambt-rich-text__page',
   image: 'ambt-rich-text__image',
   imageSmall: 'ambt-rich-text__image--small',
   imageSelected: 'ambt-rich-text__image--selected',
