@@ -1,0 +1,29 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "a " },
+        { "type": "pageRef", "attrs": { "number": "21" }, "marks": [{ "type": "code" }] },
+        { "type": "text", "text": " b " },
+        {
+          "type": "text",
+          "text": "см. ",
+          "marks": [{ "type": "link", "attrs": { "href": "https://x.example/" } }]
+        },
+        {
+          "type": "pageRef",
+          "attrs": { "number": "7" },
+          "marks": [
+            { "type": "bold" },
+            { "type": "link", "attrs": { "href": "https://x.example/" } }
+          ]
+        },
+        { "type": "text", "text": " c " },
+        { "type": "pageRef", "attrs": { "number": "8" }, "marks": [{ "type": "italic" }] },
+        { "type": "text", "text": " [[wiki:9]] DEV-1" }
+      ]
+    }
+  ]
+}

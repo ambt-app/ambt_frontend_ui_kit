@@ -1,0 +1,30 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "a " },
+        { "type": "text", "marks": [{ "type": "code" }], "text": "[[wiki:21]]" },
+        { "type": "text", "text": " b " },
+        {
+          "type": "text",
+          "marks": [{ "type": "link", "attrs": { "href": "https://x.example/" } }],
+          "text": "см. "
+        },
+        {
+          "type": "text",
+          "marks": [
+            { "type": "link", "attrs": { "href": "https://x.example/" } },
+            { "type": "bold" }
+          ],
+          "text": "[[wiki:7]]"
+        },
+        { "type": "text", "text": " c " },
+        { "type": "pageRef", "attrs": { "number": "8" }, "marks": [{ "type": "italic" }] },
+        { "type": "text", "text": " [[wiki:9]] " },
+        { "type": "taskRef", "attrs": { "key": "DEV-1" } }
+      ]
+    }
+  ]
+}

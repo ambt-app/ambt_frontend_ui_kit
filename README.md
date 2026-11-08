@@ -83,7 +83,8 @@ React (и наоборот).
 - **Узел `pageRef{number}` в `./editor`** — страница вики в тексте, атом в строке, как
   `taskRef`; `number` — строка `^[1-9][0-9]{0,17}$`, как `?wiki=`. Белый
   список `checkRichTextDocument` его принимает (`pageRef.number` — нарушение), эталонные
-  фикстуры — `src/editor/fixtures/pageRef.json` и в `all.json`. Набранный `[[wiki:N]]` узлом не
+  фикстура — `src/editor/fixtures/pageRef.json`, одна с svc-wiki (`testdata/kit/`, AMBT-215);
+  сверка с `valid/`, `canon/` и `invalid/` svc-wiki — в тестах редактора. Набранный `[[wiki:N]]` узлом не
   становится. Текст узла (`getText`, буфер) — токен `[[wiki:N]]`.
 - **Показ — `WikiPageChip`** (K-38) по новому `resolvePage(number)` → сводка (все пропсы чипа,
   кроме `number`: `href`, `onClick`, `title`, `space`, `unavailable`, `trashed`, `archived`);
