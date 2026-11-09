@@ -52,9 +52,10 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
 
   const withHeader = !view.showSkeleton && hasContent(header);
   const Title = withHeader ? 'p' : 'h2';
-  // В раме «Закрыть» — у рамы; пустую шапку не рисуем вовсе.
+  // В раме «Закрыть» — у рамы, и пустая шапка не рисуется. Своя раскладка
+  // держит шапку всегда: её поля 26 — отступ панели сверху (ревью #128).
   const showClose = framed && Boolean(onClose);
-  const showHead = view.showSkeleton || withHeader || showClose;
+  const showHead = framed || view.showSkeleton || withHeader;
 
   return (
     // Атрибуты потребителя — на корне: статус и его имя живут на панели, и

@@ -80,3 +80,13 @@ describe('EntityDrawerState framed={false}', () => {
     expect(container.querySelector('.ambt-entity-state__head')).toHaveTextContent('Протокол');
   });
 });
+
+// Ревью #128: своя раскладка держит шапку и без «Закрыть» и сведений — её поля
+// 26 сверху — отступ панели, как в 1.26.0.
+describe('EntityDrawerState framed by default', () => {
+  it('keeps the head without onClose and header', () => {
+    const { container } = render(<EntityDrawerState state="error" onRetry={() => undefined} />);
+    expect(container.querySelector('.ambt-entity-state__head')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /Close/ })).toBeNull();
+  });
+});
