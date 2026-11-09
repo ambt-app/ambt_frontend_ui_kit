@@ -272,6 +272,13 @@
   white-space: nowrap;
 }
 
+/* Задача в архиве (K-50, WK-07.23): ключ и название --sub; точки нет, «в архиве»
+ * — словом статуса; значок типа без цвета типа. */
+.ambt-person-card__row--archived .ambt-person-card__row-key,
+.ambt-person-card__row--archived .ambt-person-card__row-title {
+  color: var(--sub);
+}
+
 .ambt-person-card__row-dot {
   width: 6px;
   height: 6px;
@@ -315,5 +322,10 @@
   .ambt-person-card__row,
   .ambt-person-card__more {
     min-height: 44px;
+  }
+
+  /* Блоки под страницей вики — 40 и на 375 (WK-07.24, K-50). */
+  .ambt-person-card__row.ambt-person-card__row--dense {
+    min-height: 40px;
   }
 }

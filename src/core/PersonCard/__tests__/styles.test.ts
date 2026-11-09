@@ -67,3 +67,20 @@ describe('PersonCard styles', () => {
     });
   });
 });
+
+/** K-50: строка задачи в архиве и плотная строка блоков вики (WK-07.23, WK-07.24). */
+describe('PersonCardTask archived and dense styles', () => {
+  it('гасит ключ и название архивной задачи в --sub', () => {
+    for (const part of [cls.rowKey, cls.rowTitle]) {
+      expect(scssDeclarations(rules, `.${cls.rowArchived} .${part}`)).toStrictEqual({
+        color: 'var(--sub)',
+      });
+    }
+  });
+
+  it('держит плотной строке 40 и на 375, а не 44', () => {
+    expect(
+      scssDeclarations(rules, `@media (max-width: 767px) .${cls.row}.${cls.rowDense}`),
+    ).toStrictEqual({ 'min-height': '40px' });
+  });
+});

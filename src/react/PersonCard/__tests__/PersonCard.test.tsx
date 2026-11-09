@@ -142,3 +142,31 @@ describe('PersonCard (react)', () => {
     expect(container.querySelector('.ambt-entity-state__bar--avatar')).not.toBeNull();
   });
 });
+
+/** Строка задачи: ось «архив» и высота 40 на ≤ 767 (K-50, WK-07.23, WK-07.24). */
+describe('PersonCardTask — archived and dense', () => {
+  it('dims an archived task: no dot, no type colour, the word as status', () => {
+    const { container } = render(
+      <PersonCardTask
+        href="/t/DEV-3"
+        taskKey="DEV-3"
+        title="Старый шлюз"
+        type="bug"
+        status="в архиве"
+        statusTone="progress"
+        archived
+      />,
+    );
+    const row = screen.getByRole('link', { name: 'DEV-3 · Старый шлюз · в архиве' });
+    expect(row).toHaveClass('ambt-person-card__row--archived');
+    expect(container.querySelector('.ambt-person-card__row-dot')).toBeNull();
+    expect(container.querySelector('.ambt-person-card__row-type--bug')).toBeNull();
+    expect(container.querySelector('.ambt-person-card__row-type svg')).not.toBeNull();
+  });
+
+  it('keeps the icon place without a type and marks a dense row', () => {
+    const { container } = render(<PersonCardTask taskKey="DEV-4" title="Без сводки" dense />);
+    expect(container.querySelector('.ambt-person-card__row-type')).toBeEmptyDOMElement();
+    expect(container.firstElementChild).toHaveClass('ambt-person-card__row--dense');
+  });
+});

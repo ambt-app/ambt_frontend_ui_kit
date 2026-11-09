@@ -138,3 +138,40 @@ export const LoadError: Story = {
   },
   render: (args) => <InDrawer {...args} />,
 };
+
+/**
+ * K-50 (WK-07.23, WK-07.24): строки задач под страницей вики — плотные (40 и на
+ * 375), задача в архиве с погашенным значком и без значка.
+ */
+export const TaskRows: Story = {
+  render: () => (
+    <div style={{ width: 700, maxWidth: '100%', padding: 16 }}>
+      <PersonCardTask
+        href="#DEV-14"
+        taskKey="DEV-14"
+        title="Перевести шлюз на новый маршрут"
+        type="task"
+        status="В работе"
+        statusTone="progress"
+        dense
+      />
+      <PersonCardTask
+        href="#DEV-3"
+        taskKey="DEV-3"
+        title="Старый шлюз"
+        type="bug"
+        status="в архиве"
+        archived
+        dense
+      />
+      <PersonCardTask
+        href="#DEV-2"
+        taskKey="DEV-2"
+        title="Схема маршрутов"
+        status="в архиве"
+        archived
+        dense
+      />
+    </div>
+  ),
+};

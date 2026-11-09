@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { entityDrawerFrameClassNames as cls, hasContent } from '../../core';
+import { Button } from '../Button';
 import type { EntityDrawerFrameProps, EntityDrawerHeadingProps } from './model/types';
 
 const join = (...names: (string | false | null | undefined)[]): string =>
@@ -7,7 +8,8 @@ const join = (...names: (string | false | null | undefined)[]): string =>
 
 /**
  * Рама шторки сущности (K-48, EntityDrawer): шапка — сведения слева, действия
- * и «Закрыть ✕» справа (моно 11, на ≤ 767 цель 44), — и тело с прокруткой.
+ * и «Закрыть ✕» справа (`Button` link muted, на ≤ 767 цель 44), — и тело с
+ * прокруткой.
  * Хост кладёт экспоз в `Drawer flush`; рама одна на все состояния: меняются
  * шапка и тело, «Закрыть» остаётся тем же узлом, и фокус с него не уходит.
  * Загрузку и отказы — `EntityDrawerState framed={false}` в теле.
@@ -27,9 +29,16 @@ export const EntityDrawerFrame: FC<EntityDrawerFrameProps> = ({
       {hasContent(header) ? <div className={cls.header}>{header}</div> : null}
       <div className={cls.actions}>
         {actions}
-        <button type="button" className={cls.close} aria-label={closeAriaLabel} onClick={onClose}>
+        <Button
+          type="button"
+          variant="link"
+          tone="muted"
+          className={cls.close}
+          aria-label={closeAriaLabel}
+          onClick={onClose}
+        >
           {closeLabel} <span aria-hidden="true">✕</span>
-        </button>
+        </Button>
       </div>
     </div>
     <div className={cls.body}>{children}</div>

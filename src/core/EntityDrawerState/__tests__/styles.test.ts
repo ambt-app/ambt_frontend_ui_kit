@@ -63,25 +63,27 @@ describe('EntityDrawerState styles', () => {
 
 /** Рама шторки сущности и её сведения (K-48; NF-15, WK-32). */
 describe('EntityDrawerFrame styles', () => {
-  it('держит шапку, «Закрыть» и тело заодно с состоянием', () => {
+  it('держит шапку и тело заодно с состоянием', () => {
     for (const [own, shared] of [
       [frame.head, cls.head],
-      [frame.close, cls.close],
       [frame.body, cls.body],
     ]) {
       expect(scssDeclarations(rules, `.${own}`)).toStrictEqual(
         scssDeclarations(rules, `.${shared}`),
       );
     }
-    expect(scssDeclarations(rules, `.${frame.close}`)).toMatchObject({
-      'font-family': 'var(--fm)',
-      'font-size': '11px',
-      'letter-spacing': '0.06em',
-      'text-transform': 'uppercase',
-      color: 'var(--sub)',
-      padding: '4px 0 0',
+  });
+
+  // «Закрыть ✕» — Button link muted кита (рецепт ссылки — в стилях кнопки);
+  // у рамы только отступ 4, наведение --ink и цель 44.
+  it('ставит «Закрыть» кнопки-ссылки вровень с надзаголовком и даёт цель 44', () => {
+    const close = `.ambt-button.${frame.close}`;
+    expect(scssDeclarations(rules, close)).toStrictEqual({
+      'align-items': 'flex-start',
+      'padding-top': '4px',
     });
-    expect(scssDeclarations(rules, `@media (max-width: 767px) .${frame.close}`)).toMatchObject({
+    expect(scssDeclarations(rules, `${close}:hover`)).toStrictEqual({ color: 'var(--ink)' });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) ${close}`)).toMatchObject({
       'min-height': '44px',
     });
   });

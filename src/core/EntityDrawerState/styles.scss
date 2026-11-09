@@ -30,10 +30,8 @@
   min-width: 0;
 }
 
-/* «Закрыть ✕» шапки шторки сущности: моно-капс 11 --sub, трекинг 0.06em —
- * одна кнопка у состояния и у рамы (K-43, K-48). */
-.ambt-entity-state__close,
-.ambt-entity-frame__close {
+/* «Закрыть ✕» шапки шторки сущности: моно-капс 11 --sub, трекинг 0.06em. */
+.ambt-entity-state__close {
   flex: none;
   margin-left: auto;
   padding: 4px 0 0;
@@ -49,13 +47,11 @@
   white-space: nowrap;
 }
 
-.ambt-entity-state__close:hover,
-.ambt-entity-frame__close:hover {
+.ambt-entity-state__close:hover {
   color: var(--ink);
 }
 
-.ambt-entity-state__close:focus-visible,
-.ambt-entity-frame__close:focus-visible {
+.ambt-entity-state__close:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -215,6 +211,19 @@
   min-width: 0;
 }
 
+/* «Закрыть ✕» рамы — `Button variant="link" tone="muted"` кита (моно 11,
+ * капс, 0.06em); здесь только подпись вровень с верхом надзаголовка (отступ 4),
+ * наведение --ink и цель 44 на ≤ 767. Класс удвоен кнопкой: правила ссылки той
+ * же специфичности. */
+.ambt-button.ambt-entity-frame__close {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+.ambt-button.ambt-entity-frame__close:hover {
+  color: var(--ink);
+}
+
 .ambt-entity-frame__actions {
   display: flex;
   flex: none;
@@ -273,7 +282,7 @@
 
   /* На 375 шторка — экран целиком: «Закрыть» — цель 44. */
   .ambt-entity-state__close,
-  .ambt-entity-frame__close {
+  .ambt-button.ambt-entity-frame__close {
     min-height: 44px;
   }
 
