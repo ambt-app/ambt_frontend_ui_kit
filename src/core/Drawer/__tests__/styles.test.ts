@@ -12,13 +12,34 @@ const MOBILE = '@media (max-width: 767px)';
  * исходника: откат числа иначе оставил бы CI зелёным (ADR-032, решение 1).
  */
 describe('Drawer header styles', () => {
-  it('ставит ряд над заголовком по центру с шагом 12 и отступом 14 (прототип :1084)', () => {
+  it('ставит ряд над заголовком по центру с шагом 10 и отступом 14 (TaskDrawer, :1084)', () => {
     expect(scssDeclarations(rules, `.${drawerClassNames.overline}`)).toStrictEqual({
       display: 'flex',
-      gap: '12px',
+      gap: '10px',
       'align-items': 'center',
       'margin-bottom': '14px',
     });
+  });
+
+  // AMBT-223: «Закрыть ✕» как у шторок сущности (K-48) — 0.06em и цель 44 на 375;
+  // ряд с меткой «AI» на телефоне — шаг 8 (TaskDrawer, olGap).
+  it('набирает «Закрыть» трекингом 0.06em и даёт цель 44 на ≤ 767', () => {
+    expect(scssDeclarations(rules, `.${drawerClassNames.close}`)).toMatchObject({
+      'font-family': 'var(--fm)',
+      'font-size': '11px',
+      'letter-spacing': '0.06em',
+      'text-transform': 'uppercase',
+    });
+    expect(scssDeclarations(rules, `${MOBILE} .${drawerClassNames.close}`)).toStrictEqual({
+      'min-width': '44px',
+      'min-height': '44px',
+    });
+  });
+
+  it('сужает ряд с меткой «AI» на ≤ 767 до 8', () => {
+    expect(
+      scssDeclarations(rules, `${MOBILE} .${drawerClassNames.overline}:has(.ambt-badge)`),
+    ).toStrictEqual({ gap: '8px' });
   });
 
   it('уводит «Закрыть» к правому краю ряда (прототип :1093)', () => {
