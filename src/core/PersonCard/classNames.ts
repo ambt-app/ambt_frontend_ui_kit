@@ -25,6 +25,10 @@ export const personCardClassNames = {
   sectionSkeleton: 'ambt-person-card__section-skeleton',
   sectionBar: 'ambt-person-card__section-bar',
   row: 'ambt-person-card__row',
+  /** Задача в архиве: ключ и название --sub, без точки, значок типа без цвета. */
+  rowArchived: 'ambt-person-card__row--archived',
+  /** Высота 40 и на ≤ 767 — блоки задач под страницей вики (WK-07.24). */
+  rowDense: 'ambt-person-card__row--dense',
   rowType: 'ambt-person-card__row-type',
   rowTypeStory: 'ambt-person-card__row-type--story',
   rowTypeBug: 'ambt-person-card__row-type--bug',

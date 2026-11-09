@@ -33,12 +33,19 @@ export const ENTITY_DRAWER_STATE_TITLES: Readonly<Record<EntityDrawerStateKind, 
 export const resolveEntityDrawerStateView = ({
   state,
   hasRetry,
+  framed = true,
   className,
 }: EntityDrawerStateViewInput): EntityDrawerStateView => {
   const showRetry = state === 'error' && hasRetry;
 
   return {
-    rootClassName: [entityDrawerStateClassNames.root, className].filter(Boolean).join(' '),
+    rootClassName: [
+      entityDrawerStateClassNames.root,
+      framed ? null : entityDrawerStateClassNames.inline,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
     icon: ICONS[state],
     showSkeleton: state === 'loading',
     showRetry,

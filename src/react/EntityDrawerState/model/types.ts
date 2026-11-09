@@ -35,4 +35,11 @@ export interface EntityDrawerStateProps extends Omit<HTMLAttributes<HTMLDivEleme
    * Встаёт слева от «Закрыть ✕»; без неё в шапке только «Закрыть».
    */
   header?: ReactNode;
+  /**
+   * `false` — состояние внутри `EntityDrawerFrame` (K-48): только скелет шапки
+   * или `header` и панель, без своих полей, «Закрыть ✕» и прокрутки — их держит
+   * рама. `onClose` тогда не рисуется. По умолчанию `true` — своя раскладка
+   * в панели `flush`.
+   */
+  framed?: boolean;
 }

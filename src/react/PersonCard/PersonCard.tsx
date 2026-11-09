@@ -210,6 +210,8 @@ export const PersonCardTask: FC<PersonCardTaskProps> = ({
   type,
   status,
   statusTone = 'todo',
+  archived = false,
+  dense = false,
   className,
   ...rest
 }) => {
@@ -224,7 +226,7 @@ export const PersonCardTask: FC<PersonCardTaskProps> = ({
   const body = (
     <>
       <span
-        className={[cls.rowType, type && TYPE_CLASS[type]].filter(Boolean).join(' ')}
+        className={[cls.rowType, type && !archived && TYPE_CLASS[type]].filter(Boolean).join(' ')}
         aria-hidden="true"
       >
         {TypeIcon ? <TypeIcon width={14} height={14} /> : null}
@@ -233,7 +235,7 @@ export const PersonCardTask: FC<PersonCardTaskProps> = ({
       <span className={cls.rowTitle}>{title}</span>
       {status ? (
         <span className={cls.rowStatus}>
-          <span className={dotClass} aria-hidden="true" />
+          {archived ? null : <span className={dotClass} aria-hidden="true" />}
           {status}
         </span>
       ) : (
@@ -241,7 +243,9 @@ export const PersonCardTask: FC<PersonCardTaskProps> = ({
       )}
     </>
   );
-  const rowClass = [cls.row, className].filter(Boolean).join(' ');
+  const rowClass = [cls.row, archived && cls.rowArchived, dense && cls.rowDense, className]
+    .filter(Boolean)
+    .join(' ');
   if (!href) {
     return (
       <div {...rest} className={rowClass}>

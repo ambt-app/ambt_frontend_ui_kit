@@ -18,6 +18,9 @@ export type ButtonSize = 'small' | 'compact' | 'normal' | 'large' | 'touch';
 
 export type ButtonIconPosition = 'left' | 'right';
 
+/** Размер значка отдельно от размера кнопки, px (K-49): только значения кадров. */
+export type ButtonIconSize = 13 | 15;
+
 /**
  * Краска кнопки без заливки — текстовой (`link`) и рамочной (`secondary`). У
  * заливных вариантов краску задаёт сам вариант, и второй оси там не место.
@@ -47,6 +50,12 @@ export interface ButtonViewInput {
   size?: ButtonSize;
   iconPosition?: ButtonIconPosition;
   iconOnly?: boolean;
+  /**
+   * Размер значка, px, — когда кадр задаёт его отдельно от размера кнопки:
+   * «Открыть на доске» 15, карандаш «Изменить эпик/родителя» 13 (K-49, X-TW.2,
+   * X-TW.3). Без него значок — по размеру кнопки: 14 / 16 / 20.
+   */
+  iconSize?: ButtonIconSize;
   hasIcon?: boolean;
   hasChildren?: boolean;
   loading?: boolean;

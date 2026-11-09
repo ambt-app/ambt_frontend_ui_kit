@@ -151,3 +151,19 @@ describe('assertButtonProps', () => {
     expect(() => assertButtonProps({ iconOnly: true, hasIcon: true })).not.toThrow();
   });
 });
+
+/** Размер значка отдельно от размера кнопки (K-49, X-TW.2, X-TW.3). */
+describe('resolveButtonView — iconSize', () => {
+  it.each([
+    [13, buttonClassNames.iconSize13],
+    [15, buttonClassNames.iconSize15],
+  ] as const)('%s → %s', (iconSize, className) => {
+    const view = resolveButtonView({ iconOnly: true, hasIcon: true, size: 'small', iconSize });
+    expect(view.className.split(' ')).toContain(className);
+  });
+
+  it('keeps the icon of the button size without it', () => {
+    const view = resolveButtonView({ iconOnly: true, hasIcon: true, size: 'large' });
+    expect(view.className).not.toMatch(/ambt-button--icon-1[35]/);
+  });
+});

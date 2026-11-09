@@ -1,4 +1,4 @@
-import { HomeIcon } from '@ambt-app/icons/react';
+import { BoardIcon, HomeIcon, PencilIcon } from '@ambt-app/icons/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
@@ -228,6 +228,50 @@ export const IconOnlyStates: Story = {
       <Button {...args} variant="ghost" active />
       <Button {...args} variant="ghost" loading />
       <Button {...args} variant="ghost" disabled />
+    </Row>
+  ),
+};
+
+/**
+ * K-49: значок отдельно от размера кнопки — «Открыть на доске» 15 и карандаш 13
+ * (X-TW.2, X-TW.3) у ghost iconOnly `small` (28) и `large` (44, ≤ 767).
+ */
+export const IconSize: Story = {
+  args: { children: undefined },
+  render: () => (
+    <Row>
+      <Button
+        variant="ghost"
+        size="small"
+        iconOnly
+        iconSize={15}
+        icon={<BoardIcon />}
+        aria-label="Открыть на доске"
+      />
+      <Button
+        variant="ghost"
+        size="small"
+        iconOnly
+        iconSize={13}
+        icon={<PencilIcon />}
+        aria-label="Изменить эпик"
+      />
+      <Button
+        variant="ghost"
+        size="large"
+        iconOnly
+        iconSize={15}
+        icon={<BoardIcon />}
+        aria-label="Открыть на доске"
+      />
+      <Button
+        variant="ghost"
+        size="large"
+        iconOnly
+        iconSize={13}
+        icon={<PencilIcon />}
+        aria-label="Изменить эпик"
+      />
     </Row>
   ),
 };

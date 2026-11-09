@@ -14,8 +14,9 @@
 }
 
 /* Шапка: поля 26 30 0 (375 — 16 16 0), «Закрыть ✕» справа; при загрузке
- * слева — скелет шапки. */
-.ambt-entity-state__head {
+ * слева — скелет шапки. У рамы (K-48) — та же шапка. */
+.ambt-entity-state__head,
+.ambt-entity-frame__head {
   display: flex;
   flex: none;
   gap: 12px;
@@ -57,7 +58,8 @@
 
 /* Тело — и прокрутка: панель `flush` не прокручивается, длинное пояснение не
  * уносит «Повторить» за край, «Закрыть ✕» остаётся на экране. */
-.ambt-entity-state__body {
+.ambt-entity-state__body,
+.ambt-entity-frame__body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -173,17 +175,119 @@
   }
 }
 
-@media (max-width: 767px) {
+/* Состояние внутри рамы (`framed={false}`, K-48): только скелет шапки или
+ * шапка сущности и панель — без своих полей, «Закрыть» и прокрутки: их держит
+ * рама вокруг. */
+.ambt-entity-state--inline {
+  height: auto;
+
   .ambt-entity-state__head {
+    margin-bottom: 20px;
+    padding: 0;
+  }
+
+  .ambt-entity-state__body {
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* ——— Рама шторки сущности (K-48) ———
+ * Шапка с «Закрыть ✕» и тело с прокруткой: одна на все состояния содержимого,
+ * «Закрыть» — тот же узел при смене загрузки, страницы и отказа. */
+.ambt-entity-frame {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+/* Сведения о сущности тянутся, действия и «Закрыть» — у правого края. */
+.ambt-entity-frame__header {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* «Закрыть ✕» рамы — `Button variant="link" tone="muted"` кита (моно 11,
+ * капс, 0.06em); здесь только подпись вровень с верхом надзаголовка (отступ 4),
+ * наведение --ink и цель 44 на ≤ 767. Класс удвоен кнопкой: правила ссылки той
+ * же специфичности. */
+.ambt-button.ambt-entity-frame__close {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+.ambt-button.ambt-entity-frame__close:hover {
+  color: var(--ink);
+}
+
+.ambt-entity-frame__actions {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: flex-start;
+  margin-left: auto;
+}
+
+/* Сведения: надзаголовок, заголовок 19/1.35 с переносом, строка (NF-15, WK-32). */
+.ambt-entity-frame__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ambt-entity-frame__overline {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.4;
+
+  svg {
+    flex: none;
+  }
+}
+
+/* Заголовок до 200 знаков переносится, а не режется: длинное слово — тоже. */
+.ambt-entity-frame__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--fd);
+  font-size: calc(19px * var(--fdx));
+  font-weight: var(--fwd);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-transform: var(--tt);
+  text-wrap: pretty;
+}
+
+.ambt-entity-frame__meta {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .ambt-entity-state__head,
+  .ambt-entity-frame__head {
     padding: 16px 16px 0;
   }
 
   /* На 375 шторка — экран целиком: «Закрыть» — цель 44. */
-  .ambt-entity-state__close {
+  .ambt-entity-state__close,
+  .ambt-button.ambt-entity-frame__close {
     min-height: 44px;
   }
 
-  .ambt-entity-state__body {
+  .ambt-entity-state__body,
+  .ambt-entity-frame__body {
     padding: 16px 16px 24px;
   }
 }

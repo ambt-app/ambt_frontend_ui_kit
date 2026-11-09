@@ -35,10 +35,16 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
   retryLabel = 'Retry',
   action,
   header,
+  framed = true,
   className,
   ...rest
 }) => {
-  const view = resolveEntityDrawerStateView({ state, hasRetry: Boolean(onRetry), className });
+  const view = resolveEntityDrawerStateView({
+    state,
+    hasRetry: Boolean(onRetry),
+    framed,
+    className,
+  });
   const titleId = useId();
   const Icon = view.icon ? ICONS[view.icon] : null;
   const heading = title ?? ENTITY_DRAWER_STATE_TITLES[state];
@@ -46,28 +52,34 @@ export const EntityDrawerState: FC<EntityDrawerStateProps> = ({
 
   const withHeader = !view.showSkeleton && hasContent(header);
   const Title = withHeader ? 'p' : 'h2';
+  // В раме «Закрыть» — у рамы, и пустая шапка не рисуется. Своя раскладка
+  // держит шапку всегда: её поля 26 — отступ панели сверху (ревью #128).
+  const showClose = framed && Boolean(onClose);
+  const showHead = framed || view.showSkeleton || withHeader;
 
   return (
     // Атрибуты потребителя — на корне: статус и его имя живут на панели, и
     // переданный `role` или `aria-*` их не заменит.
     <div {...rest} className={view.rootClassName}>
-      <div className={cls.head}>
-        {view.showSkeleton ? (
-          <div className={cls.skeleton} aria-hidden="true">
-            {shape === 'person' ? <span className={`${cls.bar} ${cls.barAvatar}`} /> : null}
-            {shape === 'page' ? <span className={`${cls.bar} ${cls.barOverline}`} /> : null}
-            <span className={`${cls.bar} ${cls.barTitle}`} />
-            <span className={`${cls.bar} ${cls.barMeta}`} />
-          </div>
-        ) : withHeader ? (
-          <div className={cls.header}>{header}</div>
-        ) : null}
-        {onClose ? (
-          <button type="button" className={cls.close} onClick={onClose}>
-            {closeLabel} <span aria-hidden="true">✕</span>
-          </button>
-        ) : null}
-      </div>
+      {showHead ? (
+        <div className={cls.head}>
+          {view.showSkeleton ? (
+            <div className={cls.skeleton} aria-hidden="true">
+              {shape === 'person' ? <span className={`${cls.bar} ${cls.barAvatar}`} /> : null}
+              {shape === 'page' ? <span className={`${cls.bar} ${cls.barOverline}`} /> : null}
+              <span className={`${cls.bar} ${cls.barTitle}`} />
+              <span className={`${cls.bar} ${cls.barMeta}`} />
+            </div>
+          ) : withHeader ? (
+            <div className={cls.header}>{header}</div>
+          ) : null}
+          {showClose ? (
+            <button type="button" className={cls.close} onClick={onClose}>
+              {closeLabel} <span aria-hidden="true">✕</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className={cls.body}>
         {/* Скелет и панель — один узел региона: меняются класс и содержимое. */}
         {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль — status или alert, обе принимают aria-labelledby; линтер не видит значения выражения */}

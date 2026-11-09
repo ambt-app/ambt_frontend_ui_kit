@@ -173,3 +173,14 @@ describe('Button touch size', () => {
     ).toStrictEqual({ width: '44px', height: '44px' });
   });
 });
+
+/** K-49: значок 13 и 15 сильнее значков `--small` и `--large`, спиннер не трогает. */
+describe('Button icon size styles', () => {
+  it.each([
+    ['iconSize13', '13px'],
+    ['iconSize15', '15px'],
+  ] as const)('%s задаёт значку %s', (key, px) => {
+    const selector = `.${buttonClassNames.root}.${buttonClassNames[key]} .${buttonClassNames.icon}`;
+    expect(scssDeclarations(rules, selector)).toStrictEqual({ width: px, height: px });
+  });
+});

@@ -1,5 +1,5 @@
 import { buttonClassNames } from './classNames';
-import type { ButtonTone, ButtonView, ButtonViewInput } from './model/types';
+import type { ButtonIconSize, ButtonTone, ButtonView, ButtonViewInput } from './model/types';
 
 const variantClass = {
   primary: buttonClassNames.primary,
@@ -14,6 +14,11 @@ const toneClass: Record<ButtonTone, string> = {
   accent: buttonClassNames.toneAccent,
   muted: buttonClassNames.toneMuted,
   danger: buttonClassNames.toneDanger,
+};
+
+const iconSizeClass: Record<ButtonIconSize, string> = {
+  13: buttonClassNames.iconSize13,
+  15: buttonClassNames.iconSize15,
 };
 
 const sizeClass = {
@@ -46,6 +51,7 @@ export const resolveButtonView = ({
   size = 'normal',
   iconPosition = 'left',
   iconOnly = false,
+  iconSize,
   hasIcon = false,
   hasChildren = false,
   loading = false,
@@ -76,6 +82,7 @@ export const resolveButtonView = ({
       dashed && variant === 'secondary' ? buttonClassNames.dashed : null,
       sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
+      iconSize === undefined ? null : iconSizeClass[iconSize],
       loading ? buttonClassNames.loading : null,
       className,
     ]
