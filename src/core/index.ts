@@ -168,6 +168,13 @@ export {
   resolveCheckboxView,
 } from './Checkbox';
 export {
+  type ChecklistProgressVariant,
+  type ChecklistProgressView,
+  type ChecklistProgressViewInput,
+  checklistProgressClassNames,
+  resolveChecklistProgressView,
+} from './ChecklistProgress';
+export {
   type ClickableCardView,
   type ClickableCardViewInput,
   clickableCardClassNames,

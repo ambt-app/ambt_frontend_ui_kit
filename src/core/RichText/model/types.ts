@@ -9,6 +9,8 @@ export interface RichTextViewInput {
   /** Документ вне схемы: показываем сбой без правки, а не обрезаем молча. */
   invalid: boolean;
   className?: string;
+  /** Профиль: у `tracker` — плотный текст полей трекера. По умолчанию `wiki`. */
+  profile?: RichTextProfile;
 }
 
 export interface RichTextView {

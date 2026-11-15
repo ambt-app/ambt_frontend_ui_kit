@@ -361,6 +361,42 @@ export const richTextProjection = (doc: RichTextJSON): string =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
+/** Пункт чек-листа: отмечен ли и его текст в проекции без маркера. */
+export interface RichTextTaskItem {
+  checked: boolean;
+  /**
+   * Проекция пункта без собственного маркера `[ ] ` / `[x] ` (ADR-078, решение 8):
+   * абзацы пункта через `\n`, без отступов. Её сверяет сервер при отметке.
+   */
+  text: string;
+}
+
+/**
+ * Пункты чек-листов документа в порядке обхода (с нуля) — `index` отметки
+ * пункта (ADR-078, решение 8): списки в цитатах и пунктах обычных списков тоже.
+ */
+export const richTextTaskItems = (doc: RichTextJSON): RichTextTaskItem[] => {
+  const items: RichTextTaskItem[] = [];
+  const walk = (node: RichTextJSON): void => {
+    if (node.type === 'taskItem') {
+      items.push({
+        checked: node.attrs?.checked === true,
+        text: children(node).map(blockText).join('\n'),
+      });
+      return;
+    }
+    children(node).forEach(walk);
+  };
+  walk(doc);
+  return items;
+};
+
+/** Прогресс чек-листа документа: отмечено и всего (`checklist_done` / `checklist_total`). */
+export const countRichTextChecklist = (doc: RichTextJSON): { done: number; total: number } => {
+  const items = richTextTaskItems(doc);
+  return { done: items.filter((item) => item.checked).length, total: items.length };
+};
+
 /** Длина проекции в кодовых точках — как `runeCount` сервера (решение 5). */
 export const richTextLength = (text: string): number => {
   let count = 0;

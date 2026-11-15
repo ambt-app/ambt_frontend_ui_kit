@@ -3,12 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkRichTextDocument,
+  countRichTextChecklist,
   findRichTextTaskKeys,
   type RichTextIssue,
   type RichTextJSON,
+  type RichTextTaskItem,
   richTextFromPlainText,
   richTextLength,
   richTextProjection,
+  richTextTaskItems,
 } from '..';
 
 /** Общие фикстуры с Go-пакетом `ambt_proto/doc` (ADR-078, решение 6). */
@@ -20,6 +23,8 @@ interface Fixture {
   text?: string;
   doc: RichTextJSON;
   projection: string;
+  taskItems?: RichTextTaskItem[];
+  checklist?: { done: number; total: number };
 }
 
 const documents = files.filter((file) => !file.startsWith('invalid-'));
@@ -38,6 +43,14 @@ describe('tracker fixtures (ADR-078)', () => {
   it.each(documents)('%s: projection', (file) => {
     const { doc, projection } = read<Fixture>(file);
     expect(richTextProjection(doc)).toBe(projection);
+  });
+
+  // Пункты чек-листа: порядок обхода — `index` отметки, текст — то, что сверяет
+  // сервер (решение 8); прогресс — `checklist_done` / `checklist_total`.
+  it.each(documents.filter((file) => read<Fixture>(file).taskItems))('%s: checklist', (file) => {
+    const { doc, taskItems, checklist } = read<Fixture>(file);
+    expect(richTextTaskItems(doc)).toEqual(taskItems);
+    expect(countRichTextChecklist(doc)).toEqual(checklist);
   });
 
   it.each(plain)('%s: FromPlainText', (file) => {

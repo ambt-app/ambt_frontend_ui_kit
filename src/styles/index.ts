@@ -17,6 +17,7 @@ import '../core/ButtonGroup/styles.scss';
 import '../core/Calendar/styles.scss';
 import '../core/Card/styles.scss';
 import '../core/Checkbox/styles.scss';
+import '../core/ChecklistProgress/styles.scss';
 import '../core/ClickableCard/styles.scss';
 import '../core/Chip/styles.scss';
 import '../core/CodeBlock/styles.scss';

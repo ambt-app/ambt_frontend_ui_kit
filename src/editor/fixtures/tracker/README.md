@@ -9,6 +9,9 @@
   - `FromPlainText(text)` даёт ровно `doc` (каноническая форма: ключ задачи в тексте — `taskRef`);
   - `TrackerText(doc)` даёт ровно `projection`;
   - `doc` проходит белый список в профиле `tracker` и не меняется кругом редактора.
+- у `checklist.json` ещё `"taskItems"` (`[{checked, text}]` в порядке обхода — `index` отметки пункта) и
+  `"checklist"` (`{done, total}` — `checklist_done` / `checklist_total`, решение 8). Текст пункта — абзацы
+  пункта через `\n` без маркера и отступов, по правилам проекции (обезвреживание тоже).
 - `invalid-*.json` — `{ "doc", "expect": { "path", "construct" } }`: отказ в профиле `tracker` (в `wiki`
   документ проходит).
 
