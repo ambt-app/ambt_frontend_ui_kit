@@ -162,7 +162,13 @@ export type { SpinnerProps, SpinnerSize, SpinnerTone } from './Spinner';
 export { default as Spinner } from './Spinner';
 export type { SwitchProps } from './Switch';
 export { default as Switch } from './Switch';
-export type { TableEmptyProps, TableRowProps } from './Table';
+export type {
+  TableEmptyProps,
+  TableHeadEmits,
+  TableHeadProps,
+  TableRowProps,
+  TableSortDirection,
+} from './Table';
 export {
   Table,
   TableBody,

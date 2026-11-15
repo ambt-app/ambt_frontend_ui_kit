@@ -1,8 +1,9 @@
 import { DocumentIcon } from '@ambt-app/icons/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
+import type { TableSortDirection } from './model/types';
 import { Table } from './Table';
 import { TableBody } from './TableBody';
 import { TableCell } from './TableCell';
@@ -220,5 +221,152 @@ export const AllVariants: Story = {
       <FilledTable />
       <EmptyTable />
     </Stack>
+  ),
+};
+
+/* ── Сортируемый заголовок (K-51, ADR-075 р. 10, AMBT-238) ───────────────── */
+
+type SortField = 'type' | 'key' | 'title' | 'board' | 'column';
+type Sort = { field: SortField; direction: TableSortDirection } | null;
+type SortColumn = {
+  id: SortField | 'assignee';
+  label: string;
+  sortable: boolean;
+  width?: number;
+};
+
+/** Столбцы «Задач» на 1440: «Исполнитель» не сортируется (ADR-075 р. 4). */
+const SORT_COLUMNS: SortColumn[] = [
+  { id: 'type', label: 'Тип', sortable: true },
+  { id: 'key', label: 'Ключ', sortable: true },
+  { id: 'title', label: 'Название', sortable: true },
+  { id: 'board', label: 'Доска', sortable: true },
+  { id: 'column', label: 'Колонка', sortable: true },
+  { id: 'assignee', label: 'Исполнитель', sortable: false },
+];
+
+const SORT_ROWS: Record<SortColumn['id'], string>[] = [
+  {
+    type: 'Задача',
+    key: 'DEV-9',
+    title: 'Починить вход',
+    board: 'Разработка',
+    column: 'В работе',
+    assignee: 'Т. Алиев',
+  },
+  {
+    type: 'Баг',
+    key: 'DEV-14',
+    title: 'Шлюз отдаёт 502 на длинный запрос',
+    board: 'Разработка',
+    column: 'Ревью',
+    assignee: '—',
+  },
+  {
+    type: 'История',
+    key: 'OPS-3',
+    title: 'Перенос бэкапов',
+    board: 'Эксплуатация',
+    column: 'К выполнению',
+    assignee: 'М. Орлова',
+  },
+];
+
+/**
+ * Таблица «Задач» с сортируемыми заголовками. Порядок держит стори, как
+ * потребитель: `onSort` приносит следующий порядок, третий щелчок снимает его.
+ */
+const SortableTable = ({
+  initial = null,
+  columns = SORT_COLUMNS,
+}: {
+  initial?: Sort;
+  columns?: SortColumn[];
+}) => {
+  const [sort, setSort] = useState<Sort>(initial);
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {columns.map(({ id, label, sortable, width }) => (
+            <TableHead
+              key={id}
+              style={width ? { width } : undefined}
+              sortable={sortable}
+              sortDirection={sort?.field === id ? sort.direction : null}
+              ascendingLabel="по возрастанию"
+              descendingLabel="по убыванию"
+              onSort={(direction) =>
+                setSort(direction && id !== 'assignee' ? { field: id, direction } : null)
+              }
+            >
+              {label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {SORT_ROWS.map((row) => (
+          <TableRow key={row.key} interactive>
+            {columns.map(({ id }) => (
+              <TableCell key={id}>{row[id]}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+};
+
+/**
+ * Неактивные столбцы: `aria-sort="none"`, `--sub` без стрелки; наведение —
+ * `--ink` и бледная стрелка, Tab — кольцо `--accent`. Щелчок: по возрастанию →
+ * по убыванию → без сортировки. «Исполнитель» — текст без кнопки.
+ */
+export const Sortable: Story = {
+  render: () => <SortableTable />,
+};
+
+/** «Ключ» по возрастанию: `aria-sort="ascending"`, `--ink` и ↑ (TW-21.19). */
+export const SortedAscending: Story = {
+  render: () => <SortableTable initial={{ field: 'key', direction: 'asc' }} />,
+};
+
+/** «Название» по убыванию: `aria-sort="descending"`, ↓ (TW-21.20). */
+export const SortedDescending: Story = {
+  render: () => <SortableTable initial={{ field: 'title', direction: 'desc' }} />,
+};
+
+/** Тёмный режим (TW-21.34): цвета — те же токены `--sub` / `--ink` / `--accent`. */
+export const SortableDark: Story = {
+  globals: { mode: 'dark' },
+  render: () => <SortableTable initial={{ field: 'key', direction: 'asc' }} />,
+};
+
+/**
+ * Узкая таблица в духе 768 «Задач» (TW-21.20): сортируются «Ключ» и «Название».
+ * Многоточие длинной подписи внутри кнопки видно, когда ширину столбца задаёт
+ * потребитель: в автоматической раскладке столбец просто растёт под подпись.
+ * Здесь — `table-layout: fixed` обёртки стори и ширина 112 у второго столбца.
+ */
+export const SortableNarrow: Story = {
+  decorators: [
+    (Story) => (
+      <div className="story-sort-narrow" style={{ width: 240 }}>
+        <style>{'.story-sort-narrow .ambt-table__table { table-layout: fixed; }'}</style>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <SortableTable
+      initial={{ field: 'title', direction: 'desc' }}
+      columns={[
+        { id: 'key', label: 'Ключ', sortable: true, width: 72 },
+        { id: 'title', label: 'Название задачи целиком', sortable: true, width: 112 },
+        { id: 'assignee', label: 'Исполнитель', sortable: false },
+      ]}
+    />
   ),
 };

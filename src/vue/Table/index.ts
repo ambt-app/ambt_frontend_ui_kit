@@ -1,4 +1,10 @@
-export type { TableEmptyProps, TableRowProps } from './model/types';
+export type {
+  TableEmptyProps,
+  TableHeadEmits,
+  TableHeadProps,
+  TableRowProps,
+  TableSortDirection,
+} from './model/types';
 export { default as Table } from './Table.vue';
 export { default as TableBody } from './TableBody.vue';
 export { default as TableCell } from './TableCell.vue';
