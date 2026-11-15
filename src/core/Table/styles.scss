@@ -97,6 +97,9 @@
   padding: 0;
   border: 0;
   border-radius: var(--rb);
+  /* Без сброса WebKit (iOS) рисует системную кнопку и не берёт шрифт шапки —
+   * как у `.ambt-button`. */
+  appearance: none;
   background: none;
   color: inherit;
   font: inherit;
