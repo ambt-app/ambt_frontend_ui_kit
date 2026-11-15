@@ -1,5 +1,6 @@
 export type {
   TaskChipProps,
+  TaskChipSize,
   TaskChipStatusTone,
   TaskChipType,
   TaskChipUnavailable,

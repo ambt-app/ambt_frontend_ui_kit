@@ -59,6 +59,22 @@ export {
 } from './Avatar';
 
 export {
+  AVATAR_STACK_DEFAULT_MAX,
+  type AvatarStackLabelInput,
+  type AvatarStackLayout,
+  type AvatarStackLayoutInput,
+  type AvatarStackPerson,
+  type AvatarStackRing,
+  type AvatarStackSize,
+  type AvatarStackView,
+  type AvatarStackViewInput,
+  avatarStackClassNames,
+  resolveAvatarStackLabel,
+  resolveAvatarStackLayout,
+  resolveAvatarStackView,
+} from './AvatarStack';
+
+export {
   type BadgeStatus,
   type BadgeView,
   type BadgeViewInput,
@@ -421,6 +437,16 @@ export {
   toggleSheetDetent,
 } from './Modal';
 export {
+  type NotificationRowLead,
+  type NotificationRowLeadInput,
+  type NotificationRowTaskType,
+  type NotificationRowView,
+  type NotificationRowViewInput,
+  notificationRowClassNames,
+  resolveNotificationRowLead,
+  resolveNotificationRowView,
+} from './NotificationRow';
+export {
   type PersonCardFactInput,
   type PersonCardStatus,
   type PersonCardView,
@@ -662,6 +688,7 @@ export {
   resolveTaskChipLabel,
   resolveTaskChipView,
   type TaskChipLabelInput,
+  type TaskChipSize,
   type TaskChipStatusTone,
   type TaskChipType,
   type TaskChipUnavailable,
@@ -760,6 +787,7 @@ export {
   resolveWikiPageChipNote,
   resolveWikiPageChipView,
   type WikiPageChipNoteInput,
+  type WikiPageChipSize,
   type WikiPageChipUnavailable,
   type WikiPageChipView,
   type WikiPageChipViewInput,

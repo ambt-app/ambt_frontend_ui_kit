@@ -77,9 +77,10 @@ export const resolveButtonView = ({
       // Тон — краска кнопок без заливки; у заливных его класс не выдаётся
       // вовсе, чтобы не заводить второго писателя цвета поверх варианта.
       variant === 'link' || variant === 'secondary' ? toneClass[toneValue] : null,
-      // Пунктир — признак рамочной кнопки: у ссылки рамки нет вовсе, а у
-      // заливных пунктира в прототипе нет ни одного вхождения.
-      dashed && variant === 'secondary' ? buttonClassNames.dashed : null,
+      // Пунктир — у рамочной кнопки и у ссылки «Показать ещё» (K-15, NF-11.13:
+      // ссылка в пунктирной рамке во всю ширину); у заливных пунктира в
+      // прототипе нет ни одного вхождения.
+      dashed && (variant === 'secondary' || variant === 'link') ? buttonClassNames.dashed : null,
       sizeClass[size],
       isIconOnly ? buttonClassNames.iconOnly : null,
       iconSize === undefined ? null : iconSizeClass[iconSize],

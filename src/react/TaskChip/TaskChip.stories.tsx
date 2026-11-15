@@ -83,3 +83,14 @@ export const Denied: Story = {
 export const Deleted: Story = {
   args: { href: '?task=DEV-6', taskKey: 'DEV-6', unavailable: 'deleted', deletedLabel: 'удалена' },
 };
+
+/** Компактный (K-15): чип в отрывке строки уведомления — 20, текст 12, название до 132. */
+export const Compact: Story = {
+  render: () => (
+    <p style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.6, color: 'var(--sub)' }}>
+      Готово, ждём только{' '}
+      <TaskChip size="compact" taskKey="DEV-31" title="Отключить старый кластер" type="task" /> —
+      после него проверю вход ещё раз.
+    </p>
+  ),
+};

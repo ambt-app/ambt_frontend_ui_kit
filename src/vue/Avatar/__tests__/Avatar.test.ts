@@ -50,4 +50,26 @@ describe('Avatar (vue)', () => {
 
     expect(wrapper.classes()).toContain('row-avatar');
   });
+
+  // Паритет с React (K-46): фото, откат на инициалы, заглушка бывшего.
+  it('renders a photo and falls back to the initials when it breaks', async () => {
+    const wrapper = mount(Avatar, {
+      props: { src: '/photo.png', alt: 'К. Кузнецова' },
+      slots: { default: () => 'КК' },
+    });
+
+    const img = wrapper.find('img');
+    expect(img.classes()).toContain(avatarClassNames.image);
+    expect(img.attributes('alt')).toBe('К. Кузнецова');
+    await img.trigger('error');
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.text()).toBe('КК');
+  });
+
+  it('draws the former member placeholder without initials', () => {
+    const wrapper = mount(Avatar, { props: { tone: 'former' } });
+
+    expect(wrapper.classes()).toContain(avatarClassNames.former);
+    expect(wrapper.find('svg').attributes('aria-hidden')).toBe('true');
+  });
 });

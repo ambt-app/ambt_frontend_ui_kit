@@ -184,3 +184,26 @@ describe('Button icon size styles', () => {
     expect(scssDeclarations(rules, selector)).toStrictEqual({ width: px, height: px });
   });
 });
+
+// «Показать ещё» панели уведомлений (NF-11.13): ссылка в пунктирной рамке.
+describe('Button link dashed styles', () => {
+  const selector = `.${buttonClassNames.link}.${buttonClassNames.dashed}`;
+
+  it('рисует пунктир --line, радиус --rb и высоту 32 (на ≤ 767 — 44)', () => {
+    expect(scssDeclarations(rules, selector)).toStrictEqual({
+      'min-height': '32px',
+      padding: '0 14px',
+      border: 'var(--bw) dashed var(--line)',
+      'border-radius': 'var(--rb)',
+    });
+    expect(scssDeclarations(rules, `@media (max-width: 767px) ${selector}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+  });
+
+  it('стоит после правила ссылки, которое снимает рамку', () => {
+    expect(scssRuleIndex(rules, selector)).toBeGreaterThan(
+      scssRuleIndex(rules, `.${buttonClassNames.link}`),
+    );
+  });
+});

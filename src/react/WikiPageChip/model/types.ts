@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
-import type { WikiPageChipUnavailable } from '../../../core';
+import type { WikiPageChipSize, WikiPageChipUnavailable } from '../../../core';
 
-export type { WikiPageChipUnavailable };
+export type { WikiPageChipSize, WikiPageChipUnavailable };
 
 /**
  * Атрибуты и обработчики (`id`, `data-*`, `onClick`) ложатся на корень в обоих
@@ -18,6 +18,11 @@ export interface WikiPageChipProps extends Omit<HTMLAttributes<HTMLElement>, 'ti
   href?: string;
   target?: string;
   rel?: string;
+  /**
+   * Размер. `compact` — чип в отрывке строки уведомления (K-15): высота 20,
+   * текст 12, значок 12, название до 132 (на ≤ 767 — до 96). По умолчанию `default`.
+   */
+  size?: WikiPageChipSize;
   /** Номер страницы: «Страница 91» у недоступной. */
   number?: string;
   /** Название. У недоступной страницы не рисуется, даже если передано. */
