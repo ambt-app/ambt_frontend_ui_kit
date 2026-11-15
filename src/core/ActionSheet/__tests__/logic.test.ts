@@ -126,3 +126,16 @@ describe('resolveActionSheetItemView', () => {
     );
   });
 });
+
+describe('resolveActionSheetItemView checked (K-53)', () => {
+  it('mirrors PopupItem: menuitemradio with the check column', () => {
+    expect(resolveActionSheetItemView({}).role).toBe('menuitem');
+    const on = resolveActionSheetItemView({ checked: true });
+    expect([on.role, on.ariaChecked, on.showCheck, on.showCheckIcon]).toEqual([
+      'menuitemradio',
+      'true',
+      true,
+      true,
+    ]);
+  });
+});

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CheckIcon } from '@ambt-app/icons/vue';
 import {
   computed,
   normalizeClass,
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<ActionSheetItemProps>(), {
   disabled: false,
   // Явное `undefined` — довод у `PopupItem`.
   selected: undefined,
+  // `undefined` — иначе каждый пункт стал бы `menuitemradio`.
+  checked: undefined,
 });
 const attrs = useAttrs();
 const slots = useSlots();
@@ -39,6 +42,7 @@ const view = computed(() => {
     disabled: props.disabled,
     focusableWhenDisabled: props.focusableWhenDisabled,
     selected: props.selected,
+    checked: props.checked,
     hasIcon: Boolean(slots.icon),
     hasTrailing: Boolean(slots.trailing),
     // Слот перекрывает проп, поэтому одного `hint` для решения мало.
@@ -65,7 +69,12 @@ const rootAttrs = computed(() => {
     ]
       .filter(Boolean)
       .join(' ') || undefined;
-  const base = { ...rest, class: view.value.className, 'aria-describedby': describedBy };
+  const base = {
+    ...rest,
+    class: view.value.className,
+    'aria-checked': view.value.ariaChecked,
+    'aria-describedby': describedBy,
+  };
   if (view.value.ariaDisabled === undefined) {
     return base;
   }
@@ -84,6 +93,10 @@ const rootAttrs = computed(() => {
     <!-- Слот точки выбранного — как у `PopupItem`. -->
     <span v-if="view.showSelection" :class="view.selectionClassName" aria-hidden="true">
       <span v-if="view.showSelectionDot" :class="view.selectionDotClassName" />
+    </span>
+    <!-- Колонка отметки ✓ — пункт выбора меню (K-53): первой, как точка выбранного. -->
+    <span v-if="view.showCheck" :class="view.checkClassName" aria-hidden="true">
+      <CheckIcon v-if="view.showCheckIcon" :class="view.checkIconClassName" />
     </span>
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref, type VNodeChild } from 'vue';
 import {
   actionSheetClassNames,
+  checkClassNames,
   MENU_SHEET_MEDIA_QUERY,
   type MenuAnchor,
   type MenuPoint,
@@ -15,6 +16,7 @@ import {
 import Drawer from '../../Drawer/Drawer.vue';
 import Separator from '../../Separator/Separator.vue';
 import Menu from '../Menu.vue';
+import MenuGroup from '../MenuGroup.vue';
 import MenuItem from '../MenuItem.vue';
 import { useContextMenuPoint } from '../useContextMenuPoint';
 
@@ -38,7 +40,11 @@ const installPanelHeight = (): void => {
       const borders =
         Number.parseFloat(styles.borderTopWidth || '0') +
         Number.parseFloat(styles.borderBottomWidth || '0');
-      return this.querySelectorAll('[role="menuitem"]').length * ITEM_PX + PADDING_PX - borders;
+      return (
+        this.querySelectorAll('[role="menuitem"], [role="menuitemradio"]').length * ITEM_PX +
+        PADDING_PX -
+        borders
+      );
     },
   });
 };
@@ -1250,6 +1256,92 @@ describe('Menu (vue)', () => {
         expect(plain.hasAttribute('aria-describedby')).toBe(false);
       },
     );
+  });
+
+  describe('группы выбора (K-53)', () => {
+    const radioNamed = (name: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')).find(
+        (node) => node.textContent?.trim() === name,
+      ) as HTMLElement;
+    const groupNamed = (name: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="group"]')).find(
+        (node) =>
+          document
+            .getElementById(node.getAttribute('aria-labelledby') ?? '')
+            ?.textContent?.trim() === name,
+      ) as HTMLElement;
+    const sortItems = (): VNodeChild[] => [
+      h(MenuGroup, { label: 'Поле' }, () => [
+        h(MenuItem, { checked: false }, () => 'Создана'),
+        h(MenuItem, { checked: true }, () => 'Название'),
+      ]),
+      h(MenuGroup, null, {
+        label: () => 'Порядок',
+        default: () => [
+          h(MenuItem, { checked: true }, () => 'А → Я'),
+          h(MenuItem, { checked: false }, () => 'Я → А'),
+        ],
+      }),
+    ];
+
+    it.each(['panel', 'sheet'] as const)(
+      'names each group by its label and marks one radio item in the %s',
+      async (presentation) => {
+        await mountMenu(makeAnchor(), { items: sortItems, presentation });
+
+        const field = groupNamed('Поле');
+        expect(groupNamed('Порядок')).toBeTruthy();
+        expect(
+          Array.from(field.querySelectorAll('[role="menuitemradio"]')).map((item) => [
+            item.textContent?.trim(),
+            item.getAttribute('aria-checked'),
+          ]),
+        ).toEqual([
+          ['Создана', 'false'],
+          ['Название', 'true'],
+        ]);
+        expect(radioNamed('А → Я').getAttribute('aria-checked')).toBe('true');
+        expect(field.querySelector('[role="menuitem"]')).toBeNull();
+        const label = document.getElementById(field.getAttribute('aria-labelledby') ?? '');
+        expect(label?.classList.contains(menuClassNames.groupLabel)).toBe(true);
+        expect(label?.classList.contains(menuClassNames.groupLabelSheet)).toBe(
+          presentation === 'sheet',
+        );
+        // ✓ — только у отмеченного, колонка — у каждого пункта выбора.
+        expect(radioNamed('Название').querySelector(`.${checkClassNames.slot} svg`)).not.toBeNull();
+        expect(radioNamed('Создана').querySelector(`.${checkClassNames.slot}`)).not.toBeNull();
+        expect(radioNamed('Создана').querySelector(`.${checkClassNames.slot} svg`)).toBeNull();
+      },
+    );
+
+    it('walks the arrows across both groups, skipping the labels', async () => {
+      const user = userEvent.setup();
+      await mountMenu(makeAnchor(), { items: sortItems, presentation: 'panel' });
+
+      expect(document.activeElement).toBe(radioNamed('Создана'));
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(document.activeElement).toBe(radioNamed('А → Я'));
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(document.activeElement).toBe(radioNamed('Создана'));
+    });
+
+    it('chooses a radio item with a click and asks to close', async () => {
+      const user = userEvent.setup();
+      const onChoose = vi.fn();
+      const wrapper = await mountMenu(makeAnchor(), {
+        presentation: 'panel',
+        items: () => [
+          h(MenuGroup, { label: 'Порядок' }, () => [
+            h(MenuItem, { checked: false, onClick: onChoose }, () => 'Я → А'),
+          ]),
+        ],
+      });
+
+      await user.click(radioNamed('Я → А'));
+
+      expect(onChoose).toHaveBeenCalledTimes(1);
+      expect(wrapper.emitted('close')?.at(-1)).toEqual(['select']);
+    });
   });
 
   describe('useContextMenuPoint', () => {

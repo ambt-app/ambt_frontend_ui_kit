@@ -40,6 +40,7 @@ import '../core/ProgressBar/styles.scss';
 import '../core/Radio/styles.scss';
 import '../core/RichText/styles.scss';
 import '../core/Select/styles.scss';
+import '../core/SelectButton/styles.scss';
 import '../core/Separator/styles.scss';
 import '../core/Skeleton/styles.scss';
 import '../core/Spinner/styles.scss';

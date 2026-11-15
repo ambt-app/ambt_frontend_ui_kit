@@ -1,3 +1,4 @@
+import { CheckIcon } from '@ambt-app/icons/react';
 import { type FC, type MouseEvent, useId } from 'react';
 import { hasContent, resolveActionSheetItemView } from '../../core';
 import type { ActionSheetItemProps } from './model/types';
@@ -15,6 +16,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   disabled = false,
   focusableWhenDisabled = false,
   selected,
+  checked,
   icon,
   trailing,
   hint,
@@ -31,6 +33,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
     disabled,
     focusableWhenDisabled,
     selected,
+    checked,
     // `Boolean`, а не `!= null`: у `icon={canEdit && <Icon />}` при `canEdit === false`
     // проп равен `false`, и колонка 20px с зазором 14 всё равно резервировалась бы
     // под пустой узел. Так же считает PopupItem.
@@ -46,11 +49,13 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
     <button
       {...rest}
       type={type}
       className={view.className}
       role={view.role}
+      aria-checked={view.ariaChecked}
       disabled={view.disabled}
       aria-disabled={view.ariaDisabled ?? rest['aria-disabled']}
       aria-describedby={describedBy}
@@ -62,6 +67,12 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
       {view.showSelection ? (
         <span className={view.selectionClassName} aria-hidden="true">
           {view.showSelectionDot ? <span className={view.selectionDotClassName} /> : null}
+        </span>
+      ) : null}
+      {/* Колонка отметки ✓ — пункт выбора меню (K-53): первой, как точка выбранного. */}
+      {view.showCheck ? (
+        <span className={view.checkClassName} aria-hidden="true">
+          {view.showCheckIcon ? <CheckIcon className={view.checkIconClassName} /> : null}
         </span>
       ) : null}
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}

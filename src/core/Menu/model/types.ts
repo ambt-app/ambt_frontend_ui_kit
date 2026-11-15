@@ -156,3 +156,16 @@ export interface ContextMenuInputTracker {
   read: () => ContextMenuInput | null;
   release: () => void;
 }
+
+/** Всё, что нужно ядру для расчёта вида группы пунктов (K-53). */
+export interface MenuGroupViewInput {
+  presentation: MenuResolvedPresentation;
+  className?: string;
+}
+
+/** Готовая модель группы: обёртка с ролью и подпись над пунктами. */
+export interface MenuGroupView {
+  className: string;
+  labelClassName: string;
+  role: 'group';
+}

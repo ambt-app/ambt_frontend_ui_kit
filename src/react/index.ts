@@ -156,6 +156,7 @@ export { MentionSuggest } from './MentionSuggest';
 export type {
   MenuAnchor,
   MenuCloseReason,
+  MenuGroupProps,
   MenuItemProps,
   MenuItemTone,
   MenuPoint,
@@ -163,7 +164,7 @@ export type {
   MenuProps,
   MenuVariant,
 } from './Menu';
-export { Menu, MenuItem, useContextMenuPoint } from './Menu';
+export { Menu, MenuGroup, MenuItem, useContextMenuPoint } from './Menu';
 export type {
   ModalInitialFocus,
   ModalMetaTone,
@@ -201,6 +202,8 @@ export type {
   SheetPresentation,
 } from './Select';
 export { Select } from './Select';
+export type { SelectButtonProps, SelectButtonSize } from './SelectButton';
+export { SelectButton } from './SelectButton';
 export type { SeparatorProps } from './Separator';
 export { Separator } from './Separator';
 export type { SkeletonProps, SkeletonShape } from './Skeleton';

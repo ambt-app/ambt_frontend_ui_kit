@@ -38,6 +38,13 @@ export interface ActionSheetItemProps {
    */
   selected?: boolean;
   /**
+   * Пункт выбора меню (K-53): `false` / `true` — роль `menuitemradio` с
+   * `aria-checked`, колонка 16 слева и ✓ 14 `--accT` у отмеченного. Без пропа —
+   * обычный `menuitem`. Передавайте всем пунктам группы выбора (`MenuGroup`),
+   * иначе подписи встанут неровно.
+   */
+  checked?: boolean;
+  /**
    * Подсказка второй строкой под подписью — как у `PopupItem`: описание пункта
    * (`aria-describedby`), с переносом; пункт с ней растёт от высоты 56. Слот
    * `#hint` перекрывает проп.

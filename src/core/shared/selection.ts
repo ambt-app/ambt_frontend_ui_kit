@@ -33,3 +33,42 @@ export const resolveSelectionSlotView = (selected: boolean | undefined): Selecti
   showSlot: selected !== undefined,
   showDot: selected === true,
 });
+
+/**
+ * Колонка отметки ✓ — пункт выбора меню (`MenuItem.checked`, K-53): группа
+ * «Поле» / «Порядок» меню сортировки, в каждой отмечен один пункт. Колонка 16
+ * стоит у каждого пункта группы, ✓ 14 `--accT` — только у отмеченного (MenuPanel
+ * `check`). Роль пункта — `menuitemradio` с `aria-checked`: отметка без роли
+ * скринридеру выбранное не скажет. Правила — в `core/Popup/styles.scss`, рядом
+ * со слотом точки.
+ */
+export const checkClassNames = {
+  slot: 'ambt-check-slot',
+  icon: 'ambt-check-slot__icon',
+} as const;
+
+/** Вид колонки отметки и роль пункта. */
+export interface CheckSlotView {
+  slotClassName: string;
+  iconClassName: string;
+  /** Колонка есть у пункта выбора — у отмеченного и у неотмеченного. */
+  showSlot: boolean;
+  /** ✓ — только у отмеченного. */
+  showIcon: boolean;
+  role: 'menuitem' | 'menuitemradio';
+  /** `aria-checked`; `undefined` — атрибута нет (пункт не выбора). */
+  ariaChecked: 'true' | 'false' | undefined;
+}
+
+/**
+ * `checked` не передан — обычный пункт меню: колонки нет, роль `menuitem`.
+ * `false` / `true` — пункт выбора: `menuitemradio`, колонка пустая или с ✓.
+ */
+export const resolveCheckSlotView = (checked: boolean | undefined): CheckSlotView => ({
+  slotClassName: checkClassNames.slot,
+  iconClassName: checkClassNames.icon,
+  showSlot: checked !== undefined,
+  showIcon: checked === true,
+  role: checked === undefined ? 'menuitem' : 'menuitemradio',
+  ariaChecked: checked === undefined ? undefined : checked ? 'true' : 'false',
+});

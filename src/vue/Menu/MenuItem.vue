@@ -31,6 +31,9 @@ const props = withDefaults(defineProps<MenuItemProps>(), {
   keyLabel: undefined,
   hint: undefined,
   submenu: false,
+  // `undefined`: булев проп без умолчания Vue приводит к `false`, и каждый пункт
+  // стал бы `menuitemradio`.
+  checked: undefined,
 });
 const slots = useSlots();
 const presentation = inject(
@@ -50,6 +53,7 @@ const view = computed(() =>
     :tone="tone"
     :disabled="disabled"
     focusable-when-disabled
+    :checked="checked"
     :hint="hint"
     :aria-haspopup="view.ariaHaspopup"
     :aria-expanded="view.ariaExpanded"
@@ -73,6 +77,7 @@ const view = computed(() =>
     :tone="tone"
     :disabled="disabled"
     focusable-when-disabled
+    :checked="checked"
     :dot="dot"
     :counter="counter"
     :key-label="keyLabel"

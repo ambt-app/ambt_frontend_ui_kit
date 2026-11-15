@@ -31,6 +31,8 @@ export interface ActionSheetItemViewInput {
   focusableWhenDisabled?: boolean;
   /** Пункт списка выбора — как у `PopupItem`: колонка 8 и точка 7 у выбранного. */
   selected?: boolean;
+  /** Пункт выбора меню — как у `PopupItem`: `menuitemradio` и колонка ✓. */
+  checked?: boolean;
   hasIcon?: boolean;
   hasTrailing?: boolean;
   /** Подсказка второй строкой под подписью — как у `PopupItem`. */
@@ -57,7 +59,16 @@ export interface ActionSheetItemView {
   showIcon: boolean;
   showHint: boolean;
   showTrailing: boolean;
-  role: 'menuitem';
+  /** Колонка отметки ✓ — общий слот `core/shared/selection`. */
+  checkClassName: string;
+  checkIconClassName: string;
+  /** Колонка отметки: у пункта с переданным `checked`. */
+  showCheck: boolean;
+  /** ✓ в колонке — только у отмеченного. */
+  showCheckIcon: boolean;
+  role: 'menuitem' | 'menuitemradio';
+  /** `aria-checked` пункта выбора; `undefined` — атрибута нет. */
+  ariaChecked: 'true' | 'false' | undefined;
   /** Нативный `disabled`: пункт выключен и фокус не принимает. */
   disabled: boolean;
   /** `aria-disabled` пункта, выключенного без потери фокуса; `undefined` — атрибута нет. */

@@ -126,3 +126,26 @@ describe('resolvePopupItemView', () => {
     expect(view.className).toBe(`${popupClassNames.item} ${popupClassNames.itemMuted} wide-item`);
   });
 });
+
+describe('resolvePopupItemView checked (K-53)', () => {
+  it('is a menuitem without aria-checked by default', () => {
+    const view = resolvePopupItemView({});
+
+    expect(view.role).toBe('menuitem');
+    expect(view.ariaChecked).toBeUndefined();
+    expect(view.showCheck).toBe(false);
+  });
+
+  it('becomes menuitemradio with the check column', () => {
+    const off = resolvePopupItemView({ checked: false });
+    const on = resolvePopupItemView({ checked: true });
+
+    expect([off.role, off.ariaChecked, off.showCheck, off.showCheckIcon]).toEqual([
+      'menuitemradio',
+      'false',
+      true,
+      false,
+    ]);
+    expect([on.role, on.ariaChecked, on.showCheckIcon]).toEqual(['menuitemradio', 'true', true]);
+  });
+});
