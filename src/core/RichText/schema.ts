@@ -45,15 +45,19 @@ export const RICH_TEXT_IMAGE_WIDTHS = [
   'small',
 ] as const satisfies readonly RichTextImageWidth[];
 
-/** Управляющие символы, кроме перевода строки в блоке кода, — не печатный текст. */
+/**
+ * Управляющие символы, U+2028/2029/FEFF и U+FFFD (след неверного UTF-8) — не
+ * печатный текст; перевод строки — только в блоке кода, табуляция — везде, как у
+ * Go-пакета `ambt_proto/doc` (ADR-078, решение 6).
+ */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: ищем именно управляющие символы
-const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF]/;
-const NON_PRINTABLE_INLINE = /[\n\t]/;
+const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF\uFFFD]/;
+const NON_PRINTABLE_INLINE = /\n/;
 
 export const isRichTextLinkHref = (href: unknown): href is string =>
   typeof href === 'string' && href.length <= RICH_TEXT_LINK_MAX && LINK_HREF.test(href);
 
-/** Текст без управляющих символов; `\n` и `\t` — только в блоке кода. */
+/** Текст без управляющих символов; `\n` — только в блоке кода. */
 export const isPrintableRichText = (text: string, inCode = false): boolean =>
   !NON_PRINTABLE.test(text) && (inCode || !NON_PRINTABLE_INLINE.test(text));
 

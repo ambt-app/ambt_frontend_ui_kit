@@ -1,0 +1,18 @@
+{
+  "text": "\n\n  текст с пробелами  \n\n",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "текст с пробелами"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "текст с пробелами"
+}

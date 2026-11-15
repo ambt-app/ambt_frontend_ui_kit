@@ -11,9 +11,15 @@ import {
   richTextProjection,
 } from '..';
 
-/** Общие фикстуры с Go-пакетом `ambt_proto/doc` (ADR-078, решение 6). */
+/**
+ * Общие фикстуры с Go-пакетом: копия `doc/testdata/tracker` из `ambt_proto`
+ * целиком (ADR-078, решение 6). Правила — README там же.
+ */
 const DIR = join(process.cwd(), 'src/editor/fixtures/tracker');
-const files = readdirSync(DIR).filter((file) => file.endsWith('.json'));
+const list = (folder: string): string[] =>
+  readdirSync(join(DIR, folder))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => `${folder}/${file}`);
 const read = <T>(file: string): T => JSON.parse(readFileSync(join(DIR, file), 'utf8')) as T;
 
 interface Fixture {
@@ -22,20 +28,22 @@ interface Fixture {
   projection: string;
 }
 
-const documents = files.filter((file) => !file.startsWith('invalid-'));
-const plain = documents.filter((file) => file.startsWith('plain_'));
+const plain = list('plain');
+const projections = list('projection');
+const invalid = list('invalid');
 
 describe('tracker fixtures (ADR-078)', () => {
-  it('has plain-text and structured cases', () => {
-    expect(plain.length).toBeGreaterThanOrEqual(8);
-    expect(documents.length - plain.length).toBeGreaterThanOrEqual(5);
+  it('has plain-text, projection and refusal cases', () => {
+    expect(plain.length).toBeGreaterThanOrEqual(20);
+    expect(projections.length).toBeGreaterThanOrEqual(10);
+    expect(invalid.length).toBeGreaterThanOrEqual(5);
   });
 
-  it.each(documents)('%s: the document is in the tracker profile', (file) => {
+  it.each([...plain, ...projections])('%s: the document is in the tracker profile', (file) => {
     expect(checkRichTextDocument(read<Fixture>(file).doc, { profile: 'tracker' })).toEqual([]);
   });
 
-  it.each(documents)('%s: projection', (file) => {
+  it.each([...plain, ...projections])('%s: projection', (file) => {
     const { doc, projection } = read<Fixture>(file);
     expect(richTextProjection(doc)).toBe(projection);
   });
@@ -45,14 +53,16 @@ describe('tracker fixtures (ADR-078)', () => {
     expect(richTextFromPlainText(text ?? '')).toEqual(doc);
   });
 
-  it.each(files.filter((file) => file.startsWith('invalid-')))(
-    '%s is refused in the tracker profile only',
-    (file) => {
-      const { doc, expect: refusal } = read<{ doc: RichTextJSON; expect: RichTextIssue }>(file);
-      expect(checkRichTextDocument(doc, { profile: 'tracker' })).toContainEqual(refusal);
+  // Отказ записи в профиле трекера. Путь — тот же, что у Go; имя конструкции
+  // у текста кит пишет по-своему (`text.printable` против `text`).
+  it.each(invalid)('%s is refused in the tracker profile', (file) => {
+    const { doc, expect: refusal } = read<{ doc: RichTextJSON; expect: RichTextIssue }>(file);
+    const issues = checkRichTextDocument(doc, { profile: 'tracker' });
+    expect(issues.map((issue) => issue.path)).toContain(refusal.path);
+    if (refusal.construct === 'image') {
       expect(checkRichTextDocument(doc)).toEqual([]);
-    },
-  );
+    }
+  });
 });
 
 describe('richTextFromPlainText', () => {

@@ -1,0 +1,174 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "heading",
+        "attrs": {
+          "level": 2
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Заголовок"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "bold"
+              }
+            ],
+            "text": "Жирный"
+          },
+          {
+            "type": "text",
+            "text": " и "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "italic"
+              }
+            ],
+            "text": "курсив"
+          },
+          {
+            "type": "text",
+            "text": ", "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "code"
+              }
+            ],
+            "text": "код"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "вторая строка"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://ambt.app/wiki/p/3"
+                }
+              }
+            ],
+            "text": "Регламент"
+          },
+          {
+            "type": "text",
+            "text": " и "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://ambt.app/"
+                }
+              }
+            ],
+            "text": "https://ambt.app/"
+          },
+          {
+            "type": "text",
+            "text": " и "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://x.example/"
+                }
+              },
+              {
+                "type": "bold"
+              }
+            ],
+            "text": "жирная "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://x.example/"
+                }
+              }
+            ],
+            "text": "ссылка"
+          }
+        ]
+      },
+      {
+        "type": "horizontalRule"
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": "go"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "func main() {\n\n\tprintln(1)\n}"
+          }
+        ]
+      },
+      {
+        "type": "blockquote",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "цитата"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "второй абзац"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Заголовок\n\nЖирный и курсив, код\nвторая строка\n\nРегламент (https://ambt.app/wiki/p/3) и https://ambt.app/ и жирная ссылка (https://x.example/)\n\n---\n\nfunc main() {\n\n\tprintln(1)\n}\n\n> цитата\n>\n> второй абзац",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
+}

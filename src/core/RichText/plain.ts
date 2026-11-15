@@ -5,7 +5,7 @@ import { isRichTextLinkHref } from './schema';
  * Документ и простой текст трекера (ADR-078, решения 1, 3 и 4): текстовая
  * проекция документа и документ из старого текста. Близнецы — функции общего
  * Go-пакета `ambt_proto/doc` (решение 6); правила держат общие фикстуры
- * `src/editor/fixtures/tracker/`, их копию берёт Go. Без TipTap: проекцию
+ * `src/editor/fixtures/tracker/` — копия `doc/testdata/tracker` из `ambt_proto`. Без TipTap: проекцию
  * считает и лёгкий показ (`./react`), и редактор (`./editor`).
  */
 
@@ -55,12 +55,12 @@ const trimLinkTail = (raw: string): string => {
 };
 
 /**
- * Управляющие символы, которых нет в тексте документа (`isPrintableRichText`):
- * `\r` переводится в `\n` до этого, табуляция становится пробелом — как при
- * вставке в редактор (`cleanText`), прочие вычищаются.
+ * Знаки, которых нет в тексте документа (`isPrintableRichText`): управляющие,
+ * кроме табуляции и перевода строки, U+FEFF и U+FFFD. `\r`, U+2028 и U+2029
+ * до этого становятся переводом строки.
  */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: вычищаем именно управляющие символы
-const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF]/g;
+const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\uFEFF\uFFFD]/g;
 
 /** Буква, цифра, знак-модификатор или «_» — как `isWordRune` Go-пакета. */
 const WORD = /[\p{L}\p{N}\p{M}_]/u;
@@ -172,11 +172,14 @@ const lineNodes = (line: string): RichTextJSON[] => {
  * `[[wiki:N]]`, `[[task:KEY]]` — узлы, обезвреженные полноширинным знаком —
  * текст; адрес http(s) — текст с меткой `link`; ключ задачи в тексте — `taskRef`
  * (канонизация, решение 4). Прочее — текст как есть: `*`, `#`, `- [ ]` и `1.`
- * разметкой не становятся. `\r\n` и `\r` — перевод строки, табуляция — пробел,
- * прочие управляющие символы вычищаются. Пустой текст — один пустой абзац.
+ * разметкой не становятся. `\r\n`, `\r`, U+2028 и U+2029 — перевод строки;
+ * табуляция остаётся; прочие управляющие знаки, U+FEFF и U+FFFD вычищаются. Пустой текст — один пустой абзац.
  */
 export const richTextFromPlainText = (text: string): RichTextJSON => {
-  const clean = text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(CONTROL, '').trim();
+  const clean = text
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replace(CONTROL, '')
+    .trim();
   const paragraphs = clean === '' ? [] : clean.split(/\n{2,}/);
   return {
     type: 'doc',

@@ -268,8 +268,10 @@ describe('tracker profile — paste (ADR-078, decision 2)', () => {
 
 describe('tracker fixtures — the editor keeps them as they are', () => {
   const DIR = join(process.cwd(), 'src/editor/fixtures/tracker');
-  const files = readdirSync(DIR).filter(
-    (file) => file.endsWith('.json') && !file.startsWith('invalid-'),
+  const files = ['plain', 'projection'].flatMap((folder) =>
+    readdirSync(join(DIR, folder))
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => `${folder}/${file}`),
   );
 
   /** Порядок меток — как у ProseMirror: по месту метки в схеме. */

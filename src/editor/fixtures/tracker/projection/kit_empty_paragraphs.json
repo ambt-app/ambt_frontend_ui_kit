@@ -28,5 +28,10 @@
       }
     ]
   },
-  "projection": "текст  \n\n---"
+  "projection": "текст  \n\n---",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "text": "  \r\n\tтекст\tс табом\u0007 \r\n\r\nвторой  абзац﻿\n  \n",
+  "text": "a\u2028b\u2029\u2029c\uFEFFd",
   "doc": {
     "type": "doc",
     "content": [
@@ -8,7 +8,14 @@
         "content": [
           {
             "type": "text",
-            "text": "текст с табом "
+            "text": "a"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "b"
           }
         ]
       },
@@ -17,11 +24,11 @@
         "content": [
           {
             "type": "text",
-            "text": "второй абзац"
+            "text": "cd"
           }
         ]
       }
     ]
   },
-  "projection": "текст с табом \n\nвторой абзац"
+  "projection": "a\nb\n\ncd"
 }

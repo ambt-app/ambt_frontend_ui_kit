@@ -91,6 +91,10 @@ K-57 на стр. 08 «Дизайн Ambt», экраны TW-14.90…14.97, NF-07
   `richTextLength`, `findRichTextTaskKeys`, тип `RichTextProfile`. Правила и общие с Go-пакетом
   `ambt_proto/doc` фикстуры — `src/editor/fixtures/tracker/` (README там же).
 - Набранный ключ задачи — чип в обоих продуктах (решение 4): отдельной опции нет.
+- **Правила текста — как у Go-пакета** (ADR-078, решение 6), в обоих профилях: табуляция в тексте
+  разрешена и вне блока кода, U+FFFD запрещён (`isPrintableRichText`, `checkRichTextDocument`); вставка
+  вычищает U+FFFD. Фикстуры `src/editor/fixtures/tracker/` — копия `doc/testdata/tracker` из
+  `ambt_proto` целиком: правится там, копируется сюда.
 
 ## Что нового в 1.28.0
 
