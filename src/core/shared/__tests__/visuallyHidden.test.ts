@@ -30,6 +30,8 @@ const HIDDEN_WITH_ANCHOR: Record<string, { file: string; anchor: string | null }
   },
   '.ambt-radio__input': { file: 'Radio', anchor: '.ambt-radio' },
   '.ambt-switch__input': { file: 'Switch', anchor: '.ambt-switch' },
+  // Направление в имени кнопки сортируемого заголовка (K-51): кнопка — relative.
+  '.ambt-table__sort-hint': { file: 'Table', anchor: '.ambt-table__sort' },
   // Подпись загрузки подсказки страниц (K-44): на экране скелет, корень — fixed.
   '.ambt-mention__status--hidden': { file: 'MentionSuggest', anchor: '.ambt-mention' },
   // Кнопка выхода листа живёт внутри листа, а он `position: fixed`.

@@ -1,5 +1,7 @@
+import userEvent from '@testing-library/user-event';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 import { tableClassNames } from '../../../core';
 import {
   Table,
@@ -106,5 +108,109 @@ describe('Table (vue)', () => {
     expect(wrapper.get('tr').classes()).toContain(tableClassNames.rowInteractive);
     expect(wrapper.get('tr').classes()).toContain('org-row');
     expect(wrapper.get('td').classes()).toContain('org-cell');
+  });
+});
+
+describe('TableHead sortable (vue, K-51)', () => {
+  type Direction = 'asc' | 'desc' | null;
+
+  /** Шапка с одним заголовком; порядок держит обёртка, как потребитель. */
+  const mountHead = (props: Record<string, unknown>, label = 'Key') => {
+    const sorts: Direction[] = [];
+    const direction = ref<Direction>((props.sortDirection as Direction | undefined) ?? null);
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(Table, null, () =>
+          h(TableHeader, null, () =>
+            h(TableRow, null, () =>
+              h(
+                TableHead,
+                {
+                  ...props,
+                  sortDirection: direction.value,
+                  onSort: (next: Direction) => {
+                    sorts.push(next);
+                    direction.value = next;
+                  },
+                },
+                () => label,
+              ),
+            ),
+          ),
+        ),
+    });
+    const wrapper = mount(Harness, { attachTo: document.body });
+    return { wrapper, sorts };
+  };
+
+  it('stays plain text without a button or aria-sort when not sortable', () => {
+    const wrapper = mount({
+      components: { Table, TableHeader, TableRow, TableHead },
+      template: `<Table><TableHeader><TableRow><TableHead>Assignee</TableHead></TableRow></TableHeader></Table>`,
+    });
+
+    expect(wrapper.get('th').attributes('aria-sort')).toBeUndefined();
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.get('th').text()).toBe('Assignee');
+  });
+
+  it('marks an inactive sortable column with aria-sort="none"', () => {
+    const { wrapper } = mountHead({ sortable: true });
+
+    expect(wrapper.get('th').attributes('aria-sort')).toBe('none');
+    expect(wrapper.get('button').text()).toBe('Key');
+    wrapper.unmount();
+  });
+
+  it('exposes the active direction in aria-sort and the button name', () => {
+    const asc = mountHead(
+      { sortable: true, sortDirection: 'asc', ascendingLabel: 'по возрастанию' },
+      'Ключ',
+    );
+    expect(asc.wrapper.get('th').attributes('aria-sort')).toBe('ascending');
+    expect(asc.wrapper.get('button').text()).toBe('Ключ, по возрастанию');
+    expect(asc.wrapper.get('button').classes()).toContain(tableClassNames.sortActive);
+    asc.wrapper.unmount();
+
+    const desc = mountHead({ sortable: true, sortDirection: 'desc' });
+    expect(desc.wrapper.get('th').attributes('aria-sort')).toBe('descending');
+    expect(desc.wrapper.get('button').text()).toBe('Key, sorted descending');
+    desc.wrapper.unmount();
+  });
+
+  it('emits the next direction on click: default → opposite → none', async () => {
+    const { wrapper, sorts } = mountHead({ sortable: true, defaultSortDirection: 'desc' });
+
+    await wrapper.get('button').trigger('click');
+    await wrapper.get('button').trigger('click');
+    await wrapper.get('button').trigger('click');
+
+    expect(sorts).toEqual(['desc', 'asc', null]);
+    expect(wrapper.get('th').attributes('aria-sort')).toBe('none');
+    wrapper.unmount();
+  });
+
+  it('sorts from the keyboard with Enter and Space', async () => {
+    const user = userEvent.setup();
+    const { wrapper, sorts } = mountHead({ sortable: true });
+
+    await user.tab();
+    expect(document.activeElement).toBe(wrapper.get('button').element);
+
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+
+    expect(sorts).toEqual(['asc', 'desc']);
+    expect(wrapper.get('th').attributes('aria-sort')).toBe('descending');
+    wrapper.unmount();
+  });
+
+  it('draws a decorative arrow of the default direction while inactive', () => {
+    const { wrapper } = mountHead({ sortable: true, defaultSortDirection: 'desc' });
+
+    const icon = wrapper.get(`.${tableClassNames.sortIcon}`);
+    expect(icon.attributes('aria-hidden')).toBe('true');
+    expect(icon.get('path').attributes('d')).toMatch(/^M12 5/);
+    wrapper.unmount();
   });
 });

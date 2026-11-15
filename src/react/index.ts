@@ -220,6 +220,7 @@ export type {
   TableHeadProps,
   TableProps,
   TableRowProps,
+  TableSortDirection,
 } from './Table';
 export {
   Table,

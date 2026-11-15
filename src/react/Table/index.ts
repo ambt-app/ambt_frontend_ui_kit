@@ -6,6 +6,7 @@ export type {
   TableHeadProps,
   TableProps,
   TableRowProps,
+  TableSortDirection,
 } from './model/types';
 export { Table } from './Table';
 export { TableBody } from './TableBody';
