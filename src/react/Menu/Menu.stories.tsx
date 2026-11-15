@@ -2,8 +2,10 @@ import { CheckIcon } from '@ambt-app/icons/react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { SelectButton } from '../SelectButton';
 import { Separator } from '../Separator';
 import { Menu } from './Menu';
+import { MenuGroup } from './MenuGroup';
 import { MenuItem } from './MenuItem';
 import type { MenuAnchor, MenuPresentation } from './model/types';
 import { useContextMenuPoint } from './useContextMenuPoint';
@@ -415,4 +417,99 @@ export const Toolbar: Story = {
 /** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
 export const ToolbarSheet: Story = {
   render: () => <BoardHeader presentation="sheet" />,
+};
+
+/* ── Группы выбора (K-53) и кнопка-поле (K-52): «Сортировка» «Задач» ───────── */
+
+type SortField = 'created' | 'updated' | 'due' | 'key' | 'title' | 'type' | 'board' | 'column';
+type SortOrder = 'asc' | 'desc';
+
+/** «Сначала новые» → «сначала новые»; «А → Я» остаётся как есть (TW-21.19). */
+const lowerFirstWord = (label: string): string =>
+  label.includes('→') ? label : label.charAt(0).toLowerCase() + label.slice(1);
+
+/** Поля сортировки — семь решения 4 ADR-075 и «Срок» с ADR-076 (MenuPanel `task-sort`). */
+const SORT_FIELDS: { id: SortField; label: string; orders: [string, string] }[] = [
+  { id: 'created', label: 'Создана', orders: ['Сначала старые', 'Сначала новые'] },
+  { id: 'updated', label: 'Изменена', orders: ['Сначала старые', 'Сначала новые'] },
+  { id: 'due', label: 'Срок', orders: ['Сначала ближайшие', 'Сначала поздние'] },
+  { id: 'key', label: 'Ключ', orders: ['А → Я', 'Я → А'] },
+  { id: 'title', label: 'Название', orders: ['А → Я', 'Я → А'] },
+  { id: 'type', label: 'Тип', orders: ['По рангу', 'Обратно рангу'] },
+  { id: 'board', label: 'Доска', orders: ['А → Я', 'Я → А'] },
+  { id: 'column', label: 'Колонка', orders: ['По категории', 'Обратно категории'] },
+];
+
+/**
+ * Селект «Сортировка» раздела «Задач» (TW-21.19, 21.25; лист — TW-21.22): кнопка-
+ * поле `SelectButton` с подписью «Сортировка:» и меню с двумя группами выбора —
+ * «Поле» и «Порядок», в каждой отмечен один пункт (`menuitemradio`). Значение не
+ * по умолчанию («Создана, сначала новые») — рамка `--accT`.
+ */
+const SortMenu = ({ presentation }: { presentation?: MenuPresentation }) => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [field, setField] = useState<SortField>('title');
+  const [order, setOrder] = useState<SortOrder>('asc');
+  // Поле всегда из списка: `field` выбирается только его пунктами.
+  const current = SORT_FIELDS.find((f) => f.id === field) as (typeof SORT_FIELDS)[number];
+  const orderLabel = current.orders[order === 'asc' ? 0 : 1];
+  const isDefault = field === 'created' && order === 'desc';
+
+  return (
+    <Stage>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <SelectButton
+          prefix="Сортировка:"
+          size={presentation === 'sheet' ? 'default' : 'small'}
+          active={!isDefault}
+          expanded={anchor !== null}
+          onClick={(event) => {
+            const target = event.currentTarget;
+            setAnchor((open) => (open ? null : target));
+          }}
+        >
+          {current.label}, {lowerFirstWord(orderLabel)}
+        </SelectButton>
+      </div>
+      <Menu
+        open={anchor !== null}
+        anchor={anchor}
+        variant="toolbar"
+        label="Сортировка"
+        title="Сортировка"
+        closeLabel="Закрыть"
+        presentation={presentation}
+        onClose={() => setAnchor(null)}
+      >
+        <MenuGroup label="Поле">
+          {SORT_FIELDS.map((f) => (
+            <MenuItem key={f.id} checked={f.id === field} onClick={() => setField(f.id)}>
+              {f.label}
+            </MenuItem>
+          ))}
+        </MenuGroup>
+        <MenuGroup label="Порядок">
+          {(['asc', 'desc'] as const).map((o, i) => (
+            <MenuItem key={o} checked={o === order} onClick={() => setOrder(o)}>
+              {current.orders[i]}
+            </MenuItem>
+          ))}
+        </MenuGroup>
+      </Menu>
+    </Stage>
+  );
+};
+
+/**
+ * Группы выбора с подписью (K-53) в панели (TW-21.25): подпись — моно 10.5 капс
+ * .08em, не пункт; пункты — `menuitemradio`, ✓ `--accT` у отмеченного; стрелки
+ * ходят по обеим группам.
+ */
+export const Groups: Story = {
+  render: () => <SortMenu />,
+};
+
+/** То же в листе снизу (TW-21.22): подпись `--fl` .1em, первый пункт группы без линии. */
+export const GroupsSheet: Story = {
+  render: () => <SortMenu presentation="sheet" />,
 };

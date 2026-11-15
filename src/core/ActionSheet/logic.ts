@@ -1,4 +1,4 @@
-import { resolveSelectionSlotView } from '../shared/selection';
+import { resolveCheckSlotView, resolveSelectionSlotView } from '../shared/selection';
 import { actionSheetClassNames } from './classNames';
 import type {
   ActionSheetItemTone,
@@ -31,12 +31,14 @@ export const resolveActionSheetItemView = ({
   disabled = false,
   focusableWhenDisabled = false,
   selected,
+  checked,
   hasIcon = false,
   hasTrailing = false,
   hasHint = false,
   className,
 }: ActionSheetItemViewInput): ActionSheetItemView => {
   const selection = resolveSelectionSlotView(selected);
+  const check = resolveCheckSlotView(checked);
   return {
     // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
     // стоит на той же оси Tone, что Normal и Danger. Так же устроен PopupItem —
@@ -62,7 +64,12 @@ export const resolveActionSheetItemView = ({
     showIcon: hasIcon,
     showHint: hasHint,
     showTrailing: hasTrailing,
-    role: 'menuitem',
+    checkClassName: check.slotClassName,
+    checkIconClassName: check.iconClassName,
+    showCheck: check.showSlot,
+    showCheckIcon: check.showIcon,
+    role: check.role,
+    ariaChecked: check.ariaChecked,
     disabled: disabled && !focusableWhenDisabled,
     ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
   };

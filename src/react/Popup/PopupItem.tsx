@@ -1,3 +1,4 @@
+import { CheckIcon } from '@ambt-app/icons/react';
 import { type FC, type MouseEvent, useId } from 'react';
 import { hasContent, resolvePopupItemView } from '../../core';
 import type { PopupItemProps } from './model/types';
@@ -21,6 +22,7 @@ export const PopupItem: FC<PopupItemProps> = ({
   icon,
   dot = false,
   selected,
+  checked,
   counter,
   keyLabel,
   trailing,
@@ -39,6 +41,7 @@ export const PopupItem: FC<PopupItemProps> = ({
     hasIcon: Boolean(icon),
     hasDot: dot,
     selected,
+    checked,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: counter != null,
     hasKey: Boolean(keyLabel),
@@ -54,11 +57,13 @@ export const PopupItem: FC<PopupItemProps> = ({
   const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
     <button
       type={type}
       {...rest}
       className={view.className}
       role={view.role}
+      aria-checked={view.ariaChecked}
       disabled={view.disabled}
       aria-disabled={view.ariaDisabled ?? rest['aria-disabled']}
       aria-describedby={describedBy}
@@ -71,6 +76,12 @@ export const PopupItem: FC<PopupItemProps> = ({
       {view.showSelection ? (
         <span className={view.selectionClassName} aria-hidden="true">
           {view.showSelectionDot ? <span className={view.selectionDotClassName} /> : null}
+        </span>
+      ) : null}
+      {/* Колонка отметки ✓ — пункт выбора меню (K-53): первой, как точка выбранного. */}
+      {view.showCheck ? (
+        <span className={view.checkClassName} aria-hidden="true">
+          {view.showCheckIcon ? <CheckIcon className={view.checkIconClassName} /> : null}
         </span>
       ) : null}
       {view.showIcon ? <span className={view.iconClassName}>{icon}</span> : null}

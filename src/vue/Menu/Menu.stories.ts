@@ -2,8 +2,10 @@ import { CheckIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
+import SelectButton from '../SelectButton';
 import Separator from '../Separator';
 import Menu from './Menu.vue';
+import MenuGroup from './MenuGroup.vue';
 import MenuItem from './MenuItem.vue';
 import type { MenuAnchor, MenuPresentation } from './model/types';
 import { useContextMenuPoint } from './useContextMenuPoint';
@@ -387,5 +389,111 @@ export const ToolbarSheet: Story = {
   render: () => ({
     components: { BoardHeader },
     template: '<BoardHeader presentation="sheet" />',
+  }),
+};
+
+/* ── Группы выбора (K-53) и кнопка-поле (K-52): «Сортировка» «Задач» ───────── */
+
+type SortField = 'created' | 'updated' | 'due' | 'key' | 'title' | 'type' | 'board' | 'column';
+type SortOrder = 'asc' | 'desc';
+
+/** Поля сортировки — семь решения 4 ADR-075 и «Срок» с ADR-076 (MenuPanel `task-sort`). */
+const SORT_FIELDS: { id: SortField; label: string; orders: [string, string] }[] = [
+  { id: 'created', label: 'Создана', orders: ['Сначала старые', 'Сначала новые'] },
+  { id: 'updated', label: 'Изменена', orders: ['Сначала старые', 'Сначала новые'] },
+  { id: 'due', label: 'Срок', orders: ['Сначала ближайшие', 'Сначала поздние'] },
+  { id: 'key', label: 'Ключ', orders: ['А → Я', 'Я → А'] },
+  { id: 'title', label: 'Название', orders: ['А → Я', 'Я → А'] },
+  { id: 'type', label: 'Тип', orders: ['По рангу', 'Обратно рангу'] },
+  { id: 'board', label: 'Доска', orders: ['А → Я', 'Я → А'] },
+  { id: 'column', label: 'Колонка', orders: ['По категории', 'Обратно категории'] },
+];
+
+/**
+ * Селект «Сортировка» раздела «Задач» (TW-21.19, 21.25; лист — TW-21.22): кнопка-
+ * поле `SelectButton` с подписью «Сортировка:» и меню с двумя группами выбора —
+ * «Поле» и «Порядок», в каждой отмечен один пункт (`menuitemradio`).
+ */
+const SortMenu = defineComponent({
+  components: { Menu, MenuGroup, MenuItem, SelectButton },
+  props: {
+    presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
+  },
+  setup() {
+    const anchor = ref<HTMLElement | null>(null);
+    const field = ref<SortField>('title');
+    const order = ref<SortOrder>('asc');
+    // Поле всегда из списка: `field` выбирается только его пунктами.
+    const current = computed(
+      () => SORT_FIELDS.find((f) => f.id === field.value) as (typeof SORT_FIELDS)[number],
+    );
+    const value = computed(() => {
+      const label = current.value.orders[order.value === 'asc' ? 0 : 1];
+      // «Сначала новые» → «сначала новые»; «А → Я» остаётся как есть (TW-21.19).
+      const tail = label.includes('→') ? label : label.charAt(0).toLowerCase() + label.slice(1);
+      return `${current.value.label}, ${tail}`;
+    });
+    const isDefault = computed(() => field.value === 'created' && order.value === 'desc');
+    const toggle = (event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      anchor.value = anchor.value ? null : target;
+    };
+    return { anchor, field, order, current, value, isDefault, toggle, fields: SORT_FIELDS };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <div style="display: flex; justify-content: flex-end">
+        <SelectButton
+          prefix="Сортировка:"
+          :size="presentation === 'sheet' ? 'default' : 'small'"
+          :active="!isDefault"
+          :expanded="anchor !== null"
+          @click="toggle"
+        >{{ value }}</SelectButton>
+      </div>
+      <Menu
+        :open="anchor !== null"
+        :anchor="anchor"
+        variant="toolbar"
+        label="Сортировка"
+        title="Сортировка"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="anchor = null"
+      >
+        <MenuGroup label="Поле">
+          <MenuItem
+            v-for="f in fields"
+            :key="f.id"
+            :checked="f.id === field"
+            @click="field = f.id"
+          >{{ f.label }}</MenuItem>
+        </MenuGroup>
+        <MenuGroup label="Порядок">
+          <MenuItem :checked="order === 'asc'" @click="order = 'asc'">{{ current.orders[0] }}</MenuItem>
+          <MenuItem :checked="order === 'desc'" @click="order = 'desc'">{{ current.orders[1] }}</MenuItem>
+        </MenuGroup>
+      </Menu>
+    </div>
+  `,
+});
+
+/**
+ * Группы выбора с подписью (K-53) в панели (TW-21.25): подпись — моно 10.5 капс
+ * .08em, не пункт; пункты — `menuitemradio`, ✓ `--accT` у отмеченного; стрелки
+ * ходят по обеим группам.
+ */
+export const Groups: Story = {
+  render: () => ({
+    components: { SortMenu },
+    template: '<SortMenu />',
+  }),
+};
+
+/** То же в листе снизу (TW-21.22): подпись `--fl` .1em, первый пункт группы без линии. */
+export const GroupsSheet: Story = {
+  render: () => ({
+    components: { SortMenu },
+    template: '<SortMenu presentation="sheet" />',
   }),
 };

@@ -33,6 +33,13 @@ export interface ActionSheetItemProps
    * `menuitemradio` с `aria-checked` — этап А (`MenuItem.checked`).
    */
   selected?: boolean;
+  /**
+   * Пункт выбора меню (K-53): `false` / `true` — роль `menuitemradio` с
+   * `aria-checked`, колонка 16 слева и ✓ 14 `--accT` у отмеченного. Без пропа —
+   * обычный `menuitem`. Передавайте всем пунктам группы выбора (`MenuGroup`),
+   * иначе подписи встанут неровно.
+   */
+  checked?: boolean;
   icon?: ReactNode;
   /** Правый слот: галочка выбранной колонки, стрелка подменю. */
   trailing?: ReactNode;

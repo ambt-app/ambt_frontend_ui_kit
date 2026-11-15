@@ -137,6 +137,23 @@
   background: var(--accent);
 }
 
+/* Колонка отметки ✓ пункта выбора меню (`checked`, K-53; MenuPanel `check`):
+ * 16 у каждого пункта группы, ✓ 14 `--accT` — у отмеченного. Общий слот
+ * `PopupItem` и `ActionSheetItem`, как точка выбранного выше. */
+.ambt-check-slot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  color: var(--accT);
+}
+
+.ambt-check-slot__icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
 .ambt-popup__item-label {
   flex: 1 0 0;
   min-width: 0;

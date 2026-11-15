@@ -1,4 +1,4 @@
-import { resolveSelectionSlotView } from '../shared/selection';
+import { resolveCheckSlotView, resolveSelectionSlotView } from '../shared/selection';
 import { popupClassNames } from './classNames';
 import type {
   PopupItemTone,
@@ -26,6 +26,7 @@ export const resolvePopupItemView = ({
   hasIcon = false,
   hasDot = false,
   selected,
+  checked,
   hasCounter = false,
   hasKey = false,
   hasTrailing = false,
@@ -33,6 +34,7 @@ export const resolvePopupItemView = ({
   className,
 }: PopupItemViewInput): PopupItemView => {
   const selection = resolveSelectionSlotView(selected);
+  const check = resolveCheckSlotView(checked);
   return {
     // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
     // стоит на той же оси Tone, и выключенная архивация читается серой, а не красной.
@@ -62,7 +64,12 @@ export const resolvePopupItemView = ({
     showCounter: hasCounter,
     showKey: hasKey,
     showTrailing: hasTrailing,
-    role: 'menuitem',
+    checkClassName: check.slotClassName,
+    checkIconClassName: check.iconClassName,
+    showCheck: check.showSlot,
+    showCheckIcon: check.showIcon,
+    role: check.role,
+    ariaChecked: check.ariaChecked,
     disabled: disabled && !focusableWhenDisabled,
     ariaDisabled: disabled && focusableWhenDisabled ? 'true' : undefined,
   };

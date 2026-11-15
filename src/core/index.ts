@@ -352,6 +352,8 @@ export {
   type MenuAnchor,
   type MenuAnchorRectMemory,
   type MenuCloseReason,
+  type MenuGroupView,
+  type MenuGroupViewInput,
   type MenuItemTone,
   type MenuItemView,
   type MenuItemViewInput,
@@ -376,6 +378,7 @@ export {
   resolveContextMenuPoint,
   resolveMenuArrowTarget,
   resolveMenuGeometry,
+  resolveMenuGroupView,
   resolveMenuInitialFocus,
   resolveMenuItemView,
   resolveMenuPanelStyle,
@@ -536,6 +539,13 @@ export {
   toggleSelectValue,
 } from './Select';
 export {
+  resolveSelectButtonView,
+  type SelectButtonSize,
+  type SelectButtonView,
+  type SelectButtonViewInput,
+  selectButtonClassNames,
+} from './SelectButton';
+export {
   resolveSeparatorView,
   type SeparatorView,
   type SeparatorViewInput,
@@ -565,15 +575,18 @@ export {
   switchClassNames,
 } from './Switch';
 export {
+  type CheckSlotView,
   COPY_FEEDBACK_MS,
   type CopyButtonLabels,
   type CopyButtonView,
   type CopyResult,
   type CopyState,
+  checkClassNames,
   controlSheet,
   findSheetSurface,
   hasContent,
   holdSheetHeight,
+  resolveCheckSlotView,
   resolveCopyButtonView,
   resolveSelectionSlotView,
   resolveSheetDetentClassName,

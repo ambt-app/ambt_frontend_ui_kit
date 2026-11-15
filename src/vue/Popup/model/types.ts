@@ -34,6 +34,13 @@ export interface PopupItemProps {
    * Имя как в React-адаптере.
    */
   selected?: boolean;
+  /**
+   * Пункт выбора меню (K-53): `false` / `true` — роль `menuitemradio` с
+   * `aria-checked`, колонка 16 слева и ✓ 14 `--accT` у отмеченного. Без пропа —
+   * обычный `menuitem`. Передавайте всем пунктам группы выбора (`MenuGroup`),
+   * иначе подписи встанут неровно.
+   */
+  checked?: boolean;
   /** Счётчик задач справа. */
   counter?: number | string;
   /** Ключ доски моноширинным. Имя как в React-адаптере, чтобы API совпадал. */

@@ -15,6 +15,8 @@ import type {
   ContextMenuEventLike,
   ContextMenuInput,
   MenuAnchor,
+  MenuGroupView,
+  MenuGroupViewInput,
   MenuItemView,
   MenuItemViewInput,
   MenuPoint,
@@ -167,6 +169,26 @@ export const resolveMenuItemView = ({
   // Подменю подменяет содержимое той же панели (прототип :2368–2369): пока оно
   // открыто, пункта-родителя на экране нет, и видимый пункт всегда свёрнут.
   ariaExpanded: submenu ? false : undefined,
+});
+
+/**
+ * Группа пунктов выбора с подписью (K-53): меню сортировки «Задач» — «Поле» и
+ * «Порядок». Подпись — не пункт: стрелки её не видят, а группа называется ею
+ * через `aria-labelledby`. В панели подпись — моно 10.5 капс .08em, как
+ * заголовок меню; в листе — `--fl` .1em, как заголовок листа.
+ */
+export const resolveMenuGroupView = ({
+  presentation,
+  className,
+}: MenuGroupViewInput): MenuGroupView => ({
+  className: [menuClassNames.group, className].filter(Boolean).join(' '),
+  labelClassName: [
+    menuClassNames.groupLabel,
+    presentation === 'sheet' ? menuClassNames.groupLabelSheet : null,
+  ]
+    .filter(Boolean)
+    .join(' '),
+  role: 'group',
 });
 
 /** Последний прямоугольник источника, прочитанный, пока тот был в документе. */
@@ -367,7 +389,11 @@ export const resolveMenuPortalTarget = (anchor: MenuAnchor): HTMLElement => {
   return resolveSelectDropdownTarget(hit as HTMLElement | null);
 };
 
-const MENU_ITEM_SELECTOR = '[role="menuitem"]';
+/**
+ * Пункты меню: обычные и пункты выбора (`MenuItem.checked`, K-53) — стрелки
+ * ходят по обоим, щелчок по обоим выбирает.
+ */
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 
 /** Пункт принимает фокус: кнопку с нативным `disabled` браузер в фокус не пустит. */
 const isFocusableItem = (item: HTMLElement): boolean =>

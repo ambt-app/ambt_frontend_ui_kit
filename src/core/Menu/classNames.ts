@@ -13,6 +13,11 @@ export const menuClassNames = {
   title: 'ambt-menu__title',
   note: 'ambt-menu__note',
   chevron: 'ambt-menu__chevron',
+  /** Группа пунктов выбора с подписью (K-53): `role="group"` с `aria-labelledby`. */
+  group: 'ambt-menu__group',
+  groupLabel: 'ambt-menu__group-label',
+  /** Подпись группы в листе: `--fl` .1em, поля 14 20 6. */
+  groupLabelSheet: 'ambt-menu__group-label--sheet',
   sheetLayer: 'ambt-menu-sheet',
   sheetBackdrop: 'ambt-menu-sheet__backdrop',
   sheet: 'ambt-menu-sheet__surface',

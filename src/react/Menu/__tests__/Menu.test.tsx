@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionSheetClassNames,
+  checkClassNames,
   MENU_SHEET_MEDIA_QUERY,
   type MenuAnchor,
   type MenuCloseReason,
@@ -15,6 +16,7 @@ import {
 import { Drawer } from '../../Drawer';
 import { Separator } from '../../Separator';
 import { Menu } from '../Menu';
+import { MenuGroup } from '../MenuGroup';
 import { MenuItem } from '../MenuItem';
 import { useContextMenuPoint } from '../useContextMenuPoint';
 
@@ -38,7 +40,11 @@ const installPanelHeight = (): void => {
       const borders =
         Number.parseFloat(styles.borderTopWidth || '0') +
         Number.parseFloat(styles.borderBottomWidth || '0');
-      return this.querySelectorAll('[role="menuitem"]').length * ITEM_PX + PADDING_PX - borders;
+      return (
+        this.querySelectorAll('[role="menuitem"], [role="menuitemradio"]').length * ITEM_PX +
+        PADDING_PX -
+        borders
+      );
     },
   });
 };
@@ -1185,6 +1191,88 @@ describe('Menu (react)', () => {
         expect(plain).not.toHaveAttribute('aria-describedby');
       },
     );
+  });
+
+  describe('группы выбора (K-53)', () => {
+    const SORT_ITEMS = (
+      <>
+        <MenuGroup label="Поле">
+          <MenuItem checked={false}>Создана</MenuItem>
+          <MenuItem checked>Название</MenuItem>
+        </MenuGroup>
+        <MenuGroup label="Порядок">
+          <MenuItem checked>А → Я</MenuItem>
+          <MenuItem checked={false}>Я → А</MenuItem>
+        </MenuGroup>
+      </>
+    );
+
+    it.each(['panel', 'sheet'] as const)(
+      'names each group by its label and marks one radio item in the %s',
+      (presentation) => {
+        renderMenu(makeAnchor(), { children: SORT_ITEMS, presentation });
+
+        const field = screen.getByRole('group', { name: 'Поле' });
+        const order = screen.getByRole('group', { name: 'Порядок' });
+        expect(
+          within(field)
+            .getAllByRole('menuitemradio')
+            .map((item) => [item.textContent, item.getAttribute('aria-checked')]),
+        ).toEqual([
+          ['Создана', 'false'],
+          ['Название', 'true'],
+        ]);
+        expect(within(order).getByRole('menuitemradio', { name: 'А → Я' })).toBeChecked();
+        // Подпись — не пункт: стрелки и роль её не видят.
+        expect(within(field).queryByRole('menuitem')).toBeNull();
+        const label = within(field).getByText('Поле');
+        expect(label).toHaveClass(menuClassNames.groupLabel);
+        expect(label.classList.contains(menuClassNames.groupLabelSheet)).toBe(
+          presentation === 'sheet',
+        );
+      },
+    );
+
+    it('draws the check only on the checked item, in a column every radio item keeps', () => {
+      renderMenu(makeAnchor(), { children: SORT_ITEMS, presentation: 'panel' });
+
+      const checked = screen.getByRole('menuitemradio', { name: 'Название' });
+      const unchecked = screen.getByRole('menuitemradio', { name: 'Создана' });
+      expect(checked.querySelector(`.${checkClassNames.slot} svg`)).not.toBeNull();
+      expect(unchecked.querySelector(`.${checkClassNames.slot}`)).not.toBeNull();
+      expect(unchecked.querySelector(`.${checkClassNames.slot} svg`)).toBeNull();
+    });
+
+    it('walks the arrows across both groups, skipping the labels', async () => {
+      const user = userEvent.setup();
+      renderMenu(makeAnchor(), { children: SORT_ITEMS, presentation: 'panel' });
+
+      expect(screen.getByRole('menuitemradio', { name: 'Создана' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(screen.getByRole('menuitemradio', { name: 'А → Я' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(screen.getByRole('menuitemradio', { name: 'Создана' })).toHaveFocus();
+    });
+
+    it('chooses a radio item with a click and asks to close', async () => {
+      const user = userEvent.setup();
+      const onChoose = vi.fn();
+      const { onClose } = renderMenu(makeAnchor(), {
+        presentation: 'panel',
+        children: (
+          <MenuGroup label="Порядок">
+            <MenuItem checked={false} onClick={onChoose}>
+              Я → А
+            </MenuItem>
+          </MenuGroup>
+        ),
+      });
+
+      await user.click(screen.getByRole('menuitemradio', { name: 'Я → А' }));
+
+      expect(onChoose).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledWith('select');
+    });
   });
 
   describe('useContextMenuPoint', () => {

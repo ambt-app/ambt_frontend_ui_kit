@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CheckIcon } from '@ambt-app/icons/vue';
 import {
   computed,
   normalizeClass,
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<PopupItemProps>(), {
   // Явное `undefined`: булев проп без умолчания Vue приводит к `false`, и
   // колонка точки встала бы у каждого пункта, а не только в списке выбора.
   selected: undefined,
+  // `undefined` по тому же доводу: иначе каждый пункт стал бы `menuitemradio`.
+  checked: undefined,
   counter: undefined,
   keyLabel: undefined,
   hint: undefined,
@@ -50,6 +53,7 @@ const view = computed(() => {
     hasIcon: Boolean(slots.icon),
     hasDot: props.dot,
     selected: props.selected,
+    checked: props.checked,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: props.counter != null,
     hasKey: Boolean(props.keyLabel),
@@ -86,6 +90,7 @@ const rootAttrs = computed(() => {
     ...rest,
     class: view.value.className,
     role: view.value.role,
+    'aria-checked': view.value.ariaChecked,
     'aria-describedby': describedBy,
   };
   if (view.value.ariaDisabled === undefined) {
@@ -108,6 +113,10 @@ const rootAttrs = computed(() => {
          только рисует: выбранное роль `menuitem` не несёт (этап А). -->
     <span v-if="view.showSelection" :class="view.selectionClassName" aria-hidden="true">
       <span v-if="view.showSelectionDot" :class="view.selectionDotClassName" />
+    </span>
+    <!-- Колонка отметки ✓ — пункт выбора меню (K-53): первой, как точка выбранного. -->
+    <span v-if="view.showCheck" :class="view.checkClassName" aria-hidden="true">
+      <CheckIcon v-if="view.showCheckIcon" :class="view.checkIconClassName" />
     </span>
     <span v-if="view.showIcon" :class="view.iconClassName">
       <slot name="icon" />
