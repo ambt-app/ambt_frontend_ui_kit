@@ -27,9 +27,17 @@ export type {
   RichTextIssue,
   RichTextJSON,
   RichTextMarkJSON,
+  RichTextProfile,
   RichTextView,
   RichTextViewInput,
 } from './model/types';
+export {
+  findRichTextTaskKeys,
+  RICH_TEXT_TRACKER_MAX_LENGTH,
+  richTextFromPlainText,
+  richTextLength,
+  richTextProjection,
+} from './plain';
 export {
   checkRichTextDocument,
   isPrintableRichText,

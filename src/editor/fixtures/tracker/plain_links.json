@@ -1,0 +1,66 @@
+{
+  "text": "Ранбук: https://wiki.example.com/p/1). Ещё (см. https://x.example/a_(b)). Без адреса — https:// и ftp://x.y; ключ в адресе https://ambt.app/tracker/t/DEV-5 — не чип.",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ранбук: "
+          },
+          {
+            "type": "text",
+            "text": "https://wiki.example.com/p/1",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://wiki.example.com/p/1"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "). Ещё (см. "
+          },
+          {
+            "type": "text",
+            "text": "https://x.example/a_(b)",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://x.example/a_(b)"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "). Без адреса — https:// и ftp://x.y; ключ в адресе "
+          },
+          {
+            "type": "text",
+            "text": "https://ambt.app/tracker/t/DEV-5",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://ambt.app/tracker/t/DEV-5"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " — не чип."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Ранбук: https://wiki.example.com/p/1). Ещё (см. https://x.example/a_(b)). Без адреса — https:// и ftp://x.y; ключ в адресе https://ambt.app/tracker/t/DEV-5 — не чип."
+}

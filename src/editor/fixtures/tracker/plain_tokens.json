@@ -1,0 +1,44 @@
+{
+  "text": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11], посмотри [[wiki:128]] и [[task:DEV-14]].",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11"
+            }
+          },
+          {
+            "type": "text",
+            "text": ", посмотри "
+          },
+          {
+            "type": "pageRef",
+            "attrs": {
+              "number": "128"
+            }
+          },
+          {
+            "type": "text",
+            "text": " и "
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-14"
+            }
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11], посмотри [[wiki:128]] и DEV-14."
+}

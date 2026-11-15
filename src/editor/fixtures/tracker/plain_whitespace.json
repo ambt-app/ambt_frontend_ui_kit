@@ -1,0 +1,27 @@
+{
+  "text": "  \r\n\tтекст\tс табом\u0007 \r\n\r\nвторой  абзац﻿\n  \n",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "текст с табом "
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "второй абзац"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "текст с табом \n\nвторой абзац"
+}

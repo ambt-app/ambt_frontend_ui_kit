@@ -1,6 +1,8 @@
+import { RICH_TEXT_TRACKER_MAX_LENGTH } from '@ambt-app/ui-kit/react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import all from '../fixtures/all.json';
+import trackerBlocks from '../fixtures/tracker/blocks.json';
 import type { RichTextDocument, RichTextEditorProps } from './model/types';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -237,4 +239,77 @@ export const OutsideSchema: Story = {
       />
     </div>
   ),
+};
+
+const PAGES = [
+  { value: '128', label: 'Протокол встречи 07.11', hint: 'Разработка', meta: '128' },
+  { value: '42', label: 'Регламент выкладки', hint: 'Эксплуатация', meta: '42' },
+  { value: '7', label: 'Переезд авторизации', hint: 'Разработка', meta: '7' },
+];
+
+interface TrackerFieldProps {
+  /** Шторка 760 (описание, комментарий), поле «Новой задачи» 486, 375 — 343. */
+  width: 760 | 486 | 343;
+  content: RichTextDocument;
+}
+
+/**
+ * Поле трекера (K-57; ADR-078, решения 2 и 9): профиль `tracker`, «[[» —
+ * страницы, ⌘↵ — «Сохранить», счётчик проекции «N / 10 000» под полем.
+ */
+const TrackerField = ({ width, content }: TrackerFieldProps) => {
+  const [query, setQuery] = useState<string | null>(null);
+  const [length, setLength] = useState(0);
+  const [saved, setSaved] = useState(0);
+  const needle = query?.toLowerCase() ?? '';
+  return (
+    <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <RichTextEditor
+        content={content}
+        label="Описание"
+        profile="tracker"
+        textStyleMenu={width !== 486}
+        presentation={width === 343 ? 'sheet' : 'panel'}
+        onSubmit={() => setSaved((count) => count + 1)}
+        onTextLength={setLength}
+        onPageQuery={setQuery}
+        pageOptions={PAGES.filter((page) => page.label.toLowerCase().includes(needle))}
+        {...consumer}
+        labels={{
+          ...consumer.labels,
+          pageList: 'Связать со страницей вики',
+          pageEmpty: 'Страниц не нашли',
+          pageLoading: 'Ищем страницы…',
+          pageError: 'Не удалось найти страницы',
+        }}
+      />
+      <span
+        style={{
+          fontFamily: 'var(--fm)',
+          fontSize: 11,
+          color: length > RICH_TEXT_TRACKER_MAX_LENGTH ? 'var(--err)' : 'var(--sub)',
+        }}
+      >
+        {length} / {RICH_TEXT_TRACKER_MAX_LENGTH} · ⌘↵ нажато: {saved}
+      </span>
+    </div>
+  );
+};
+
+/** K-57 · TW-14.90…14.97: описание задачи в правке — панель без «Картинки» и «Файла», «/» — 10 блоков. */
+export const TrackerDescription: StoryObj<typeof TrackerField> = {
+  render: (args) => <TrackerField {...args} />,
+  args: { width: 760, content: trackerBlocks.doc as RichTextDocument },
+};
+
+/** K-57 · TW-13.39…13.43: поле «Описание» в «Новой задаче» — без селекта стиля. */
+export const TrackerNewTaskField: StoryObj<typeof TrackerField> = {
+  render: (args) => <TrackerField {...args} />,
+  args: { width: 486, content: { type: 'doc', content: [{ type: 'paragraph' }] } },
+};
+
+/** K-57 · NF-07.50: 375 — сокращённая панель над клавиатурой, таблица только просмотр. */
+export const TrackerNarrow: StoryObj<typeof TrackerField> = {
+  render: (args) => <TrackerField {...args} />,
+  args: { width: 343, content: trackerBlocks.doc as RichTextDocument },
 };

@@ -9,6 +9,7 @@ import type { JSONContent } from '@tiptap/core';
 import type { HTMLAttributes } from 'react';
 import type {
   RichTextImageWidth,
+  RichTextProfile,
   RichTextSlashBlock,
   RichTextTextStyle,
   RichTextToolbarAction,
@@ -83,6 +84,11 @@ export interface RichTextLabels {
   mentionEmpty: string;
   mentionLoading: string;
   mentionError: string;
+  /** Подсказка страниц «[[» (K-44): имя списка и состояния. */
+  pageList: string;
+  pageEmpty: string;
+  pageLoading: string;
+  pageError: string;
   /** Пустая строка в правке: «Введите «/», чтобы выбрать блок». */
   placeholder: string;
   /** Панель K-23: имя `toolbar`, стиль текста, кнопки. */
@@ -144,6 +150,31 @@ export interface RichTextEditorProps
   /** Править можно; `false` — чтение тем же компонентом (решение 7). */
   editable?: boolean;
   /**
+   * Профиль схемы (ADR-078, решение 2), задаётся при монтировании: `wiki` (по
+   * умолчанию) — страница вики; `tracker` — описание и комментарий задачи: без
+   * узла «Картинка» и без «Файла» в панели и «/» (десять блоков), вставка срезает
+   * картинку (подпись остаётся текстом), `uploadImage`, `onAttachFile` и
+   * `onDropFiles` не действуют, сбой схемы — по профилю.
+   */
+  profile?: RichTextProfile;
+  /**
+   * Селект «Стиль текста» в панели. `false` — без него (поле «Описание» в «Новой
+   * задаче», ширина 486, TW-13.39…13.43): заголовки — через «/» и `#`. По
+   * умолчанию `true`; на 375 селекта нет и так.
+   */
+  textStyleMenu?: boolean;
+  /**
+   * ⌘/Ctrl+↵ — «Сохранить» или «Отправить» у потребителя (TW-14.90…14.97,
+   * NF-07.45). Без него ⌘/Ctrl+↵ — перенос строки, как прежде.
+   */
+  onSubmit?: () => void;
+  /**
+   * Длина текста в кодовых точках — длина проекции трекера (ADR-078, решения 1 и
+   * 5): при монтировании и после каждой правки. Предел 10 000 и счётчик «10 214 /
+   * 10 000» — у потребителя.
+   */
+  onTextLength?: (length: number) => void;
+  /**
    * Документ после правки — только правки человека и только документа в схеме:
    * открытие страницы и сбой схемы его не вызывают.
    */
@@ -192,6 +223,18 @@ export interface RichTextEditorProps
   onMentionQuery?: (query: string | null) => void;
   mentionOptions?: readonly MentionOption[];
   mentionStatus?: MentionSuggestStatus;
+
+  /**
+   * Набранное после «[[» (ADR-074, решение 6): потребитель ищет страницы и
+   * отдаёт `pageOptions` (`value` — номер страницы, `label` — название, `hint` —
+   * пространство, `meta` — номер), выбор ставит узел `pageRef`. `null` —
+   * подсказка закрылась. Без него подсказки нет, «[[» — текст.
+   */
+  onPageQuery?: (query: string | null) => void;
+  pageOptions?: readonly MentionOption[];
+  pageStatus?: MentionSuggestStatus;
+  /** Сноска под списком страниц: «Показаны первые 20 — уточните запрос». */
+  pageNote?: string;
 
   /**
    * Вид правки (ADR-058): `auto` — от 768 полная панель над текстом, уже —
