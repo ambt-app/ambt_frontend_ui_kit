@@ -46,7 +46,6 @@
           },
           {
             "type": "text",
-            "text": "переезд ",
             "marks": [
               {
                 "type": "link",
@@ -54,22 +53,23 @@
                   "href": "https://wiki.example/p/7"
                 }
               }
-            ]
+            ],
+            "text": "переезд "
           },
           {
             "type": "text",
-            "text": "авторизации",
             "marks": [
-              {
-                "type": "bold"
-              },
               {
                 "type": "link",
                 "attrs": {
                   "href": "https://wiki.example/p/7"
                 }
+              },
+              {
+                "type": "bold"
               }
-            ]
+            ],
+            "text": "авторизации"
           },
           {
             "type": "text",
@@ -77,7 +77,6 @@
           },
           {
             "type": "text",
-            "text": "https://x.example/a",
             "marks": [
               {
                 "type": "link",
@@ -85,7 +84,8 @@
                   "href": "https://x.example/a"
                 }
               }
-            ]
+            ],
+            "text": "https://x.example/a"
           },
           {
             "type": "text",
@@ -95,5 +95,10 @@
       }
     ]
   },
-  "projection": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11], см. [[wiki:128]] и DEV-14.\n\nРанбук — переезд авторизации (https://wiki.example/p/7), адрес https://x.example/a."
+  "projection": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11], см. [[wiki:128]] и DEV-14.\n\nРанбук — переезд авторизации (https://wiki.example/p/7), адрес https://x.example/a.",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
 }

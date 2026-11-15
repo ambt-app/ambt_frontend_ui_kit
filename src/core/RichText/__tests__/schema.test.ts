@@ -34,8 +34,12 @@ describe('rich text schema (core)', () => {
     expect(isRichTextLinkHref(null)).toBe(false);
   });
 
-  it('allows a tab and a new line only in code', () => {
-    expect(isPrintableRichText('a\tb')).toBe(false);
+  // Табуляция — везде, перевод строки — только в коде; U+FFFD — нет
+  // (правила текста Go и кита, ADR-078, решение 6).
+  it('allows a tab anywhere and a new line only in code', () => {
+    expect(isPrintableRichText('a\tb')).toBe(true);
+    expect(isPrintableRichText('a\nb')).toBe(false);
+    expect(isPrintableRichText('a\uFFFDb', true)).toBe(false);
     expect(isPrintableRichText('a\tb\nc', true)).toBe(true);
     expect(isPrintableRichText('a\u0007b', true)).toBe(false);
     expect(isPrintableRichText('a\u2028b')).toBe(false);
@@ -62,7 +66,7 @@ describe('rich text schema (core)', () => {
       ['heading.level'],
     );
     expect(constructs(doc(p(text(''))))).toEqual(['text.empty']);
-    expect(constructs(doc(p(text('a\tb'))))).toEqual(['text.printable']);
+    expect(constructs(doc(p(text('a\nb'))))).toEqual(['text.printable']);
     expect(constructs(doc(p(text('c', [{ type: 'code' }, { type: 'bold' }]))))).toEqual([
       'code+mark',
     ]);

@@ -23,12 +23,12 @@
           },
           {
             "type": "text",
-            "text": "проверку токена",
             "marks": [
               {
                 "type": "bold"
               }
-            ]
+            ],
+            "text": "проверку токена"
           },
           {
             "type": "text",
@@ -36,12 +36,12 @@
           },
           {
             "type": "text",
-            "text": "gateway",
             "marks": [
               {
                 "type": "code"
               }
-            ]
+            ],
+            "text": "gateway"
           },
           {
             "type": "text",
@@ -49,12 +49,12 @@
           },
           {
             "type": "text",
-            "text": "старое",
             "marks": [
               {
                 "type": "strike"
               }
-            ]
+            ],
+            "text": "старое"
           },
           {
             "type": "text",
@@ -62,12 +62,12 @@
           },
           {
             "type": "text",
-            "text": "новое",
             "marks": [
               {
                 "type": "italic"
               }
-            ]
+            ],
+            "text": "новое"
           },
           {
             "type": "text",
@@ -283,5 +283,10 @@
       }
     ]
   },
-  "projection": "Что делаем\n\nПереносим вход: проверку токена берёт gateway; старое и новое.\n\nПлан\n\n[x] Поднять шлюз\n[ ] Перенести проверку\n  и заголовок\n\n> Старый вход не выключаем.\n>\n> Пока пилот:\n>\n> - команда А\n\ncurl -sI https://auth.example/healthz\n# ждём 200\n\n---\n\nСтенд | Адрес\nТест | auth-test.example"
+  "projection": "Что делаем\n\nПереносим вход: проверку токена берёт gateway; старое и новое.\n\nПлан\n\n[x] Поднять шлюз\n[ ] Перенести проверку\n  и заголовок\n\n> Старый вход не выключаем.\n>\n> Пока пилот:\n>\n> - команда А\n\ncurl -sI https://auth.example/healthz\n# ждём 200\n\n---\n\nСтенд | Адрес\nТест | auth-test.example",
+  "checklist": {
+    "total": 2,
+    "done": 1,
+    "items": ["Поднять шлюз", "Перенести проверку\nи заголовок"]
+  }
 }

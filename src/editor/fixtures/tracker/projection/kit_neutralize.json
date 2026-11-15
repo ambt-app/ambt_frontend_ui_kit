@@ -21,12 +21,12 @@
           },
           {
             "type": "text",
-            "text": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]",
             "marks": [
               {
                 "type": "code"
               }
-            ]
+            ],
+            "text": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]"
           },
           {
             "type": "text",
@@ -57,12 +57,12 @@
         "content": [
           {
             "type": "text",
-            "text": "[[wiki:",
             "marks": [
               {
                 "type": "bold"
               }
-            ]
+            ],
+            "text": "[[wiki:"
           },
           {
             "type": "text",
@@ -72,5 +72,10 @@
       }
     ]
   },
-  "projection": "[[task：DEV-1]] и [[wiki：12]] текстом, @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] кодом и узел @[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]\n\n[[task：DEV-2]] @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] [[wiki：3]]\n\n[[wiki：5]]"
+  "projection": "[[task：DEV-1]] и [[wiki：12]] текстом, @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] кодом и узел @[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]\n\n[[task：DEV-2]] @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] [[wiki：3]]\n\n[[wiki：5]]",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
 }

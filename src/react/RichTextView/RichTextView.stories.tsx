@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { type RichTextJSON, richTextFromPlainText } from '../../core/RichText';
-import blocks from '../../editor/fixtures/tracker/blocks.json';
-import checklist from '../../editor/fixtures/tracker/checklist.json';
+import blocks from '../../editor/fixtures/tracker/projection/kit_blocks.json';
+import checklist from './__tests__/checklist.json';
 import type { RichTextViewProps } from './model/types';
 import { RichTextView } from './RichTextView';
 

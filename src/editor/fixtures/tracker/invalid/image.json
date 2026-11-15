@@ -1,4 +1,8 @@
 {
+  "expect": {
+    "path": "content[1]",
+    "construct": "image"
+  },
   "doc": {
     "type": "doc",
     "content": [
@@ -7,22 +11,18 @@
         "content": [
           {
             "type": "text",
-            "text": "Схема:"
+            "text": "до"
           }
         ]
       },
       {
         "type": "image",
         "attrs": {
-          "attachmentId": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21",
+          "attachmentId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
           "width": "full",
-          "caption": "Схема потоков"
+          "caption": "схема"
         }
       }
     ]
-  },
-  "expect": {
-    "path": "content[1]",
-    "construct": "image"
   }
 }

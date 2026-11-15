@@ -1,0 +1,133 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Текст [[wiki:5]] и @[3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f] и [[task:"
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "AMBT-1"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]]"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "bold"
+              }
+            ],
+            "text": "[[wi"
+          },
+          {
+            "type": "text",
+            "text": "ki:7]] склеен"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "[[task:"
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "AMBT-2"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]] собран"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "pageRef",
+            "attrs": {
+              "number": "8"
+            }
+          },
+          {
+            "type": "text",
+            "text": " узел и @"
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f"
+            }
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://x.example/[[wiki:1]]"
+                }
+              }
+            ],
+            "text": "адрес"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "code"
+              }
+            ],
+            "text": "[[wiki:3]]"
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "@[3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f]"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Текст [[wiki：5]] и @［3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f] и [[task：AMBT-1]]\n\n[[wiki：7]] склеен\n\n[[task：AMBT-2]] собран\n\n[[wiki:8]] узел и @@[3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f]\n\nадрес (https://x.example/[[wiki：1]])\n\n[[wiki：3]]\n\n@［3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f]",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
+}

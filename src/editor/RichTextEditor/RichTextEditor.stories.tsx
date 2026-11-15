@@ -2,7 +2,7 @@ import { RICH_TEXT_TRACKER_MAX_LENGTH } from '@ambt-app/ui-kit/react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import all from '../fixtures/all.json';
-import trackerBlocks from '../fixtures/tracker/blocks.json';
+import trackerBlocks from '../fixtures/tracker/projection/kit_blocks.json';
 import type { RichTextDocument, RichTextEditorProps } from './model/types';
 import { RichTextEditor } from './RichTextEditor';
 

@@ -12,9 +12,17 @@ import type { RichTextViewProps } from '../model/types';
 import { RichTextView } from '../RichTextView';
 
 const PERSON = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
-const FIXTURES = join(process.cwd(), 'src/editor/fixtures/tracker');
+/** `blocks` — общая фикстура трекера; `checklist` — своя: чек-листы в цитате и в списке. */
+const FILES: Record<string, string> = {
+  blocks: 'src/editor/fixtures/tracker/projection/kit_blocks.json',
+  checklist: 'src/react/RichTextView/__tests__/checklist.json',
+};
 const fixture = (name: string): RichTextJSON =>
-  (JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8')) as { doc: RichTextJSON }).doc;
+  (
+    JSON.parse(readFileSync(join(process.cwd(), FILES[name] ?? ''), 'utf8')) as {
+      doc: RichTextJSON;
+    }
+  ).doc;
 
 const resolvers: Pick<RichTextViewProps, 'resolvePerson' | 'resolveTask' | 'resolvePage'> = {
   resolvePerson: (id) =>

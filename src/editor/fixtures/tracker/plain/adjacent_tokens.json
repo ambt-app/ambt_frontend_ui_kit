@@ -1,0 +1,38 @@
+{
+  "text": "[[task:[[task:AMBT-1]]]] и [[wiki:[[wiki:5]]]]",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "[[task:"
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "AMBT-1"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]] и [[wiki:"
+          },
+          {
+            "type": "pageRef",
+            "attrs": {
+              "number": "5"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]]"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "[[task：AMBT-1]] и [[wiki:[[wiki:5]]]]"
+}

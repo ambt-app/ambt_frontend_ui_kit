@@ -12,7 +12,6 @@
           },
           {
             "type": "text",
-            "text": "https://wiki.example.com/p/1",
             "marks": [
               {
                 "type": "link",
@@ -20,7 +19,8 @@
                   "href": "https://wiki.example.com/p/1"
                 }
               }
-            ]
+            ],
+            "text": "https://wiki.example.com/p/1"
           },
           {
             "type": "text",
@@ -28,7 +28,6 @@
           },
           {
             "type": "text",
-            "text": "https://x.example/a_(b)",
             "marks": [
               {
                 "type": "link",
@@ -36,7 +35,8 @@
                   "href": "https://x.example/a_(b)"
                 }
               }
-            ]
+            ],
+            "text": "https://x.example/a_(b)"
           },
           {
             "type": "text",
@@ -44,7 +44,6 @@
           },
           {
             "type": "text",
-            "text": "https://ambt.app/tracker/t/DEV-5",
             "marks": [
               {
                 "type": "link",
@@ -52,7 +51,8 @@
                   "href": "https://ambt.app/tracker/t/DEV-5"
                 }
               }
-            ]
+            ],
+            "text": "https://ambt.app/tracker/t/DEV-5"
           },
           {
             "type": "text",
