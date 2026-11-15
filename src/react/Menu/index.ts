@@ -1,8 +1,10 @@
 export { Menu } from './Menu';
+export { MenuGroup } from './MenuGroup';
 export { MenuItem } from './MenuItem';
 export type {
   MenuAnchor,
   MenuCloseReason,
+  MenuGroupProps,
   MenuItemProps,
   MenuItemTone,
   MenuPoint,

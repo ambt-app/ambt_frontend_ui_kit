@@ -10,6 +10,7 @@ import {
   resolveContextMenuInput,
   resolveContextMenuPoint,
   resolveMenuArrowTarget,
+  resolveMenuGroupView,
   resolveMenuInitialFocus,
   resolveMenuItemView,
   resolveMenuPortalTarget,
@@ -381,5 +382,46 @@ describe('Menu core', () => {
     it('does not open for an event a nested menu already took', () => {
       expect(resolveContextMenuPoint(event('mouse', true), null)).toBeNull();
     });
+  });
+});
+
+describe('groups and radio items (K-53)', () => {
+  it('lists radio items with the plain ones and closes on choosing one', () => {
+    const panel = document.createElement('div');
+    const group = document.createElement('div');
+    group.setAttribute('role', 'group');
+    const label = document.createElement('span');
+    label.textContent = 'Поле';
+    group.append(label);
+    for (const text of ['Создана', 'Название']) {
+      const item = document.createElement('button');
+      item.setAttribute('role', 'menuitemradio');
+      item.textContent = text;
+      group.append(item);
+    }
+    const plain = document.createElement('button');
+    plain.setAttribute('role', 'menuitem');
+    plain.textContent = 'Сбросить';
+    panel.append(group, plain);
+
+    expect(listMenuItems(panel).map((node) => node.textContent)).toStrictEqual([
+      'Создана',
+      'Название',
+      'Сбросить',
+    ]);
+    const radio = group.querySelector('button') as HTMLElement;
+    expect(shouldMenuCloseOnClick({ defaultPrevented: false, target: radio }, panel)).toBe(true);
+    expect(shouldMenuCloseOnClick({ defaultPrevented: false, target: label }, panel)).toBe(false);
+  });
+
+  it('switches the group label to the sheet look in a sheet', () => {
+    expect(resolveMenuGroupView({ presentation: 'panel', className: 'org' })).toEqual({
+      className: `${menuClassNames.group} org`,
+      labelClassName: menuClassNames.groupLabel,
+      role: 'group',
+    });
+    expect(resolveMenuGroupView({ presentation: 'sheet' }).labelClassName).toBe(
+      `${menuClassNames.groupLabel} ${menuClassNames.groupLabelSheet}`,
+    );
   });
 });

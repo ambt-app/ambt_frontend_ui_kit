@@ -95,4 +95,16 @@ export interface MenuItemProps {
    * `aria-expanded="false"`, и выбор такого пункта меню не закрывает.
    */
   submenu?: boolean;
+  /**
+   * Пункт выбора (K-53): `false` / `true` — роль `menuitemradio` с `aria-checked`,
+   * колонка 16 слева и ✓ 14 `--accT` у отмеченного. Без пропа — обычный `menuitem`.
+   * Передавайте всем пунктам группы выбора (`MenuGroup`).
+   */
+  checked?: boolean;
+}
+
+/** Группа пунктов выбора с подписью (K-53). Подпись — проп `label` или слот `#label`. */
+export interface MenuGroupProps {
+  /** Подпись группы: «Поле», «Порядок». Она же имя группы. */
+  label?: string;
 }

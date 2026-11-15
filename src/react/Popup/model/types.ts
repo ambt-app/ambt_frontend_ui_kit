@@ -27,10 +27,17 @@ export interface PopupItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
    * Пункт списка выбора (K-07, K-17): `false` — пустая колонка 8 слева, `true` —
    * в ней точка 7 `--accent` и подпись 600. Без пропа колонки нет и раскладка
    * прежняя. Передавайте всем пунктам списка, иначе подписи встанут неровно.
-   * Выбранное несёт только вид: роль остаётся `menuitem`, `menuitemradio` с
-   * `aria-checked` — этап А (`MenuItem.checked`), поэтому `MenuItem` ось не берёт.
+   * Выбранное несёт только вид: роль остаётся `menuitem`; выбор с ролью — `checked`,
+   * поэтому `MenuItem` ось `selected` не берёт.
    */
   selected?: boolean;
+  /**
+   * Пункт выбора меню (K-53): `false` / `true` — роль `menuitemradio` с
+   * `aria-checked`, колонка 16 слева и ✓ 14 `--accT` у отмеченного. Без пропа —
+   * обычный `menuitem`. Передавайте всем пунктам группы выбора (`MenuGroup`),
+   * иначе подписи встанут неровно.
+   */
+  checked?: boolean;
   /** Счётчик задач справа. */
   counter?: number | string;
   /** Ключ доски моноширинным. Не `key`: в React это служебный проп. */

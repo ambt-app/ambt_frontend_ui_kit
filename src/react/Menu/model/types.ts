@@ -110,3 +110,15 @@ export interface MenuItemProps
    */
   submenu?: boolean;
 }
+
+/**
+ * Группа пунктов выбора с подписью (K-53). Роль и `aria-labelledby` компонент
+ * ставит сам, поэтому их нет в типе.
+ */
+export interface MenuGroupProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'aria-labelledby'> {
+  /** Подпись группы: «Поле», «Порядок». Она же имя группы. */
+  label: ReactNode;
+  /** Пункты группы — `MenuItem` с `checked`. */
+  children?: ReactNode;
+}

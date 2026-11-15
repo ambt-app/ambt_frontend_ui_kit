@@ -258,3 +258,41 @@
   font-size: 12px;
   line-height: 1.45;
 }
+
+/* Группа пунктов выбора с подписью (K-53; MenuPanel `task-sort`). Обёртка
+ * раскладки не меняет: пункты стоят так же, как без неё. */
+.ambt-menu__group {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+/* Подпись группы в панели — моно 10.5 капс .08em `--sub`, как заголовок меню,
+ * поля 8 10 4. */
+.ambt-menu__group-label {
+  display: block;
+  padding: 8px 10px 4px;
+  overflow: hidden;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* В листе — `--fl` .1em, как заголовок листа, поля 14 20 6. Первый пункт группы
+ * идёт без линии сверху: его отбивает подпись. */
+.ambt-menu__group-label--sheet {
+  padding: 14px 20px 6px;
+  font-family: var(--fl);
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+
+  & + .ambt-action-sheet__item {
+    border-top: 0;
+  }
+}

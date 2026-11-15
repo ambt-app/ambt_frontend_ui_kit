@@ -122,6 +122,7 @@ export { default as KeyChip } from './KeyChip';
 export type {
   MenuAnchor,
   MenuCloseReason,
+  MenuGroupProps,
   MenuItemProps,
   MenuItemTone,
   MenuPoint,
@@ -129,7 +130,7 @@ export type {
   MenuProps,
   MenuVariant,
 } from './Menu';
-export { Menu, MenuItem, useContextMenuPoint } from './Menu';
+export { Menu, MenuGroup, MenuItem, useContextMenuPoint } from './Menu';
 export type {
   ModalInitialFocus,
   ModalMetaTone,
@@ -155,6 +156,8 @@ export type {
   SheetPresentation,
 } from './Select';
 export { default as Select } from './Select';
+export type { SelectButtonProps, SelectButtonSize } from './SelectButton';
+export { default as SelectButton } from './SelectButton';
 export { default as Separator } from './Separator';
 export type { SkeletonProps, SkeletonShape } from './Skeleton';
 export { default as Skeleton } from './Skeleton';

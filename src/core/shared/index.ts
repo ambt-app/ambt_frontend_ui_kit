@@ -10,6 +10,9 @@ export {
 } from './clipboard';
 export { hasContent } from './content';
 export {
+  type CheckSlotView,
+  checkClassNames,
+  resolveCheckSlotView,
   resolveSelectionSlotView,
   type SelectionSlotView,
   selectionClassNames,
