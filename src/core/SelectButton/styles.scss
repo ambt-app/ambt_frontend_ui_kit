@@ -19,6 +19,9 @@
   min-height: 40px;
   margin: 0;
   padding: 9px 32px 9px 12px;
+  /* Без сброса WebKit (iOS) рисует системную кнопку поверх рамки и подложки —
+   * как у `.ambt-button`. */
+  appearance: none;
   border: var(--bw) solid var(--line);
   border-radius: var(--ri);
   background: var(--s2);
