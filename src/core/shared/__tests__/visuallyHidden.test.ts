@@ -36,6 +36,8 @@ const HIDDEN_WITH_ANCHOR: Record<string, { file: string; anchor: string | null }
   '.ambt-mention__status--hidden': { file: 'MentionSuggest', anchor: '.ambt-mention' },
   // Кнопка выхода листа живёт внутри листа, а он `position: fixed`.
   '.ambt-sheet__exit': { file: 'ActionSheet', anchor: '.ambt-sheet' },
+  // Паузы доступного имени строки уведомления (K-15): строка-кнопка — relative.
+  '.ambt-notification-row__pause': { file: 'NotificationRow', anchor: '.ambt-notification-row' },
   // Крестик модалки — внутри `<dialog>`: модальный диалог браузер сам ставит
   // `position: fixed` в верхний слой, своего правила у кита для этого нет.
   '.ambt-modal__close @media (max-width: 767px)': { file: 'Modal', anchor: null },

@@ -34,6 +34,8 @@ describe('Avatar styles', () => {
     [avatarClassNames.size26, '26px', '9px'],
     [avatarClassNames.size28, '28px', '9.5px'],
     [avatarClassNames.size30, '30px', '10px'],
+    // K-15: актёр в строке уведомления — 32, инициалы 10.5px.
+    [avatarClassNames.size32, '32px', '10.5px'],
     [avatarClassNames.size64, '64px', '22px'],
     [avatarClassNames.size76, '76px', '26px'],
   ])('%s — сторона %s, кегль %s', (className, side, fontSize) => {

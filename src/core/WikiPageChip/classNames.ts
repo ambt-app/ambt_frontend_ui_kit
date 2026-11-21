@@ -6,6 +6,8 @@
  */
 export const wikiPageChipClassNames = {
   root: 'ambt-wiki-page-chip',
+  /** Компактный размер (K-15): чип в отрывке строки уведомления. */
+  compact: 'ambt-wiki-page-chip--compact',
   /** Пунктир и --sub: в корзине, архивное пространство, нет доступа, удалена. */
   off: 'ambt-wiki-page-chip--off',
   icon: 'ambt-wiki-page-chip__icon',

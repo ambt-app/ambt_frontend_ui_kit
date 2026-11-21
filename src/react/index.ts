@@ -100,6 +100,13 @@ export type {
 export { AttachmentRow } from './AttachmentRow';
 export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { Avatar } from './Avatar';
+export type {
+  AvatarStackPerson,
+  AvatarStackProps,
+  AvatarStackRing,
+  AvatarStackSize,
+} from './AvatarStack';
+export { AvatarStack } from './AvatarStack';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { Badge } from './Badge';
 export type { BannerProps, BannerTone } from './Banner';
@@ -184,6 +191,14 @@ export type {
 } from './Modal';
 export { Modal } from './Modal';
 export type {
+  NotificationRowAvatar,
+  NotificationRowProduct,
+  NotificationRowProps,
+  NotificationRowTask,
+  NotificationRowTaskType,
+} from './NotificationRow';
+export { NotificationRow } from './NotificationRow';
+export type {
   PersonCardMoreProps,
   PersonCardProps,
   PersonCardSectionProps,
@@ -245,6 +260,7 @@ export type { TabsDot, TabsItem, TabsProps, TabsVariant } from './Tabs';
 export { Tabs } from './Tabs';
 export type {
   TaskChipProps,
+  TaskChipSize,
   TaskChipStatusTone,
   TaskChipType,
   TaskChipUnavailable,
@@ -279,5 +295,9 @@ export type { UploadZoneProps } from './UploadZone';
 export { UploadZone } from './UploadZone';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
 export { VersionList } from './VersionList';
-export type { WikiPageChipProps, WikiPageChipUnavailable } from './WikiPageChip';
+export type {
+  WikiPageChipProps,
+  WikiPageChipSize,
+  WikiPageChipUnavailable,
+} from './WikiPageChip';
 export { WikiPageChip } from './WikiPageChip';

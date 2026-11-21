@@ -133,3 +133,25 @@
     color: var(--ink);
   }
 }
+
+/* Сегменты обычным шрифтом — «Непрочитанные · Все» панели уведомлений
+ * (NotifPanel, NF-11.1…11.4): контейнер сегментного ряда, пункт —
+ * `font-size:12.5px;padding:5px 10px` основной гарнитурой без капса и трекинга,
+ * выбранный — 600 на поверхности. На ≤ 767 поля 10 14: высота ряда — цель 44. */
+.ambt-tabs--segmented-plain > .ambt-tabs__tab {
+  padding: 5px 10px;
+  font-family: var(--fb);
+  font-size: 12.5px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ambt-tabs--segmented-plain > .ambt-tabs__tab--active {
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .ambt-tabs--segmented-plain > .ambt-tabs__tab {
+    padding: 10px 14px;
+  }
+}

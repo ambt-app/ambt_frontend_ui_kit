@@ -99,3 +99,16 @@ export const WithDisabled: Story = {
   },
   render: (args) => <Demo {...args} initial="boards" />,
 };
+
+/** Сегменты обычным шрифтом — «Непрочитанные · Все» панели уведомлений (NF-11.1). */
+export const SegmentedPlain: Story = {
+  args: {
+    items: [
+      { id: 'unread', label: 'Непрочитанные' },
+      { id: 'all', label: 'Все' },
+    ],
+    label: 'Показать',
+    variant: 'segmented-plain',
+  },
+  render: (args) => <Demo {...args} initial="unread" />,
+};

@@ -96,3 +96,14 @@ describe('resolveTaskChipLabel', () => {
     ).toBe('SEC-2 · Нет доступа');
   });
 });
+
+describe('resolveTaskChipView — size', () => {
+  it('adds the compact class only for the compact size', () => {
+    expect(resolveTaskChipView({ hasTitle: true, hasStatus: false }).rootClassName).toBe(
+      taskChipClassNames.root,
+    );
+    expect(
+      resolveTaskChipView({ size: 'compact', hasTitle: true, hasStatus: false }).rootClassName,
+    ).toBe(`${taskChipClassNames.root} ${taskChipClassNames.compact}`);
+  });
+});
