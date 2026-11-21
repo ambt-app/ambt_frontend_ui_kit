@@ -7,6 +7,8 @@ export const richTextClassNames = {
   root: 'ambt-rich-text',
   rootReadOnly: 'ambt-rich-text--read-only',
   rootCompact: 'ambt-rich-text--compact',
+  /** Плотный текст полей трекера 13.5 (K-55, K-57; ADR-078). */
+  rootTracker: 'ambt-rich-text--tracker',
   toolbarBar: 'ambt-rich-text__toolbar-bar',
   toolbarDock: 'ambt-rich-text__toolbar-dock',
   toolbar: 'ambt-rich-text__toolbar',
@@ -44,6 +46,10 @@ export const richTextClassNames = {
   dropCursor: 'ambt-rich-text__dropcursor',
   tableLock: 'ambt-rich-text__table-lock',
   content: 'ambt-rich-text__content',
+  /** Флажок пункта, который не отметить: чужой комментарий, нет права (K-55). */
+  checkReadOnly: 'ambt-rich-text__check--read-only',
+  /** Флажок задачи в архиве: как только показ, бледнее. */
+  checkDisabled: 'ambt-rich-text__check--disabled',
   error: 'ambt-rich-text__error',
   mention: 'ambt-rich-text__mention',
   mentionFormer: 'ambt-rich-text__mention--former',

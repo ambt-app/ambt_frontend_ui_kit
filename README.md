@@ -96,6 +96,30 @@ K-57 на стр. 08 «Дизайн Ambt», экраны TW-14.90…14.97, NF-07
   вычищает U+FFFD. Фикстуры `src/editor/fixtures/tracker/` — копия `doc/testdata/tracker` из
   `ambt_proto` целиком: правится там, копируется сюда.
 
+### Показ без редактора и прогресс чек-листа (K-55, K-56; ADR-078, решения 8 и 9; AMBT-274)
+
+Кадры K-55 и K-56 на стр. 08, экраны TW-14.81…14.89, NF-07.44…07.49, TW-10.27, TW-02.36…02.37,
+TW-21.71…21.73.
+
+- **`RichTextView`** (`./react`) — обходит JSON документа и строит элементы React: без TipTap и без
+  вставки HTML; классы и теги — те же, что у `RichTextEditor` в чтении. Ссылки — только http(s), новая
+  вкладка, `rel="noopener noreferrer"`. Чипы — `TaskChip` и `WikiPageChip` по `resolveTask` и
+  `resolvePage` (`null` — ключ или токен текстом), упоминания — по `resolvePerson` и `onOpenPerson`, как
+  у редактора. Старый текст — `content={richTextFromPlainText(text)}`. Картинок показ не рисует.
+  - Флажки: с `onToggleTaskItem(index, checked, text)` отмечаются (`index` — номер пункта в документе,
+    `text` — проекция пункта без маркера, её сверяет сервер). `taskItems="readOnly"` (чужой комментарий)
+    и `"disabled"` (архив, .55) — `aria-disabled`, в обходе Tab, хвост имени — `taskItemsNote`.
+    Имя флажка — текст пункта; у пустого — `labels.emptyTaskItem` с номером («Пустой пункт 5»).
+  - `profile="tracker"` — плотный текст полей трекера (13.5, заголовки 18 / 16 / 14); тот же класс
+    `ambt-rich-text--tracker` получает `RichTextEditor` с `profile="tracker"`.
+- **`ChecklistProgress`** (`./react`) — `variant="badge"`: значок «3/5», `role="img"`; `variant="bar"`:
+  строка «3 из 5» с полосой 64, `role="progressbar"`. Без пунктов ничего не рисует. Когда отмечены все —
+  тон «готово»: значок и полоса --ok, число --ink 500. Подпись `label` и текст `text` — от потребителя.
+- **`richTextTaskItems(doc)`** и **`countRichTextChecklist(doc)`** — пункты в порядке обхода и
+  `{done, total}` (`checklist_done` / `checklist_total`). Сверка с Go — поле `checklist` в
+  `fixtures/tracker/projection/*.json`.
+- Вес (min + gzip, без React): `RichTextView` с чипами — около 5 КБ; `./editor` с TipTap — около 175 КБ.
+
 ### Уведомления: стопка аватаров и строка уведомления (K-13, K-15)
 
 Колокольчик и наблюдатели (ADR-065; задача AMBT-293). Кадры K-13 и K-15 на стр. 08 «Дизайн Ambt»,

@@ -3,12 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkRichTextDocument,
+  countRichTextChecklist,
   findRichTextTaskKeys,
   type RichTextIssue,
   type RichTextJSON,
+  type RichTextTaskItem,
   richTextFromPlainText,
   richTextLength,
   richTextProjection,
+  richTextTaskItems,
 } from '..';
 
 /**
@@ -26,6 +29,7 @@ interface Fixture {
   text?: string;
   doc: RichTextJSON;
   projection: string;
+  checklist?: { total: number; done: number; items: string[] };
 }
 
 const plain = list('plain');
@@ -46,6 +50,16 @@ describe('tracker fixtures (ADR-078)', () => {
   it.each([...plain, ...projections])('%s: projection', (file) => {
     const { doc, projection } = read<Fixture>(file);
     expect(richTextProjection(doc)).toBe(projection);
+  });
+
+  // Пункты чек-листа: порядок обхода — `index` отметки, текст — то, что сверяет
+  // сервер (решение 8); прогресс — `checklist_done` / `checklist_total`.
+  it.each(projections.filter((file) => read<Fixture>(file).checklist))('%s: checklist', (file) => {
+    const { doc, checklist } = read<Fixture>(file);
+    expect({
+      ...countRichTextChecklist(doc),
+      items: richTextTaskItems(doc).map((item: RichTextTaskItem) => item.text),
+    }).toEqual(checklist);
   });
 
   it.each(plain)('%s: FromPlainText', (file) => {
@@ -131,5 +145,57 @@ describe('richTextLength', () => {
   it('counts code points, as the server does', () => {
     expect(richTextLength('я😀')).toBe(2);
     expect('я😀'.length).toBe(3);
+  });
+});
+
+// Ожидания посчитаны `doc.ChecklistItem` и `doc.Projection` Go-пакета на тех же
+// документах (ADR-078, решения 1 и 8): текст пункта нормализуется, как вся
+// проекция, а пустой абзац внутри пункта пропускается — иначе отметка такого
+// пункта получила бы `409` от сервера (ревью #134).
+describe('checklist item text and projection — edges, as in Go', () => {
+  const t = (text: string): RichTextJSON => ({ type: 'text', text });
+  const br: RichTextJSON = { type: 'hardBreak' };
+  const p = (...content: RichTextJSON[]): RichTextJSON =>
+    content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
+  const task = (...content: RichTextJSON[]): RichTextJSON => ({
+    type: 'doc',
+    content: [
+      {
+        type: 'taskList',
+        content: [{ type: 'taskItem', attrs: { checked: false }, content }],
+      },
+    ],
+  });
+
+  it.each([
+    [
+      'a trailing line break',
+      task(p(t('купить молоко'), br)),
+      'купить молоко',
+      '[ ] купить молоко',
+    ],
+    ['spaces around', task(p(t('  купить молоко  '))), 'купить молоко', '[ ]   купить молоко'],
+    [
+      'three breaks and an empty paragraph',
+      task(p(t('a'), br, br, br, t('b')), p(), p(t('c'))),
+      'a\n\nb\nc',
+      '[ ] a\n\n  b\n  c',
+    ],
+  ])('%s', (_name, doc, text, projection) => {
+    expect(richTextTaskItems(doc).map((item) => item.text)).toEqual([text]);
+    expect(richTextProjection(doc)).toBe(projection);
+  });
+
+  it('skips an empty paragraph inside a list item', () => {
+    const doc: RichTextJSON = {
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [{ type: 'listItem', content: [p(t('a')), p(), p(t('b'))] }],
+        },
+      ],
+    };
+    expect(richTextProjection(doc)).toBe('- a\n  b');
   });
 });

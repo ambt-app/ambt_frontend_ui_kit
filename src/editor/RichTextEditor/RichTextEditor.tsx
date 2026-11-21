@@ -150,7 +150,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const openLinkRef = useRef<() => void>(() => undefined);
   const root = useRef<HTMLDivElement>(null);
   const slashId = useId();
-  const view = resolveRichTextView({ editable, invalid, className });
+  const view = resolveRichTextView({ editable, invalid, className, profile });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
   /** Высота сокращённой панели над клавиатурой; без неё — 0. */

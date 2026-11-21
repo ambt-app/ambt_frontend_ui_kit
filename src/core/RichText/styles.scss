@@ -978,3 +978,118 @@ button.ambt-rich-text__image-picture {
 .ambt-rich-text:has(.ambt-rich-text__drop-line) .ambt-rich-text__dropcursor {
   display: none;
 }
+
+/* Флажок, который не отметить (K-55): чужой комментарий или нет права — без
+ * заливки, отмеченный — --sub с галочкой --bgS; задача в архиве — то же, .55
+ * (TaskText.dc.html, `CHK` ro / off). */
+.ambt-rich-text__content ul[data-type='taskList'] input {
+  &.ambt-rich-text__check--read-only,
+  &.ambt-rich-text__check--disabled {
+    background: transparent;
+    cursor: default;
+
+    &:checked {
+      border-color: var(--sub);
+      background: var(--sub);
+
+      &::after {
+        background: var(--bgS);
+      }
+    }
+  }
+
+  &.ambt-rich-text__check--disabled {
+    opacity: 0.55;
+  }
+}
+
+/* Тач: зона нажатия флажка 32 (TaskText.dc.html `cbS`), раскладка строки не
+ * меняется — поля съедаются отрицательным отступом. */
+@media (pointer: coarse) {
+  .ambt-rich-text__content ul[data-type='taskList'] > li > label {
+    margin: -4px -7px -7px;
+    padding: 7px;
+  }
+}
+
+/* Поля трекера (K-55, K-57; TaskText.dc.html): описание шторки и комментарий —
+ * текст 13.5/1.6, заголовки 18 / 16 / 14, блоки через 8, таблица 13. */
+.ambt-rich-text--tracker .ambt-rich-text__content {
+  p,
+  li {
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  /* Отступ — только у блоков верхнего уровня и цитаты: у абзаца в пункте,
+   * ячейке и последнего в цитате его нет, как у вики. */
+  > p,
+  > ul,
+  > ol,
+  blockquote > p {
+    margin: 0 0 8px;
+  }
+
+  > :last-child,
+  blockquote > p:last-child {
+    margin-bottom: 0;
+  }
+
+  h2 {
+    margin: 14px 0 6px;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  h3 {
+    margin: 12px 0 6px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  h4 {
+    margin: 10px 0 4px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  li + li {
+    margin-top: 2px;
+  }
+
+  ul[data-type='taskList'] > li {
+    gap: 8px;
+  }
+
+  code {
+    font-size: 12.5px;
+  }
+
+  blockquote {
+    margin: 0 0 8px;
+    padding-left: 14px;
+  }
+
+  pre {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+
+  hr {
+    margin: 12px 0;
+  }
+
+  .tableWrapper {
+    margin: 0 0 8px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    padding: 6px 10px;
+  }
+}

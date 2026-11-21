@@ -1,0 +1,187 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "taskList",
+        "content": [
+          {
+            "type": "taskItem",
+            "attrs": {
+              "checked": true
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Поднять шлюз на стенде"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "taskItem",
+            "attrs": {
+              "checked": false
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Перенести "
+                  },
+                  {
+                    "type": "text",
+                    "text": "проверку",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " токена"
+                  },
+                  {
+                    "type": "hardBreak"
+                  },
+                  {
+                    "type": "text",
+                    "text": "и заголовок"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "taskItem",
+            "attrs": {
+              "checked": false
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Закрыть "
+                  },
+                  {
+                    "type": "taskRef",
+                    "attrs": {
+                      "key": "DEV-31"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "второй абзац"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "blockquote",
+        "content": [
+          {
+            "type": "taskList",
+            "content": [
+              {
+                "type": "taskItem",
+                "attrs": {
+                  "checked": true
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "[[wiki:5]] в цитате"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "bulletList",
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "этап"
+                  }
+                ]
+              },
+              {
+                "type": "taskList",
+                "content": [
+                  {
+                    "type": "taskItem",
+                    "attrs": {
+                      "checked": false
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "[x] Поднять шлюз на стенде\n[ ] Перенести проверку токена\n  и заголовок\n[ ] Закрыть DEV-31\n  второй абзац\n\n> [x] [[wiki：5]] в цитате\n\n- этап\n  [ ]",
+  "taskItems": [
+    {
+      "checked": true,
+      "text": "Поднять шлюз на стенде"
+    },
+    {
+      "checked": false,
+      "text": "Перенести проверку токена\nи заголовок"
+    },
+    {
+      "checked": false,
+      "text": "Закрыть DEV-31\nвторой абзац"
+    },
+    {
+      "checked": true,
+      "text": "[[wiki：5]] в цитате"
+    },
+    {
+      "checked": false,
+      "text": ""
+    }
+  ],
+  "checklist": {
+    "done": 2,
+    "total": 5
+  }
+}

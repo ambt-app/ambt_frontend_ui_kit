@@ -77,13 +77,15 @@ export {
 } from '../core';
 // Документ и простой текст трекера (ADR-078, решения 1 и 3): без TipTap —
 // проекция, длина и старый текст нужны и показу, и полю правки.
-export type { RichTextJSON, RichTextProfile } from '../core/RichText';
+export type { RichTextJSON, RichTextProfile, RichTextTaskItem } from '../core/RichText';
 export {
+  countRichTextChecklist,
   findRichTextTaskKeys,
   RICH_TEXT_TRACKER_MAX_LENGTH,
   richTextFromPlainText,
   richTextLength,
   richTextProjection,
+  richTextTaskItems,
 } from '../core/RichText';
 export type {
   ActionSheetItemProps,
@@ -130,6 +132,8 @@ export type { CardActionsProps, CardProps, CardTitleTag } from './Card';
 export { Card, CardActions } from './Card';
 export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
+export type { ChecklistProgressProps, ChecklistProgressVariant } from './ChecklistProgress';
+export { ChecklistProgress } from './ChecklistProgress';
 export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { CodeBlockProps } from './CodeBlock';
@@ -216,6 +220,15 @@ export type { ProgressBarProps, ProgressBarSize, ProgressBarTone } from './Progr
 export { ProgressBar } from './ProgressBar';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
+export type {
+  RichTextViewLabels,
+  RichTextViewPage,
+  RichTextViewPerson,
+  RichTextViewProps,
+  RichTextViewTask,
+  RichTextViewTaskItems,
+} from './RichTextView';
+export { RichTextView } from './RichTextView';
 export type {
   SelectDropdownAlign,
   SelectDropdownWidth,
