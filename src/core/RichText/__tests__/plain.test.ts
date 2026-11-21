@@ -1,0 +1,135 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  checkRichTextDocument,
+  findRichTextTaskKeys,
+  type RichTextIssue,
+  type RichTextJSON,
+  richTextFromPlainText,
+  richTextLength,
+  richTextProjection,
+} from '..';
+
+/**
+ * Общие фикстуры с Go-пакетом: копия `doc/testdata/tracker` из `ambt_proto`
+ * целиком (ADR-078, решение 6). Правила — README там же.
+ */
+const DIR = join(process.cwd(), 'src/editor/fixtures/tracker');
+const list = (folder: string): string[] =>
+  readdirSync(join(DIR, folder))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => `${folder}/${file}`);
+const read = <T>(file: string): T => JSON.parse(readFileSync(join(DIR, file), 'utf8')) as T;
+
+interface Fixture {
+  text?: string;
+  doc: RichTextJSON;
+  projection: string;
+}
+
+const plain = list('plain');
+const projections = list('projection');
+const invalid = list('invalid');
+
+describe('tracker fixtures (ADR-078)', () => {
+  it('has plain-text, projection and refusal cases', () => {
+    expect(plain.length).toBeGreaterThanOrEqual(20);
+    expect(projections.length).toBeGreaterThanOrEqual(10);
+    expect(invalid.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each([...plain, ...projections])('%s: the document is in the tracker profile', (file) => {
+    expect(checkRichTextDocument(read<Fixture>(file).doc, { profile: 'tracker' })).toEqual([]);
+  });
+
+  it.each([...plain, ...projections])('%s: projection', (file) => {
+    const { doc, projection } = read<Fixture>(file);
+    expect(richTextProjection(doc)).toBe(projection);
+  });
+
+  it.each(plain)('%s: FromPlainText', (file) => {
+    const { text, doc } = read<Fixture>(file);
+    expect(richTextFromPlainText(text ?? '')).toEqual(doc);
+  });
+
+  // Отказ записи в профиле трекера. Путь — тот же, что у Go; имя конструкции
+  // у текста кит пишет по-своему (`text.printable` против `text`).
+  it.each(invalid)('%s is refused in the tracker profile', (file) => {
+    const { doc, expect: refusal } = read<{ doc: RichTextJSON; expect: RichTextIssue }>(file);
+    const issues = checkRichTextDocument(doc, { profile: 'tracker' });
+    expect(issues.map((issue) => issue.path)).toContain(refusal.path);
+    if (refusal.construct === 'image') {
+      expect(checkRichTextDocument(doc)).toEqual([]);
+    }
+  });
+});
+
+describe('richTextFromPlainText', () => {
+  // Круг «старый текст → документ → проекция» — тождество на нормализованном
+  // тексте (решение 1), кроме `[[task:KEY]]`: он печатается голым ключом.
+  it.each([
+    'одна строка',
+    'строка\nперенос\n\nабзац',
+    '  края  \n\n\n\nсхлопнуты  ',
+    '**не жирный** и # не заголовок',
+  ])('round-trips %j', (text) => {
+    const norm = (value: string) => value.replace(/\n{3,}/g, '\n\n').trim();
+    expect(richTextProjection(richTextFromPlainText(text))).toBe(norm(text));
+  });
+
+  it('keeps an empty text as one empty paragraph', () => {
+    expect(richTextFromPlainText('  \n\n ')).toEqual({
+      type: 'doc',
+      content: [{ type: 'paragraph' }],
+    });
+  });
+
+  it('leaves a link longer than 2048 as text', () => {
+    const url = `https://x.example/${'a'.repeat(2048)}`;
+    expect(richTextFromPlainText(url).content?.[0]?.content).toEqual([{ type: 'text', text: url }]);
+  });
+});
+
+describe('findRichTextTaskKeys', () => {
+  const keys = (text: string) =>
+    findRichTextTaskKeys(text).map(({ start, end }) => text.slice(start, end));
+
+  it('finds keys on word boundaries, as the Go canonicalization does', () => {
+    expect(keys('DEV-1, (OPS-22) XDEV-3 DEV-4a a_DEV-5 a-DEV-6 ДЕВ-7 DEV-012')).toEqual([
+      'DEV-1',
+      'OPS-22',
+      'XDEV-3',
+      'DEV-6',
+    ]);
+  });
+
+  it('does not shorten a key followed by a digit', () => {
+    expect(keys('DEV-1234567890123456789')).toEqual([]);
+  });
+
+  it('counts positions in UTF-16 after astral characters', () => {
+    const text = '😀 DEV-9';
+    expect(findRichTextTaskKeys(text)).toEqual([{ start: 3, end: 8 }]);
+  });
+});
+
+describe('richTextProjection', () => {
+  it('neutralizes token-like text but not node tokens', () => {
+    const doc = richTextFromPlainText('[[wiki:1]] как узел');
+    expect(richTextProjection(doc)).toBe('[[wiki:1]] как узел');
+    expect(
+      richTextProjection({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: '[[wiki:1]] текстом' }] }],
+      }),
+    ).toBe('[[wiki：1]] текстом');
+  });
+});
+
+describe('richTextLength', () => {
+  it('counts code points, as the server does', () => {
+    expect(richTextLength('я😀')).toBe(2);
+    expect('я😀'.length).toBe(3);
+  });
+});

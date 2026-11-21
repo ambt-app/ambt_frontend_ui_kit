@@ -1,0 +1,66 @@
+{
+  "text": "Ссылка https://ambt.app/tracker/t/AMBT-1, и (см. https://ru.wikipedia.org/wiki/Ссылка_(значения)). HTTPS://UPPER.example/ и https:// и http://x.y/path?q=1&b=2.",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ссылка "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://ambt.app/tracker/t/AMBT-1"
+                }
+              }
+            ],
+            "text": "https://ambt.app/tracker/t/AMBT-1"
+          },
+          {
+            "type": "text",
+            "text": ", и (см. "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://ru.wikipedia.org/wiki/Ссылка_(значения)"
+                }
+              }
+            ],
+            "text": "https://ru.wikipedia.org/wiki/Ссылка_(значения)"
+          },
+          {
+            "type": "text",
+            "text": "). HTTPS://UPPER.example/ и https:// и "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "http://x.y/path?q=1&b=2"
+                }
+              }
+            ],
+            "text": "http://x.y/path?q=1&b=2"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Ссылка https://ambt.app/tracker/t/AMBT-1, и (см. https://ru.wikipedia.org/wiki/Ссылка_(значения)). HTTPS://UPPER.example/ и https:// и http://x.y/path?q=1&b=2."
+}

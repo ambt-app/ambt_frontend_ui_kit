@@ -75,6 +75,16 @@ export {
   withEntityDrawerParam,
   writeAppearance,
 } from '../core';
+// Документ и простой текст трекера (ADR-078, решения 1 и 3): без TipTap —
+// проекция, длина и старый текст нужны и показу, и полю правки.
+export type { RichTextJSON, RichTextProfile } from '../core/RichText';
+export {
+  findRichTextTaskKeys,
+  RICH_TEXT_TRACKER_MAX_LENGTH,
+  richTextFromPlainText,
+  richTextLength,
+  richTextProjection,
+} from '../core/RichText';
 export type {
   ActionSheetItemProps,
   ActionSheetItemTone,

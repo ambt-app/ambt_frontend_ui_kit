@@ -1,0 +1,39 @@
+{
+  "text": "# 1 — сначала логи *gateway*, потом DNS.\n- [ ] перевыпустить сертификат\n1. не список\n> не цитата",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "# 1 — сначала логи *gateway*, потом DNS."
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "- [ ] перевыпустить сертификат"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "1. не список"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "> не цитата"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "# 1 — сначала логи *gateway*, потом DNS.\n- [ ] перевыпустить сертификат\n1. не список\n> не цитата"
+}

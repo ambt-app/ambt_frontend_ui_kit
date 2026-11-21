@@ -3,7 +3,7 @@
 // попадает в синглтон хоста. Компоненты кита отсюда импортируются как
 // `@ambt-app/ui-kit/react`: в сборке это внешний импорт, и в Module Federation
 // редактор получает копию кита от хоста, а не вторую.
-export type { RichTextIssue, RichTextJSON } from '../core/RichText';
+export type { RichTextIssue, RichTextJSON, RichTextProfile } from '../core/RichText';
 export { checkRichTextDocument } from '../core/RichText';
 export type {
   RichTextDocument,

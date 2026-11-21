@@ -1,0 +1,28 @@
+{
+  "text": "[[wiki：12]], [[task：DEV-3]] и @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] — текст; @[0192F1C4-7A1E-7C3E-9D2B-5B1F0E3A9C11] тоже.",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "[[wiki：12]], [[task："
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-3"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]] и @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] — текст; @[0192F1C4-7A1E-7C3E-9D2B-5B1F0E3A9C11] тоже."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "[[wiki：12]], [[task：DEV-3]] и @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] — текст; @[0192F1C4-7A1E-7C3E-9D2B-5B1F0E3A9C11] тоже."
+}

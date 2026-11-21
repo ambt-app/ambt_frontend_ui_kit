@@ -1,0 +1,23 @@
+{
+  "expect": {
+    "path": "content[0].content[0].text",
+    "construct": "text"
+  },
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "\ufeffcode"
+          }
+        ]
+      }
+    ]
+  }
+}

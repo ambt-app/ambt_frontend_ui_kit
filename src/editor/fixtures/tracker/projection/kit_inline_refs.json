@@ -1,0 +1,104 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11"
+            }
+          },
+          {
+            "type": "text",
+            "text": ", см. "
+          },
+          {
+            "type": "pageRef",
+            "attrs": {
+              "number": "128"
+            }
+          },
+          {
+            "type": "text",
+            "text": " и "
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-14"
+            }
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ранбук — "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://wiki.example/p/7"
+                }
+              }
+            ],
+            "text": "переезд "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://wiki.example/p/7"
+                }
+              },
+              {
+                "type": "bold"
+              }
+            ],
+            "text": "авторизации"
+          },
+          {
+            "type": "text",
+            "text": ", адрес "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://x.example/a"
+                }
+              }
+            ],
+            "text": "https://x.example/a"
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11], см. [[wiki:128]] и DEV-14.\n\nРанбук — переезд авторизации (https://wiki.example/p/7), адрес https://x.example/a.",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
+}
