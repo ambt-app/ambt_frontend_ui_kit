@@ -288,9 +288,7 @@ const children = (node: RichTextJSON): readonly RichTextJSON[] => node.content ?
 
 /** Строки пункта: первая — с маркером, остальные — с отступом в два пробела. */
 const itemLines = (marker: string, item: RichTextJSON): string => {
-  const [first, ...rest] = children(item);
-  const head = first ? blockText(first) : '';
-  const body = [head, ...rest.map(blockText)].join('\n');
+  const body = joinBlocks(children(item), '\n');
   return body
     .split('\n')
     .map((line, index) => (index === 0 ? `${marker}${line}` : line === '' ? '' : `  ${line}`))
@@ -340,7 +338,22 @@ const blockText = (node: RichTextJSON): string => {
   }
 };
 
-const blocksText = (nodes: readonly RichTextJSON[]): string => nodes.map(blockText).join('\n\n');
+/**
+ * Блоки через разделитель; блок с пустой проекцией (пустой абзац) пропускается —
+ * как `projectBlocks` Go-пакета: иначе пустой абзац в пункте или цитате давал бы
+ * лишнюю пустую строку, которой нет у сервера.
+ */
+function joinBlocks(nodes: readonly RichTextJSON[], separator: string): string {
+  return nodes
+    .map(blockText)
+    .filter((text) => text !== '')
+    .join(separator);
+}
+
+const blocksText = (nodes: readonly RichTextJSON[]): string => joinBlocks(nodes, '\n\n');
+
+/** Нормализация решения 1: три и больше `\n` — два, края без пробелов (`finalize` Go). */
+const finalize = (text: string): string => text.replace(/\n{3,}/g, '\n\n').trim();
 
 /**
  * Текстовая проекция документа трекера (ADR-078, решение 1), близнец
@@ -360,16 +373,15 @@ const blocksText = (nodes: readonly RichTextJSON[]): string => nodes.map(blockTe
  * - три и больше переводов строки подряд — два, края текста без пробелов.
  */
 export const richTextProjection = (doc: RichTextJSON): string =>
-  blocksText(children(doc))
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  finalize(blocksText(children(doc)));
 
 /** Пункт чек-листа: отмечен ли и его текст в проекции без маркера. */
 export interface RichTextTaskItem {
   checked: boolean;
   /**
    * Проекция пункта без собственного маркера `[ ] ` / `[x] ` (ADR-078, решение 8):
-   * абзацы пункта через `\n`, без отступов. Её сверяет сервер при отметке.
+   * абзацы пункта через `\n`, без отступов, с нормализацией проекции. Её сверяет
+   * сервер при отметке.
    */
   text: string;
 }
@@ -384,7 +396,9 @@ export const richTextTaskItems = (doc: RichTextJSON): RichTextTaskItem[] => {
     if (node.type === 'taskItem') {
       items.push({
         checked: node.attrs?.checked === true,
-        text: children(node).map(blockText).join('\n'),
+        // Та же нормализация, что у всей проекции: `ChecklistItem` сервера
+        // сравнивает именно её, перенос в конце или пробелы по краям дали бы `409`.
+        text: finalize(joinBlocks(children(node), '\n')),
       });
       return;
     }
