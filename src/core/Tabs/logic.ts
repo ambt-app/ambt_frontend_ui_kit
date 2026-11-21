@@ -12,6 +12,8 @@ import type {
 const variantClass: Record<TabsVariant, string> = {
   underline: tabsClassNames.underline,
   segmented: tabsClassNames.segmented,
+  // Обычный шрифт — вариант сегментного: рамку и подложку держит его правило.
+  'segmented-plain': `${tabsClassNames.segmented} ${tabsClassNames.segmentedPlain}`,
 };
 
 const dotClass: Record<TabsDot, string> = {

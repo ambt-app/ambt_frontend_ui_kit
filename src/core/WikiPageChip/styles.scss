@@ -81,3 +81,38 @@ a.ambt-wiki-page-chip:active {
     max-width: 120px;
   }
 }
+
+/* Компактный размер (K-15; NotifPanel, NF-11.18, NF-11.19): чип в отрывке
+ * строки уведомления — `height:20px;padding:0 6px;gap:4px;margin:0 1px;
+ * vertical-align:-4px;font-size:12px`, значок 12, название до 132, на ≤ 767 —
+ * до 96; «нет доступа» — пунктир без подложки, замок и «· нет доступа» --sub,
+ * как у обычного. Чип стоит в строке-кнопке и ссылкой не бывает. */
+.ambt-wiki-page-chip--compact {
+  gap: 4px;
+  height: 20px;
+  margin: 0 1px;
+  padding: 0 6px;
+  font-size: 12px;
+  vertical-align: -4px;
+
+  .ambt-wiki-page-chip__icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Иконка приходит с атрибутами 13 — подгоняем под коробку значка. */
+  .ambt-wiki-page-chip__icon > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ambt-wiki-page-chip__title {
+    max-width: 132px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-wiki-page-chip--compact .ambt-wiki-page-chip__title {
+    max-width: 96px;
+  }
+}

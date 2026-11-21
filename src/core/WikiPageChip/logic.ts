@@ -10,6 +10,7 @@ import type { WikiPageChipNoteInput, WikiPageChipView, WikiPageChipViewInput } f
  * (ADR-067, решение 7), подписи — тоже его (кит без i18n).
  */
 export const resolveWikiPageChipView = ({
+  size = 'default',
   unavailable,
   trashed = false,
   archived = false,
@@ -18,7 +19,12 @@ export const resolveWikiPageChipView = ({
   const off = Boolean(unavailable) || trashed || archived;
 
   return {
-    rootClassName: [wikiPageChipClassNames.root, off && wikiPageChipClassNames.off, className]
+    rootClassName: [
+      wikiPageChipClassNames.root,
+      size === 'compact' && wikiPageChipClassNames.compact,
+      off && wikiPageChipClassNames.off,
+      className,
+    ]
       .filter(Boolean)
       .join(' '),
     iconClassName: wikiPageChipClassNames.icon,

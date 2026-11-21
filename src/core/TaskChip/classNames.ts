@@ -6,6 +6,8 @@
  */
 export const taskChipClassNames = {
   root: 'ambt-task-chip',
+  /** Компактный размер (K-15): чип в отрывке строки уведомления. */
+  compact: 'ambt-task-chip--compact',
   archived: 'ambt-task-chip--archived',
   noAccess: 'ambt-task-chip--no-access',
   deleted: 'ambt-task-chip--deleted',

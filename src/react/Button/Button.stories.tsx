@@ -318,3 +318,20 @@ export const Dashed: Story = {
     </Row>
   ),
 };
+
+/**
+ * Ссылка в пунктирной рамке — «Показать ещё» панели уведомлений (NF-11.13): во всю
+ * ширину раскладки, высота 32 (на ≤ 767 — 44); подгрузка — спиннер кита.
+ */
+export const DashedLink: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 384 }}>
+      <Button variant="link" tone="default" dashed>
+        Показать ещё
+      </Button>
+      <Button variant="link" tone="default" dashed loading>
+        Показать ещё
+      </Button>
+    </div>
+  ),
+};

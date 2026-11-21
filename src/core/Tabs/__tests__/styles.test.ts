@@ -52,3 +52,27 @@ describe('Tabs segmented styles', () => {
     ).toBeUndefined();
   });
 });
+
+// NF-11.1…11.4: «Непрочитанные · Все» обычным шрифтом.
+describe('Tabs segmented-plain styles', () => {
+  const plain = `.${tabsClassNames.segmentedPlain}`;
+
+  it('набирает сегмент 12.5 основной гарнитурой без капса, поля 5 10', () => {
+    expect(scssDeclarations(rules, `${plain} > .${tabsClassNames.tab}`)).toStrictEqual({
+      padding: '5px 10px',
+      'font-family': 'var(--fb)',
+      'font-size': '12.5px',
+      'letter-spacing': 'normal',
+      'text-transform': 'none',
+    });
+  });
+
+  it('выделяет выбранный весом 600, на ≤ 767 поля 10 14', () => {
+    expect(scssDeclarations(rules, `${plain} > .${tabsClassNames.tabActive}`)).toStrictEqual({
+      'font-weight': '600',
+    });
+    expect(
+      scssDeclarations(rules, `@media (max-width: 767px) ${plain} > .${tabsClassNames.tab}`),
+    ).toStrictEqual({ padding: '10px 14px' });
+  });
+});

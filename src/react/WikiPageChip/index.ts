@@ -1,2 +1,2 @@
-export type { WikiPageChipProps, WikiPageChipUnavailable } from './model/types';
+export type { WikiPageChipProps, WikiPageChipSize, WikiPageChipUnavailable } from './model/types';
 export { WikiPageChip } from './WikiPageChip';

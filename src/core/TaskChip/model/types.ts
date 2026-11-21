@@ -13,7 +13,14 @@ export type TaskChipStatusTone = 'todo' | 'progress' | 'done';
  */
 export type TaskChipUnavailable = 'noAccess' | 'deleted';
 
+/**
+ * Размер чипа. `compact` — в отрывке строки уведомления (K-15, NF-11.18, NF-11.19):
+ * высота 20, текст 12, значок 12, ключ моно 11, название до 132 (на ≤ 767 — до 96).
+ */
+export type TaskChipSize = 'default' | 'compact';
+
 export interface TaskChipViewInput {
+  size?: TaskChipSize;
   unavailable?: TaskChipUnavailable;
   type?: TaskChipType;
   statusTone?: TaskChipStatusTone;

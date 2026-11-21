@@ -8,6 +8,7 @@ export const tabsClassNames = {
   root: 'ambt-tabs',
   underline: 'ambt-tabs--underline',
   segmented: 'ambt-tabs--segmented',
+  segmentedPlain: 'ambt-tabs--segmented-plain',
   scrollable: 'ambt-tabs--scrollable',
   tab: 'ambt-tabs__tab',
   tabActive: 'ambt-tabs__tab--active',
