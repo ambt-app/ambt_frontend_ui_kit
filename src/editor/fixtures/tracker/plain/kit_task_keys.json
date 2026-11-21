@@ -1,0 +1,64 @@
+{
+  "text": "DEV-31 закрыть; ISO-9001 — по стандарту; DEV-12a, задачаDEV-12, XDEV-12, _DEV-1, a-DEV-2 и (DEV-7).",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-31"
+            }
+          },
+          {
+            "type": "text",
+            "text": " закрыть; "
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "ISO-9001"
+            }
+          },
+          {
+            "type": "text",
+            "text": " — по стандарту; DEV-12a, задачаDEV-12, "
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "XDEV-12"
+            }
+          },
+          {
+            "type": "text",
+            "text": ", _DEV-1, a-"
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-2"
+            }
+          },
+          {
+            "type": "text",
+            "text": " и ("
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-7"
+            }
+          },
+          {
+            "type": "text",
+            "text": ")."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "DEV-31 закрыть; ISO-9001 — по стандарту; DEV-12a, задачаDEV-12, XDEV-12, _DEV-1, a-DEV-2 и (DEV-7)."
+}

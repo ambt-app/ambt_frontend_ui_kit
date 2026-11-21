@@ -3,6 +3,7 @@ import type {
   RichTextIssue,
   RichTextJSON,
   RichTextMarkJSON,
+  RichTextProfile,
 } from './model/types';
 
 /**
@@ -44,15 +45,19 @@ export const RICH_TEXT_IMAGE_WIDTHS = [
   'small',
 ] as const satisfies readonly RichTextImageWidth[];
 
-/** Управляющие символы, кроме перевода строки в блоке кода, — не печатный текст. */
+/**
+ * Управляющие символы, U+2028/2029/FEFF и U+FFFD (след неверного UTF-8) — не
+ * печатный текст; перевод строки — только в блоке кода, табуляция — везде, как у
+ * Go-пакета `ambt_proto/doc` (ADR-078, решение 6).
+ */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: ищем именно управляющие символы
-const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF]/;
-const NON_PRINTABLE_INLINE = /[\n\t]/;
+const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEFF\uFFFD]/;
+const NON_PRINTABLE_INLINE = /\n/;
 
 export const isRichTextLinkHref = (href: unknown): href is string =>
   typeof href === 'string' && href.length <= RICH_TEXT_LINK_MAX && LINK_HREF.test(href);
 
-/** Текст без управляющих символов; `\n` и `\t` — только в блоке кода. */
+/** Текст без управляющих символов; `\n` — только в блоке кода. */
 export const isPrintableRichText = (text: string, inCode = false): boolean =>
   !NON_PRINTABLE.test(text) && (inCode || !NON_PRINTABLE_INLINE.test(text));
 
@@ -73,11 +78,23 @@ const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
 
 type Check = (node: RichTextJSON, path: string, depth: number) => void;
 
+/** Блоки профиля: у трекера нет картинки (ADR-078, решение 2). */
+const PROFILE_BLOCKS: Record<RichTextProfile, ReadonlySet<string>> = {
+  wiki: BLOCKS,
+  tracker: new Set([...BLOCKS].filter((type) => type !== 'image')),
+};
+
 /**
  * Нарушения белого списка; пустой список — документ проходит. Путь —
  * `content[2].content[0]`, конструкция — имя узла, метки или атрибута.
+ * Профиль `tracker` (описание и комментарий задачи, ADR-078, решение 2) — тот же
+ * список без `image`: картинка там — чужой узел.
  */
-export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
+export const checkRichTextDocument = (
+  doc: RichTextJSON,
+  { profile = 'wiki' }: { profile?: RichTextProfile } = {},
+): RichTextIssue[] => {
+  const blocks = PROFILE_BLOCKS[profile];
   const issues: RichTextIssue[] = [];
   const fail = (path: string, construct: string): void => {
     issues.push({ path, construct });
@@ -225,7 +242,7 @@ export const checkRichTextDocument = (doc: RichTextJSON): RichTextIssue[] => {
       fail(path, 'depth');
       return;
     }
-    if (!BLOCKS.has(node.type)) {
+    if (!blocks.has(node.type)) {
       fail(path, node.type);
       return;
     }

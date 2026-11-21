@@ -1,0 +1,34 @@
+{
+  "text": "  \r\n\tтекст\tс табом\u0007 \r\n\r\nвторой\u2028 абзац\uFEFF\n  \n",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "текст\tс табом "
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "второй"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": " абзац"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "текст\tс табом \n\nвторой\n абзац"
+}

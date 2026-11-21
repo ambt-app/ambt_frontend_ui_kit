@@ -46,3 +46,9 @@ export interface RichTextIssue {
   path: string;
   construct: string;
 }
+
+/**
+ * Профиль схемы (ADR-078, решение 2): `wiki` — весь белый список ADR-067;
+ * `tracker` — описание и комментарий задачи, тот же список без картинки.
+ */
+export type RichTextProfile = 'wiki' | 'tracker';

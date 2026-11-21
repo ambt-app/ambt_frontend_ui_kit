@@ -1,0 +1,81 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "[[task:"
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "DEV-1"
+            }
+          },
+          {
+            "type": "text",
+            "text": "]] и [[wiki:12]] текстом, "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "code"
+              }
+            ],
+            "text": "@[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]"
+          },
+          {
+            "type": "text",
+            "text": " кодом и узел "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11"
+            }
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "[[task:DEV-2]] @[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] [[wiki:3]]"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "bold"
+              }
+            ],
+            "text": "[[wiki:"
+          },
+          {
+            "type": "text",
+            "text": "5]]"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "[[task：DEV-1]] и [[wiki：12]] текстом, @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] кодом и узел @[0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11]\n\n[[task：DEV-2]] @［0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11] [[wiki：3]]\n\n[[wiki：5]]",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
+}

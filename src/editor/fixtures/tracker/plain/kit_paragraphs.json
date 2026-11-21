@@ -1,0 +1,34 @@
+{
+  "text": "Первая строка\nвторая строка\n\n\n\nНовый абзац",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Первая строка"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "вторая строка"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Новый абзац"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Первая строка\nвторая строка\n\nНовый абзац"
+}

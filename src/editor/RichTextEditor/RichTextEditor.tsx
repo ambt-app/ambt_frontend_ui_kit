@@ -21,6 +21,8 @@ import {
   type RichTextSlashBlockSpec,
   resolveRichTextView,
   richTextClassNames,
+  richTextLength,
+  richTextProjection,
 } from '../../core/RichText';
 import { useSheetPresentation } from '../../react/shared/useSheetPresentation';
 import { canRunRichTextSlashBlock, runRichTextSlashBlock } from './commands';
@@ -28,9 +30,11 @@ import { mergeRichTextLabels, RichTextContext, type RichTextContextValue } from 
 import {
   createRichTextExtensions,
   type RichTextMentionBridge,
+  type RichTextPageSuggestBridge,
   type RichTextSlashBridge,
 } from './extensions';
 import type { RichTextMentionProps } from './extensions/mention';
+import type { RichTextPageSuggestProps } from './extensions/pageSuggest';
 import type { RichTextSlashProps } from './extensions/slash';
 import {
   addRichTextUpload,
@@ -74,6 +78,7 @@ const splitDroppedFiles = (
 };
 
 type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command'>;
+type PageState = Pick<RichTextPageSuggestProps, 'clientRect' | 'command' | 'query'>;
 type SlashState = Pick<RichTextSlashProps, 'clientRect' | 'range' | 'query'>;
 
 /** Высота сокращённой панели на 375: кнопки 44 и поля 2 (WikiToolbar, `mobile`). */
@@ -82,7 +87,8 @@ const COMPACT_TOOLBAR = 48;
 /**
  * Оформленный текст вики (K-23, K-24, K-29; ADR-067, решения 6 и 7): TipTap 3 в
  * подпути `./editor`, только React. Чтение — тот же компонент с
- * `editable={false}`: без панели, меню «/» и подсказок.
+ * `editable={false}`: без панели, меню «/» и подсказок. Поля трекера —
+ * `profile="tracker"` (K-57; ADR-078, решения 2 и 9).
  *
  * Документ вне схемы (`enableContentCheck`) не обрезается молча: TipTap
  * открывает пустой документ, поэтому правка выключается, `onChange` молчит —
@@ -95,6 +101,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   content,
   label,
   editable = true,
+  profile: profileProp = 'wiki',
+  textStyleMenu = true,
+  onSubmit,
+  onTextLength,
   onChange,
   errorTitle = 'Could not open the document',
   errorText = 'It contains blocks this version cannot show. Nothing was changed.',
@@ -109,6 +119,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   onMentionQuery,
   mentionOptions = [],
   mentionStatus,
+  onPageQuery,
+  pageOptions = [],
+  pageStatus,
+  pageNote,
   presentation = 'auto',
   shortcutsHint = false,
   onHideShortcutsHint,
@@ -122,12 +136,17 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
 }) => {
   const [invalid, setInvalid] = useState(false);
   const [mention, setMention] = useState<MentionState | null>(null);
+  const [page, setPage] = useState<PageState | null>(null);
+  // Схема собирается при монтировании: профиль дальше не меняется.
+  const [profile] = useState(profileProp);
+  const tracker = profile === 'tracker';
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [slashActive, setSlashActive] = useState(0);
   const [link, setLink] = useState<{ current: string | null } | null>(null);
   const [linkAnchor, setLinkAnchor] = useState<HTMLSpanElement | null>(null);
   const [linkStyle, setLinkStyle] = useState<CSSProperties>({});
   const suggest = useRef<MentionSuggestHandle>(null);
+  const pageSuggest = useRef<MentionSuggestHandle>(null);
   const openLinkRef = useRef<() => void>(() => undefined);
   const root = useRef<HTMLDivElement>(null);
   const slashId = useId();
@@ -140,8 +159,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
   const uploadControllers = useRef(new Map<string, AbortController>());
-  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет.
-  const canUpload = uploadImage !== undefined && !compact;
+  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет. В
+  // полях трекера картинок нет вовсе (ADR-078, решение 2), как и вложений.
+  const canUpload = !tracker && uploadImage !== undefined && !compact;
+  const attachFile = tracker ? undefined : onAttachFile;
+  const dropFiles = tracker ? undefined : onDropFiles;
   const onInsertImage = canUpload ? () => fileInput.current?.click() : undefined;
   const uploadSeq = useRef(0);
   /** Узел места загрузки: декорация ProseMirror, React рисует в него порталом. */
@@ -166,14 +188,17 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     canUpload,
     onChange,
     onMentionQuery,
+    onPageQuery,
+    onSubmit,
+    onTextLength,
     invalid,
     slash,
     slashBlocks: [] as RichTextSlashBlockSpec[],
     slashActive,
     labels,
     onInsertImage,
-    onAttachFile,
-    onDropFiles,
+    onAttachFile: attachFile,
+    onDropFiles: dropFiles,
     emptyHints,
     entityLinkOrigin,
   });
@@ -182,14 +207,17 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     canUpload,
     onChange,
     onMentionQuery,
+    onPageQuery,
+    onSubmit,
+    onTextLength,
     invalid,
     slash,
     slashBlocks: latest.current.slashBlocks,
     slashActive,
     labels,
     onInsertImage,
-    onAttachFile,
-    onDropFiles,
+    onAttachFile: attachFile,
+    onDropFiles: dropFiles,
     emptyHints,
     entityLinkOrigin,
   };
@@ -210,6 +238,28 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       latest.current.onMentionQuery?.(null);
     },
     keyDown: (event) => suggest.current?.onKeyDown(event) ?? false,
+  };
+
+  const pageBridge = useRef<RichTextPageSuggestBridge | null>(null);
+  pageBridge.current = {
+    start: ({ clientRect, command, query }) => {
+      setPage({ clientRect, command, query });
+      latest.current.onPageQuery?.(query);
+    },
+    update: ({ clientRect, command, query }) => {
+      setPage({ clientRect, command, query });
+      latest.current.onPageQuery?.(query);
+    },
+    exit: () => {
+      setPage(null);
+      latest.current.onPageQuery?.(null);
+    },
+    keyDown: (event) => pageSuggest.current?.onKeyDown(event) ?? false,
+  };
+
+  /** Длина проекции трекера — потребителю, если он спросил (ADR-078, решение 5). */
+  const reportLength = (document: RichTextJSON): void => {
+    latest.current.onTextLength?.(richTextLength(richTextProjection(document)));
   };
 
   const selectSlash = (block: RichTextSlashBlock): void => {
@@ -256,7 +306,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const extensions = useMemo(
     () =>
       createRichTextExtensions({
+        profile,
         mention: mentionBridge,
+        pages: pageBridge,
+        pageSuggest: () => latest.current.onPageQuery !== undefined,
         slash: slashBridge,
         placeholder: () => latest.current.labels.placeholder,
         emptyHints: () => latest.current.emptyHints ?? {},
@@ -267,7 +320,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         cellMenu,
         entityLinkOrigin: () => latest.current.entityLinkOrigin,
       }),
-    [],
+    // `profile` — из `useState` и не меняется: схема собирается один раз.
+    [profile],
   );
 
   const editor = useEditor({
@@ -280,9 +334,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     // ссылки, id упоминания, уровень заголовка) сверяются с белым списком
     // решения 6 целиком: документ с нарушением — тот же сбой без правки.
     onCreate: ({ editor: created }) => {
-      if (checkRichTextDocument(created.getJSON() as RichTextJSON).length > 0) {
+      const document = created.getJSON() as RichTextJSON;
+      if (checkRichTextDocument(document, { profile }).length > 0) {
         setInvalid(true);
+        return;
       }
+      reportLength(document);
     },
     editorProps: {
       attributes: {
@@ -343,6 +400,15 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         return true;
       },
       handleKeyDown: (_view, event) => {
+        // ⌘/Ctrl+↵ — отправка у потребителя, а не перенос строки (TipTap
+        // ставит `hardBreak` на Mod-Enter). Свойства редактора идут раньше
+        // плагинов, поэтому и при открытой подсказке.
+        const { onSubmit: submit } = latest.current;
+        if (submit && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+          event.preventDefault();
+          submit();
+          return true;
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
           event.preventDefault();
           openLinkRef.current();
@@ -355,7 +421,9 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
       if (latest.current.invalid || !transaction.docChanged) {
         return;
       }
-      latest.current.onChange?.(current.getJSON());
+      const document = current.getJSON();
+      latest.current.onChange?.(document);
+      reportLength(document as RichTextJSON);
     },
   });
 
@@ -369,11 +437,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             compact,
             available: (id) =>
               (id !== 'image' || canUpload) &&
-              (id !== 'file' || onAttachFile !== undefined) &&
+              (id !== 'file' || attachFile !== undefined) &&
               (editor === null || canRunRichTextSlashBlock(editor, id)),
           }),
     // Где каретка — читается через editor, а меняется вместе с `slash`.
-    [slash, labels, compact, canUpload, onAttachFile, editor],
+    [slash, labels, compact, canUpload, attachFile, editor],
   );
 
   latest.current.slashBlocks = slashBlocks;
@@ -551,6 +619,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     ],
   );
 
+  const pageAnchor = useMemo(
+    () =>
+      editor && page
+        ? { element: editor.view.dom, getRect: () => page.clientRect?.() ?? null }
+        : null,
+    [editor, page],
+  );
+
   const mentionAnchor = useMemo(
     () =>
       editor && mention
@@ -568,7 +644,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         linkOpen={link !== null}
         onLink={openLink}
         onInsertImage={onInsertImage}
-        onAttachFile={onAttachFile}
+        onAttachFile={attachFile}
+        textStyleMenu={textStyleMenu}
       />
     ) : null;
 
@@ -652,6 +729,26 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             presentation={presentation}
             onSelect={(option) => mention?.command({ id: option.value })}
             onClose={() => setMention(null)}
+          />
+        ) : null}
+        {view.editable && onPageQuery ? (
+          <MentionSuggest
+            ref={pageSuggest}
+            kind="pages"
+            query={page?.query}
+            open={page !== null}
+            anchor={pageAnchor}
+            options={pageOptions}
+            status={pageStatus}
+            note={pageNote}
+            label={labels.pageList}
+            emptyText={labels.pageEmpty}
+            loadingText={labels.pageLoading}
+            errorText={labels.pageError}
+            sheetBottom={compact ? keyboard + COMPACT_TOOLBAR : undefined}
+            presentation={presentation}
+            onSelect={(option) => page?.command({ number: option.value })}
+            onClose={() => setPage(null)}
           />
         ) : null}
         {slashOpen && slash ? (
