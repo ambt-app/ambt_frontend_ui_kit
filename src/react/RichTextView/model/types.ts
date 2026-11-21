@@ -32,6 +32,8 @@ export interface RichTextViewLabels {
   formerPerson: string;
   /** Имя области блока кода с прокруткой: «Блок кода». */
   codeBlock: string;
+  /** Имя флажка пустого пункта, к нему — номер пункта: «Пустой пункт» → «Пустой пункт 5». */
+  emptyTaskItem: string;
 }
 
 export interface RichTextViewProps

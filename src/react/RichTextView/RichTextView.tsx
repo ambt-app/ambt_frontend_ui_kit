@@ -16,6 +16,7 @@ import type { RichTextViewLabels, RichTextViewProps } from './model/types';
 const DEFAULT_LABELS: RichTextViewLabels = {
   formerPerson: 'Former member',
   codeBlock: 'Code block',
+  emptyTaskItem: 'Empty item',
 };
 
 type Context = Omit<RichTextViewProps, 'content' | 'labels' | 'profile' | 'className'> & {
@@ -170,9 +171,10 @@ const taskItem = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
   const mode = ctx.taskItems ?? (ctx.onToggleTaskItem ? 'interactive' : 'readOnly');
   const locked = mode !== 'interactive';
   // Перенос строки пункта в имени флажка — пробел: имя читается одной фразой.
-  const name = [text.replace(/\s*\n\s*/g, ' '), locked ? ctx.taskItemsNote : undefined]
-    .filter(Boolean)
-    .join(' · ');
+  // Пустой пункт (текст ещё не ввели) — «Пустой пункт 5» по номеру в документе:
+  // флажок без имени скринридер читал бы без контекста.
+  const label = text.replace(/\s*\n\s*/g, ' ') || `${ctx.labels.emptyTaskItem} ${index + 1}`;
+  const name = [label, locked ? ctx.taskItemsNote : undefined].filter(Boolean).join(' · ');
   return (
     <li key={key} data-type="taskItem" data-checked={checked ? 'true' : 'false'}>
       <label>
@@ -186,7 +188,7 @@ const taskItem = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
                 : undefined
           }
           checked={checked}
-          aria-label={name || undefined}
+          aria-label={name}
           // Не отмечается — `aria-disabled`, а не `disabled`: флажок остаётся в
           // обходе Tab и читает, почему его не отметить (`taskItemsNote`).
           aria-disabled={locked ? true : undefined}

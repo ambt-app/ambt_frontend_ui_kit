@@ -211,6 +211,29 @@ describe('RichTextView — checklist (ADR-078, decision 8)', () => {
     expect(onToggleTaskItem).not.toHaveBeenCalled();
   });
 
+  // Пустой пункт (пятый в `checklist.json`) — имя по номеру, а не флажок без
+  // имени (ревью #134); с хвостом `taskItemsNote`, если не отмечается.
+  it('names an empty item by its number', () => {
+    const { rerender } = render(
+      <RichTextView
+        content={fixture('checklist')}
+        onToggleTaskItem={vi.fn()}
+        labels={{ emptyTaskItem: 'Пустой пункт' }}
+      />,
+    );
+    expect(screen.getAllByRole('checkbox')[4]).toHaveAccessibleName('Пустой пункт 5');
+    rerender(
+      <RichTextView
+        content={fixture('checklist')}
+        taskItemsNote="задача в архиве"
+        taskItems="disabled"
+      />,
+    );
+    expect(screen.getAllByRole('checkbox')[4]).toHaveAccessibleName(
+      'Empty item 5 · задача в архиве',
+    );
+  });
+
   it('is read-only without a handler and pale in the archive', () => {
     const { rerender } = render(<RichTextView content={fixture('checklist')} />);
     expect(screen.getAllByRole('checkbox')[0]).toHaveClass(richTextClassNames.checkReadOnly);

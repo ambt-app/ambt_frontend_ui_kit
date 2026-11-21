@@ -109,6 +109,7 @@ TW-21.71…21.73.
   - Флажки: с `onToggleTaskItem(index, checked, text)` отмечаются (`index` — номер пункта в документе,
     `text` — проекция пункта без маркера, её сверяет сервер). `taskItems="readOnly"` (чужой комментарий)
     и `"disabled"` (архив, .55) — `aria-disabled`, в обходе Tab, хвост имени — `taskItemsNote`.
+    Имя флажка — текст пункта; у пустого — `labels.emptyTaskItem` с номером («Пустой пункт 5»).
   - `profile="tracker"` — плотный текст полей трекера (13.5, заголовки 18 / 16 / 14); тот же класс
     `ambt-rich-text--tracker` получает `RichTextEditor` с `profile="tracker"`.
 - **`ChecklistProgress`** (`./react`) — `variant="badge"`: значок «3/5», `role="img"`; `variant="bar"`:

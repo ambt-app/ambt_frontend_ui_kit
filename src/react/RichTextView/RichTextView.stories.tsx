@@ -31,7 +31,11 @@ const consumer: Pick<
       : null,
   resolvePage: (number) =>
     number === '128' ? { href: '#wiki-128', title: 'Протокол встречи', space: 'Разработка' } : null,
-  labels: { formerPerson: 'Бывший участник', codeBlock: 'Блок кода' },
+  labels: {
+    formerPerson: 'Бывший участник',
+    codeBlock: 'Блок кода',
+    emptyTaskItem: 'Пустой пункт',
+  },
 };
 
 /** Флажки отмечаются: документ меняет потребитель, как после ответа сервера. */
