@@ -31,6 +31,7 @@ const dotClass: Record<TaskChipStatusTone, string> = {
 };
 
 export const resolveTaskChipView = ({
+  size = 'default',
   type,
   statusTone = 'todo',
   archived = false,
@@ -51,7 +52,14 @@ export const resolveTaskChipView = ({
         : archived && taskChipClassNames.archived;
 
   return {
-    rootClassName: [taskChipClassNames.root, stateClass, className].filter(Boolean).join(' '),
+    rootClassName: [
+      taskChipClassNames.root,
+      size === 'compact' && taskChipClassNames.compact,
+      stateClass,
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
     // У недоступной задачи нет иконки типа (у «нет доступа» — замок --sub):
     // модификатор типа выдал бы по цвету, баг это, история или эпик.
     typeClassName:

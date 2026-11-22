@@ -1,0 +1,34 @@
+{
+  "text": "a\u2028b\u2029\u2029c\uFEFFd",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "a"
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "b"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "cd"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "a\nb\n\ncd"
+}

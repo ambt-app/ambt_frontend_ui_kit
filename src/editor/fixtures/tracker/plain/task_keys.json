@@ -1,0 +1,38 @@
+{
+  "text": "Блокер AMBT-12, см. XDEV-1a, DEV-0 и задачаDEV-3; (OPS-7).",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Блокер "
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "AMBT-12"
+            }
+          },
+          {
+            "type": "text",
+            "text": ", см. XDEV-1a, DEV-0 и задачаDEV-3; ("
+          },
+          {
+            "type": "taskRef",
+            "attrs": {
+              "key": "OPS-7"
+            }
+          },
+          {
+            "type": "text",
+            "text": ")."
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "Блокер AMBT-12, см. XDEV-1a, DEV-0 и задачаDEV-3; (OPS-7)."
+}

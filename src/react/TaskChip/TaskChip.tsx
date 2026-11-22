@@ -37,6 +37,7 @@ const TYPE_ICONS: Record<TaskChipType, typeof TypeTaskIcon> = {
  * не рисуются.
  */
 export const TaskChip: FC<TaskChipProps> = ({
+  size,
   taskKey,
   title,
   status,
@@ -54,6 +55,7 @@ export const TaskChip: FC<TaskChipProps> = ({
   ...rest
 }) => {
   const view = resolveTaskChipView({
+    size,
     type,
     statusTone,
     archived,

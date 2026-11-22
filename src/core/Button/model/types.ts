@@ -45,7 +45,11 @@ export interface ButtonViewInput {
    * равно прежнему виду каждого: у ссылки `accent`, у рамочной `muted`.
    */
   tone?: ButtonTone;
-  /** Пунктирная рамка. Только для `variant: 'secondary'`. */
+  /**
+   * Пунктирная рамка. Для `variant: 'secondary'` и `variant: 'link'`: у ссылки —
+   * «Показать ещё» панели уведомлений (NF-11.13): рамка --line пунктиром, радиус
+   * --rb, высота 32, на ≤ 767 — 44. Ширину задаёт раскладка потребителя.
+   */
   dashed?: boolean;
   size?: ButtonSize;
   iconPosition?: ButtonIconPosition;

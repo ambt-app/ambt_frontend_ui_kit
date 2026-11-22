@@ -142,3 +142,49 @@ a.ambt-task-chip:not(.ambt-task-chip--archived):hover {
     max-width: 120px;
   }
 }
+
+/* Компактный размер (K-15; NotifPanel, NF-11.18, NF-11.19): чип в отрывке
+ * строки уведомления — `height:20px;padding:0 6px;gap:4px;margin:0 1px;
+ * vertical-align:-4px;font-size:12px`, значок 12, ключ моно 11 500 --accT,
+ * название до 132, на ≤ 767 — до 96. Чип стоит в строке-кнопке и ссылкой
+ * не бывает: наведение и фокус — у строки. */
+.ambt-task-chip--compact {
+  gap: 4px;
+  height: 20px;
+  margin: 0 1px;
+  padding: 0 6px;
+  font-size: 12px;
+  vertical-align: -4px;
+
+  .ambt-task-chip__type,
+  .ambt-task-chip__lock {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Иконка приходит с атрибутами 14 / 13 — подгоняем под коробку значка. */
+  .ambt-task-chip__type > svg,
+  .ambt-task-chip__lock > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ambt-task-chip__key {
+    font-size: 11px;
+  }
+
+  .ambt-task-chip__title {
+    max-width: 132px;
+  }
+
+  .ambt-task-chip__state,
+  .ambt-task-chip__status {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-task-chip--compact .ambt-task-chip__title {
+    max-width: 96px;
+  }
+}

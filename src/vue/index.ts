@@ -83,6 +83,13 @@ export type {
 export { ActionSheet, ActionSheetItem } from './ActionSheet';
 export type { AvatarProps, AvatarSize, AvatarTone } from './Avatar';
 export { default as Avatar } from './Avatar';
+export type {
+  AvatarStackPerson,
+  AvatarStackProps,
+  AvatarStackRing,
+  AvatarStackSize,
+} from './AvatarStack';
+export { default as AvatarStack } from './AvatarStack';
 export type { BadgeProps, BadgeStatus } from './Badge';
 export { default as Badge } from './Badge';
 export type { BannerProps, BannerTone } from './Banner';

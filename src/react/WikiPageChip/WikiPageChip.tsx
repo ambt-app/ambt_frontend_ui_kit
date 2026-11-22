@@ -15,6 +15,7 @@ const ICONS = { page: PageIcon, lock: LockIcon, deleted: DeletedIcon } as const;
  * «Нет доступа» и «удалена» — текст «Страница N · …» без ссылки.
  */
 export const WikiPageChip: FC<WikiPageChipProps> = ({
+  size,
   number,
   title,
   space,
@@ -32,7 +33,7 @@ export const WikiPageChip: FC<WikiPageChipProps> = ({
   rel,
   ...rest
 }) => {
-  const view = resolveWikiPageChipView({ unavailable, trashed, archived, className });
+  const view = resolveWikiPageChipView({ size, unavailable, trashed, archived, className });
   const Icon = ICONS[view.icon];
   const note = resolveWikiPageChipNote({
     space,

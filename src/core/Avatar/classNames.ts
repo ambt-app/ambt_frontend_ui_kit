@@ -11,6 +11,8 @@ export const avatarClassNames = {
   size26: 'ambt-avatar--26',
   size28: 'ambt-avatar--28',
   size30: 'ambt-avatar--30',
+  /** Строка уведомления (K-15, NF-11): плашка актёра 32. */
+  size32: 'ambt-avatar--32',
   size40: 'ambt-avatar--40',
   size64: 'ambt-avatar--64',
   size76: 'ambt-avatar--76',

@@ -63,6 +63,8 @@ export interface ToolbarProps {
   onLink: () => void;
   onInsertImage?: () => void;
   onAttachFile?: () => void;
+  /** Селект «Стиль текста»; `false` — без него (узкое поле «Новой задачи», TW-13.39). */
+  textStyleMenu?: boolean;
 }
 
 /**
@@ -79,7 +81,10 @@ export const Toolbar = ({
   onLink,
   onInsertImage,
   onAttachFile,
+  textStyleMenu = true,
 }: ToolbarProps) => {
+  // На 375 селекта нет и так: заголовки — через «/» и `#`.
+  const styleMenu = textStyleMenu && !compact;
   const [styleAnchor, setStyleAnchor] = useState<HTMLElement | null>(null);
   const [stop, setStop] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -167,10 +172,10 @@ export const Toolbar = ({
     items[next]?.focus();
   };
 
-  let index = compact ? 0 : 1;
+  let index = styleMenu ? 1 : 0;
   // Остановка Tab — всегда на одной из кнопок: панель могла сократиться (375),
   // а запомненная кнопка — пропасть.
-  const count = (compact ? 0 : 1) + groups.reduce((sum, group) => sum + group.length, 0);
+  const count = (styleMenu ? 1 : 0) + groups.reduce((sum, group) => sum + group.length, 0);
   const current = Math.min(stop, count - 1);
   const tabIndex = (at: number): 0 | -1 => (at === current ? 0 : -1);
 
@@ -184,7 +189,7 @@ export const Toolbar = ({
         .join(' ')}
       onKeyDown={onKeyDown}
     >
-      {compact ? null : (
+      {styleMenu ? (
         <>
           <button
             type="button"
@@ -204,7 +209,7 @@ export const Toolbar = ({
           </button>
           <span aria-hidden="true" className={richTextClassNames.toolSeparator} />
         </>
-      )}
+      ) : null}
       {groups.map((group, groupIndex) => (
         <Fragment key={group.join()}>
           {groupIndex > 0 ? (

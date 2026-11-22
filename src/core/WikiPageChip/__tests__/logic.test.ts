@@ -51,3 +51,13 @@ describe('resolveWikiPageChipNote', () => {
     expect(resolveWikiPageChipNote({ ...input, labels: LABELS })).toBe(expected);
   });
 });
+
+describe('resolveWikiPageChipView — size', () => {
+  it('adds the compact class before the state', () => {
+    expect(
+      resolveWikiPageChipView({ size: 'compact', unavailable: 'noAccess' }).rootClassName,
+    ).toBe(
+      `${wikiPageChipClassNames.root} ${wikiPageChipClassNames.compact} ${wikiPageChipClassNames.off}`,
+    );
+  });
+});

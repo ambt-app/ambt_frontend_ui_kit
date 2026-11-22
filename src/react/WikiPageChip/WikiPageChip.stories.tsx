@@ -85,3 +85,21 @@ export const InText: Story = {
     </div>
   ),
 };
+
+/** Компактный (K-15): страница и страница без доступа в отрывке строки уведомления. */
+export const Compact: Story = {
+  render: () => (
+    <p style={{ maxWidth: 420, fontSize: 12.5, lineHeight: 1.6, color: 'var(--sub)' }}>
+      @К. Кузнецова, сверь <WikiPageChip size="compact" title="Переезд стенда авторизации" /> и логи
+      —{' '}
+      <WikiPageChip
+        size="compact"
+        number="91"
+        unavailable="noAccess"
+        pageLabel="Страница"
+        noAccessLabel="нет доступа"
+      />
+      .
+    </p>
+  ),
+};

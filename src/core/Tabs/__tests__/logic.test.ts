@@ -34,6 +34,15 @@ describe('resolveTabsView', () => {
     expect(view.className).toBe(`${tabsClassNames.root} ${tabsClassNames.segmented}`);
   });
 
+  // Обычный шрифт — модификатор сегментного ряда: рамку и подложку держит он.
+  it('applies the segmented-plain variant over the segmented one', () => {
+    const view = resolveTabsView({ variant: 'segmented-plain' });
+
+    expect(view.className).toBe(
+      `${tabsClassNames.root} ${tabsClassNames.segmented} ${tabsClassNames.segmentedPlain}`,
+    );
+  });
+
   it('marks the row scrollable', () => {
     const view = resolveTabsView({ scrollable: true });
 

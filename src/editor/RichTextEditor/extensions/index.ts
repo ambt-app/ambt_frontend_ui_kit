@@ -1,6 +1,6 @@
 import type { Extensions } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { richTextClassNames } from '../../../core/RichText';
+import { type RichTextProfile, richTextClassNames } from '../../../core/RichText';
 import type { RichTextEmptyHints } from '../model/types';
 import { createRichTextEntityLinks } from './entityLinks';
 import { RichTextHeading } from './heading';
@@ -9,6 +9,7 @@ import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
 import { RichTextPageRef } from './pageRef';
+import { createRichTextPageSuggest, type RichTextPageSuggestBridge } from './pageSuggest';
 import { createRichTextPlaceholder } from './placeholder';
 import { createRichTextReadingCode } from './readingCode';
 import { RichTextSanitize } from './sanitize';
@@ -31,6 +32,7 @@ import {
 export type {
   RichTextCellMenuBridge,
   RichTextMentionBridge,
+  RichTextPageSuggestBridge,
   RichTextSlashBridge,
   RichTextTableLock,
   RichTextUploadsBridge,
@@ -42,9 +44,18 @@ export type {
  * нумерованного списка с `type`; сверх него — чек-лист, таблица, картинка,
  * упоминание, ключ задачи и страница вики. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
+ *
+ * Профиль `tracker` (ADR-078, решение 2) — тот же список без картинки: узла
+ * `image` нет в схеме, поэтому вставка его срезает (подпись остаётся текстом),
+ * а загрузки и броска файлов нет вовсе.
  */
 export interface RichTextExtensionsInput {
+  /** Профиль схемы; по умолчанию `wiki`. Задаётся при создании редактора. */
+  profile?: RichTextProfile;
   mention: { current: RichTextMentionBridge | null };
+  /** Подсказка страниц «[[»; `pageSuggest` — есть ли потребитель, читается на вводе. */
+  pages?: { current: RichTextPageSuggestBridge | null };
+  pageSuggest?: () => boolean;
   slash?: { current: RichTextSlashBridge | null };
   /** Подпись пустой строки читается при каждой отрисовке: подписи меняются без пересоздания. */
   placeholder?: () => string;
@@ -66,7 +77,10 @@ export interface RichTextExtensionsInput {
 }
 
 export const createRichTextExtensions = ({
+  profile = 'wiki',
   mention,
+  pages = { current: null },
+  pageSuggest = () => false,
   slash = { current: null },
   placeholder = () => '',
   emptyHints = () => ({}),
@@ -99,10 +113,11 @@ export const createRichTextExtensions = ({
   RichTextTableHeader,
   RichTextTableCell,
   createRichTextTableRules(tableLock, cellMenu),
-  RichTextImage,
-  createRichTextUploads(uploads),
-  createRichTextFileDrop(canDropFiles),
+  ...(profile === 'wiki'
+    ? [RichTextImage, createRichTextUploads(uploads), createRichTextFileDrop(canDropFiles)]
+    : []),
   createRichTextMention(mention),
+  createRichTextPageSuggest(pages, pageSuggest),
   RichTextTaskRef,
   RichTextPageRef,
   // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.

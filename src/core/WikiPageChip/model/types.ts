@@ -5,7 +5,14 @@
  */
 export type WikiPageChipUnavailable = 'noAccess' | 'deleted';
 
+/**
+ * Размер чипа. `compact` — в отрывке строки уведомления (K-15, NF-11.18, NF-11.19):
+ * высота 20, текст 12, значок 12, название до 132 (на ≤ 767 — до 96).
+ */
+export type WikiPageChipSize = 'default' | 'compact';
+
 export interface WikiPageChipViewInput {
+  size?: WikiPageChipSize;
   unavailable?: WikiPageChipUnavailable;
   /** Страница в корзине: название, «· в корзине», пунктир; ссылка остаётся. */
   trashed?: boolean;

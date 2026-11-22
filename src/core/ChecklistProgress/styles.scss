@@ -1,0 +1,69 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Прогресс чек-листа (K-56; TaskCard.dc.html `hasChk`, TaskText.dc.html `hasProg`).
+ * Значок: иконка 13 и «3/5» моно 11.5 --sub, зазор 3. Строка: иконка 14, «3 из 5»
+ * моно 12, полоса 64 × 6 (--accent на --line), зазор 8. Все отмечены — иконка и
+ * полоса --ok, число --ink 500. */
+.ambt-checklist-progress {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 11.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.ambt-checklist-progress__icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--sub);
+}
+
+.ambt-checklist-progress__text {
+  color: var(--sub);
+}
+
+.ambt-checklist-progress--bar {
+  gap: 8px;
+  font-size: 12px;
+
+  .ambt-checklist-progress__icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.ambt-checklist-progress__track {
+  display: flex;
+  flex: none;
+  width: 64px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--rp);
+  background: var(--line);
+}
+
+.ambt-checklist-progress__fill {
+  border-radius: var(--rp);
+  background: var(--accent);
+}
+
+.ambt-checklist-progress--complete {
+  .ambt-checklist-progress__icon {
+    color: var(--ok);
+  }
+
+  .ambt-checklist-progress__text {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .ambt-checklist-progress__fill {
+    background: var(--ok);
+  }
+}

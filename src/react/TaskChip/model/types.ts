@@ -1,7 +1,12 @@
 import type { HTMLAttributes } from 'react';
-import type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable } from '../../../core';
+import type {
+  TaskChipSize,
+  TaskChipStatusTone,
+  TaskChipType,
+  TaskChipUnavailable,
+} from '../../../core';
 
-export type { TaskChipStatusTone, TaskChipType, TaskChipUnavailable };
+export type { TaskChipSize, TaskChipStatusTone, TaskChipType, TaskChipUnavailable };
 
 /**
  * Атрибуты и обработчики (`id`, `data-*`, `onClick`) ложатся на корень в обоих
@@ -14,6 +19,12 @@ export interface TaskChipProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   /** `_blank` — задача в новой вкладке (WK-09). */
   target?: string;
   rel?: string;
+  /**
+   * Размер. `compact` — чип в отрывке строки уведомления (K-15): высота 20,
+   * текст 12, значок 12, ключ моно 11, название до 132 (на ≤ 767 — до 96).
+   * По умолчанию `default`.
+   */
+  size?: TaskChipSize;
   /** Ключ задачи: «DEV-14». */
   taskKey: string;
   /** Название. Нет доступа — `unavailable="noAccess"`: название не рисуется (K-39). */

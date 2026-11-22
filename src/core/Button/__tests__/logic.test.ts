@@ -58,9 +58,15 @@ describe('resolveButtonView — dashed', () => {
     );
   });
 
-  // Пунктир прототипа есть только у рамочной кнопки: у ссылки рамки нет, у
-  // заливных пунктира нет ни одного вхождения.
-  it.each(['primary', 'ghost', 'error', 'link'] as const)(
+  // У заливных пунктира в прототипе нет ни одного вхождения.
+  // «Показать ещё» панели уведомлений (NF-11.13) — ссылка в пунктирной рамке.
+  it('draws a dashed frame on a link button', () => {
+    expect(resolveButtonView({ variant: 'link', dashed: true }).className).toBe(
+      `${buttonClassNames.root} ${buttonClassNames.link} ${buttonClassNames.toneAccent} ${buttonClassNames.dashed} ${buttonClassNames.normal}`,
+    );
+  });
+
+  it.each(['primary', 'ghost', 'error'] as const)(
     'ignores the dashed flag on the %s variant',
     (variant) => {
       expect(resolveButtonView({ variant, dashed: true }).className).not.toContain(

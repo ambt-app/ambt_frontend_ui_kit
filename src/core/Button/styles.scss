@@ -404,3 +404,21 @@
     color: var(--err);
   }
 }
+
+/* Ссылка в пунктирной рамке — «Показать ещё» панели уведомлений (NotifPanel,
+ * NF-11.13): моно 11 капс .06em ссылки, `border:var(--bw) dashed var(--line);
+ * border-radius:var(--rb);min-height:32px`, на ≤ 767 — 44 (цель пальца).
+ * Подпись по центру; ширину задаёт раскладка потребителя. Стоит после правила
+ * ссылки: та снимает рамку и поля. */
+.ambt-button--link.ambt-button--dashed {
+  min-height: 32px;
+  padding: 0 14px;
+  border: var(--bw) dashed var(--line);
+  border-radius: var(--rb);
+}
+
+@media (max-width: 767px) {
+  .ambt-button--link.ambt-button--dashed {
+    min-height: 44px;
+  }
+}

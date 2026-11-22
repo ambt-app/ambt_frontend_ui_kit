@@ -63,3 +63,35 @@ describe('TaskChip styles', () => {
     ).toStrictEqual({ 'max-width': '120px' });
   });
 });
+
+// K-15 (NF-11.18, NF-11.19): компактный чип в отрывке строки уведомления.
+describe('TaskChip compact styles', () => {
+  const compact = `.${taskChipClassNames.compact}`;
+
+  it('держит высоту 20, поля 0 6, зазор 4 и текст 12', () => {
+    expect(scssDeclarations(rules, compact)).toStrictEqual({
+      gap: '4px',
+      height: '20px',
+      margin: '0 1px',
+      padding: '0 6px',
+      'font-size': '12px',
+      'vertical-align': '-4px',
+    });
+  });
+
+  it('уменьшает значок до 12, ключ до 11, название до 132 (на ≤ 767 — 96)', () => {
+    expect(scssDeclarations(rules, `${compact} .${taskChipClassNames.type}`)).toStrictEqual({
+      width: '12px',
+      height: '12px',
+    });
+    expect(scssDeclarations(rules, `${compact} .${taskChipClassNames.key}`)).toStrictEqual({
+      'font-size': '11px',
+    });
+    expect(scssDeclarations(rules, `${compact} .${taskChipClassNames.title}`)).toStrictEqual({
+      'max-width': '132px',
+    });
+    expect(
+      scssDeclarations(rules, `@media (max-width: 767px) ${compact} .${taskChipClassNames.title}`),
+    ).toStrictEqual({ 'max-width': '96px' });
+  });
+});

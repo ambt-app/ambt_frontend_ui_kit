@@ -1,0 +1,18 @@
+{
+  "text": "@[3F2A9C1E-7B4D-4E8A-9C2F-1A2B3C4D5E6F] [[wiki:012]] [[task:ab-1]] @[не-uuid] почта@[домен]",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "@[3F2A9C1E-7B4D-4E8A-9C2F-1A2B3C4D5E6F] [[wiki:012]] [[task:ab-1]] @[не-uuid] почта@[домен]"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "@[3F2A9C1E-7B4D-4E8A-9C2F-1A2B3C4D5E6F] [[wiki:012]] [[task:ab-1]] @[не-uuid] почта@[домен]"
+}

@@ -8,7 +8,7 @@ const meta: Meta<typeof Avatar> = {
   parameters: { layout: 'centered' },
   args: { children: 'КК', size: 24, tone: 'primary' },
   argTypes: {
-    size: { control: 'inline-radio', options: [20, 24, 26, 28, 30, 64, 76] },
+    size: { control: 'inline-radio', options: [20, 24, 26, 28, 30, 32, 40, 64, 76] },
     tone: { control: 'inline-radio', options: ['primary', 'secondary', 'on-color'] },
   },
 };

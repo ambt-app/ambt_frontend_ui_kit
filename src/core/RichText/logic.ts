@@ -24,12 +24,14 @@ export const resolveRichTextView = ({
   editable,
   invalid,
   className,
+  profile = 'wiki',
 }: RichTextViewInput): RichTextView => {
   const canEdit = editable && !invalid;
   return {
     rootClassName: [
       richTextClassNames.root,
       canEdit ? undefined : richTextClassNames.rootReadOnly,
+      profile === 'tracker' ? richTextClassNames.rootTracker : undefined,
       className,
     ]
       .filter(Boolean)
