@@ -1,0 +1,44 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Значок приоритета (K-54 на стр. 08 «Дизайн Ambt»; ADR-077). Пять форм из
+ * @ambt-app/icons (priority-highest…lowest), обводка 2, currentColor. Цвет —
+ * второй признак после формы: Наивысший и Высокий — --err, Средний — --warn,
+ * Низкий и Наименьший — --sub. Размеры 12, 15, 16. */
+.ambt-priority-icon {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  color: var(--sub);
+}
+
+.ambt-priority-icon--12 {
+  width: 12px;
+  height: 12px;
+}
+
+.ambt-priority-icon--15 {
+  width: 15px;
+  height: 15px;
+}
+
+.ambt-priority-icon--16 {
+  width: 16px;
+  height: 16px;
+}
+
+.ambt-priority-icon--highest,
+.ambt-priority-icon--high {
+  color: var(--err);
+}
+
+.ambt-priority-icon--medium {
+  color: var(--warn);
+}
+
+.ambt-priority-icon--low,
+.ambt-priority-icon--lowest {
+  color: var(--sub);
+}

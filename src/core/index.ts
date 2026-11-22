@@ -496,6 +496,17 @@ export {
   resolvePopupView,
 } from './Popup';
 export {
+  defaultPriorityIconLabel,
+  isPriorityLevel,
+  PRIORITY_LEVELS,
+  type PriorityIconSize,
+  type PriorityIconView,
+  type PriorityIconViewInput,
+  type PriorityLevel,
+  priorityIconClassNames,
+  resolvePriorityIconView,
+} from './PriorityIcon';
+export {
   type ProgressCounts,
   type ProgressSegmentKind,
   type ProgressSegmentView,
