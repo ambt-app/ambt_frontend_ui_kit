@@ -52,6 +52,7 @@ export {
   GRANTS_CHANGED_EVENT,
   isAppearancePreference,
   isEntityDrawerTarget,
+  isPriorityLevel,
   LICENSE_EVENT,
   LIVE_EVENT,
   LIVE_WIKI_ACCESS_CHANGED,
@@ -62,6 +63,7 @@ export {
   notifyUnauthorized,
   openEntityDrawer,
   PREFERS_DARK_QUERY,
+  PRIORITY_LEVELS,
   readAppearance,
   readEntityDrawerTarget,
   readEntityLinkTarget,
@@ -150,6 +152,8 @@ export type { PopoverCloseReason, PopoverProps } from './Popover';
 export { default as Popover } from './Popover';
 export type { PopupItemProps, PopupItemTone } from './Popup';
 export { Popup, PopupItem } from './Popup';
+export type { PriorityIconProps, PriorityIconSize, PriorityLevel } from './PriorityIcon';
+export { default as PriorityIcon } from './PriorityIcon';
 export type { RadioProps } from './Radio';
 export { default as Radio } from './Radio';
 export type {

@@ -38,6 +38,7 @@ import '../core/NotificationRow/styles.scss';
 import '../core/PersonCard/styles.scss';
 import '../core/Popover/styles.scss';
 import '../core/Popup/styles.scss';
+import '../core/PriorityIcon/styles.scss';
 import '../core/Progress/styles.scss';
 import '../core/ProgressBar/styles.scss';
 import '../core/Radio/styles.scss';
