@@ -5,6 +5,10 @@ import type {
   CalendarGridCell,
   CalendarGridInput,
   CalendarKeyInput,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangePick,
+  CalendarShortcutTone,
   CalendarShortcutView,
   CalendarShortcutViewInput,
   CalendarTabStopInput,
@@ -66,12 +70,20 @@ export const resolveCalendarView = ({ className }: CalendarViewInput): CalendarV
   weekdayClassName: calendarClassNames.weekday,
 });
 
+const shortcutToneClass: Record<CalendarShortcutTone, string> = {
+  default: '',
+  danger: calendarClassNames.shortcutDanger,
+  muted: calendarClassNames.shortcutMuted,
+};
+
 export const resolveCalendarShortcutView = ({
   tone = 'default',
+  active = false,
 }: CalendarShortcutViewInput): CalendarShortcutView => ({
   className: [
     calendarClassNames.shortcut,
-    tone === 'danger' ? calendarClassNames.shortcutDanger : '',
+    shortcutToneClass[tone],
+    active ? calendarClassNames.shortcutActive : '',
   ]
     .filter(Boolean)
     .join(' '),
@@ -82,15 +94,21 @@ export const resolveCalendarShortcutView = ({
  * «сегодня» (там `bc` берёт `--accT` только при `isTod && !isSel`) и цвет
  * `--accInk` вместо приглушённого прошедшего. Сегодняшний день прошедшим не
  * бывает — `past` там строго меньше.
+ *
+ * День внутри периода — подложка `--s2` (TW-21.47, PopoverPanel `inR`); граница
+ * периода — тот же выбранный, и подложку не берёт. Рамка «сегодня» и цвет
+ * прошедшего у дня внутри периода остаются, как в кадре.
  */
 export const resolveCalendarDayView = ({
   selected,
+  inRange = false,
   today,
   past,
 }: CalendarDayViewInput): CalendarDayView => ({
   className: [
     calendarClassNames.day,
     selected ? calendarClassNames.daySelected : '',
+    inRange && !selected ? calendarClassNames.dayInRange : '',
     today && !selected ? calendarClassNames.dayToday : '',
     past && !selected ? calendarClassNames.dayPast : '',
   ]
@@ -134,6 +152,7 @@ export const resolveCalendarNavMonth = (month: string, delta: number): string | 
 export const buildCalendarMonthGrid = ({
   month,
   value,
+  range,
   today,
 }: CalendarGridInput): CalendarGridCell[][] => {
   const parts = parseCalendarMonth(month);
@@ -141,6 +160,17 @@ export const buildCalendarMonthGrid = ({
     return [];
   }
   const todayKey = isCalendarDate(today) ? today : '';
+  const bounds = range ? normalizeCalendarRange(range) : null;
+  const isSelected = (date: string): boolean =>
+    bounds ? date === bounds.from || date === bounds.to : date === value;
+  // Подсветка — только у закрытого периода: у открытого «с 5 окт» дней «между»
+  // нет, конец не выбран.
+  const isInRange = (date: string): boolean =>
+    bounds !== null &&
+    bounds.from !== '' &&
+    bounds.to !== '' &&
+    date > bounds.from &&
+    date < bounds.to;
   const lead = calendarWeekday(formatCalendarDate(parts.year, parts.month, 1));
   const cells: CalendarGridCell[] = Array.from({ length: lead }, () => null);
   const total = calendarDaysInMonth(parts.year, parts.month);
@@ -149,7 +179,8 @@ export const buildCalendarMonthGrid = ({
     cells.push({
       date,
       day,
-      selected: date === value,
+      selected: isSelected(date),
+      inRange: isInRange(date),
       today: date === todayKey,
       past: todayKey !== '' && date < todayKey,
     });
@@ -224,6 +255,74 @@ export const resolveCalendarKeyTarget = (date: string, input: CalendarKeyInput):
     default:
       return null;
   }
+};
+
+/**
+ * Период с проверенными границами: кривая граница (не «YYYY-MM-DD») — открытая,
+ * перепутанные местами — переставлены. Календарь внутри шторки не должен ронять
+ * её из-за кривого пропа, а подсветка «между» без порядка границ пустая.
+ */
+export const normalizeCalendarRange = ({ from, to }: CalendarRange): CalendarRange => {
+  const start = isCalendarDate(from) ? from : '';
+  const end = isCalendarDate(to) ? to : '';
+  return start !== '' && end !== '' && start > end
+    ? { from: end, to: start }
+    : { from: start, to: end };
+};
+
+/**
+ * Дата, от которой периоду считать показываемый месяц и точку табуляции:
+ * начало, без него — конец, без обоих — `''` (тогда — сегодня).
+ */
+export const resolveCalendarRangeAnchor = (range: CalendarRange): string => {
+  const { from, to } = normalizeCalendarRange(range);
+  return from || to;
+};
+
+/**
+ * Граница, которую нажмёт календарь, когда период пришёл снаружи (открытие,
+ * «Сбросить», сброс фильтра потребителем): открытый «с 5 окт» ждёт конца — «По»,
+ * остальные начинают с «С». Нажатие кнопки границы человеком этим не
+ * перекрывается: «По» у пустого периода даёт период «по дату».
+ */
+export const resolveCalendarRangeEdge = (range: CalendarRange): CalendarRangeEdge => {
+  const { from, to } = normalizeCalendarRange(range);
+  return from !== '' && to === '' ? 'to' : 'from';
+};
+
+/**
+ * Выбор дня в периоде (ADR-076, р. 1: две даты включительно, одна — открытый
+ * интервал). День ставит границу `edge`:
+ * - «С»: начало — этот день; конец остаётся, если он не раньше, иначе снимается
+ *   (период «с 12» при конце «по 11» не бывает). Дальше — «По»;
+ * - «По»: конец — этот день; если он раньше начала, границы меняются местами —
+ *   выбранное раньше начало становится концом. Дальше — «С».
+ *
+ * Так два выбора подряд дают закрытый период, а нажатая «По» без начала — период
+ * «по 11 окт» без начала. Один и тот же день дважды — период в один день.
+ */
+export const pickCalendarRange = (
+  range: CalendarRange,
+  date: string,
+  edge: CalendarRangeEdge,
+): CalendarRangePick => {
+  const current = normalizeCalendarRange(range);
+  if (!isCalendarDate(date)) {
+    return { range: current, edge };
+  }
+  if (edge === 'from') {
+    return {
+      range: { from: date, to: current.to !== '' && current.to < date ? '' : current.to },
+      edge: 'to',
+    };
+  }
+  return {
+    range:
+      current.from !== '' && date < current.from
+        ? { from: date, to: current.from }
+        : { from: current.from, to: date },
+    edge: 'from',
+  };
 };
 
 /**

@@ -4,11 +4,15 @@ import {
   buildCalendarMonthGrid,
   focusCalendarDay,
   formatCalendarTitle,
+  normalizeCalendarRange,
+  pickCalendarRange,
   readCalendarEventDate,
   resolveCalendarDayView,
   resolveCalendarKeyTarget,
   resolveCalendarMonth,
   resolveCalendarNavMonth,
+  resolveCalendarRangeAnchor,
+  resolveCalendarRangeEdge,
   resolveCalendarShortcutView,
   resolveCalendarTabStop,
   resolveCalendarView,
@@ -243,5 +247,123 @@ describe('day lookup in the DOM', () => {
     expect(focusCalendarDay(grid, '2026-08-12')).toBe(true);
     expect(document.activeElement?.getAttribute('data-date')).toBe('2026-08-12');
     expect(focusCalendarDay(grid, '2026-09-01')).toBe(false);
+  });
+});
+
+describe('период (ADR-076, р. 1; TW-21.47)', () => {
+  const range = (from: string, to: string) => ({ from, to });
+
+  it('нормализует границы: кривая — открытая, перепутанные — переставлены', () => {
+    expect(normalizeCalendarRange(range('2026-10-11', '2026-10-05'))).toEqual(
+      range('2026-10-05', '2026-10-11'),
+    );
+    expect(normalizeCalendarRange(range('завтра', '2026-10-11'))).toEqual(range('', '2026-10-11'));
+    expect(normalizeCalendarRange(range('', ''))).toEqual(range('', ''));
+  });
+
+  it('берёт якорем начало, без него — конец', () => {
+    expect(resolveCalendarRangeAnchor(range('2026-10-05', '2026-10-11'))).toBe('2026-10-05');
+    expect(resolveCalendarRangeAnchor(range('', '2026-10-11'))).toBe('2026-10-11');
+    expect(resolveCalendarRangeAnchor(range('', ''))).toBe('');
+  });
+
+  it('нажимает «По» у открытого «с …», остальным — «С»', () => {
+    expect(resolveCalendarRangeEdge(range('', ''))).toBe('from');
+    expect(resolveCalendarRangeEdge(range('2026-10-05', ''))).toBe('to');
+    expect(resolveCalendarRangeEdge(range('2026-10-05', '2026-10-11'))).toBe('from');
+    expect(resolveCalendarRangeEdge(range('', '2026-10-11'))).toBe('from');
+  });
+
+  it('двумя выборами подряд даёт закрытый период', () => {
+    const first = pickCalendarRange(range('', ''), '2026-10-05', 'from');
+    expect(first).toEqual({ range: range('2026-10-05', ''), edge: 'to' });
+    const second = pickCalendarRange(first.range, '2026-10-11', first.edge);
+    expect(second).toEqual({ range: range('2026-10-05', '2026-10-11'), edge: 'from' });
+  });
+
+  it('конец раньше начала меняет границы местами', () => {
+    expect(pickCalendarRange(range('2026-10-11', ''), '2026-10-05', 'to')).toEqual({
+      range: range('2026-10-05', '2026-10-11'),
+      edge: 'from',
+    });
+  });
+
+  it('новое начало позже конца снимает конец', () => {
+    expect(pickCalendarRange(range('2026-10-05', '2026-10-11'), '2026-10-20', 'from')).toEqual({
+      range: range('2026-10-20', ''),
+      edge: 'to',
+    });
+    expect(pickCalendarRange(range('2026-10-05', '2026-10-11'), '2026-10-08', 'from')).toEqual({
+      range: range('2026-10-08', '2026-10-11'),
+      edge: 'to',
+    });
+  });
+
+  // Открытый интервал «по дату»: нажата «По», начала нет.
+  it('ставит только конец, когда нажата «По»', () => {
+    expect(pickCalendarRange(range('', ''), '2026-10-11', 'to').range).toEqual(
+      range('', '2026-10-11'),
+    );
+    expect(pickCalendarRange(range('', '2026-10-01'), '2026-10-11', 'to').range).toEqual(
+      range('', '2026-10-11'),
+    );
+  });
+
+  it('один день дважды — период в один день; кривая дата ничего не меняет', () => {
+    expect(pickCalendarRange(range('2026-10-05', ''), '2026-10-05', 'to').range).toEqual(
+      range('2026-10-05', '2026-10-05'),
+    );
+    expect(pickCalendarRange(range('2026-10-05', ''), 'x', 'to')).toEqual({
+      range: range('2026-10-05', ''),
+      edge: 'to',
+    });
+  });
+
+  it('закрашивает границы и подсвечивает дни строго между ними', () => {
+    const cells = buildCalendarMonthGrid({
+      month: '2026-10',
+      value: '2026-10-20',
+      range: range('2026-10-05', '2026-10-11'),
+      today: '2026-10-03',
+    })
+      .flat()
+      .filter((cell) => cell !== null);
+    const selected = cells.filter((cell) => cell.selected).map((cell) => cell.day);
+    const inRange = cells.filter((cell) => cell.inRange).map((cell) => cell.day);
+
+    // `value` в периоде не читается.
+    expect(selected).toEqual([5, 11]);
+    expect(inRange).toEqual([6, 7, 8, 9, 10]);
+  });
+
+  it('у открытого периода подсветки нет', () => {
+    const cells = buildCalendarMonthGrid({
+      month: '2026-10',
+      value: '',
+      range: range('2026-10-05', ''),
+      today: '2026-10-03',
+    }).flat();
+    expect(cells.some((cell) => cell?.inRange)).toBe(false);
+    expect(cells.filter((cell) => cell?.selected).map((cell) => cell?.day)).toEqual([5]);
+  });
+
+  it('красит день внутри периода подложкой, границу — заливкой', () => {
+    expect(
+      resolveCalendarDayView({ selected: false, inRange: true, today: false, past: false })
+        .className,
+    ).toBe(`${calendarClassNames.day} ${calendarClassNames.dayInRange}`);
+    expect(
+      resolveCalendarDayView({ selected: true, inRange: true, today: false, past: false })
+        .className,
+    ).toBe(`${calendarClassNames.day} ${calendarClassNames.daySelected}`);
+  });
+
+  it('даёт кнопкам тон muted и нажатую границу', () => {
+    expect(resolveCalendarShortcutView({ tone: 'muted' }).className).toBe(
+      `${calendarClassNames.shortcut} ${calendarClassNames.shortcutMuted}`,
+    );
+    expect(resolveCalendarShortcutView({ active: true }).className).toBe(
+      `${calendarClassNames.shortcut} ${calendarClassNames.shortcutActive}`,
+    );
   });
 });

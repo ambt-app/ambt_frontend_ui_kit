@@ -106,7 +106,15 @@ export type {
 } from './Button';
 export { default as Button } from './Button';
 export { default as ButtonGroup } from './ButtonGroup';
-export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
+export type {
+  CalendarMode,
+  CalendarProps,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+  CalendarShortcutTone,
+} from './Calendar';
 export { default as Calendar } from './Calendar';
 export type { CardProps, CardTitleTag } from './Card';
 export { CardActions, default as Card } from './Card';

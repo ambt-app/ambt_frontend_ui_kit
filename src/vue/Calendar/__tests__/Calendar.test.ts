@@ -409,3 +409,162 @@ describe('Calendar (vue)', () => {
     expect(wrapper.attributes('aria-label')).toBe('Срок');
   });
 });
+
+/** Подпись кнопки границы: «С 5 окт», «По …» у открытой. */
+const MONTH_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+const rangeEdgeLabel = (edge: 'from' | 'to', date: string): string => {
+  const word = edge === 'from' ? 'С' : 'По';
+  if (date === '') {
+    return `${word} …`;
+  }
+  const [, month, dayOfMonth] = date.split('-');
+  return `${word} ${Number(dayOfMonth)} ${MONTH_SHORT[Number(month) - 1]}`;
+};
+
+/** Период с `v-model`, как у потребителя: `update:modelValue` пишет значение обратно. */
+const mountRange = (initial: { from: string; to: string }) => {
+  const wrapper = mountCalendar({
+    mode: 'range',
+    range: initial,
+    today: '2026-10-03',
+    rangeEdgeLabel,
+    shortcuts: [{ label: 'Сбросить', value: { from: '', to: '' }, tone: 'muted' }],
+    'onUpdate:range': (value: { from: string; to: string }) => wrapper.setProps({ range: value }),
+  } as Partial<CalendarProps>);
+  return wrapper;
+};
+const edgeButton = (wrapper: Wrapper, label: string) =>
+  wrapper.findAll('button').find((button) => button.text() === label);
+const lastEmitted = (wrapper: Wrapper) => wrapper.emitted('update:range')?.at(-1)?.[0];
+
+describe('Calendar range (vue, TW-21.47)', () => {
+  it('paints both edges and the days between them, selected for the reader', () => {
+    const wrapper = mountRange({ from: '2026-10-05', to: '2026-10-11' });
+
+    expect(wrapper.get('[role="grid"]').attributes('aria-multiselectable')).toBe('true');
+    expect(titleText(wrapper)).toBe('Октябрь 2026');
+    expect(day(wrapper, '2026-10-05').classes()).toContain(calendarClassNames.daySelected);
+    expect(day(wrapper, '2026-10-11').classes()).toContain(calendarClassNames.daySelected);
+    for (const date of ['06', '07', '08', '09', '10']) {
+      const button = day(wrapper, `2026-10-${date}`);
+      expect(button.classes()).toContain(calendarClassNames.dayInRange);
+      expect(button.element.parentElement?.getAttribute('aria-selected')).toBe('true');
+    }
+    expect(day(wrapper, '2026-10-12').classes()).not.toContain(calendarClassNames.dayInRange);
+  });
+
+  it('labels the edge buttons and presses «С» for a closed period', () => {
+    const wrapper = mountRange({ from: '2026-10-05', to: '2026-10-11' });
+
+    expect(edgeButton(wrapper, 'С 5 окт')?.attributes('aria-pressed')).toBe('true');
+    expect(edgeButton(wrapper, 'По 11 окт')?.attributes('aria-pressed')).toBe('false');
+    expect(edgeButton(wrapper, 'Сбросить')?.classes()).toContain(calendarClassNames.shortcutMuted);
+  });
+
+  it('picks the start and then the end with two clicks', async () => {
+    const wrapper = mountRange({ from: '', to: '' });
+
+    await day(wrapper, '2026-10-05').trigger('click');
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '' });
+    expect(edgeButton(wrapper, 'По …')?.attributes('aria-pressed')).toBe('true');
+
+    await day(wrapper, '2026-10-11').trigger('click');
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '2026-10-11' });
+    expect(edgeButton(wrapper, 'С 5 окт')?.attributes('aria-pressed')).toBe('true');
+    expect(day(wrapper, '2026-10-08').classes()).toContain(calendarClassNames.dayInRange);
+  });
+
+  it('sets only the end when «По» is pressed on an empty period', async () => {
+    const wrapper = mountRange({ from: '', to: '' });
+
+    await edgeButton(wrapper, 'По …')?.trigger('click');
+    await day(wrapper, '2026-10-11').trigger('click');
+
+    expect(lastEmitted(wrapper)).toEqual({ from: '', to: '2026-10-11' });
+  });
+
+  it('opens an open «с» period waiting for its end', () => {
+    const wrapper = mountRange({ from: '2026-10-05', to: '' });
+
+    expect(edgeButton(wrapper, 'По …')?.attributes('aria-pressed')).toBe('true');
+    expect(wrapper.findAll(`.${calendarClassNames.dayInRange}`)).toHaveLength(0);
+  });
+
+  it('selects with Enter from the keyboard, like a single date', async () => {
+    const user = userEvent.setup();
+    const wrapper = mountRange({ from: '', to: '' });
+
+    (day(wrapper, '2026-10-05').element as HTMLElement).focus();
+    await user.keyboard('{Enter}');
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '' });
+    await press(wrapper, '2026-10-05', 'ArrowRight');
+    expect(focused()).toBe('2026-10-06');
+    await user.keyboard(' ');
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '2026-10-06' });
+  });
+
+  it('resets with the shortcut and presses «С» again', async () => {
+    const wrapper = mountRange({ from: '2026-10-05', to: '' });
+
+    await edgeButton(wrapper, 'Сбросить')?.trigger('click');
+
+    expect(lastEmitted(wrapper)).toEqual({ from: '', to: '' });
+    expect(edgeButton(wrapper, 'С …')?.attributes('aria-pressed')).toBe('true');
+  });
+
+  it('presses the edge by the period when the consumer changes it', async () => {
+    const wrapper = mountRange({ from: '2026-10-05', to: '' });
+
+    // Нажата «По» (открытый период ждёт конца) — новый закрытый период снаружи
+    // снова начинает с «С».
+    expect(edgeButton(wrapper, 'По …')?.attributes('aria-pressed')).toBe('true');
+    await wrapper.setProps({ range: { from: '2026-10-20', to: '2026-10-25' } });
+
+    expect(edgeButton(wrapper, 'С 20 окт')?.attributes('aria-pressed')).toBe('true');
+    expect(edgeButton(wrapper, 'По 25 окт')?.attributes('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the single mode without edge buttons', () => {
+    const wrapper = mountCalendar({ modelValue: '2026-08-28' });
+
+    expect(wrapper.find('[aria-pressed]').exists()).toBe(false);
+    expect(wrapper.get('[role="grid"]').attributes('aria-multiselectable')).toBeUndefined();
+  });
+
+  // Период — `v-model:range`: событие одиночного режима он не шлёт, и тип
+  // `update:modelValue` остаётся `string` (минорный выпуск).
+  it('emits the period as update:range, not update:modelValue', async () => {
+    const wrapper = mountRange({ from: '', to: '' });
+
+    await day(wrapper, '2026-10-05').trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '' });
+  });
+
+  // Без `rangeEdgeLabel` у кнопок границ — английское умолчание кита, а не пустое
+  // имя: «кнопка, кнопка» скринридеру ничего не говорит.
+  it('names the edge buttons in English without rangeEdgeLabel', () => {
+    const wrapper = mountCalendar({
+      mode: 'range',
+      range: { from: '2026-10-05', to: '' },
+      today: '2026-10-03',
+    });
+    const names = wrapper.findAll('[aria-pressed]').map((button) => button.text());
+
+    expect(names).toEqual(['From 2026-10-05', 'To …']);
+  });
+});
