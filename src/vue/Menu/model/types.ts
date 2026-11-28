@@ -1,13 +1,22 @@
 import type {
   MenuAnchor,
   MenuCloseReason,
+  CheckRole as MenuItemCheckRole,
   MenuItemTone,
   MenuPoint,
   MenuPresentation,
   MenuVariant,
 } from '../../../core';
 
-export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation, MenuVariant };
+export type {
+  MenuAnchor,
+  MenuCloseReason,
+  MenuItemCheckRole,
+  MenuItemTone,
+  MenuPoint,
+  MenuPresentation,
+  MenuVariant,
+};
 
 /**
  * Атрибуты (`class`, `id`, `data-*`) ложатся на поверхность меню: панель или
@@ -101,6 +110,15 @@ export interface MenuItemProps {
    * Передавайте всем пунктам группы выбора (`MenuGroup`).
    */
   checked?: boolean;
+  /**
+   * Роль пункта выбора: `radio` — `menuitemradio`, один из группы; `checkbox` —
+   * `menuitemcheckbox`, отмечено может быть несколько (фильтр «Приоритет», K-53).
+   * Вид у обеих один — колонка 16 и ✓. Без `checked` не действует. Флажок меню по
+   * выбору не закрывает.
+   *
+   * По умолчанию: `radio`.
+   */
+  checkRole?: MenuItemCheckRole;
 }
 
 /** Группа пунктов выбора с подписью (K-53). Подпись — проп `label` или слот `#label`. */

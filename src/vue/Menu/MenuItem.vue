@@ -34,6 +34,7 @@ const props = withDefaults(defineProps<MenuItemProps>(), {
   // `undefined`: булев проп без умолчания Vue приводит к `false`, и каждый пункт
   // стал бы `menuitemradio`.
   checked: undefined,
+  checkRole: undefined,
 });
 const slots = useSlots();
 const presentation = inject(
@@ -54,6 +55,7 @@ const view = computed(() =>
     :disabled="disabled"
     focusable-when-disabled
     :checked="checked"
+    :check-role="checkRole"
     :hint="hint"
     :aria-haspopup="view.ariaHaspopup"
     :aria-expanded="view.ariaExpanded"
@@ -78,6 +80,7 @@ const view = computed(() =>
     :disabled="disabled"
     focusable-when-disabled
     :checked="checked"
+    :check-role="checkRole"
     :dot="dot"
     :counter="counter"
     :key-label="keyLabel"

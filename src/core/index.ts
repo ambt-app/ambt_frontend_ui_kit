@@ -619,6 +619,7 @@ export {
   switchClassNames,
 } from './Switch';
 export {
+  type CheckRole,
   type CheckSlotView,
   COPY_FEEDBACK_MS,
   type CopyButtonLabels,
@@ -630,6 +631,7 @@ export {
   findSheetSurface,
   hasContent,
   holdSheetHeight,
+  type MenuItemAriaRole,
   resolveCheckSlotView,
   resolveCopyButtonView,
   resolveSelectionSlotView,

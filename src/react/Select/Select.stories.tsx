@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Popover } from '../Popover';
+import { PriorityIcon, type PriorityLevel } from '../PriorityIcon';
 import type { SelectOption } from './model/types';
 import { Select } from './Select';
 
@@ -528,7 +529,7 @@ const typePicker: (SelectOption & { type: string })[] = [
   },
   { value: 'story', type: 'story', label: 'История' },
   { value: 'task', type: 'task', label: 'Задача' },
-  // Последствие у выбираемого пункта: в листе его читает только скринридер.
+  // Последствие у выбираемого пункта — второй строкой и в панели, и в листе.
   { value: 'bug', type: 'bug', label: 'Баг', hint: 'Эпик DEV-3 будет снят', hintTone: 'warn' },
   {
     value: 'sub',
@@ -550,6 +551,43 @@ const typeConsequences: (SelectOption & { type: string })[] = [
     type: 'sub',
     label: 'Подзадача',
     hint: 'Нужна родительская задача на этой доске. Эпик DEV-3 будет снят',
+    hintTone: 'warn',
+  },
+];
+
+/**
+ * «Тип» у бага с серьёзностью (NF-02.8…02.10, ADR-077 р. 3): у не-багов вторая
+ * строка `--warn` «Серьёзность «…» будет снята», вместе со снятием эпика — обе
+ * причины через точку (NFPopover `from=bugSevEpic`).
+ */
+const typeBugSeverity: (SelectOption & { type: string })[] = [
+  {
+    value: 'epic',
+    type: 'epic',
+    label: 'Эпик',
+    hint: 'Эпик DEV-3 будет снят. Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  {
+    value: 'story',
+    type: 'story',
+    label: 'История',
+    hint: 'Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  {
+    value: 'task',
+    type: 'task',
+    label: 'Задача',
+    hint: 'Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  { value: 'bug', type: 'bug', label: 'Баг' },
+  {
+    value: 'sub',
+    type: 'sub',
+    label: 'Подзадача',
+    hint: 'Нужна родительская задача на этой доске. Эпик DEV-3 будет снят. Серьёзность «Критичный» будет снята',
     hintTone: 'warn',
   },
 ];
@@ -696,9 +734,9 @@ export const PickerField: Story = {
 };
 
 /**
- * Лист поповера (ниже 768): строки 44 в одну строку, невыбираемых пунктов нет,
- * пояснение — только описанием пункта (K-17). Вид задан явно, чтобы лист был
- * виден на любом окне.
+ * Лист поповера (ниже 768): строки от 44, невыбираемых пунктов нет (K-17),
+ * последствие выбора — второй строкой, как в панели (NF-02.10). Вид задан явно,
+ * чтобы лист был виден на любом окне.
  */
 export const PickerSheet: Story = {
   name: 'Picker · лист',
@@ -712,6 +750,32 @@ export const PickerSheet: Story = {
           aria-label="Тип"
           optionStyle="picker"
           options={typePicker}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderTypeIcon}
+        />
+      </PickerPopover>
+    );
+  },
+};
+
+/**
+ * Лист «Тип» у бага с серьёзностью на 375 (NF-02.10): у каждого не-бага вторая
+ * строка `--warn` — что снимет выбор; длинная строка переносится, точка и иконка
+ * стоят по первой строке.
+ */
+export const PickerSheetConsequences: Story = {
+  name: 'Picker · Тип · последствия · лист',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('bug');
+    return (
+      <PickerPopover label="Тип" presentation="sheet">
+        <Select
+          embedded
+          searchable={false}
+          aria-label="Тип"
+          optionStyle="picker"
+          options={typeBugSeverity}
           value={value}
           onChange={setValue}
           renderOptionIcon={renderTypeIcon}
@@ -738,4 +802,43 @@ export const PickerEpicSheet: Story = {
       />
     </PickerPopover>
   ),
+};
+
+/** Уровни приоритета «Новой задачи» (ADR-077 р. 1): «Без приоритета» и пять уровней. */
+const priorityOptions: SelectOption[] = [
+  { value: '', label: 'Без приоритета' },
+  { value: 'highest', label: 'Наивысший', separatorBefore: true },
+  { value: 'high', label: 'Высокий' },
+  { value: 'medium', label: 'Средний' },
+  { value: 'low', label: 'Низкий' },
+  { value: 'lowest', label: 'Наименьший' },
+];
+
+/** Значок уровня — рисунок: уровень назван подписью. «Без приоритета» — без значка. */
+const renderPriorityIcon = (option: SelectOption): ReactNode =>
+  option.value ? <PriorityIcon level={option.value as PriorityLevel} decorative /> : null;
+
+/**
+ * Значок выбранного в закрытом поле (`renderValueIcon`) — «Новая задача», поле
+ * «Приоритет» (TW-13.36…13.38): значок уровня 16 перед подписью, зазор 8 — поля.
+ * В списке тот же значок даёт `renderOptionIcon` строк пикера.
+ */
+export const ValueIcon: Story = {
+  name: 'Значок в поле · Приоритет',
+  render: () => {
+    const [value, setValue] = useState<string | string[]>('high');
+    return (
+      <div style={{ width: 320 }}>
+        <Select
+          label="Приоритет"
+          optionStyle="picker"
+          options={priorityOptions}
+          value={value}
+          onChange={setValue}
+          renderOptionIcon={renderPriorityIcon}
+          renderValueIcon={renderPriorityIcon}
+        />
+      </div>
+    );
+  },
 };

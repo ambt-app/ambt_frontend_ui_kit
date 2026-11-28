@@ -251,6 +251,7 @@ export const resolveSelectView = ({
     optionSeparatorClassName: selectClassNames.optionSeparator,
     footerClassName: selectClassNames.footer,
     swatchClassName: selectClassNames.swatch,
+    valueIconClassName: selectClassNames.valueIcon,
     emptyClassName: selectClassNames.empty,
     searchClassName: selectClassNames.searchInput,
     errorClassName: selectClassNames.errorMessage,

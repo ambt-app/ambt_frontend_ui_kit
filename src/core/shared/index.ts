@@ -10,8 +10,10 @@ export {
 } from './clipboard';
 export { hasContent } from './content';
 export {
+  type CheckRole,
   type CheckSlotView,
   checkClassNames,
+  type MenuItemAriaRole,
   resolveCheckSlotView,
   resolveSelectionSlotView,
   type SelectionSlotView,

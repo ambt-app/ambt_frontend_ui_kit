@@ -23,6 +23,7 @@ export const PopupItem: FC<PopupItemProps> = ({
   dot = false,
   selected,
   checked,
+  checkRole,
   counter,
   keyLabel,
   trailing,
@@ -42,6 +43,7 @@ export const PopupItem: FC<PopupItemProps> = ({
     hasDot: dot,
     selected,
     checked,
+    checkRole,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: counter != null,
     hasKey: Boolean(keyLabel),
@@ -57,7 +59,7 @@ export const PopupItem: FC<PopupItemProps> = ({
   const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` или `menuitemcheckbox` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
     <button
       type={type}
       {...rest}

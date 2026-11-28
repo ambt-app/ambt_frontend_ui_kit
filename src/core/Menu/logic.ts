@@ -390,10 +390,11 @@ export const resolveMenuPortalTarget = (anchor: MenuAnchor): HTMLElement => {
 };
 
 /**
- * Пункты меню: обычные и пункты выбора (`MenuItem.checked`, K-53) — стрелки
- * ходят по обоим, щелчок по обоим выбирает.
+ * Пункты меню: обычные и пункты выбора (`MenuItem.checked`, K-53) — один из
+ * группы (`menuitemradio`) и флажки мультивыбора (`menuitemcheckbox`). Стрелки
+ * ходят по всем, щелчок по всем выбирает.
  */
-const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
 
 /** Пункт принимает фокус: кнопку с нативным `disabled` браузер в фокус не пустит. */
 const isFocusableItem = (item: HTMLElement): boolean =>
@@ -499,6 +500,10 @@ export const isMenuFocusLost = (panel: HTMLElement): boolean => {
  *   `dialog` у «Переименовать доску» — это модалка поверх, и меню под ней
  *   оставаться незачем (та же пометка у `FieldButton` кита);
  * - «‹» — возвращает из подменю (:2399);
+ * - флажок мультивыбора (`menuitemcheckbox`, `MenuItem checkRole="checkbox"`,
+ *   K-53): в фильтре «Приоритет» отмечают несколько значений подряд, и меню,
+ *   закрытое после первого, заставляло бы открывать его снова. Закрывают его
+ *   Esc, щелчок мимо или потребитель (`open`);
  * - выключенный пункт — браузер щелчок у `disabled` и так не пропустит, а
  *   `aria-disabled` у `MenuItem` пункт гасит без потери фокуса (щелчок глушит
  *   сам пункт, эта проверка — на случай пункта не из кита);
@@ -522,6 +527,7 @@ export const shouldMenuCloseOnClick = (
   return (
     isEnabledItem(item) &&
     !item.hasAttribute(MENU_BACK_ATTRIBUTE) &&
+    item.getAttribute('role') !== 'menuitemcheckbox' &&
     haspopup !== 'menu' &&
     haspopup !== 'true'
   );

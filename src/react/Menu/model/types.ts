@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import type {
   MenuAnchor,
   MenuCloseReason,
+  CheckRole as MenuItemCheckRole,
   MenuItemTone,
   MenuPoint,
   MenuPresentation,
@@ -9,7 +10,15 @@ import type {
 } from '../../../core';
 import type { PopupItemProps } from '../../Popup';
 
-export type { MenuAnchor, MenuCloseReason, MenuItemTone, MenuPoint, MenuPresentation, MenuVariant };
+export type {
+  MenuAnchor,
+  MenuCloseReason,
+  MenuItemCheckRole,
+  MenuItemTone,
+  MenuPoint,
+  MenuPresentation,
+  MenuVariant,
+};
 
 /**
  * Атрибуты (`id`, `data-*`, `className`) ложатся на поверхность меню: панель или
@@ -97,7 +106,8 @@ export interface MenuProps
 /**
  * `focusableWhenDisabled` у пункта меню не задаётся: погашенный пункт меню всегда
  * остаётся в фокусе (решение владельца 14.09). `selected` у пункта меню нет:
- * отметка выбора меню — `MenuItem.checked` с `menuitemradio` (этап А), а точка
+ * отметка выбора меню — `MenuItem.checked` с `menuitemradio` (этап А) или
+ * `menuitemcheckbox` (`checkRole="checkbox"`, мультивыбор), а точка
  * без роли скринридеру выбранное не скажет.
  */
 export interface MenuItemProps
@@ -119,6 +129,6 @@ export interface MenuGroupProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label' | 'aria-labelledby'> {
   /** Подпись группы: «Поле», «Порядок». Она же имя группы. */
   label: ReactNode;
-  /** Пункты группы — `MenuItem` с `checked`. */
+  /** Пункты группы — `MenuItem` с `checked` (и `checkRole`, если флажки). */
   children?: ReactNode;
 }

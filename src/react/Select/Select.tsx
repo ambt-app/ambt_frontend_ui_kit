@@ -82,6 +82,7 @@ export const Select: FC<SelectProps> = ({
   collapseLabel = 'Collapse',
   optionStyle = 'default',
   renderOptionIcon,
+  renderValueIcon,
   footer,
   'aria-label': ariaLabel,
   className,
@@ -722,8 +723,16 @@ export const Select: FC<SelectProps> = ({
     }
 
     if (singleSelected) {
+      const valueIcon = renderValueIcon?.(singleSelected);
       return (
         <>
+          {/* Значок выбранного перед подписью (TW-13.36): рисунок, имя полю даёт
+              подпись — иначе диктор прочёл бы уровень дважды. */}
+          {hasContent(valueIcon) ? (
+            <span className={view.valueIconClassName} aria-hidden="true">
+              {valueIcon}
+            </span>
+          ) : null}
           {singleSelected.swatch ? (
             <span
               className={view.swatchClassName}
@@ -804,12 +813,12 @@ export const Select: FC<SelectProps> = ({
               tabIndex={-1}
               aria-selected={selected}
               aria-disabled={option.disabled || undefined}
-              // Пояснение строки пикера — описание пункта, а не часть имени: в
-              // листе второй строки нет вовсе, и причину или последствие читает
-              // только скринридер (ADR-061, «Открытые вопросы»). Ссылкой на узел
-              // пояснения, а не `aria-description`: тот поддержан не везде, а
-              // прямо указанный узел описание берёт и скрытым (`aria-hidden`,
-              // `display: none` в листе) — тот же приём, что у `PopupItem`.
+              // Пояснение строки пикера — описание пункта, а не часть имени: и в
+              // панели, и в листе (NF-02.10) оно видно второй строкой, а имя
+              // пункта — только подпись. Ссылкой на узел пояснения, а не
+              // `aria-description`: тот поддержан не везде, а прямо указанный узел
+              // описание берёт и скрытым (`aria-hidden`) — тот же приём, что у
+              // `PopupItem`.
               aria-describedby={view.isPicker && option.hint ? `${optionId}-hint` : undefined}
               className={[
                 view.optionClassName,

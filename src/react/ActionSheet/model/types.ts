@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { CheckRole } from '../../../core';
 import type { ActionSheetItemTone } from '../../../core/ActionSheet';
 
 export type { ActionSheetItemTone };
@@ -40,6 +41,15 @@ export interface ActionSheetItemProps
    * иначе подписи встанут неровно.
    */
   checked?: boolean;
+  /**
+   * Роль пункта выбора: `radio` — `menuitemradio`, один из группы; `checkbox` —
+   * `menuitemcheckbox`, отмечено может быть несколько (фильтр «Приоритет», K-53).
+   * Вид у обеих один — колонка 16 и ✓. Без `checked` не действует. Флажок в
+   * `Menu` меню по выбору не закрывает.
+   *
+   * По умолчанию: `radio`.
+   */
+  checkRole?: CheckRole;
   icon?: ReactNode;
   /** Правый слот: галочка выбранной колонки, стрелка подменю. */
   trailing?: ReactNode;

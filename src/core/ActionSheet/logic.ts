@@ -32,13 +32,14 @@ export const resolveActionSheetItemView = ({
   focusableWhenDisabled = false,
   selected,
   checked,
+  checkRole,
   hasIcon = false,
   hasTrailing = false,
   hasHint = false,
   className,
 }: ActionSheetItemViewInput): ActionSheetItemView => {
   const selection = resolveSelectionSlotView(selected);
-  const check = resolveCheckSlotView(checked);
+  const check = resolveCheckSlotView(checked, checkRole);
   return {
     // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
     // стоит на той же оси Tone, что Normal и Danger. Так же устроен PopupItem —

@@ -8,6 +8,7 @@ import {
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { ref } from 'vue';
 import Popover from '../Popover/Popover.vue';
+import PriorityIcon from '../PriorityIcon/PriorityIcon.vue';
 import type { SelectOption, SelectProps } from './model/types';
 import Select from './Select.vue';
 
@@ -505,6 +506,43 @@ const typePicker: (SelectOption & { type: keyof typeof typeIcons })[] = [
   },
 ];
 
+/**
+ * «Тип» у бага с серьёзностью (NF-02.8…02.10, ADR-077 р. 3): у не-багов вторая
+ * строка `--warn` «Серьёзность «…» будет снята», вместе со снятием эпика — обе
+ * причины через точку (NFPopover `from=bugSevEpic`).
+ */
+const typeBugSeverity: (SelectOption & { type: keyof typeof typeIcons })[] = [
+  {
+    value: 'epic',
+    type: 'epic',
+    label: 'Эпик',
+    hint: 'Эпик DEV-3 будет снят. Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  {
+    value: 'story',
+    type: 'story',
+    label: 'История',
+    hint: 'Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  {
+    value: 'task',
+    type: 'task',
+    label: 'Задача',
+    hint: 'Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+  { value: 'bug', type: 'bug', label: 'Баг' },
+  {
+    value: 'sub',
+    type: 'sub',
+    label: 'Подзадача',
+    hint: 'Нужна родительская задача на этой доске. Эпик DEV-3 будет снят. Серьёзность «Критичный» будет снята',
+    hintTone: 'warn',
+  },
+];
+
 /** «Эпик»: «Без эпика», отбивка, эпики доски с ключом (NFPopover `v=epic`). */
 const epicPicker: (SelectOption & { type?: keyof typeof typeIcons })[] = [
   { value: '', label: 'Без эпика' },
@@ -590,8 +628,8 @@ export const PickerEpic: Story = {
 };
 
 /**
- * Лист поповера (ниже 768): строки 44 в одну строку, невыбираемых пунктов нет,
- * пояснение — только описанием пункта (K-17).
+ * Лист поповера (ниже 768): строки от 44, невыбираемых пунктов нет (K-17),
+ * последствие выбора — второй строкой, как в панели (NF-02.10).
  */
 export const PickerSheet: Story = {
   name: 'Picker · лист',
@@ -621,6 +659,87 @@ export const PickerSheet: Story = {
           </template>
         </Select>
       </Popover>
+    `,
+  }),
+};
+
+/**
+ * Лист «Тип» у бага с серьёзностью на 375 (NF-02.10): у каждого не-бага вторая
+ * строка `--warn` — что снимет выбор; длинная строка переносится, точка и иконка
+ * стоят по первой строке.
+ */
+export const PickerSheetConsequences: Story = {
+  name: 'Picker · Тип · последствия · лист',
+  render: () => ({
+    components: { Popover, Select },
+    setup: () => {
+      const anchor = ref<HTMLElement | null>(null);
+      const value = ref<string | string[]>('bug');
+      const open = (event: MouseEvent) => {
+        anchor.value = event.currentTarget as HTMLElement;
+      };
+      return { anchor, value, open, typeBugSeverity, iconOf };
+    },
+    template: `
+      <button type="button" @click="open">Тип</button>
+      <Popover
+        :open="anchor !== null"
+        :anchor="anchor"
+        :width="300"
+        label="Тип"
+        presentation="sheet"
+        @close="anchor = null"
+      >
+        <Select v-model="value" embedded :searchable="false" aria-label="Тип" option-style="picker" :options="typeBugSeverity">
+          <template #option-icon="{ option }">
+            <component
+              :is="iconOf(option).icon"
+              v-if="iconOf(option)"
+              aria-hidden="true"
+              :style="{ color: iconOf(option).color }"
+            />
+          </template>
+        </Select>
+      </Popover>
+    `,
+  }),
+};
+
+/** Уровни приоритета «Новой задачи» (ADR-077 р. 1): «Без приоритета» и пять уровней. */
+const priorityOptions: SelectOption[] = [
+  { value: '', label: 'Без приоритета' },
+  { value: 'highest', label: 'Наивысший', separatorBefore: true },
+  { value: 'high', label: 'Высокий' },
+  { value: 'medium', label: 'Средний' },
+  { value: 'low', label: 'Низкий' },
+  { value: 'lowest', label: 'Наименьший' },
+];
+
+/**
+ * Значок выбранного в закрытом поле (слот `#value-icon`) — «Новая задача», поле
+ * «Приоритет» (TW-13.36…13.38): значок уровня 16 перед подписью, зазор 8 — поля.
+ * В списке тот же значок даёт `#option-icon` строк пикера. «Без приоритета» — без
+ * значка: `PriorityIcon` без уровня ничего не рисует.
+ */
+export const ValueIcon: Story = {
+  name: 'Значок в поле · Приоритет',
+  render: () => ({
+    components: { PriorityIcon, Select },
+    setup: () => {
+      const value = ref<string | string[]>('high');
+      return { value, priorityOptions };
+    },
+    template: `
+      <div style="width: 320px">
+        <Select v-model="value" label="Приоритет" option-style="picker" :options="priorityOptions">
+          <template #option-icon="{ option }">
+            <PriorityIcon v-if="option.value" :level="option.value" decorative />
+          </template>
+          <template #value-icon="{ option }">
+            <PriorityIcon v-if="option.value" :level="option.value" decorative />
+          </template>
+        </Select>
+      </div>
     `,
   }),
 };
