@@ -22,7 +22,7 @@ export type {
  * у него нет. Одноимённые атрибуты `div` из типа убраны: иначе потребитель
  * передал бы их и молча потерял.
  */
-interface CalendarBaseProps
+export interface CalendarBaseProps
   extends Omit<ComponentPropsWithRef<'div'>, 'onChange' | 'defaultValue' | 'children'> {
   /**
    * Сегодняшний день «YYYY-MM-DD». Обязателен: часовой пояс решает потребитель,
@@ -57,9 +57,14 @@ interface CalendarBaseProps
   dayLabel: (date: string) => string;
 }
 
-/** Одна дата — срок задачи (прототип :1160–1179). */
-interface CalendarSingleProps {
-  /** Режим. По умолчанию: `single`. */
+/**
+ * Одна дата — срок задачи (прототип :1160–1179). Прежний контракт `Calendar`:
+ * `CalendarProps` остаётся интерфейсом одиночного режима, чтобы `interface …
+ * extends CalendarProps` и `Partial<CalendarProps>` у потребителей пережили
+ * минорный выпуск; период — отдельный `CalendarRangeProps`.
+ */
+export interface CalendarProps extends CalendarBaseProps {
+  /** Режим. По умолчанию: `single`; период — `CalendarRangeProps`. */
   mode?: 'single';
   /** Выбранная дата «YYYY-MM-DD»; `''` — даты нет. */
   value: string;
@@ -67,7 +72,6 @@ interface CalendarSingleProps {
   onChange: (value: string) => void;
   /** Быстрые кнопки над сеткой. Нет кнопок — нет и ряда. */
   shortcuts?: readonly CalendarShortcut[];
-  rangeEdgeLabel?: never;
 }
 
 /**
@@ -79,7 +83,7 @@ interface CalendarSingleProps {
  * раньше начала — границы меняются местами. Границы закрашены как выбранный
  * день, дни между ними — подложкой `--s2`.
  */
-interface CalendarRangeProps {
+export interface CalendarRangeProps extends CalendarBaseProps {
   mode: 'range';
   /** Период; `''` у границы — она открыта. */
   value: CalendarRange;
@@ -96,5 +100,3 @@ interface CalendarRangeProps {
    */
   rangeEdgeLabel: (edge: CalendarRangeEdge, date: string) => string;
 }
-
-export type CalendarProps = CalendarBaseProps & (CalendarSingleProps | CalendarRangeProps);

@@ -133,6 +133,7 @@ export type {
   CalendarProps,
   CalendarRange,
   CalendarRangeEdge,
+  CalendarRangeProps,
   CalendarRangeShortcut,
   CalendarShortcut,
   CalendarShortcutTone,

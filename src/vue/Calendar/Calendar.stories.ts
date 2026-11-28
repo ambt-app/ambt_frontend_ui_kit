@@ -98,10 +98,8 @@ const meta = {
   render: (args) => ({
     components: { Calendar },
     setup: () => {
-      const value = ref(args.modelValue);
-      const shortcuts = computed(
-        () => args.shortcuts ?? dueShortcuts(typeof value.value === 'string' ? value.value : ''),
-      );
+      const value = ref(args.modelValue ?? '');
+      const shortcuts = computed(() => args.shortcuts ?? dueShortcuts(value.value));
       return { args, value, shortcuts, popoverSurface };
     },
     template: `
@@ -159,7 +157,7 @@ const rangeShortcuts: CalendarRangeShortcut[] = [
 const renderRange = (initial: CalendarRange) => () => ({
   components: { Calendar },
   setup: () => {
-    const value = ref<string | CalendarRange>(initial);
+    const value = ref<CalendarRange>(initial);
     return {
       value,
       popoverSurface,
@@ -173,7 +171,7 @@ const renderRange = (initial: CalendarRange) => () => ({
   template: `
     <div :style="popoverSurface">
       <Calendar
-        v-model="value"
+        v-model:range="value"
         mode="range"
         today="2026-10-03"
         :month-names="monthNames"

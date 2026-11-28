@@ -45,17 +45,18 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CalendarProps>(), {
   mode: 'single',
+  modelValue: '',
+  range: undefined,
   month: undefined,
   defaultMonth: undefined,
   shortcuts: () => [],
   rangeEdgeLabel: undefined,
 });
 const emit = defineEmits<{
-  /**
-   * Выбор дня или быстрой кнопки. В `single` — дата, `''` — значение снято
-   * («Убрать срок»); в `range` — новый период `{ from, to }`.
-   */
-  'update:modelValue': [value: string | CalendarRange];
+  /** Выбор дня или быстрой кнопки. `''` — значение снято («Убрать срок»). Только `single`. */
+  'update:modelValue': [value: string];
+  /** Новый период после выбора дня или быстрой кнопки (`v-model:range`). Только `range`. */
+  'update:range': [range: CalendarRange];
   /** Смена месяца: стрелки ‹ ›, PageUp/PageDown и стрелки через край месяца. */
   'update:month': [month: string];
 }>();
@@ -65,21 +66,12 @@ const gridRef = ref<HTMLElement | null>(null);
 
 /** Период с проверенными границами; `null` — одиночный режим. */
 const range = computed<CalendarRange | null>(() =>
-  props.mode === 'range'
-    ? normalizeCalendarRange(
-        typeof props.modelValue === 'string'
-          ? { from: '', to: '' }
-          : (props.modelValue as CalendarRange),
-      )
-    : null,
+  props.mode === 'range' ? normalizeCalendarRange(props.range ?? { from: '', to: '' }) : null,
 );
 /** Дата, от которой считать месяц и точку табуляции: в периоде — его начало. */
-const anchor = computed(() => {
-  if (range.value) {
-    return resolveCalendarRangeAnchor(range.value);
-  }
-  return typeof props.modelValue === 'string' ? props.modelValue : '';
-});
+const anchor = computed(() =>
+  range.value ? resolveCalendarRangeAnchor(range.value) : props.modelValue,
+);
 
 const uncontrolledMonth = ref(
   props.defaultMonth ?? resolveCalendarMonth(anchor.value, props.today),
@@ -102,9 +94,13 @@ watch(
   },
 );
 const edges: readonly CalendarRangeEdge[] = ['from', 'to'];
+/** Умолчание подписи границы — английское, как у остальных подписей кита. */
+const DEFAULT_EDGE_WORD: Record<CalendarRangeEdge, string> = { from: 'From', to: 'To' };
 const edgeLabelOf = (which: CalendarRangeEdge): string => {
   const date = range.value?.[which] ?? '';
-  return props.rangeEdgeLabel ? props.rangeEdgeLabel(which, date) : date;
+  return props.rangeEdgeLabel
+    ? props.rangeEdgeLabel(which, date)
+    : `${DEFAULT_EDGE_WORD[which]} ${date || '…'}`;
 };
 const shownMonth = computed(() => props.month ?? uncontrolledMonth.value);
 /** День, где фокус стоял последним: на нём точка табуляции сетки. */
@@ -152,7 +148,7 @@ const pickDay = (date: string): void => {
   const pick = pickCalendarRange(range.value, date, edge.value);
   emittedKey = rangeKeyOf(pick.range);
   edge.value = pick.edge;
-  emit('update:modelValue', pick.range);
+  emit('update:range', pick.range);
 };
 
 /** Быстрая кнопка: в периоде — период целиком, граница — по нему, как на открытии. */
@@ -164,7 +160,7 @@ const pickShortcut = (shortcut: CalendarShortcut | CalendarRangeShortcut): void 
   const next = normalizeCalendarRange(shortcut.value);
   emittedKey = rangeKeyOf(next);
   edge.value = resolveCalendarRangeEdge(next);
-  emit('update:modelValue', next);
+  emit('update:range', next);
 };
 
 const shortcutKeyOf = (shortcut: CalendarShortcut | CalendarRangeShortcut): string =>

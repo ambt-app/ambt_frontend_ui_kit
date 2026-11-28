@@ -438,17 +438,17 @@ const rangeEdgeLabel = (edge: 'from' | 'to', date: string): string => {
 const mountRange = (initial: { from: string; to: string }) => {
   const wrapper = mountCalendar({
     mode: 'range',
-    modelValue: initial,
+    range: initial,
     today: '2026-10-03',
     rangeEdgeLabel,
     shortcuts: [{ label: 'Сбросить', value: { from: '', to: '' }, tone: 'muted' }],
-    'onUpdate:modelValue': (value: unknown) => wrapper.setProps({ modelValue: value as never }),
+    'onUpdate:range': (value: { from: string; to: string }) => wrapper.setProps({ range: value }),
   } as Partial<CalendarProps>);
   return wrapper;
 };
 const edgeButton = (wrapper: Wrapper, label: string) =>
   wrapper.findAll('button').find((button) => button.text() === label);
-const lastEmitted = (wrapper: Wrapper) => wrapper.emitted('update:modelValue')?.at(-1)?.[0];
+const lastEmitted = (wrapper: Wrapper) => wrapper.emitted('update:range')?.at(-1)?.[0];
 
 describe('Calendar range (vue, TW-21.47)', () => {
   it('paints both edges and the days between them, selected for the reader', () => {
@@ -531,7 +531,7 @@ describe('Calendar range (vue, TW-21.47)', () => {
     // Нажата «По» (открытый период ждёт конца) — новый закрытый период снаружи
     // снова начинает с «С».
     expect(edgeButton(wrapper, 'По …')?.attributes('aria-pressed')).toBe('true');
-    await wrapper.setProps({ modelValue: { from: '2026-10-20', to: '2026-10-25' } });
+    await wrapper.setProps({ range: { from: '2026-10-20', to: '2026-10-25' } });
 
     expect(edgeButton(wrapper, 'С 20 окт')?.attributes('aria-pressed')).toBe('true');
     expect(edgeButton(wrapper, 'По 25 окт')?.attributes('aria-pressed')).toBe('false');
@@ -542,5 +542,29 @@ describe('Calendar range (vue, TW-21.47)', () => {
 
     expect(wrapper.find('[aria-pressed]').exists()).toBe(false);
     expect(wrapper.get('[role="grid"]').attributes('aria-multiselectable')).toBeUndefined();
+  });
+
+  // Период — `v-model:range`: событие одиночного режима он не шлёт, и тип
+  // `update:modelValue` остаётся `string` (минорный выпуск).
+  it('emits the period as update:range, not update:modelValue', async () => {
+    const wrapper = mountRange({ from: '', to: '' });
+
+    await day(wrapper, '2026-10-05').trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(lastEmitted(wrapper)).toEqual({ from: '2026-10-05', to: '' });
+  });
+
+  // Без `rangeEdgeLabel` у кнопок границ — английское умолчание кита, а не пустое
+  // имя: «кнопка, кнопка» скринридеру ничего не говорит.
+  it('names the edge buttons in English without rangeEdgeLabel', () => {
+    const wrapper = mountCalendar({
+      mode: 'range',
+      range: { from: '2026-10-05', to: '' },
+      today: '2026-10-03',
+    });
+    const names = wrapper.findAll('[aria-pressed]').map((button) => button.text());
+
+    expect(names).toEqual(['From 2026-10-05', 'To …']);
   });
 });

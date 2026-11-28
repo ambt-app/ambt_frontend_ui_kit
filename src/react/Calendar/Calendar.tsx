@@ -29,7 +29,7 @@ import {
   resolveCalendarTabStop,
   resolveCalendarView,
 } from '../../core';
-import type { CalendarProps } from './model/types';
+import type { CalendarBaseProps, CalendarProps, CalendarRangeProps } from './model/types';
 
 /**
  * Календарь срока — содержимое поповера (прототип :1160–1179). Поверхность,
@@ -42,15 +42,12 @@ import type { CalendarProps } from './model/types';
  * `mode="range"` — период «С» — «По» (ADR-076, р. 1; TW-21.47): кнопки границ над
  * сеткой, границы закрашены, дни между ними — `--s2`. Клавиатура та же.
  */
-export const Calendar: FC<CalendarProps> = (props) => {
-  const {
-    mode: _mode,
-    value: _value,
-    onChange: _onChange,
-    shortcuts: _shortcuts,
-    rangeEdgeLabel: _rangeEdgeLabel,
-    ...common
-  } = props;
+export const Calendar: FC<CalendarProps | CalendarRangeProps> = (props) => {
+  const { mode: _mode, value: _value, onChange: _onChange, shortcuts: _shortcuts, ...rest } = props;
+  // `rangeEdgeLabel` есть только у периода — на корень он уйти не должен.
+  const { rangeEdgeLabel: _rangeEdgeLabel, ...common } = rest as typeof rest & {
+    rangeEdgeLabel?: unknown;
+  };
   return <CalendarImpl {...common} selection={resolveSelection(props)} />;
 };
 
@@ -60,17 +57,17 @@ type CalendarSelection =
       mode: 'single';
       value: string;
       onChange: (value: string) => void;
-      shortcuts: Extract<CalendarProps, { mode?: 'single' }>['shortcuts'];
+      shortcuts: CalendarProps['shortcuts'];
     }
   | {
       mode: 'range';
       value: CalendarRange;
       onChange: (range: CalendarRange) => void;
-      shortcuts: Extract<CalendarProps, { mode: 'range' }>['shortcuts'];
+      shortcuts: CalendarRangeProps['shortcuts'];
       rangeEdgeLabel: (edge: CalendarRangeEdge, date: string) => string;
     };
 
-const resolveSelection = (props: CalendarProps): CalendarSelection =>
+const resolveSelection = (props: CalendarProps | CalendarRangeProps): CalendarSelection =>
   props.mode === 'range'
     ? {
         mode: 'range',
@@ -81,10 +78,7 @@ const resolveSelection = (props: CalendarProps): CalendarSelection =>
       }
     : { mode: 'single', value: props.value, onChange: props.onChange, shortcuts: props.shortcuts };
 
-type CalendarImplProps = Omit<
-  CalendarProps,
-  'mode' | 'value' | 'onChange' | 'shortcuts' | 'rangeEdgeLabel'
-> & { selection: CalendarSelection };
+type CalendarImplProps = CalendarBaseProps & { selection: CalendarSelection };
 
 const CalendarImpl: FC<CalendarImplProps> = ({
   selection,

@@ -70,13 +70,15 @@ React (и наоборот).
 
 Фильтр «Срок» в «Задачах», значение «Период» — кадр TW-21.47 (стр. 04b «Дизайн Ambt»).
 
-- **`mode="range"`** (React и Vue): `value` / `v-model` — `{ from, to }` (`CalendarRange`), обе границы
-  включительно, `''` у границы — она открыта («с 5 окт» без конца, «по 11 окт» без начала).
-  React — `onChange(range)`; Vue — `update:modelValue` с периодом. Без `mode` — прежний одиночный выбор.
+- **`mode="range"`** (React и Vue): период `{ from, to }` (`CalendarRange`), обе границы включительно,
+  `''` у границы — она открыта («с 5 окт» без конца, «по 11 окт» без начала). React — `value` и
+  `onChange(range)`, пропы — `CalendarRangeProps`; Vue — `v-model:range` (`range`, `update:range`).
+  Без `mode` — прежний одиночный выбор.
 - Над сеткой — кнопки границ «С …» и «По …» (`aria-pressed`): нажатая — граница, которую поставит
   следующий выбор дня. Выбор «С» переводит на «По», выбор «По» — обратно на «С»: два щелчка подряд дают
   период, нажатая «По» без начала — период «по дату». Конец раньше начала — границы меняются местами.
-  Подписи — `rangeEdgeLabel(edge, date)` («С 5 окт»; кит без i18n), обязательна в `range`.
+  Подписи — `rangeEdgeLabel(edge, date)` («С 5 окт»; кит без i18n): в React обязательна, во Vue без неё —
+  английское умолчание кита «From 2026-10-05» / «To …».
 - Границы закрашены как выбранный день, дни между ними — подложка `--s2` (`.ambt-calendar__day--in-range`).
   Сетка — `aria-multiselectable`, `aria-selected` у границ и дней между ними. Клавиатура та же.
 - `shortcuts` в периоде — `CalendarRangeShortcut` (период целиком). «Сбросить» —
@@ -85,9 +87,9 @@ React (и наоборот).
   `resolveCalendarRangeEdge`, типы `CalendarMode`, `CalendarRange`, `CalendarRangeEdge`,
   `CalendarRangeShortcut`, `CalendarRangePick`.
 
-**Потребителям.** React: `CalendarProps` стал объединением одиночного режима и периода — код, который
-собирал пропы как `Partial<CalendarProps>`, сужайте до `Extract<CalendarProps, { mode?: 'single' }>`.
-Vue: `modelValue` — `string | CalendarRange`. Разметка и вид одиночного режима не менялись.
+**Потребителям.** Одиночный режим не менялся ни в типах, ни в разметке: React `CalendarProps` — прежний
+интерфейс (добавлен только необязательный `mode?: 'single'`), Vue `modelValue` и `update:modelValue` —
+по-прежнему `string` (`modelValue` стал необязательным, по умолчанию `''`).
 
 ## Что нового в 1.31.0
 

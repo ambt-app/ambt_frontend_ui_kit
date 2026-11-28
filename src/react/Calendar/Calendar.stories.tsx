@@ -81,11 +81,7 @@ const popoverSurface = {
 };
 
 /** Календарь с состоянием: стори показывает выбор, а не застывший кадр. */
-const DuePicker = ({
-  value: initial,
-  shortcuts,
-  ...args
-}: Extract<CalendarProps, { mode?: 'single' }>) => {
+const DuePicker = ({ value: initial, shortcuts, ...args }: CalendarProps) => {
   const [value, setValue] = useState(initial);
   return (
     <Calendar
@@ -112,7 +108,7 @@ const meta: Meta<typeof Calendar> = {
     dayLabel,
     onChange: () => {},
   },
-  render: (args) => <DuePicker {...(args as Extract<CalendarProps, { mode?: 'single' }>)} />,
+  render: (args) => <DuePicker {...(args as CalendarProps)} />,
   decorators: [
     (Story) => (
       <div style={popoverSurface}>

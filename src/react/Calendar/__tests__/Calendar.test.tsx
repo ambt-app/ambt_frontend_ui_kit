@@ -43,10 +43,7 @@ const dayLabel = (date: string): string => {
   return `${Number(dayOfMonth)} ${MONTH_NAMES_GENITIVE[Number(month) - 1]} ${year}`;
 };
 
-/** Пропы одиночного режима — у периода свои `value` и `onChange`. */
-type SingleProps = Extract<CalendarProps, { mode?: 'single' }>;
-
-const renderCalendar = (props: Partial<SingleProps> = {}) => {
+const renderCalendar = (props: Partial<CalendarProps> = {}) => {
   const onChange = vi.fn();
   const onMonthChange = vi.fn();
   const view = render(
@@ -403,6 +400,17 @@ describe('Calendar (react)', () => {
 
   // Грамматичную дату из именительных `monthNames` кит не соберёт — имя дня
   // обязан дать потребитель. Проверяет typecheck: необязательный проп здесь упадёт.
+  // Минорный выпуск с периодом не меняет `CalendarProps`: это по-прежнему
+  // интерфейс одиночного режима, и потребитель вправе его расширять. Проверяет
+  // typecheck: с объединением режимов `extends` падает с TS2312.
+  it('keeps CalendarProps an interface of the single mode', () => {
+    interface DueFieldProps extends CalendarProps {
+      hint?: string;
+    }
+    expectTypeOf<DueFieldProps['value']>().toEqualTypeOf<string>();
+    expectTypeOf<CalendarProps['onChange']>().toEqualTypeOf<(value: string) => void>();
+  });
+
   it('requires dayLabel', () => {
     expectTypeOf<Pick<CalendarProps, 'dayLabel'>>().toEqualTypeOf<{
       dayLabel: (date: string) => string;
@@ -425,7 +433,7 @@ describe('Calendar (react)', () => {
       ref,
       className: 'due-picker',
       'aria-label': 'Срок',
-    } as Partial<SingleProps>);
+    } as Partial<CalendarProps>);
 
     expect(ref.current).toHaveClass(calendarClassNames.root, 'due-picker');
     expect(ref.current).toHaveAttribute('aria-label', 'Срок');
