@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, ref } from 'vue';
-import { addCalendarDays, type CalendarShortcut, parseCalendarDate } from '../../core';
+import {
+  addCalendarDays,
+  type CalendarRange,
+  type CalendarRangeEdge,
+  type CalendarRangeShortcut,
+  type CalendarShortcut,
+  parseCalendarDate,
+} from '../../core';
 import Calendar from './Calendar.vue';
 import type { CalendarProps } from './model/types';
 
@@ -92,7 +99,9 @@ const meta = {
     components: { Calendar },
     setup: () => {
       const value = ref(args.modelValue);
-      const shortcuts = computed(() => args.shortcuts ?? dueShortcuts(value.value));
+      const shortcuts = computed(
+        () => args.shortcuts ?? dueShortcuts(typeof value.value === 'string' ? value.value : ''),
+      );
       return { args, value, shortcuts, popoverSurface };
     },
     template: `
@@ -118,3 +127,82 @@ export const Overdue: Story = { args: { modelValue: '2026-08-12' } };
 
 /** Без быстрых кнопок — только шапка месяца и сетка. */
 export const WithoutShortcuts: Story = { args: { shortcuts: [] } };
+
+/** Короткие месяцы для подписи границы: «5 окт». */
+const MONTH_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+
+/** Подпись кнопки границы, как её соберёт трекер: «С 5 окт», «По …» у открытой. */
+const rangeEdgeLabel = (edge: CalendarRangeEdge, date: string): string => {
+  const parts = parseCalendarDate(date);
+  const word = edge === 'from' ? 'С' : 'По';
+  return parts ? `${word} ${parts.day} ${MONTH_SHORT[parts.month - 1]}` : `${word} …`;
+};
+
+/** «Сбросить» — период целиком пустой, тон `--sub` (TW-21.47). */
+const rangeShortcuts: CalendarRangeShortcut[] = [
+  { label: 'Сбросить', value: { from: '', to: '' }, tone: 'muted' },
+];
+
+const renderRange = (initial: CalendarRange) => () => ({
+  components: { Calendar },
+  setup: () => {
+    const value = ref<string | CalendarRange>(initial);
+    return {
+      value,
+      popoverSurface,
+      rangeEdgeLabel,
+      rangeShortcuts,
+      monthNames: MONTH_NAMES,
+      weekdayNames: WEEKDAY_NAMES,
+      dayLabel,
+    };
+  },
+  template: `
+    <div :style="popoverSurface">
+      <Calendar
+        v-model="value"
+        mode="range"
+        today="2026-10-03"
+        :month-names="monthNames"
+        :weekday-names="weekdayNames"
+        prev-label="Предыдущий месяц"
+        next-label="Следующий месяц"
+        :day-label="dayLabel"
+        :range-edge-label="rangeEdgeLabel"
+        :shortcuts="rangeShortcuts"
+      />
+    </div>
+  `,
+});
+
+/**
+ * Период «С» — «По» (TW-21.47; фильтр «Срок», значение «Период»): границы 5 и 11
+ * октября закрашены, дни между ними — подложкой `--s2`. Кнопка нажатой границы
+ * — в рамке `--accT`: следующий выбор дня ставит её.
+ */
+export const Range: Story = {
+  render: renderRange({ from: '2026-10-05', to: '2026-10-11' }),
+};
+
+/** Открытый период «с 5 окт» (ADR-076): конца нет, нажата «По» — следующий день его поставит. */
+export const RangeOpen: Story = {
+  render: renderRange({ from: '2026-10-05', to: '' }),
+};
+
+/** Пустой период: нажата «С», первый выбор дня ставит начало. */
+export const RangeEmpty: Story = {
+  render: renderRange({ from: '', to: '' }),
+};

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { calendarClassNames } from '../../../core';
 import { Calendar } from '../Calendar';
-import type { CalendarProps } from '../model/types';
+import type { CalendarProps, CalendarRange, CalendarRangeEdge } from '../model/types';
 
 const MONTH_NAMES = [
   'Январь',
@@ -43,7 +43,10 @@ const dayLabel = (date: string): string => {
   return `${Number(dayOfMonth)} ${MONTH_NAMES_GENITIVE[Number(month) - 1]} ${year}`;
 };
 
-const renderCalendar = (props: Partial<CalendarProps> = {}) => {
+/** Пропы одиночного режима — у периода свои `value` и `onChange`. */
+type SingleProps = Extract<CalendarProps, { mode?: 'single' }>;
+
+const renderCalendar = (props: Partial<SingleProps> = {}) => {
   const onChange = vi.fn();
   const onMonthChange = vi.fn();
   const view = render(
@@ -422,9 +425,190 @@ describe('Calendar (react)', () => {
       ref,
       className: 'due-picker',
       'aria-label': 'Срок',
-    } as Partial<CalendarProps>);
+    } as Partial<SingleProps>);
 
     expect(ref.current).toHaveClass(calendarClassNames.root, 'due-picker');
     expect(ref.current).toHaveAttribute('aria-label', 'Срок');
+  });
+});
+
+/** Подпись кнопки границы: «С 5 окт», «По …» у открытой. */
+const MONTH_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+const rangeEdgeLabel = (edge: CalendarRangeEdge, date: string): string => {
+  const word = edge === 'from' ? 'С' : 'По';
+  if (date === '') {
+    return `${word} …`;
+  }
+  const [, month, dayOfMonth] = date.split('-');
+  return `${word} ${Number(dayOfMonth)} ${MONTH_SHORT[Number(month) - 1]}`;
+};
+
+/** Период с состоянием, как у потребителя: `onChange` пишет значение обратно. */
+const RangeHost = ({
+  initial,
+  onChange,
+  external,
+}: {
+  initial: CalendarRange;
+  onChange: (range: CalendarRange) => void;
+  external?: CalendarRange;
+}) => {
+  const [value, setValue] = useState(initial);
+  return (
+    <>
+      <Calendar
+        mode="range"
+        value={value}
+        onChange={(next) => {
+          onChange(next);
+          setValue(next);
+        }}
+        today="2026-10-03"
+        monthNames={MONTH_NAMES}
+        weekdayNames={WEEKDAY_NAMES}
+        prevLabel="Предыдущий месяц"
+        nextLabel="Следующий месяц"
+        dayLabel={dayLabel}
+        rangeEdgeLabel={rangeEdgeLabel}
+        shortcuts={[{ label: 'Сбросить', value: { from: '', to: '' }, tone: 'muted' }]}
+      />
+      {external ? (
+        <button type="button" onClick={() => setValue(external)}>
+          Снаружи
+        </button>
+      ) : null}
+    </>
+  );
+};
+
+const renderRange = (initial: CalendarRange, external?: CalendarRange) => {
+  const onChange = vi.fn();
+  render(<RangeHost initial={initial} onChange={onChange} external={external} />);
+  return { onChange };
+};
+const edgeButton = (name: RegExp) => screen.getByRole('button', { name });
+
+describe('Calendar range (react, TW-21.47)', () => {
+  it('paints both edges and the days between them, selected for the reader', () => {
+    renderRange({ from: '2026-10-05', to: '2026-10-11' });
+    const grid = screen.getByRole('grid');
+
+    expect(grid).toHaveAttribute('aria-multiselectable', 'true');
+    expect(titleText()).toBe('Октябрь 2026');
+    expect(day('5 октября 2026')).toHaveClass(calendarClassNames.daySelected);
+    expect(day('11 октября 2026')).toHaveClass(calendarClassNames.daySelected);
+    for (const date of [6, 7, 8, 9, 10]) {
+      const button = day(`${date} октября 2026`);
+      expect(button).toHaveClass(calendarClassNames.dayInRange);
+      expect(button.parentElement).toHaveAttribute('aria-selected', 'true');
+    }
+    expect(day('12 октября 2026')).not.toHaveClass(calendarClassNames.dayInRange);
+    expect(day('12 октября 2026').parentElement).not.toHaveAttribute('aria-selected');
+  });
+
+  it('labels the edge buttons and presses «С» for a closed period', () => {
+    renderRange({ from: '2026-10-05', to: '2026-10-11' });
+
+    expect(edgeButton(/^С 5 окт$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(edgeButton(/^С 5 окт$/)).toHaveClass(calendarClassNames.shortcutActive);
+    expect(edgeButton(/^По 11 окт$/)).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Сбросить' })).toHaveClass(
+      calendarClassNames.shortcutMuted,
+    );
+  });
+
+  it('picks the start and then the end with two clicks', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderRange({ from: '', to: '' });
+    expect(edgeButton(/^С …$/)).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(day('5 октября 2026'));
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-05', to: '' });
+    expect(edgeButton(/^По …$/)).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(day('11 октября 2026'));
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-05', to: '2026-10-11' });
+    expect(edgeButton(/^С 5 окт$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(day('8 октября 2026')).toHaveClass(calendarClassNames.dayInRange);
+  });
+
+  // Открытый интервал «по дату» (ADR-076): нажата «По», начала нет.
+  it('sets only the end when «По» is pressed on an empty period', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderRange({ from: '', to: '' });
+
+    await user.click(edgeButton(/^По …$/));
+    expect(edgeButton(/^По …$/)).toHaveAttribute('aria-pressed', 'true');
+    await user.click(day('11 октября 2026'));
+
+    expect(onChange).toHaveBeenLastCalledWith({ from: '', to: '2026-10-11' });
+    expect(edgeButton(/^С …$/)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens an open «с» period waiting for its end', () => {
+    renderRange({ from: '2026-10-05', to: '' });
+
+    expect(edgeButton(/^По …$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen
+        .queryAllByRole('button')
+        .some((b) => b.classList.contains(calendarClassNames.dayInRange)),
+    ).toBe(false);
+  });
+
+  it('selects with Enter and Space from the keyboard, like a single date', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderRange({ from: '', to: '' });
+
+    day('5 октября 2026').focus();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-05', to: '' });
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(focused()).toBe('2026-10-07');
+    await user.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-05', to: '2026-10-07' });
+  });
+
+  it('resets with the shortcut and presses «С» again', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderRange({ from: '2026-10-05', to: '' });
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+
+    expect(onChange).toHaveBeenLastCalledWith({ from: '', to: '' });
+    expect(edgeButton(/^С …$/)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('presses the edge by the period when the consumer changes it', async () => {
+    const user = userEvent.setup();
+    renderRange({ from: '2026-10-05', to: '' }, { from: '2026-10-20', to: '2026-10-25' });
+
+    // Нажата «По» (открытый период ждёт конца) — новый закрытый период снаружи
+    // снова начинает с «С».
+    expect(edgeButton(/^По …$/)).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Снаружи' }));
+
+    expect(edgeButton(/^С 20 окт$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(edgeButton(/^По 25 окт$/)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the single mode without edge buttons', () => {
+    renderCalendar({ value: '2026-08-28' });
+
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
   });
 });

@@ -11,14 +11,20 @@ import {
 } from 'react';
 import {
   buildCalendarMonthGrid,
+  type CalendarRange,
+  type CalendarRangeEdge,
   calendarMonthOf,
   focusCalendarDay,
   formatCalendarTitle,
+  normalizeCalendarRange,
+  pickCalendarRange,
   readCalendarEventDate,
   resolveCalendarDayView,
   resolveCalendarKeyTarget,
   resolveCalendarMonth,
   resolveCalendarNavMonth,
+  resolveCalendarRangeAnchor,
+  resolveCalendarRangeEdge,
   resolveCalendarShortcutView,
   resolveCalendarTabStop,
   resolveCalendarView,
@@ -32,15 +38,60 @@ import type { CalendarProps } from './model/types';
  * Сетка — APG grid: одна точка табуляции, стрелки ±1/±7 дня, Home/End — края
  * недели, PageUp/PageDown — месяц, выбор — Enter или пробел на кнопке дня.
  * Прошедшие дни выбираются (прототип :2664, `off: false`).
+ *
+ * `mode="range"` — период «С» — «По» (ADR-076, р. 1; TW-21.47): кнопки границ над
+ * сеткой, границы закрашены, дни между ними — `--s2`. Клавиатура та же.
  */
-export const Calendar: FC<CalendarProps> = ({
-  value,
-  onChange,
+export const Calendar: FC<CalendarProps> = (props) => {
+  const {
+    mode: _mode,
+    value: _value,
+    onChange: _onChange,
+    shortcuts: _shortcuts,
+    rangeEdgeLabel: _rangeEdgeLabel,
+    ...common
+  } = props;
+  return <CalendarImpl {...common} selection={resolveSelection(props)} />;
+};
+
+/** Выбор в одном виде для обоих режимов: разбор объединения пропов — здесь, один раз. */
+type CalendarSelection =
+  | {
+      mode: 'single';
+      value: string;
+      onChange: (value: string) => void;
+      shortcuts: Extract<CalendarProps, { mode?: 'single' }>['shortcuts'];
+    }
+  | {
+      mode: 'range';
+      value: CalendarRange;
+      onChange: (range: CalendarRange) => void;
+      shortcuts: Extract<CalendarProps, { mode: 'range' }>['shortcuts'];
+      rangeEdgeLabel: (edge: CalendarRangeEdge, date: string) => string;
+    };
+
+const resolveSelection = (props: CalendarProps): CalendarSelection =>
+  props.mode === 'range'
+    ? {
+        mode: 'range',
+        value: props.value,
+        onChange: props.onChange,
+        shortcuts: props.shortcuts,
+        rangeEdgeLabel: props.rangeEdgeLabel,
+      }
+    : { mode: 'single', value: props.value, onChange: props.onChange, shortcuts: props.shortcuts };
+
+type CalendarImplProps = Omit<
+  CalendarProps,
+  'mode' | 'value' | 'onChange' | 'shortcuts' | 'rangeEdgeLabel'
+> & { selection: CalendarSelection };
+
+const CalendarImpl: FC<CalendarImplProps> = ({
+  selection,
   today,
   month: monthProp,
   defaultMonth,
   onMonthChange,
-  shortcuts = [],
   monthNames,
   weekdayNames,
   prevLabel,
@@ -52,9 +103,31 @@ export const Calendar: FC<CalendarProps> = ({
 }) => {
   const titleId = useId();
   const gridRef = useRef<HTMLDivElement>(null);
+  const range = selection.mode === 'range' ? normalizeCalendarRange(selection.value) : null;
+  // Дата, от которой считать месяц и точку табуляции: в периоде — его начало.
+  const anchor = range ? resolveCalendarRangeAnchor(range) : (selection.value as string);
   const [uncontrolledMonth, setUncontrolledMonth] = useState(
-    () => defaultMonth ?? resolveCalendarMonth(value, today),
+    () => defaultMonth ?? resolveCalendarMonth(anchor, today),
   );
+  const rangeKey = range ? `${range.from}|${range.to}` : '';
+  /**
+   * Граница, которую поставит следующий выбор дня. На открытии и когда период
+   * сменили снаружи (сброс фильтра) — по периоду: открытый «с 5 окт» ждёт конца.
+   */
+  const [edge, setEdge] = useState<CalendarRangeEdge>(() =>
+    range ? resolveCalendarRangeEdge(range) : 'from',
+  );
+  /** Период, который календарь отдал сам: его возврат пропом граница не сбрасывает. */
+  const emittedKey = useRef(rangeKey);
+  useEffect(() => {
+    // Ключ пустой только в одиночном режиме: у пустого периода он «|».
+    if (rangeKey === '' || rangeKey === emittedKey.current) {
+      return;
+    }
+    emittedKey.current = rangeKey;
+    const [from = '', to = ''] = rangeKey.split('|');
+    setEdge(resolveCalendarRangeEdge({ from, to }));
+  }, [rangeKey]);
   const month = monthProp ?? uncontrolledMonth;
   /** День, где фокус стоял последним: на нём точка табуляции сетки. */
   const [focusDate, setFocusDate] = useState<string | null>(null);
@@ -67,8 +140,67 @@ export const Calendar: FC<CalendarProps> = ({
   const [focusRequest, setFocusRequest] = useState(0);
 
   const view = resolveCalendarView({ className });
-  const rows = buildCalendarMonthGrid({ month, value, today });
-  const tabStop = resolveCalendarTabStop({ month, focusDate, value, today });
+  const rows = buildCalendarMonthGrid({
+    month,
+    value: range ? '' : anchor,
+    range: range ?? undefined,
+    today,
+  });
+  const tabStop = resolveCalendarTabStop({ month, focusDate, value: anchor, today });
+
+  const pickDay = (date: string): void => {
+    if (selection.mode === 'single') {
+      selection.onChange(date);
+      return;
+    }
+    const pick = pickCalendarRange(selection.value, date, edge);
+    emittedKey.current = `${pick.range.from}|${pick.range.to}`;
+    setEdge(pick.edge);
+    selection.onChange(pick.range);
+  };
+
+  const edgeButton = (which: CalendarRangeEdge) =>
+    selection.mode === 'range' && range ? (
+      <button
+        key={which}
+        type="button"
+        className={resolveCalendarShortcutView({ active: edge === which }).className}
+        aria-pressed={edge === which}
+        onClick={() => setEdge(which)}
+      >
+        {selection.rangeEdgeLabel(which, range[which])}
+      </button>
+    ) : null;
+
+  const shortcutButtons =
+    selection.mode === 'range'
+      ? (selection.shortcuts ?? []).map((shortcut) => (
+          <button
+            key={`${shortcut.label}|${shortcut.value.from}|${shortcut.value.to}`}
+            type="button"
+            className={resolveCalendarShortcutView({ tone: shortcut.tone }).className}
+            onClick={() => {
+              // Период целиком: граница — по нему, как на открытии.
+              const next = normalizeCalendarRange(shortcut.value);
+              emittedKey.current = `${next.from}|${next.to}`;
+              setEdge(resolveCalendarRangeEdge(next));
+              selection.onChange(next);
+            }}
+          >
+            {shortcut.label}
+          </button>
+        ))
+      : (selection.shortcuts ?? []).map((shortcut) => (
+          <button
+            key={`${shortcut.label}|${shortcut.value}`}
+            type="button"
+            className={resolveCalendarShortcutView({ tone: shortcut.tone }).className}
+            onClick={() => selection.onChange(shortcut.value)}
+          >
+            {shortcut.label}
+          </button>
+        ));
+  const showShortcutRow = selection.mode === 'range' || shortcutButtons.length > 0;
 
   useEffect(() => {
     if (focusRequest === 0 || focusDate === null) {
@@ -123,18 +255,12 @@ export const Calendar: FC<CalendarProps> = ({
 
   return (
     <div {...rest} ref={ref} className={view.className}>
-      {shortcuts.length > 0 ? (
+      {showShortcutRow ? (
         <div className={view.shortcutsClassName}>
-          {shortcuts.map((shortcut) => (
-            <button
-              key={`${shortcut.label}|${shortcut.value}`}
-              type="button"
-              className={resolveCalendarShortcutView({ tone: shortcut.tone }).className}
-              onClick={() => onChange(shortcut.value)}
-            >
-              {shortcut.label}
-            </button>
-          ))}
+          {/* Кнопки границ периода — первыми, как «С 5 окт», «По 11 окт» в TW-21.47. */}
+          {edgeButton('from')}
+          {edgeButton('to')}
+          {shortcutButtons}
         </div>
       ) : null}
 
@@ -165,6 +291,8 @@ export const Calendar: FC<CalendarProps> = ({
         ref={gridRef}
         role="grid"
         aria-labelledby={titleId}
+        // В периоде выбрано несколько дней: границы и всё между ними.
+        aria-multiselectable={range ? true : undefined}
         className={view.gridClassName}
         onKeyDown={onGridKeyDown}
         onFocus={onGridFocus}
@@ -194,8 +322,12 @@ export const Calendar: FC<CalendarProps> = ({
               ) : (
                 // aria-selected — только у выбранного дня, как в примере APG: с
                 // «false» на остальных скринридер твердит «не выбрано» на каждом
-                // шаге стрелкой.
-                <div key={cell.date} role="gridcell" aria-selected={cell.selected || undefined}>
+                // шаге стрелкой. В периоде выбраны границы и дни между ними.
+                <div
+                  key={cell.date}
+                  role="gridcell"
+                  aria-selected={cell.selected || cell.inRange || undefined}
+                >
                   <button
                     type="button"
                     data-date={cell.date}
@@ -203,7 +335,7 @@ export const Calendar: FC<CalendarProps> = ({
                     tabIndex={cell.date === tabStop ? 0 : -1}
                     aria-label={dayLabel(cell.date)}
                     aria-current={cell.today ? 'date' : undefined}
-                    onClick={() => onChange(cell.date)}
+                    onClick={() => pickDay(cell.date)}
                   >
                     {cell.day}
                   </button>

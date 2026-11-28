@@ -109,6 +109,19 @@ describe('Calendar styles', () => {
     expect(rule(`.${c.dayPast}`)).toEqual({ color: 'var(--sub)' });
   });
 
+  // Период (TW-21.47, PopoverPanel `st=range`): дни между границами — --s2,
+  // «Сбросить» — --sub, нажатая граница — рамка --accT.
+  it('красит период и кнопки его границ (TW-21.47)', () => {
+    expect(rule(`.${c.dayInRange}`)).toEqual({ background: 'var(--s2)' });
+    expect(rule(`.${c.shortcutMuted}`)).toEqual({ color: 'var(--sub)' });
+    expect(rule(`.${c.shortcutActive}`)).toEqual({ 'border-color': 'var(--accT)' });
+    // Граница периода закрашена как выбранный день: его правило идёт после подложки.
+    const selectors = rules.map((entry) => entry.selector);
+    expect(selectors.indexOf(`.${c.daySelected}`)).toBeGreaterThan(
+      selectors.indexOf(`.${c.dayInRange}`),
+    );
+  });
+
   // Прошедший день выбирается (`off: false`): ни одно правило не гасит ему
   // указатель и не выключает его.
   it('не выключает прошедший день', () => {

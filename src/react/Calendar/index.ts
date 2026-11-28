@@ -1,2 +1,10 @@
 export { Calendar } from './Calendar';
-export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './model/types';
+export type {
+  CalendarMode,
+  CalendarProps,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+  CalendarShortcutTone,
+} from './model/types';

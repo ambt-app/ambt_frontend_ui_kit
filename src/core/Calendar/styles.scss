@@ -66,6 +66,18 @@
   color: var(--err);
 }
 
+/* «Сбросить» у периода — --sub (TW-21.47, PopoverPanel `st=range`). */
+.ambt-calendar__shortcut--muted {
+  color: var(--sub);
+}
+
+/* Кнопка границы «С …» / «По …», которую поставит следующий выбор дня
+ * (`aria-pressed`). Кадр статичен и нажатой границы не рисует — рамка --accT
+ * решение кита: тот же признак, что у наведения и у дня «сегодня». */
+.ambt-calendar__shortcut--active {
+  border-color: var(--accT);
+}
+
 /* Шапка месяца (прототип :1166). */
 .ambt-calendar__header {
   display: flex;
@@ -176,7 +188,14 @@
   font-weight: 600;
 }
 
-/* Выбранный — заливка --accent, подпись --accInk, вес 600 (прототип :2664). */
+/* День между границами периода — подложка --s2 (TW-21.47, PopoverPanel `inR`).
+ * Граница периода — выбранный день ниже, подложку перекрывает его заливка. */
+.ambt-calendar__day--in-range {
+  background: var(--s2);
+}
+
+/* Выбранный — заливка --accent, подпись --accInk, вес 600 (прототип :2664). В
+ * периоде так же нарисованы обе границы (TW-21.47). */
 .ambt-calendar__day--selected {
   background: var(--accent);
   color: var(--accInk);

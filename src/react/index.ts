@@ -128,7 +128,15 @@ export type {
 export { Button } from './Button';
 export type { ButtonGroupProps } from './ButtonGroup';
 export { ButtonGroup } from './ButtonGroup';
-export type { CalendarProps, CalendarShortcut, CalendarShortcutTone } from './Calendar';
+export type {
+  CalendarMode,
+  CalendarProps,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+  CalendarShortcutTone,
+} from './Calendar';
 export { Calendar } from './Calendar';
 export type { CardActionsProps, CardProps, CardTitleTag } from './Card';
 export { Card, CardActions } from './Card';

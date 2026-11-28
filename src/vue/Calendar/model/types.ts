@@ -1,10 +1,38 @@
-import type { CalendarShortcut, CalendarShortcutTone } from '../../../core';
+import type {
+  CalendarMode,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+  CalendarShortcutTone,
+} from '../../../core';
 
-export type { CalendarShortcut, CalendarShortcutTone };
+export type {
+  CalendarMode,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+  CalendarShortcutTone,
+};
 
 export interface CalendarProps {
-  /** Выбранная дата «YYYY-MM-DD» (`v-model`); `''` — даты нет. */
-  modelValue: string;
+  /**
+   * Режим: `single` — одна дата, `range` — период «С» — «По» (ADR-076, р. 1;
+   * TW-21.47). В периоде над сеткой — кнопки границ (`aria-pressed`): нажатая —
+   * граница, которую поставит следующий выбор дня; выбор «С» переводит на «По»,
+   * выбор «По» — обратно на «С». Конец раньше начала — границы меняются местами.
+   * Границы закрашены как выбранный день, дни между ними — подложкой `--s2`.
+   * Имя и значения как в React-адаптере.
+   *
+   * По умолчанию: `single`.
+   */
+  mode?: CalendarMode;
+  /**
+   * `v-model`: в `single` — дата «YYYY-MM-DD» (`''` — даты нет), в `range` —
+   * период `{ from, to }` (`''` у границы — она открыта).
+   */
+  modelValue: string | CalendarRange;
   /**
    * Сегодняшний день «YYYY-MM-DD». Обязателен: часовой пояс решает потребитель,
    * а кит не читает часы машины.
@@ -18,8 +46,18 @@ export interface CalendarProps {
   month?: string;
   /** Начальный месяц без управления. По умолчанию — месяц значения, иначе `today`. */
   defaultMonth?: string;
-  /** Быстрые кнопки над сеткой. Нет кнопок — нет и ряда. */
-  shortcuts?: readonly CalendarShortcut[];
+  /**
+   * Быстрые кнопки над сеткой. Нет кнопок — нет и ряда (в периоде ряд есть
+   * всегда: в нём кнопки границ). В `range` — `CalendarRangeShortcut`, период
+   * целиком: «Сбросить» — `{ value: { from: '', to: '' }, tone: 'muted' }`.
+   */
+  shortcuts?: readonly CalendarShortcut[] | readonly CalendarRangeShortcut[];
+  /**
+   * Подпись кнопки границы периода по её дате: «С 5 окт», «По 11 окт» (TW-21.47);
+   * дата `''` — граница открыта. Нужна в `range`: кит без i18n. Без неё подпись —
+   * сама дата.
+   */
+  rangeEdgeLabel?: (edge: CalendarRangeEdge, date: string) => string;
   /** Двенадцать названий месяцев с января, для подписи «Август 2026». */
   monthNames: readonly string[];
   /** Семь подписей дней недели с понедельника. */

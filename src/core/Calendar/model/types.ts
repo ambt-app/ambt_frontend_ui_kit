@@ -13,9 +13,41 @@ export interface CalendarMonthParts {
 
 /**
  * Тон быстрой кнопки. `danger` — снятие срока: в прототипе «Убрать срок»
- * набрано `--err` (:2670), остальные — `--ink` (:2668).
+ * набрано `--err` (:2670), остальные — `--ink` (:2668). `muted` — `--sub`:
+ * «Сбросить» у периода (TW-21.47, PopoverPanel `st=range`).
  */
-export type CalendarShortcutTone = 'default' | 'danger';
+export type CalendarShortcutTone = 'default' | 'danger' | 'muted';
+
+/** Режим выбора: одна дата или период из двух (ADR-076, р. 1; TW-21.47). */
+export type CalendarMode = 'single' | 'range';
+
+/**
+ * Период «С» — «По», обе границы включительно. `''` у границы — она открыта
+ * (ADR-076): «с 5 окт» без конца или «по 11 окт» без начала. `from` не позже
+ * `to` — это держит ядро (`pickCalendarRange`).
+ */
+export interface CalendarRange {
+  /** Начало «YYYY-MM-DD»; `''` — без начала. */
+  from: string;
+  /** Конец «YYYY-MM-DD»; `''` — без конца. */
+  to: string;
+}
+
+/** Граница периода, которую ставит следующий выбор дня: «С» или «По». */
+export type CalendarRangeEdge = 'from' | 'to';
+
+/** Быстрая кнопка периода: ставит период целиком. «Сбросить» — `{ from: '', to: '' }`. */
+export interface CalendarRangeShortcut {
+  label: string;
+  value: CalendarRange;
+  tone?: CalendarShortcutTone;
+}
+
+/** Итог выбора дня в периоде: новый период и граница для следующего выбора. */
+export interface CalendarRangePick {
+  range: CalendarRange;
+  edge: CalendarRangeEdge;
+}
 
 /**
  * Быстрая кнопка над сеткой. Набор собирает потребитель — «Сегодня», «Завтра»,
@@ -35,7 +67,10 @@ export interface CalendarDayCell {
   date: string;
   /** Число месяца — подпись кнопки. */
   day: number;
+  /** Выбранный день; в периоде — его граница «С» или «По». */
   selected: boolean;
+  /** День строго между границами закрытого периода — подсветка `--s2`. */
+  inRange: boolean;
   today: boolean;
   /** Раньше сегодняшнего. Такой день выбирается — он только приглушён. */
   past: boolean;
@@ -47,8 +82,10 @@ export type CalendarGridCell = CalendarDayCell | null;
 export interface CalendarGridInput {
   /** Показываемый месяц «YYYY-MM». */
   month: string;
-  /** Выбранная дата; `''` — ничего не выбрано. */
+  /** Выбранная дата; `''` — ничего не выбрано. В периоде не читается. */
   value: string;
+  /** Период: границы — выбранные дни, дни между ними — `inRange`. */
+  range?: CalendarRange;
   today: string;
 }
 
@@ -92,6 +129,8 @@ export interface CalendarView {
 
 export interface CalendarDayViewInput {
   selected: boolean;
+  /** Внутри периода. По умолчанию `false`. */
+  inRange?: boolean;
   today: boolean;
   past: boolean;
 }
@@ -102,6 +141,11 @@ export interface CalendarDayView {
 
 export interface CalendarShortcutViewInput {
   tone?: CalendarShortcutTone;
+  /**
+   * Кнопка границы периода «С …» / «По …», которую поставит следующий выбор дня
+   * (`aria-pressed`). Рамка `--accT`. По умолчанию `false`.
+   */
+  active?: boolean;
 }
 
 export interface CalendarShortcutView {

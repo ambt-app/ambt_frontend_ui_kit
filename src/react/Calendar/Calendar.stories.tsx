@@ -2,7 +2,13 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { addCalendarDays, parseCalendarDate } from '../../core';
 import { Calendar } from './Calendar';
-import type { CalendarProps, CalendarShortcut } from './model/types';
+import type {
+  CalendarProps,
+  CalendarRange,
+  CalendarRangeEdge,
+  CalendarRangeShortcut,
+  CalendarShortcut,
+} from './model/types';
 
 /** «Сегодня» демо прототипа — 24.08.2026 (:2067). */
 const TODAY = '2026-08-24';
@@ -75,7 +81,11 @@ const popoverSurface = {
 };
 
 /** Календарь с состоянием: стори показывает выбор, а не застывший кадр. */
-const DuePicker = ({ value: initial, shortcuts, ...args }: CalendarProps) => {
+const DuePicker = ({
+  value: initial,
+  shortcuts,
+  ...args
+}: Extract<CalendarProps, { mode?: 'single' }>) => {
   const [value, setValue] = useState(initial);
   return (
     <Calendar
@@ -102,7 +112,7 @@ const meta: Meta<typeof Calendar> = {
     dayLabel,
     onChange: () => {},
   },
-  render: (args) => <DuePicker {...args} />,
+  render: (args) => <DuePicker {...(args as Extract<CalendarProps, { mode?: 'single' }>)} />,
   decorators: [
     (Story) => (
       <div style={popoverSurface}>
@@ -127,3 +137,70 @@ export const Overdue: Story = { args: { value: '2026-08-12' } };
 
 /** Без быстрых кнопок — только шапка месяца и сетка. */
 export const WithoutShortcuts: Story = { args: { shortcuts: [] } };
+
+/** Короткие месяцы для подписи границы: «5 окт». */
+const MONTH_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+
+/** Подпись кнопки границы, как её соберёт трекер: «С 5 окт», «По …» у открытой. */
+const rangeEdgeLabel = (edge: CalendarRangeEdge, date: string): string => {
+  const parts = parseCalendarDate(date);
+  const word = edge === 'from' ? 'С' : 'По';
+  return parts ? `${word} ${parts.day} ${MONTH_SHORT[parts.month - 1]}` : `${word} …`;
+};
+
+/** «Сбросить» — период целиком пустой, тон `--sub` (TW-21.47). */
+const rangeShortcuts: CalendarRangeShortcut[] = [
+  { label: 'Сбросить', value: { from: '', to: '' }, tone: 'muted' },
+];
+
+/** Период с состоянием: «сегодня» кадра TW-21.47 — 3 октября. */
+const RangePicker = ({ initial }: { initial: CalendarRange }) => {
+  const [value, setValue] = useState(initial);
+  return (
+    <Calendar
+      mode="range"
+      value={value}
+      onChange={setValue}
+      today="2026-10-03"
+      monthNames={MONTH_NAMES}
+      weekdayNames={WEEKDAY_NAMES}
+      prevLabel="Предыдущий месяц"
+      nextLabel="Следующий месяц"
+      dayLabel={dayLabel}
+      rangeEdgeLabel={rangeEdgeLabel}
+      shortcuts={rangeShortcuts}
+    />
+  );
+};
+
+/**
+ * Период «С» — «По» (TW-21.47; фильтр «Срок», значение «Период»): границы 5 и 11
+ * октября закрашены, дни между ними — подложкой `--s2`. Кнопка нажатой границы
+ * — в рамке `--accT`: следующий выбор дня ставит её.
+ */
+export const Range: Story = {
+  render: () => <RangePicker initial={{ from: '2026-10-05', to: '2026-10-11' }} />,
+};
+
+/** Открытый период «с 5 окт» (ADR-076): конца нет, нажата «По» — следующий день его поставит. */
+export const RangeOpen: Story = {
+  render: () => <RangePicker initial={{ from: '2026-10-05', to: '' }} />,
+};
+
+/** Пустой период: нажата «С», первый выбор дня ставит начало. */
+export const RangeEmpty: Story = {
+  render: () => <RangePicker initial={{ from: '', to: '' }} />,
+};
