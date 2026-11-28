@@ -63,6 +63,29 @@ describe('Select option label styles', () => {
   });
 });
 
+/**
+ * Значок выбранного в закрытом поле (`renderValueIcon` / `#value-icon`) — 16 перед
+ * подписью, зазор 8 даёт поле (`NewTaskModal`: `prIc` 16×16, `gap:8px`).
+ */
+describe('Select value icon styles', () => {
+  it('sets a 16px slot before the label inside the 8px gap of the field', () => {
+    expect(scssDeclarations(rules, `.${selectClassNames.valueIcon}`)).toStrictEqual({
+      display: 'inline-flex',
+      flex: 'none',
+      'align-items': 'center',
+      'justify-content': 'center',
+      width: '16px',
+      height: '16px',
+      color: 'var(--ink)',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.valueIcon} svg`)).toStrictEqual({
+      width: '16px',
+      height: '16px',
+    });
+    expect(scssDeclarations(rules, `.${selectClassNames.field}`)).toMatchObject({ gap: '8px' });
+  });
+});
+
 describe('Select focus and error styles', () => {
   // Та же рамка, что у `Input`; у селекта прототипа — C8 :1840.
   it('обводит поле в фокусе и с открытым списком рамкой --accT', () => {
@@ -393,19 +416,34 @@ describe('Select picker row styles', () => {
     });
   });
 
-  // Лист: строки 44 в одну строку — пояснения и отбивки нет.
-  it('makes the rows of the sheet 44 high and single-line', () => {
+  // Лист: строки 44, отбивки нет.
+  it('makes the rows of the sheet 44 high without the group line', () => {
     expect(scssDeclarations(rules, `${content} ${picker} ${option}`)).toStrictEqual({
       'align-items': 'center',
       gap: '6px',
       'min-height': '44px',
     });
     expect(
-      scssDeclarations(rules, `${content} ${picker} .${selectClassNames.optionHint}`),
-    ).toStrictEqual({ display: 'none' });
-    expect(
       scssDeclarations(rules, `${content} ${picker} .${selectClassNames.optionSeparator}`),
     ).toStrictEqual({ display: 'none' });
+  });
+
+  // NF-02.10: пояснение в листе — второй строкой, как в панели; строка с ним
+  // встаёт по первой строке. Правила, прячущего пояснение в листе, нет.
+  it('shows the hint as the second line of a sheet row, like the panel', () => {
+    expect(
+      scssDeclarations(
+        rules,
+        `${content} ${picker} ${option}:has(.${selectClassNames.optionHint})`,
+      ),
+    ).toStrictEqual({ 'align-items': 'flex-start' });
+    const hidesHint = rules.some(
+      (rule) =>
+        rule.selector.includes(content) &&
+        rule.selector.includes(`.${selectClassNames.optionHint}`) &&
+        rule.declarations.display === 'none',
+    );
+    expect(hidesHint).toBe(false);
   });
 
   // Правила пикера той же специфичности, что у встроенного и листа, и

@@ -414,6 +414,40 @@ describe('groups and radio items (K-53)', () => {
     expect(shouldMenuCloseOnClick({ defaultPrevented: false, target: label }, panel)).toBe(false);
   });
 
+  // Фильтр «Приоритет» (K-53): флажки ходят стрелками вместе с остальными, а
+  // выбор флажка меню не закрывает — значений отмечают несколько.
+  it('lists checkbox items and keeps the menu open on choosing one', () => {
+    const panel = document.createElement('div');
+    document.body.append(panel);
+    const make = (text: string, role: string): HTMLElement => {
+      const item = document.createElement('button');
+      item.setAttribute('role', role);
+      if (role === 'menuitemcheckbox') {
+        item.setAttribute('aria-checked', 'false');
+      }
+      item.textContent = text;
+      panel.append(item);
+      return item;
+    };
+    const all = make('Все', 'menuitem');
+    const none = make('Без приоритета', 'menuitemcheckbox');
+    const high = make('Высокий', 'menuitemcheckbox');
+
+    expect(listMenuItems(panel)).toStrictEqual([all, none, high]);
+    expect(resolveMenuInitialFocus(panel)).toBe(all);
+    none.focus();
+    expect(resolveMenuArrowTarget({ key: 'ArrowDown', defaultPrevented: false }, panel, null)).toBe(
+      high,
+    );
+    high.focus();
+    expect(resolveMenuArrowTarget({ key: 'ArrowDown', defaultPrevented: false }, panel, null)).toBe(
+      all,
+    );
+    expect(shouldMenuCloseOnClick({ defaultPrevented: false, target: high }, panel)).toBe(false);
+    expect(shouldMenuCloseOnClick({ defaultPrevented: false, target: all }, panel)).toBe(true);
+    panel.remove();
+  });
+
   it('switches the group label to the sheet look in a sheet', () => {
     expect(resolveMenuGroupView({ presentation: 'panel', className: 'org' })).toEqual({
       className: `${menuClassNames.group} org`,

@@ -1,14 +1,5 @@
 <script setup lang="ts">
-import {
-  Comment,
-  Fragment,
-  type FunctionalComponent,
-  h,
-  Text,
-  useSlots,
-  type VNode,
-  type VNodeArrayChildren,
-} from 'vue';
+import { type FunctionalComponent, h, useSlots, type VNode } from 'vue';
 import {
   resolveSelectionSlotView,
   resolveSelectOptionHintClassName,
@@ -17,6 +8,7 @@ import {
   type SelectView,
 } from '../../core';
 import Avatar from '../Avatar/Avatar.vue';
+import { isRenderable } from './lib/slotContent';
 
 /**
  * Listbox селекта. Один и тот же — в панели телепорта у отдельного селекта и
@@ -52,35 +44,6 @@ defineSlots<{
 }>();
 
 const slots = useSlots();
-
-/**
- * Есть ли в отрисованном слоте что показать. `<TypeIcon v-if="option.type" />`
- * у пункта без типа («Без эпика») даёт узел-комментарий, и пустой слот 16 с
- * зазором 6 сдвинул бы подпись этого пункта правее соседей — в кадре K-17 она
- * стоит у точки.
- */
-const isRenderable = (nodes: VNodeArrayChildren): boolean =>
-  nodes.some((node) => {
-    if (node == null || typeof node === 'boolean') {
-      return false;
-    }
-    if (typeof node === 'string' || typeof node === 'number') {
-      return String(node).trim() !== '';
-    }
-    if (Array.isArray(node)) {
-      return isRenderable(node);
-    }
-    if (node.type === Comment) {
-      return false;
-    }
-    if (node.type === Text) {
-      return String(node.children ?? '').trim() !== '';
-    }
-    if (node.type === Fragment && Array.isArray(node.children)) {
-      return isRenderable(node.children as VNodeArrayChildren);
-    }
-    return true;
-  });
 
 /**
  * Узлы иконки пункта или `null`. Слот зовётся в рендере, а не в `computed`:
@@ -143,12 +106,11 @@ const OptionLabel: FunctionalComponent<{ option: SelectOption }> = ({ option }) 
           :class="view.optionSeparatorClassName"
           aria-hidden="true"
         />
-        <!-- Пояснение строки пикера — описание пункта, а не часть имени: в листе
-           второй строки нет вовсе, и причину или последствие читает только
-           скринридер (ADR-061, «Открытые вопросы»). Ссылкой на узел пояснения,
-           а не `aria-description`: тот поддержан не везде, а прямо указанный
-           узел описание берёт и скрытым (`aria-hidden`, `display: none` в
-           листе) — тот же приём, что у `PopupItem`. -->
+        <!-- Пояснение строки пикера — описание пункта, а не часть имени: и в
+           панели, и в листе (NF-02.10) оно видно второй строкой, а имя пункта —
+           только подпись. Ссылкой на узел пояснения, а не `aria-description`:
+           тот поддержан не везде, а прямо указанный узел описание берёт и
+           скрытым (`aria-hidden`) — тот же приём, что у `PopupItem`. -->
         <div
           :id="`${optionIdPrefix}${option.value}`"
           role="option"

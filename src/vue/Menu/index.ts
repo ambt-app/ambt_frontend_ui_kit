@@ -5,6 +5,7 @@ export type {
   MenuAnchor,
   MenuCloseReason,
   MenuGroupProps,
+  MenuItemCheckRole,
   MenuItemProps,
   MenuItemTone,
   MenuPoint,

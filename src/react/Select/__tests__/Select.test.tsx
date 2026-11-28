@@ -308,6 +308,74 @@ describe('Select', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
+  // «Новая задача», поле «Приоритет» (TW-13.36…13.38): значок уровня перед подписью.
+  describe('renderValueIcon', () => {
+    const levels = [
+      { value: 'none', label: 'Без приоритета' },
+      { value: 'high', label: 'Высокий' },
+      { value: 'low', label: 'Низкий' },
+    ];
+    const renderLevel = (option: { value: string }) =>
+      option.value === 'none' ? null : <svg data-testid={`level-${option.value}`} />;
+
+    it('draws the icon of the selected option before its label, hidden from the reader', () => {
+      render(
+        <Select
+          label="Приоритет"
+          options={levels}
+          defaultValue="high"
+          renderValueIcon={renderLevel}
+        />,
+      );
+
+      const field = screen.getByRole('combobox', { name: 'Приоритет' });
+      const slot = field.querySelector(`.${selectClassNames.valueIcon}`);
+      expect(slot).not.toBeNull();
+      expect(slot).toHaveAttribute('aria-hidden', 'true');
+      expect(slot?.querySelector('[data-testid="level-high"]')).not.toBeNull();
+      // Значок — перед подписью, имя поля — только подпись.
+      expect(slot?.nextElementSibling).toHaveClass(selectClassNames.value);
+      expect(field).toHaveTextContent('Высокий');
+    });
+
+    it('follows the value and leaves no slot when the consumer draws nothing', async () => {
+      const user = userEvent.setup();
+      render(
+        <Select
+          label="Приоритет"
+          options={levels}
+          defaultValue="high"
+          renderValueIcon={renderLevel}
+        />,
+      );
+      const field = screen.getByRole('combobox', { name: 'Приоритет' });
+
+      await user.click(field);
+      await user.click(screen.getByRole('option', { name: 'Низкий' }));
+      expect(field.querySelector('[data-testid="level-low"]')).not.toBeNull();
+      expect(field.querySelector('[data-testid="level-high"]')).toBeNull();
+
+      await user.click(field);
+      await user.click(screen.getByRole('option', { name: 'Без приоритета' }));
+      expect(field.querySelector(`.${selectClassNames.valueIcon}`)).toBeNull();
+    });
+
+    it('draws nothing in the field without a value, and only in the field', async () => {
+      const user = userEvent.setup();
+      const renderValueIcon = vi.fn(renderLevel);
+      render(<Select label="Приоритет" options={levels} renderValueIcon={renderValueIcon} />);
+
+      const field = screen.getByRole('combobox', { name: 'Приоритет' });
+      expect(field.querySelector(`.${selectClassNames.valueIcon}`)).toBeNull();
+      expect(renderValueIcon).not.toHaveBeenCalled();
+      // В списке значок не рисуется: там — `renderOptionIcon`.
+      await user.click(field);
+      expect(
+        screen.getByRole('listbox').querySelector(`.${selectClassNames.valueIcon}`),
+      ).toBeNull();
+    });
+  });
+
   it('renders the listbox outside the select root so the card cannot clip it', async () => {
     const user = userEvent.setup();
 

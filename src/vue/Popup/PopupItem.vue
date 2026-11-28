@@ -54,6 +54,7 @@ const view = computed(() => {
     hasDot: props.dot,
     selected: props.selected,
     checked: props.checked,
+    checkRole: props.checkRole,
     // Счётчик «0» — валидное значение, поэтому проверка на null, а не на falsy.
     hasCounter: props.counter != null,
     hasKey: Boolean(props.keyLabel),

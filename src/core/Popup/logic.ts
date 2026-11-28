@@ -27,6 +27,7 @@ export const resolvePopupItemView = ({
   hasDot = false,
   selected,
   checked,
+  checkRole,
   hasCounter = false,
   hasKey = false,
   hasTrailing = false,
@@ -34,7 +35,7 @@ export const resolvePopupItemView = ({
   className,
 }: PopupItemViewInput): PopupItemView => {
   const selection = resolveSelectionSlotView(selected);
-  const check = resolveCheckSlotView(checked);
+  const check = resolveCheckSlotView(checked, checkRole);
   return {
     // Выключенный пункт вытесняет тон, а не складывается с ним: в макете Disabled
     // стоит на той же оси Tone, и выключенная архивация читается серой, а не красной.

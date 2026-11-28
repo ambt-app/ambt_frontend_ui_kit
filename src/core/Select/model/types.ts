@@ -41,9 +41,9 @@ export type SelectOptionTone = 'default' | 'muted' | 'accent';
  * (страница 08 проекта Claude Design, ADR-063): точка выбранного слева в общем
  * слоте, иконка 16 (`renderOptionIcon` / слот `#option-icon`), ключ задачи моно
  * перед названием, разделитель перед пунктом, строка состояния под списком.
- * От 768 пояснение — второй строкой с переносом; в листе (ниже 768) строки 44 в
- * одну строку, пояснение читает только скринридер (`aria-description`), а
- * невыбираемые пункты не выводятся (решение владельца 06.10, ADR-063 р. 5).
+ * Пояснение — второй строкой с переносом и от 768, и в листе ниже 768 (NF-02.10,
+ * правка по проверке 15.11.2026); в листе строки от 44, а невыбираемые пункты не
+ * выводятся (решение владельца 06.10, ADR-063 р. 5).
  */
 export type SelectOptionStyle = 'default' | 'picker';
 
@@ -285,6 +285,8 @@ export interface SelectView {
   /** Строка состояния под списком (`footer`), `role="status"`. */
   footerClassName: string;
   swatchClassName: string;
+  /** Слот значка перед подписью выбранного в закрытом поле. */
+  valueIconClassName: string;
   emptyClassName: string;
   searchClassName: string;
   errorClassName: string;

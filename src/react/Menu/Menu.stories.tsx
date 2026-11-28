@@ -2,6 +2,7 @@ import { CheckIcon } from '@ambt-app/icons/react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { PriorityIcon, type PriorityLevel } from '../PriorityIcon';
 import { SelectButton } from '../SelectButton';
 import { Separator } from '../Separator';
 import { Menu } from './Menu';
@@ -512,4 +513,89 @@ export const Groups: Story = {
 /** То же в листе снизу (TW-21.22): подпись `--fl` .1em, первый пункт группы без линии. */
 export const GroupsSheet: Story = {
   render: () => <SortMenu presentation="sheet" />,
+};
+
+const PRIORITY_LEVELS: { id: PriorityLevel; label: string }[] = [
+  { id: 'highest', label: 'Наивысший' },
+  { id: 'high', label: 'Высокий' },
+  { id: 'medium', label: 'Средний' },
+  { id: 'low', label: 'Низкий' },
+  { id: 'lowest', label: 'Наименьший' },
+];
+
+/**
+ * Фильтр «Приоритет» доски и «Задач» (K-53; ADR-077 р. 6; TW-04.11…04.16): все
+ * пункты — флажки (MenuPanel `multi`); «Все» отмечен, пока фильтр пуст, и
+ * сбрасывает его; «Без приоритета» и пять уровней
+ * (`checkRole="checkbox"`, `menuitemcheckbox`), отмечено может быть несколько.
+ * Выбор флажка меню не закрывает; стрелки ходят по всем пунктам.
+ */
+const PriorityFilterMenu = ({ presentation }: { presentation?: MenuPresentation }) => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [picked, setPicked] = useState<string[]>(['highest', 'high']);
+  const toggle = (id: string) =>
+    setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  const names = [
+    ...(picked.includes('none') ? ['Без приоритета'] : []),
+    ...PRIORITY_LEVELS.filter((l) => picked.includes(l.id)).map((l) => l.label),
+  ];
+
+  return (
+    <Stage>
+      <SelectButton
+        size={presentation === 'sheet' ? 'default' : 'small'}
+        active={picked.length > 0}
+        expanded={anchor !== null}
+        onClick={(event) => {
+          const target = event.currentTarget;
+          setAnchor((open) => (open ? null : target));
+        }}
+      >
+        {names.length ? names.join(', ') : 'Все приоритеты'}
+      </SelectButton>
+      <Menu
+        open={anchor !== null}
+        anchor={anchor}
+        variant="toolbar"
+        label="Фильтр по приоритету"
+        title="Приоритет"
+        closeLabel="Закрыть"
+        presentation={presentation}
+        onClose={() => setAnchor(null)}
+      >
+        <MenuItem checkRole="checkbox" checked={picked.length === 0} onClick={() => setPicked([])}>
+          Все
+        </MenuItem>
+        <MenuItem
+          checkRole="checkbox"
+          checked={picked.includes('none')}
+          onClick={() => toggle('none')}
+        >
+          Без приоритета
+        </MenuItem>
+        <Separator />
+        {PRIORITY_LEVELS.map((level) => (
+          <MenuItem
+            key={level.id}
+            checkRole="checkbox"
+            checked={picked.includes(level.id)}
+            icon={<PriorityIcon level={level.id} decorative />}
+            onClick={() => toggle(level.id)}
+          >
+            {level.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </Stage>
+  );
+};
+
+/** Флажки мультивыбора (K-53) в панели: `menuitemcheckbox`, ✓ `--accT` у отмеченных. */
+export const CheckboxItems: Story = {
+  render: () => <PriorityFilterMenu />,
+};
+
+/** То же в листе снизу (TW-04.16). */
+export const CheckboxItemsSheet: Story = {
+  render: () => <PriorityFilterMenu presentation="sheet" />,
 };

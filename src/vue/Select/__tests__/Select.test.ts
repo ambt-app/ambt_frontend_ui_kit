@@ -367,6 +367,63 @@ describe('Select', () => {
     );
   });
 
+  // «Новая задача», поле «Приоритет» (TW-13.36…13.38): значок уровня перед подписью.
+  describe('#value-icon', () => {
+    const levels = [
+      { value: 'none', label: 'Без приоритета' },
+      { value: 'high', label: 'Высокий' },
+      { value: 'low', label: 'Низкий' },
+    ];
+    const valueIcon = ({ option }: { option: { value: string } }) =>
+      option.value === 'none' ? [] : [h('svg', { 'data-testid': `level-${option.value}` })];
+
+    it('draws the icon of the selected option before its label, hidden from the reader', () => {
+      const wrapper = mount(Select, {
+        props: { label: 'Приоритет', options: levels, modelValue: 'high' },
+        slots: { 'value-icon': valueIcon },
+        attachTo: document.body,
+      });
+
+      const field = wrapper.get('[role="combobox"]');
+      const slot = field.find(`.${selectClassNames.valueIcon}`);
+      expect(slot.exists()).toBe(true);
+      expect(slot.attributes('aria-hidden')).toBe('true');
+      expect(slot.find('[data-testid="level-high"]').exists()).toBe(true);
+      expect(slot.element.nextElementSibling?.classList.contains(selectClassNames.value)).toBe(
+        true,
+      );
+      expect(field.text()).toContain('Высокий');
+    });
+
+    it('follows the value and leaves no slot when the slot renders nothing', async () => {
+      const wrapper = mount(Select, {
+        props: { label: 'Приоритет', options: levels, modelValue: 'high' },
+        slots: { 'value-icon': valueIcon },
+        attachTo: document.body,
+      });
+
+      await wrapper.setProps({ modelValue: 'low' });
+      const field = wrapper.get('[role="combobox"]');
+      expect(field.find('[data-testid="level-low"]').exists()).toBe(true);
+      expect(field.find('[data-testid="level-high"]').exists()).toBe(false);
+
+      await wrapper.setProps({ modelValue: 'none' });
+      expect(field.find(`.${selectClassNames.valueIcon}`).exists()).toBe(false);
+    });
+
+    it('draws nothing in the field without a value', () => {
+      const wrapper = mount(Select, {
+        props: { label: 'Приоритет', options: levels },
+        slots: { 'value-icon': valueIcon },
+        attachTo: document.body,
+      });
+
+      expect(wrapper.get('[role="combobox"]').find(`.${selectClassNames.valueIcon}`).exists()).toBe(
+        false,
+      );
+    });
+  });
+
   it('renders the listbox outside the select root so the card cannot clip it', async () => {
     const wrapper = mount(Select, {
       props: { label: 'City', options, defaultOpen: true },

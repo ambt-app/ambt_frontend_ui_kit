@@ -2,6 +2,7 @@ import { CheckIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
+import PriorityIcon from '../PriorityIcon/PriorityIcon.vue';
 import SelectButton from '../SelectButton';
 import Separator from '../Separator';
 import Menu from './Menu.vue';
@@ -495,5 +496,100 @@ export const GroupsSheet: Story = {
   render: () => ({
     components: { SortMenu },
     template: '<SortMenu presentation="sheet" />',
+  }),
+};
+
+const PRIORITY_LEVELS = [
+  { id: 'highest', label: 'Наивысший' },
+  { id: 'high', label: 'Высокий' },
+  { id: 'medium', label: 'Средний' },
+  { id: 'low', label: 'Низкий' },
+  { id: 'lowest', label: 'Наименьший' },
+] as const;
+
+/**
+ * Фильтр «Приоритет» доски и «Задач» (K-53; ADR-077 р. 6; TW-04.11…04.16): все
+ * пункты — флажки (MenuPanel `multi`); «Все» отмечен, пока фильтр пуст, и
+ * сбрасывает его; «Без приоритета» и пять уровней
+ * (`check-role="checkbox"`, `menuitemcheckbox`), отмечено может быть несколько.
+ * Выбор флажка меню не закрывает; стрелки ходят по всем пунктам.
+ */
+const PriorityFilterMenu = defineComponent({
+  components: { Menu, MenuItem, PriorityIcon, SelectButton, Separator },
+  props: {
+    presentation: { type: String as PropType<MenuPresentation>, default: 'auto' },
+  },
+  setup() {
+    const anchor = ref<HTMLElement | null>(null);
+    const picked = ref<string[]>(['highest', 'high']);
+    const toggleItem = (id: string) => {
+      picked.value = picked.value.includes(id)
+        ? picked.value.filter((x) => x !== id)
+        : [...picked.value, id];
+    };
+    const value = computed(() => {
+      const names = [
+        ...(picked.value.includes('none') ? ['Без приоритета'] : []),
+        ...PRIORITY_LEVELS.filter((l) => picked.value.includes(l.id)).map((l) => l.label),
+      ];
+      return names.length ? names.join(', ') : 'Все приоритеты';
+    });
+    const toggle = (event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      anchor.value = anchor.value ? null : target;
+    };
+    return { anchor, picked, toggleItem, value, toggle, levels: PRIORITY_LEVELS };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <SelectButton
+        :size="presentation === 'sheet' ? 'default' : 'small'"
+        :active="picked.length > 0"
+        :expanded="anchor !== null"
+        @click="toggle"
+      >{{ value }}</SelectButton>
+      <Menu
+        :open="anchor !== null"
+        :anchor="anchor"
+        variant="toolbar"
+        label="Фильтр по приоритету"
+        title="Приоритет"
+        close-label="Закрыть"
+        :presentation="presentation"
+        @close="anchor = null"
+      >
+        <MenuItem check-role="checkbox" :checked="picked.length === 0" @click="picked = []">Все</MenuItem>
+        <MenuItem check-role="checkbox" :checked="picked.includes('none')" @click="toggleItem('none')">
+          Без приоритета
+        </MenuItem>
+        <Separator />
+        <MenuItem
+          v-for="level in levels"
+          :key="level.id"
+          check-role="checkbox"
+          :checked="picked.includes(level.id)"
+          @click="toggleItem(level.id)"
+        >
+          <template #icon><PriorityIcon :level="level.id" decorative /></template>
+          {{ level.label }}
+        </MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/** Флажки мультивыбора (K-53) в панели: `menuitemcheckbox`, ✓ `--accT` у отмеченных. */
+export const CheckboxItems: Story = {
+  render: () => ({
+    components: { PriorityFilterMenu },
+    template: '<PriorityFilterMenu />',
+  }),
+};
+
+/** То же в листе снизу (TW-04.16). */
+export const CheckboxItemsSheet: Story = {
+  render: () => ({
+    components: { PriorityFilterMenu },
+    template: '<PriorityFilterMenu presentation="sheet" />',
   }),
 };

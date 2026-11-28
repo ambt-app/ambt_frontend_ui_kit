@@ -1,3 +1,4 @@
+import type { CheckRole } from '../../../core';
 import type { ActionSheetItemTone } from '../../../core/ActionSheet';
 
 export type { ActionSheetItemTone };
@@ -44,6 +45,15 @@ export interface ActionSheetItemProps {
    * иначе подписи встанут неровно.
    */
   checked?: boolean;
+  /**
+   * Роль пункта выбора: `radio` — `menuitemradio`, один из группы; `checkbox` —
+   * `menuitemcheckbox`, отмечено может быть несколько (фильтр «Приоритет», K-53).
+   * Вид у обеих один — колонка 16 и ✓. Без `checked` не действует. Флажок в
+   * `Menu` меню по выбору не закрывает. Имя как в React-адаптере.
+   *
+   * По умолчанию: `radio`.
+   */
+  checkRole?: CheckRole;
   /**
    * Подсказка второй строкой под подписью — как у `PopupItem`: описание пункта
    * (`aria-describedby`), с переносом; пункт с ней растёт от высоты 56. Слот

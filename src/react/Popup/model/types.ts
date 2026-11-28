@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { CheckRole } from '../../../core';
 import type { PopupItemTone } from '../../../core/Popup';
 
 export type { PopupItemTone };
@@ -38,6 +39,15 @@ export interface PopupItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
    * иначе подписи встанут неровно.
    */
   checked?: boolean;
+  /**
+   * Роль пункта выбора: `radio` — `menuitemradio`, один из группы; `checkbox` —
+   * `menuitemcheckbox`, отмечено может быть несколько (фильтр «Приоритет», K-53).
+   * Вид у обеих один — колонка 16 и ✓. Без `checked` не действует. Флажок в
+   * `Menu` меню по выбору не закрывает.
+   *
+   * По умолчанию: `radio`.
+   */
+  checkRole?: CheckRole;
   /** Счётчик задач справа. */
   counter?: number | string;
   /** Ключ доски моноширинным. Не `key`: в React это служебный проп. */

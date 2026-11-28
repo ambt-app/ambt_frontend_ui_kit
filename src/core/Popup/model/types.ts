@@ -1,3 +1,5 @@
+import type { CheckRole, MenuItemAriaRole } from '../../shared/selection';
+
 /**
  * Тон подписи пункта. В макете «Disabled» — четвёртое значение оси Tone, но в коде
  * это отдельный булев `disabled`: так же, как у Button, где состояния макета
@@ -48,6 +50,12 @@ export interface PopupItemViewInput {
    * слева, ✓ 14 `--accT` у отмеченного.
    */
   checked?: boolean;
+  /**
+   * Роль пункта выбора: `radio` — `menuitemradio`, один из группы; `checkbox` —
+   * `menuitemcheckbox`, отмечено может быть несколько (фильтр-мультивыбор, K-53).
+   * Без `checked` не действует. По умолчанию: `radio`.
+   */
+  checkRole?: CheckRole;
   hasCounter?: boolean;
   hasKey?: boolean;
   /** Стрелка подменю справа. */
@@ -92,7 +100,7 @@ export interface PopupItemView {
   showCheck: boolean;
   /** ✓ в колонке — только у отмеченного. */
   showCheckIcon: boolean;
-  role: 'menuitem' | 'menuitemradio';
+  role: MenuItemAriaRole;
   /** `aria-checked` пункта выбора; `undefined` — атрибута нет. */
   ariaChecked: 'true' | 'false' | undefined;
   /** Нативный `disabled`: пункт выключен и фокус не принимает. */

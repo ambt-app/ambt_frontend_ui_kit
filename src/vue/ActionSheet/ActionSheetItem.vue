@@ -43,6 +43,7 @@ const view = computed(() => {
     focusableWhenDisabled: props.focusableWhenDisabled,
     selected: props.selected,
     checked: props.checked,
+    checkRole: props.checkRole,
     hasIcon: Boolean(slots.icon),
     hasTrailing: Boolean(slots.trailing),
     // Слот перекрывает проп, поэтому одного `hint` для решения мало.

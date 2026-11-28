@@ -17,6 +17,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   focusableWhenDisabled = false,
   selected,
   checked,
+  checkRole,
   icon,
   trailing,
   hint,
@@ -34,6 +35,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
     focusableWhenDisabled,
     selected,
     checked,
+    checkRole,
     // `Boolean`, а не `!= null`: у `icon={canEdit && <Icon />}` при `canEdit === false`
     // проп равен `false`, и колонка 20px с зазором 14 всё равно резервировалась бы
     // под пустой узел. Так же считает PopupItem.
@@ -49,7 +51,7 @@ export const ActionSheetItem: FC<ActionSheetItemProps> = ({
   const label = <span className={view.labelClassName}>{children}</span>;
 
   return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: роль вычисляется — `menuitemradio` или `menuitemcheckbox` у пункта выбора, ему и только ему ставится `aria-checked` (у `menuitem` он `undefined`)
     <button
       {...rest}
       type={type}

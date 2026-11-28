@@ -20,6 +20,11 @@ export const selectClassNames = {
   label: 'ambt-select__label',
   field: 'ambt-select__field',
   value: 'ambt-select__value',
+  /**
+   * Значок перед подписью выбранного в закрытом поле (`renderValueIcon` /
+   * `#value-icon`): уровень приоритета в «Новой задаче» (TW-13.36…13.38).
+   */
+  valueIcon: 'ambt-select__value-icon',
   placeholder: 'ambt-select__placeholder',
   chips: 'ambt-select__chips',
   chipsMeasure: 'ambt-select__chips-measure',

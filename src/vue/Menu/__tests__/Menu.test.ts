@@ -41,7 +41,10 @@ const installPanelHeight = (): void => {
         Number.parseFloat(styles.borderTopWidth || '0') +
         Number.parseFloat(styles.borderBottomWidth || '0');
       return (
-        this.querySelectorAll('[role="menuitem"], [role="menuitemradio"]').length * ITEM_PX +
+        this.querySelectorAll(
+          '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]',
+        ).length *
+          ITEM_PX +
         PADDING_PX -
         borders
       );
@@ -1340,6 +1343,92 @@ describe('Menu (vue)', () => {
       await user.click(radioNamed('Я → А'));
 
       expect(onChoose).toHaveBeenCalledTimes(1);
+      expect(wrapper.emitted('close')?.at(-1)).toEqual(['select']);
+    });
+  });
+
+  // Фильтр «Приоритет» доски и «Задач» (K-53, MenuPanel `multi`): отмечают
+  // несколько уровней — пункты-флажки.
+  describe('флажки мультивыбора (K-53)', () => {
+    const checkboxNamed = (name: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')).find(
+        (node) => node.textContent?.trim() === name,
+      ) as HTMLElement;
+    const plainNamed = (name: string): HTMLElement =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+        (node) => node.textContent?.trim() === name,
+      ) as HTMLElement;
+    const filterItems = (): VNodeChild[] => [
+      h(MenuItem, null, () => 'Все'),
+      h(MenuItem, { checkRole: 'checkbox', checked: false }, () => 'Без приоритета'),
+      h(MenuItem, { checkRole: 'checkbox', checked: true }, () => 'Наивысший'),
+      h(MenuItem, { checkRole: 'checkbox', checked: true }, () => 'Высокий'),
+    ];
+
+    it.each(['panel', 'sheet'] as const)(
+      'reads the items as checkboxes with the check column in the %s',
+      async (presentation) => {
+        await mountMenu(makeAnchor(), { items: filterItems, presentation });
+
+        expect(
+          Array.from(document.querySelectorAll('[role="menuitemcheckbox"]')).map((item) => [
+            item.textContent?.trim(),
+            item.getAttribute('aria-checked'),
+          ]),
+        ).toEqual([
+          ['Без приоритета', 'false'],
+          ['Наивысший', 'true'],
+          ['Высокий', 'true'],
+        ]);
+        expect(document.querySelector('[role="menuitemradio"]')).toBeNull();
+        expect(
+          checkboxNamed('Высокий').querySelector(`.${checkClassNames.slot} svg`),
+        ).not.toBeNull();
+        expect(
+          checkboxNamed('Без приоритета').querySelector(`.${checkClassNames.slot}`),
+        ).not.toBeNull();
+        expect(
+          checkboxNamed('Без приоритета').querySelector(`.${checkClassNames.slot} svg`),
+        ).toBeNull();
+      },
+    );
+
+    it('walks the arrows across plain items and checkboxes', async () => {
+      const user = userEvent.setup();
+      await mountMenu(makeAnchor(), { items: filterItems, presentation: 'panel' });
+
+      expect(document.activeElement).toBe(plainNamed('Все'));
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement).toBe(checkboxNamed('Без приоритета'));
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(document.activeElement).toBe(checkboxNamed('Высокий'));
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement).toBe(plainNamed('Все'));
+      await user.keyboard('{ArrowUp}');
+      expect(document.activeElement).toBe(checkboxNamed('Высокий'));
+    });
+
+    it('toggles a checkbox with a click, Enter or Space and keeps the menu open', async () => {
+      const user = userEvent.setup();
+      const onToggle = vi.fn();
+      const wrapper = await mountMenu(makeAnchor(), {
+        presentation: 'panel',
+        items: () => [
+          h(MenuItem, { checkRole: 'checkbox', checked: false, onClick: onToggle }, () => 'Низкий'),
+          h(MenuItem, null, () => 'Сбросить'),
+        ],
+      });
+      const low = checkboxNamed('Низкий');
+
+      await user.click(low);
+      expect(document.activeElement).toBe(low);
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+
+      expect(onToggle).toHaveBeenCalledTimes(3);
+      expect(wrapper.emitted('close')).toBeUndefined();
+      // Обычный пункт рядом закрывает, как прежде.
+      await user.click(plainNamed('Сбросить'));
       expect(wrapper.emitted('close')?.at(-1)).toEqual(['select']);
     });
   });

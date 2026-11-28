@@ -1,3 +1,5 @@
+import type { CheckRole, MenuItemAriaRole } from '../../shared/selection';
+
 /**
  * Тон подписи пункта. В макете «Disabled» — третье значение той же оси Tone,
  * но выключенность ортогональна тону: красный пункт тоже бывает выключен.
@@ -33,6 +35,8 @@ export interface ActionSheetItemViewInput {
   selected?: boolean;
   /** Пункт выбора меню — как у `PopupItem`: `menuitemradio` и колонка ✓. */
   checked?: boolean;
+  /** Роль пункта выбора — как у `PopupItem`: `radio` или `checkbox`. */
+  checkRole?: CheckRole;
   hasIcon?: boolean;
   hasTrailing?: boolean;
   /** Подсказка второй строкой под подписью — как у `PopupItem`. */
@@ -66,7 +70,7 @@ export interface ActionSheetItemView {
   showCheck: boolean;
   /** ✓ в колонке — только у отмеченного. */
   showCheckIcon: boolean;
-  role: 'menuitem' | 'menuitemradio';
+  role: MenuItemAriaRole;
   /** `aria-checked` пункта выбора; `undefined` — атрибута нет. */
   ariaChecked: 'true' | 'false' | undefined;
   /** Нативный `disabled`: пункт выключен и фокус не принимает. */

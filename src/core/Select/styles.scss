@@ -333,6 +333,26 @@
   border-radius: var(--ri);
 }
 
+/* Значок выбранного в закрытом поле (`renderValueIcon` / `#value-icon`) — 16 перед
+ * подписью, зазор 8 — поля (`NewTaskModal`, поле «Приоритет»: `prIc`, 16×16,
+ * `gap:8px`; TW-13.36…13.38). Краску значок несёт сам — у уровня приоритета она
+ * своя (`PriorityIcon`); глиф на `currentColor` берёт цвет значения. Значок —
+ * рисунок: имя полю даёт подпись, поэтому слот без роли. */
+.ambt-select__value-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ink);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 .ambt-select__option--disabled {
   opacity: 0.55;
   cursor: default;
@@ -803,18 +823,27 @@
   margin: 4px 5px 5px;
 }
 
-/* Лист (ниже 768): строки 44 в одну строку (K-17), точка, иконка и подпись — по
- * центру. Поля, кегль 15 и линии между строками — пункта листа кита. */
+/* Лист (ниже 768): строки 44 (K-17), точка, иконка и подпись — по центру. Поля,
+ * кегль 15 и линии между строками — пункта листа кита. */
 .ambt-sheet__content .ambt-select__list--picker .ambt-select__option {
   align-items: center;
   gap: 6px;
   min-height: 44px;
 }
 
-/* Второй строки в листе нет: пояснение читает только скринридер — оно же
- * `aria-description` пункта. Отбивки тоже нет: строки листа и так разделены
- * линиями. */
-.ambt-sheet__content .ambt-select__list--picker .ambt-select__option-hint,
+/* Пояснение в листе — второй строкой, как в панели (NF-02.10, правка по проверке
+ * 15.11.2026): «Эпик DEV-3 будет снят», «Серьёзность «…» будет снята» тоном
+ * --warn. Погашенных пунктов в листе нет вовсе (решение владельца 06.10.2026,
+ * `hideUnselectableSelectOptions`), так что строка всегда — последствие
+ * выбора, а не причина запрета. Кегль 12.5 и перенос — правил выше. Строка с
+ * пояснением растёт от 44, а точка и иконка встают по первой строке (`1lh`), как
+ * в панели (`align-items:flex-start` кадра). Без `:has` строка остаётся по
+ * центру — пояснение всё равно видно. */
+.ambt-sheet__content .ambt-select__list--picker .ambt-select__option:has(.ambt-select__option-hint) {
+  align-items: flex-start;
+}
+
+/* Отбивки в листе нет: строки листа и так разделены линиями. */
 .ambt-sheet__content .ambt-select__list--picker .ambt-select__option-separator {
   display: none;
 }

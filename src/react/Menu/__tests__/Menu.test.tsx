@@ -41,7 +41,10 @@ const installPanelHeight = (): void => {
         Number.parseFloat(styles.borderTopWidth || '0') +
         Number.parseFloat(styles.borderBottomWidth || '0');
       return (
-        this.querySelectorAll('[role="menuitem"], [role="menuitemradio"]').length * ITEM_PX +
+        this.querySelectorAll(
+          '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]',
+        ).length *
+          ITEM_PX +
         PADDING_PX -
         borders
       );
@@ -1271,6 +1274,91 @@ describe('Menu (react)', () => {
       await user.click(screen.getByRole('menuitemradio', { name: 'Я → А' }));
 
       expect(onChoose).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledWith('select');
+    });
+  });
+
+  // Фильтр «Приоритет» доски и «Задач» (K-53, MenuPanel `multi`): отмечают
+  // несколько уровней — пункты-флажки.
+  describe('флажки мультивыбора (K-53)', () => {
+    const FILTER_ITEMS = (
+      <>
+        <MenuItem>Все</MenuItem>
+        <MenuItem checkRole="checkbox" checked={false}>
+          Без приоритета
+        </MenuItem>
+        <MenuItem checkRole="checkbox" checked>
+          Наивысший
+        </MenuItem>
+        <MenuItem checkRole="checkbox" checked>
+          Высокий
+        </MenuItem>
+      </>
+    );
+
+    it.each(['panel', 'sheet'] as const)(
+      'reads the items as checkboxes with the check column in the %s',
+      (presentation) => {
+        renderMenu(makeAnchor(), { children: FILTER_ITEMS, presentation });
+
+        expect(
+          screen
+            .getAllByRole('menuitemcheckbox')
+            .map((item) => [item.textContent, item.getAttribute('aria-checked')]),
+        ).toEqual([
+          ['Без приоритета', 'false'],
+          ['Наивысший', 'true'],
+          ['Высокий', 'true'],
+        ]);
+        expect(screen.queryByRole('menuitemradio')).toBeNull();
+        const high = screen.getByRole('menuitemcheckbox', { name: 'Высокий' });
+        const none = screen.getByRole('menuitemcheckbox', { name: 'Без приоритета' });
+        expect(high.querySelector(`.${checkClassNames.slot} svg`)).not.toBeNull();
+        expect(none.querySelector(`.${checkClassNames.slot}`)).not.toBeNull();
+        expect(none.querySelector(`.${checkClassNames.slot} svg`)).toBeNull();
+      },
+    );
+
+    it('walks the arrows across plain items and checkboxes', async () => {
+      const user = userEvent.setup();
+      renderMenu(makeAnchor(), { children: FILTER_ITEMS, presentation: 'panel' });
+
+      expect(screen.getByRole('menuitem', { name: 'Все' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Без приоритета' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Высокий' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Все' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Высокий' })).toHaveFocus();
+    });
+
+    it('toggles a checkbox with a click, Enter or Space and keeps the menu open', async () => {
+      const user = userEvent.setup();
+      const onToggle = vi.fn();
+      const { onClose } = renderMenu(makeAnchor(), {
+        presentation: 'panel',
+        children: (
+          <>
+            <MenuItem checkRole="checkbox" checked={false} onClick={onToggle}>
+              Низкий
+            </MenuItem>
+            <MenuItem>Сбросить</MenuItem>
+          </>
+        ),
+      });
+      const low = screen.getByRole('menuitemcheckbox', { name: 'Низкий' });
+
+      await user.click(low);
+      expect(low).toHaveFocus();
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+
+      expect(onToggle).toHaveBeenCalledTimes(3);
+      expect(onClose).not.toHaveBeenCalled();
+      // Обычный пункт рядом закрывает, как прежде.
+      await user.click(screen.getByRole('menuitem', { name: 'Сбросить' }));
       expect(onClose).toHaveBeenCalledWith('select');
     });
   });

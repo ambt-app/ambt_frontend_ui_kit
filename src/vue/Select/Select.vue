@@ -3,6 +3,7 @@ import { ArrowIcon } from '@ambt-app/icons/vue';
 import {
   type CSSProperties,
   computed,
+  type FunctionalComponent,
   getCurrentInstance,
   inject,
   nextTick,
@@ -46,6 +47,7 @@ import {
 import { POPOVER_PRESENTATION_KEY } from '../Popover/lib/presentation';
 import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
+import { isRenderable } from './lib/slotContent';
 import type { SelectProps } from './model/types';
 import SelectListbox from './SelectListbox.vue';
 import SelectMultiChips from './SelectMultiChips.vue';
@@ -79,7 +81,7 @@ const props = withDefaults(defineProps<SelectProps>(), {
   footer: undefined,
 });
 
-defineSlots<{
+const slots = defineSlots<{
   /**
    * Иконка 16 перед подписью строки пикера (`optionStyle: 'picker'`) — тип задачи
    * и т. п. Кит глифов не зашивает. Погашенному пункту слот ставит `--sub`:
@@ -88,7 +90,28 @@ defineSlots<{
    * не занимает. Имя как `renderOptionIcon` в React-адаптере.
    */
   'option-icon'?: (scope: { option: SelectOption }) => VNode[];
+  /**
+   * Значок 16 перед подписью выбранного в закрытом поле — уровень приоритета в
+   * «Новой задаче» (`<PriorityIcon :level="…" decorative />`, TW-13.36…13.38).
+   * Скоуп — выбранная опция; пустой слот (`v-if`) места не занимает. Зазор 8 —
+   * поля. Значок — рисунок (`aria-hidden`): имя полю даёт подпись. Только
+   * одиночный выбор без поиска (и компактное поле). Имя как `renderValueIcon` в
+   * React-адаптере.
+   */
+  'value-icon'?: (scope: { option: SelectOption }) => VNode[];
 }>();
+
+/**
+ * Узлы значка выбранного или `null`. Слот зовётся в рендере, а не в `computed`:
+ * объект слотов нереактивен (довод у `PopupItem`).
+ */
+const valueIcon = (option: SelectOption): VNode[] | null => {
+  const nodes = slots['value-icon']?.({ option });
+  return nodes && isRenderable(nodes) ? nodes : null;
+};
+
+/** Рендер уже собранных узлов — тот же приём, что у `SelectListbox`. */
+const VNodes: FunctionalComponent<{ nodes: VNode[] }> = ({ nodes }) => nodes;
 
 const emit = defineEmits<{
   'update:modelValue': [value: string | string[]];
@@ -1076,6 +1099,13 @@ const optionClass = (option: SelectOption, index: number) =>
         </template>
         <template v-else>
           <template v-if="singleSelected">
+            <!-- Значок выбранного перед подписью (TW-13.36): рисунок, имя полю
+                 даёт подпись — иначе диктор прочёл бы уровень дважды. -->
+            <template v-for="icon in [valueIcon(singleSelected)]" :key="0">
+              <span v-if="icon" :class="view.valueIconClassName" aria-hidden="true">
+                <VNodes :nodes="icon" />
+              </span>
+            </template>
             <span
               v-if="singleSelected.swatch"
               :class="view.swatchClassName"

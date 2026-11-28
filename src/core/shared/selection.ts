@@ -41,11 +41,25 @@ export const resolveSelectionSlotView = (selected: boolean | undefined): Selecti
  * `check`). Роль пункта — `menuitemradio` с `aria-checked`: отметка без роли
  * скринридеру выбранное не скажет. Правила — в `core/Popup/styles.scss`, рядом
  * со слотом точки.
+ *
+ * Мультивыбор (`checkRole: 'checkbox'`, K-53, фильтры «Приоритет» и
+ * «Серьёзность» доски и «Задач», MenuPanel `multi`) — та же колонка и та же ✓, но
+ * роль `menuitemcheckbox`: отмечено может быть несколько пунктов, и скринридер
+ * читает их флажками, а не переключателями.
  */
 export const checkClassNames = {
   slot: 'ambt-check-slot',
   icon: 'ambt-check-slot__icon',
 } as const;
+
+/**
+ * Роль пункта выбора: `radio` — один из группы (`menuitemradio`), `checkbox` —
+ * несколько сразу (`menuitemcheckbox`).
+ */
+export type CheckRole = 'radio' | 'checkbox';
+
+/** Роль пункта меню по ARIA. */
+export type MenuItemAriaRole = 'menuitem' | 'menuitemradio' | 'menuitemcheckbox';
 
 /** Вид колонки отметки и роль пункта. */
 export interface CheckSlotView {
@@ -55,20 +69,30 @@ export interface CheckSlotView {
   showSlot: boolean;
   /** ✓ — только у отмеченного. */
   showIcon: boolean;
-  role: 'menuitem' | 'menuitemradio';
+  role: MenuItemAriaRole;
   /** `aria-checked`; `undefined` — атрибута нет (пункт не выбора). */
   ariaChecked: 'true' | 'false' | undefined;
 }
 
 /**
- * `checked` не передан — обычный пункт меню: колонки нет, роль `menuitem`.
- * `false` / `true` — пункт выбора: `menuitemradio`, колонка пустая или с ✓.
+ * `checked` не передан — обычный пункт меню: колонки нет, роль `menuitem`, и
+ * `checkRole` ни на что не влияет. `false` / `true` — пункт выбора: колонка
+ * пустая или с ✓, роль — `menuitemradio` (по умолчанию) или `menuitemcheckbox`
+ * (`checkRole: 'checkbox'`).
  */
-export const resolveCheckSlotView = (checked: boolean | undefined): CheckSlotView => ({
+export const resolveCheckSlotView = (
+  checked: boolean | undefined,
+  checkRole: CheckRole = 'radio',
+): CheckSlotView => ({
   slotClassName: checkClassNames.slot,
   iconClassName: checkClassNames.icon,
   showSlot: checked !== undefined,
   showIcon: checked === true,
-  role: checked === undefined ? 'menuitem' : 'menuitemradio',
+  role:
+    checked === undefined
+      ? 'menuitem'
+      : checkRole === 'checkbox'
+        ? 'menuitemcheckbox'
+        : 'menuitemradio',
   ariaChecked: checked === undefined ? undefined : checked ? 'true' : 'false',
 });
