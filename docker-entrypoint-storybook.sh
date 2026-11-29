@@ -5,9 +5,12 @@
 # увидели аварию, а не «частично живой» контейнер.
 set -eu
 
-pnpm storybook &
+# --host 0.0.0.0: Storybook 10 по умолчанию слушает только 127.0.0.1, и Traefik
+# из сети edge получает 502 (AMBT-318). Флаг — только здесь: локальные скрипты
+# package.json остаются на loopback.
+pnpm storybook --host 0.0.0.0 &
 pid_react=$!
-pnpm storybook:vue &
+pnpm storybook:vue --host 0.0.0.0 &
 pid_vue=$!
 
 term() {
