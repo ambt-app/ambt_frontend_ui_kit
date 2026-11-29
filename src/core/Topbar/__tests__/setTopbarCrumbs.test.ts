@@ -38,4 +38,43 @@ describe('topbar crumbs dispatcher', () => {
 
     expect(lastDetail()).toStrictEqual({ product: 'wiki', crumbs: [] });
   });
+
+  // Подпись экрана для заголовка вкладки (ADR-070, решения 1 и 5, AMBT-310).
+  it('sends the screen title next to the tail', () => {
+    setTopbarCrumbs('wiki', [{ label: 'Разработка', to: '/wiki/s/12' }], { title: 'Онбординг' });
+
+    expect(lastDetail()).toStrictEqual({
+      product: 'wiki',
+      crumbs: [{ label: 'Разработка', to: '/wiki/s/12' }],
+      title: 'Онбординг',
+    });
+  });
+
+  // Экран без крошек после раздела: настройки вики, общий поиск.
+  it('sends a title with an empty tail', () => {
+    setTopbarCrumbs('wiki', [], { title: 'Настройки вики' });
+
+    expect(lastDetail()).toStrictEqual({ product: 'wiki', crumbs: [], title: 'Настройки вики' });
+  });
+
+  it.each([
+    ['no options', undefined],
+    ['options without title', {}],
+    ['an empty title', { title: '' }],
+    ['a blank title', { title: '   ' }],
+    ['a non-string title', { title: 42 as unknown as string }],
+  ])('omits title for %s', (_name, options) => {
+    setTopbarCrumbs('wiki', [{ label: 'Разработка' }], options);
+
+    expect(lastDetail()).toStrictEqual({ product: 'wiki', crumbs: [{ label: 'Разработка' }] });
+    expect(Object.hasOwn(lastDetail(), 'title')).toBe(false);
+  });
+
+  // Сброс хвоста сбрасывает и подпись: хост хранит их вместе.
+  it('clears without a title', () => {
+    setTopbarCrumbs('wiki', [{ label: 'Разработка' }], { title: 'Онбординг' });
+    clearTopbarCrumbs('wiki');
+
+    expect(Object.hasOwn(lastDetail(), 'title')).toBe(false);
+  });
 });
