@@ -567,12 +567,16 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     rest.onBlur?.(event);
   };
 
-  // Клавиатура выехала или ушла — каретку возвращаем в видимую часть над панелью.
+  // Клавиатура выехала или ушла, панель встала над ней — каретку возвращаем в
+  // видимую часть над панелью. `docked` в зависимостях: фокус переходит в поле
+  // из названия при уже открытой клавиатуре, высота та же, а панель только что
+  // встала над кареткой (AMBT-319).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: высота клавиатуры в теле не читается, её смена и есть повод докрутить
   useEffect(() => {
-    if (editor && !editor.isDestroyed && editor.isFocused && keyboard > 0) {
+    if (editor && !editor.isDestroyed && editor.isFocused && docked) {
       editor.commands.scrollIntoView();
     }
-  }, [editor, keyboard]);
+  }, [editor, keyboard, docked]);
 
   // Меню «/» — всплывающий список по APG: поле называет активный пункт.
   const slashOpen = view.editable && slash !== null;
