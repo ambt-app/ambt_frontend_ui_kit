@@ -26,6 +26,7 @@ export type {
   LiveTrackerSignal,
   LiveWikiSignal,
   TopbarCrumb,
+  TopbarCrumbsOptions,
   TopbarEventDetail,
 } from '../core';
 export {

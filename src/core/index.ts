@@ -767,6 +767,7 @@ export {
   setTopbarCrumbs,
   TOPBAR_EVENT,
   type TopbarCrumb,
+  type TopbarCrumbsOptions,
   type TopbarEventDetail,
 } from './Topbar';
 export {
