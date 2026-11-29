@@ -609,11 +609,14 @@ button.ambt-rich-text__image-picture {
   background: var(--line);
 }
 
-/* 375: сокращённая панель над клавиатурой — кнопки 44 на --sfM, черта сверху.
- * Место снизу под панель и клавиатуру ставит компонент: высота клавиатуры
- * известна только в рантайме. Каретку над панелью держит ProseMirror
- * (`scrollThreshold`/`scrollMargin`), фокус поля — `scroll-margin`. */
-.ambt-rich-text--compact .ambt-rich-text__content {
+/* 375: сокращённая панель — кнопки 44 на --sfM, черта сверху. Пока в поле
+ * печатают (фокус и клавиатура), она стоит над клавиатурой (`--docked`, кадр
+ * TaskText `kb`); иначе — в потоке над полем, как полная (`__toolbar-bar`, кадр
+ * TaskText `field`), и подвал контейнера не закрывает (AMBT-319). Место снизу под
+ * панель и клавиатуру ставит компонент: высота клавиатуры известна только в
+ * рантайме. Каретку над панелью держит ProseMirror (`scrollThreshold`/
+ * `scrollMargin`), фокус поля — `scroll-margin`. */
+.ambt-rich-text--docked .ambt-rich-text__content {
   scroll-margin-bottom: 48px;
 }
 

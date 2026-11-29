@@ -4,6 +4,7 @@ import {
   type ChangeEvent,
   type CSSProperties,
   type FC,
+  type FocusEvent,
   useEffect,
   useId,
   useLayoutEffect,
@@ -153,8 +154,20 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const view = resolveRichTextView({ editable, invalid, className, profile });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
-  /** Высота сокращённой панели над клавиатурой; без неё — 0. */
-  const dockBottom = view.editable && compact ? COMPACT_TOOLBAR : 0;
+  /** Фокус внутри поля: в тексте, на панели или в его окнах (порталы — по дереву React). */
+  const [focused, setFocused] = useState(false);
+  /**
+   * 375: сокращённая панель стыкуется над клавиатурой, только пока в поле печатают
+   * (кадр TaskText `kb`). Без клавиатуры — узкое окно на компьютере, клавиатура
+   * убрана, фокус ушёл — панель стоит в потоке над полем (кадр TaskText `field`):
+   * прижатая к низу окна, она легла бы на подвал шторки или модалки потребителя
+   * и закрыла бы «Сохранить» и «Создать» (AMBT-319). Подвал, прижатый к низу
+   * окна раскладки, с выехавшей клавиатурой уходит под неё, и панель над
+   * клавиатурой его не задевает.
+   */
+  const docked = view.editable && compact && focused && keyboard > 0;
+  /** Высота сокращённой панели над клавиатурой; без стыковки — 0. */
+  const dockBottom = docked ? COMPACT_TOOLBAR : 0;
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
@@ -541,6 +554,19 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     event.target.value = '';
   };
 
+  const trackFocus = (event: FocusEvent<HTMLDivElement>): void => {
+    setFocused(true);
+    rest.onFocus?.(event);
+  };
+  // Фокус ушёл из поля по DOM — но окно ссылки в портале тут же вернёт его через
+  // `onFocus`: синтетические события React всплывают по дереву компонентов.
+  const trackBlur = (event: FocusEvent<HTMLDivElement>): void => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setFocused(false);
+    }
+    rest.onBlur?.(event);
+  };
+
   // Клавиатура выехала или ушла — каретку возвращаем в видимую часть над панелью.
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isFocused && keyboard > 0) {
@@ -651,31 +677,38 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
 
   return (
     <RichTextContext.Provider value={context}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: фокус и уход фокуса только отслеживаются (где стоит сокращённая панель), действия у обёртки нет */}
       <div
         {...rest}
         ref={root}
         className={[
           view.rootClassName,
           view.editable && compact ? richTextClassNames.rootCompact : null,
+          docked ? richTextClassNames.rootDocked : null,
         ]
           .filter(Boolean)
           .join(' ')}
-        // На 375 снизу держится место под панелью и клавиатурой: на iOS окно
-        // раскладки с клавиатурой не сжимается, и без него панель закрыла бы
-        // строку с кареткой.
-        style={
-          view.editable && compact
-            ? { ...rest.style, paddingBottom: keyboard + COMPACT_TOOLBAR }
-            : rest.style
-        }
+        onFocus={trackFocus}
+        onBlur={trackBlur}
+        // Панель над клавиатурой: снизу держится место под панелью и клавиатурой —
+        // на iOS окно раскладки с клавиатурой не сжимается, и без него панель
+        // закрыла бы строку с кареткой.
+        style={docked ? { ...rest.style, paddingBottom: keyboard + COMPACT_TOOLBAR } : rest.style}
       >
         {view.showError ? (
           <Banner className={view.errorClassName} tone="danger" title={errorTitle}>
             {errorText}
           </Banner>
         ) : null}
-        {toolbar && !compact ? (
-          <div className={richTextClassNames.toolbarBar}>{toolbar}</div>
+        {/* Одна обёртка на оба места сокращённой панели: при стыковке меняется
+            только класс, панель не перемонтируется и не теряет свои меню. */}
+        {toolbar ? (
+          <div
+            className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
+            style={docked ? { bottom: keyboard } : undefined}
+          >
+            {toolbar}
+          </div>
         ) : null}
         {toolbar && !compact && shortcutsHint ? (
           <ShortcutsHint labels={labels} onHide={onHideShortcutsHint} />
@@ -708,11 +741,6 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         {editor && view.editable && !compact ? (
           <CellMenu editor={editor} labels={labels} root={root} opener={cellMenu} />
         ) : null}
-        {toolbar && compact ? (
-          <div className={richTextClassNames.toolbarDock} style={{ bottom: keyboard }}>
-            {toolbar}
-          </div>
-        ) : null}
         {view.editable ? (
           <MentionSuggest
             ref={suggest}
@@ -725,7 +753,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             loadingText={labels.mentionLoading}
             errorText={labels.mentionError}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
-            sheetBottom={compact ? keyboard + COMPACT_TOOLBAR : undefined}
+            sheetBottom={compact ? keyboard + dockBottom : undefined}
             presentation={presentation}
             onSelect={(option) => mention?.command({ id: option.value })}
             onClose={() => setMention(null)}
@@ -745,7 +773,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             emptyText={labels.pageEmpty}
             loadingText={labels.pageLoading}
             errorText={labels.pageError}
-            sheetBottom={compact ? keyboard + COMPACT_TOOLBAR : undefined}
+            sheetBottom={compact ? keyboard + dockBottom : undefined}
             presentation={presentation}
             onSelect={(option) => page?.command({ number: option.value })}
             onClose={() => setPage(null)}
@@ -759,7 +787,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             labels={labels}
             getRect={() => slash.clientRect?.() ?? null}
             compact={compact}
-            bottom={keyboard + COMPACT_TOOLBAR}
+            bottom={keyboard + dockBottom}
             onSelect={selectSlash}
             onHover={setSlashActive}
           />

@@ -7,6 +7,8 @@ export const richTextClassNames = {
   root: 'ambt-rich-text',
   rootReadOnly: 'ambt-rich-text--read-only',
   rootCompact: 'ambt-rich-text--compact',
+  /** 375: сокращённая панель стоит над клавиатурой (поле в фокусе, клавиатура выехала). */
+  rootDocked: 'ambt-rich-text--docked',
   /** Плотный текст полей трекера 13.5 (K-55, K-57; ADR-078). */
   rootTracker: 'ambt-rich-text--tracker',
   toolbarBar: 'ambt-rich-text__toolbar-bar',

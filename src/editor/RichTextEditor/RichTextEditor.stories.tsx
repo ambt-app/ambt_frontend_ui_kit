@@ -1,4 +1,4 @@
-import { RICH_TEXT_TRACKER_MAX_LENGTH } from '@ambt-app/ui-kit/react';
+import { Button, Drawer, Modal, RICH_TEXT_TRACKER_MAX_LENGTH } from '@ambt-app/ui-kit/react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import all from '../fixtures/all.json';
@@ -312,4 +312,90 @@ export const TrackerNewTaskField: StoryObj<typeof TrackerField> = {
 export const TrackerNarrow: StoryObj<typeof TrackerField> = {
   render: (args) => <TrackerField {...args} />,
   args: { width: 343, content: trackerBlocks.doc as RichTextDocument },
+};
+
+interface TrackerFooterProps {
+  /** Шторка задачи («Сохранить»/«Отмена») или «Новая задача» («Отмена»/«Создать»). */
+  container: 'drawer' | 'modal';
+}
+
+/**
+ * AMBT-319: поле трекера на 375 в контейнере с подвалом. Без экранной клавиатуры
+ * (узкое окно на компьютере, клавиатура убрана) сокращённая панель стоит в потоке
+ * над полем и подвал не закрывает: кнопки подвала — верхний элемент в своей точке
+ * (`document.elementFromPoint`), пока поле в правке и в фокусе. Над клавиатурой
+ * панель стыкуется только при выехавшей клавиатуре — на телефоне.
+ */
+const TrackerInContainer = ({ container }: TrackerFooterProps) => {
+  const [open, setOpen] = useState(true);
+  const [clicked, setClicked] = useState('—');
+  const press = (name: string) => () => setClicked(name);
+  const field = (
+    <RichTextEditor
+      content={trackerBlocks.doc as RichTextDocument}
+      label="Описание"
+      profile="tracker"
+      textStyleMenu={container === 'drawer'}
+      presentation="sheet"
+      {...consumer}
+    />
+  );
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Открыть · нажато: {clicked}
+      </Button>
+      {container === 'drawer' ? (
+        <Drawer
+          open={open}
+          title="Починить импорт CSV с BOM"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <Button variant="secondary" onClick={press('Отмена')}>
+                Отмена
+              </Button>
+              <Button variant="primary" onClick={press('Сохранить')}>
+                Сохранить
+              </Button>
+            </>
+          }
+        >
+          {field}
+        </Drawer>
+      ) : (
+        <Modal
+          open={open}
+          title="Новая задача"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+          actions={
+            <>
+              <Button variant="secondary" onClick={press('Отмена')}>
+                Отмена
+              </Button>
+              <Button variant="primary" onClick={press('Создать')}>
+                Создать
+              </Button>
+            </>
+          }
+        >
+          {field}
+        </Modal>
+      )}
+    </>
+  );
+};
+
+/** AMBT-319 · TaskText `edit`, 375: описание в правке в шторке — «Сохранить» нажимается. */
+export const TrackerNarrowInDrawer: StoryObj<typeof TrackerInContainer> = {
+  render: (args) => <TrackerInContainer {...args} />,
+  args: { container: 'drawer' },
+};
+
+/** AMBT-319 · TaskText `field`, 375: поле «Новой задачи» — панель над полем, «Создать» нажимается. */
+export const TrackerNarrowInModal: StoryObj<typeof TrackerInContainer> = {
+  render: (args) => <TrackerInContainer {...args} />,
+  args: { container: 'modal' },
 };
