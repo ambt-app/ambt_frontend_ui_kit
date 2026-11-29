@@ -168,7 +168,7 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
 
   // iOS: окно раскладки с клавиатурой не сжимается — место под панелью и
   // клавиатурой держит сам редактор.
-  it('keeps the text clear of the keyboard and the short toolbar at 375', () => {
+  it('keeps the text clear of the keyboard and the short toolbar at 375', async () => {
     vi.stubGlobal('visualViewport', {
       height: 400,
       offsetTop: 0,
@@ -177,10 +177,77 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
     });
     vi.stubGlobal('innerHeight', 700);
     try {
-      setup({ presentation: 'sheet' });
+      const { user } = setup({ presentation: 'sheet' });
+      await user.click(field());
       const toolbar = screen.getByRole('toolbar');
+      expect(toolbar.parentElement).toHaveClass(richTextClassNames.toolbarDock);
       expect(toolbar.parentElement).toHaveStyle({ bottom: '300px' });
+      expect(field().closest('.ambt-rich-text')).toHaveClass(richTextClassNames.rootDocked);
       expect(field().closest('.ambt-rich-text')).toHaveStyle({ paddingBottom: '348px' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  // AMBT-319: без экранной клавиатуры (узкое окно на компьютере) панель, прижатая
+  // к низу окна, ложилась на подвал шторки и «Новой задачи» и закрывала
+  // «Сохранить» и «Создать». Здесь она в потоке над полем, как на кадре TaskText
+  // `field`, и места снизу не держит.
+  it('keeps the short toolbar in flow above the field without a keyboard at 375', async () => {
+    const { user } = setup({ presentation: 'sheet' });
+    await user.click(field());
+    const toolbar = screen.getByRole('toolbar');
+    const bar = toolbar.parentElement as HTMLElement;
+    const root = field().closest('.ambt-rich-text') as HTMLElement;
+
+    expect(toolbar).toHaveClass(richTextClassNames.toolbarCompact);
+    expect(bar).toHaveClass(richTextClassNames.toolbarBar);
+    expect(bar).not.toHaveClass(richTextClassNames.toolbarDock);
+    expect(bar.style.bottom).toBe('');
+    expect(bar.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(root).not.toHaveClass(richTextClassNames.rootDocked);
+    expect(root.style.paddingBottom).toBe('');
+  });
+
+  // Клавиатуру открыло другое поле (название в «Новой задаче») — панель описания
+  // над ней не встаёт; уходит фокус — панель возвращается в поток над полем, а не
+  // остаётся над подвалом.
+  it('docks the short toolbar above the keyboard only while the field has focus', async () => {
+    vi.stubGlobal('visualViewport', {
+      height: 400,
+      offsetTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal('innerHeight', 700);
+    try {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <>
+          <input aria-label="Название" />
+          <RichTextEditor
+            content={DOC}
+            label="Текст страницы"
+            labels={LABELS}
+            presentation="sheet"
+            onChange={onChange}
+          />
+        </>,
+      );
+      const bar = (): HTMLElement => screen.getByRole('toolbar').parentElement as HTMLElement;
+      await user.click(screen.getByRole('textbox', { name: 'Название' }));
+      expect(bar()).toHaveClass(richTextClassNames.toolbarBar);
+
+      await user.click(field());
+      expect(bar()).toHaveClass(richTextClassNames.toolbarDock);
+      // Кнопка панели фокус у поля не забирает: панель остаётся над клавиатурой.
+      await user.click(screen.getByRole('button', { name: 'Жирный' }));
+      expect(bar()).toHaveClass(richTextClassNames.toolbarDock);
+
+      await user.click(screen.getByRole('textbox', { name: 'Название' }));
+      expect(bar()).toHaveClass(richTextClassNames.toolbarBar);
+      expect(bar().style.bottom).toBe('');
     } finally {
       vi.unstubAllGlobals();
     }
