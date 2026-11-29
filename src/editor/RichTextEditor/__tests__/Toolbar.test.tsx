@@ -292,6 +292,82 @@ describe('RichTextEditor (react) — toolbar K-23', () => {
     }
   });
 
+  // AMBT-319 (ревью wiki#51): субпиксельный зазор `visualViewport` и полоса
+  // прокрутки дают остаток снизу без всякой клавиатуры. Принятый за клавиатуру,
+  // он ставил панель у низа окна — снова поверх подвала шторки.
+  it.each([1, 15, 83])('does not take a %ipx gap for a keyboard at 375', async (gap) => {
+    vi.stubGlobal('visualViewport', {
+      height: 700 - gap,
+      offsetTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal('innerHeight', 700);
+    try {
+      const { user } = setup({ presentation: 'sheet' });
+      await user.click(field());
+      const bar = screen.getByRole('toolbar').parentElement as HTMLElement;
+      const root = field().closest('.ambt-rich-text') as HTMLElement;
+      expect(bar).toHaveClass(richTextClassNames.toolbarBar);
+      expect(bar.style.bottom).toBe('');
+      expect(root).not.toHaveClass(richTextClassNames.rootDocked);
+      expect(root.style.paddingBottom).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  // Клавиатуру открыло название, фокус переходит в описание: высота клавиатуры та
+  // же, а панель встаёт над кареткой — каретку докручивает сам переход, не
+  // следующий ввод.
+  it('scrolls the caret above the docked toolbar when focus moves in with the keyboard open', async () => {
+    vi.stubGlobal('visualViewport', {
+      width: 375,
+      height: 400,
+      offsetTop: 0,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal('innerHeight', 700);
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    // Каретка на 370–390: над клавиатурой (400), но под панелью (352).
+    const rect = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => new DOMRect(16, 370, 0, 20);
+    const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    const scrollLeft = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft');
+    const still = { configurable: true, get: () => 0, set: () => undefined };
+    Object.defineProperty(Element.prototype, 'scrollTop', still);
+    Object.defineProperty(Element.prototype, 'scrollLeft', still);
+    try {
+      const user = userEvent.setup();
+      render(
+        <>
+          <input aria-label="Название" />
+          <RichTextEditor
+            content={DOC}
+            label="Текст страницы"
+            labels={LABELS}
+            presentation="sheet"
+            onChange={vi.fn()}
+          />
+        </>,
+      );
+      await user.click(screen.getByRole('textbox', { name: 'Название' }));
+      scrollBy.mockClear();
+      await user.click(field());
+      expect(screen.getByRole('toolbar').parentElement).toHaveClass(richTextClassNames.toolbarDock);
+      expect(scrollBy).toHaveBeenLastCalledWith(0, 390 - 400 + 48 + 5);
+    } finally {
+      Range.prototype.getBoundingClientRect = rect;
+      if (scrollTop && scrollLeft) {
+        Object.defineProperty(Element.prototype, 'scrollTop', scrollTop);
+        Object.defineProperty(Element.prototype, 'scrollLeft', scrollLeft);
+      }
+      scrollBy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows the shortcuts hint until it is hidden', async () => {
     const onHide = vi.fn();
     const { user } = setup({ shortcutsHint: true, onHideShortcutsHint: onHide });
