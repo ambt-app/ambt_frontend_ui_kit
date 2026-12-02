@@ -507,10 +507,6 @@ const convertTable = (inner: readonly Token[], options: RichTextMarkdownOptions)
  * Разобрать Markdown в документ. Результат — JSON схемы до проверки: дальше
  * его проводят через схему редактора, `cleanFragment` и профиль.
  */
-const DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
-const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
-
-/** Строка таблицы: `|` внутри серии обратных кавычек экранировать, если он не экранирован. */
 const escapePipesInCode = (line: string): string => {
   let out = '';
   let i = 0;
@@ -556,37 +552,31 @@ const escapePipesInCode = (line: string): string => {
  * хвост строки пропадал бы молча. Сервер такую ячейку отвергает (`pipeInCodeSpan`,
  * «пишите `\|`»); вставка делает за автора то, что он и имел в виду: экранирует
  * `|` в коде строк таблицы, и код остаётся целым (ревью kit#144).
+ *
+ * Строки таблиц берутся у самого markdown-it (`table_open.map`): он уже учёл
+ * цитаты, списки, ограды и то, где таблица кончается. Свой разбор границ
+ * расходился с ним — лишний `\` в коде после таблицы, пропущенная таблица в
+ * цитате (ревью kit#144). Нет таких строк — второго разбора нет.
  */
-const escapeTablePipesInCode = (source: string): string => {
-  const rows = source.split('\n');
-  let inTable = false;
-  let fence: string | null = null;
-  return rows
-    .map((line, index) => {
-      const open = FENCE_LINE.exec(line)?.[1];
-      if (fence !== null) {
-        if (open !== undefined && open[0] === fence[0] && open.length >= fence.length) {
-          fence = null;
-        }
-        return line;
+const withTablePipesEscaped = (md: MarkdownItParser, source: string): Token[] => {
+  const tokens = md.parse(source, {});
+  const lines = source.split('\n');
+  let changed = false;
+  for (const token of tokens) {
+    if (token.type !== 'table_open' || !token.map) {
+      continue;
+    }
+    const [from, to] = token.map;
+    for (let index = from; index < to; index += 1) {
+      const line = lines[index];
+      if (line?.includes('`')) {
+        const escaped = escapePipesInCode(line);
+        changed ||= escaped !== line;
+        lines[index] = escaped;
       }
-      if (open !== undefined) {
-        fence = open;
-        inTable = false;
-        return line;
-      }
-      if (line.trim() === '') {
-        inTable = false;
-        return line;
-      }
-      // Шапка таблицы — строка с `|`, за которой идёт строка-разделитель.
-      const next = rows[index + 1] ?? '';
-      if (!inTable && line.includes('|') && DELIMITER_ROW.test(next) && next.includes('-')) {
-        inTable = true;
-      }
-      return inTable && line.includes('`') ? escapePipesInCode(line) : line;
-    })
-    .join('\n');
+    }
+  }
+  return changed ? md.parse(lines.join('\n'), {}) : tokens;
 };
 
 export const parseRichTextMarkdown = (
@@ -594,7 +584,7 @@ export const parseRichTextMarkdown = (
   options: RichTextMarkdownOptions = {},
 ): RichTextJSON => {
   parser ??= createParser();
-  const tokens = parser.parse(escapeTablePipesInCode(source.replace(/\r\n?/g, '\n')), {});
+  const tokens = withTablePipesEscaped(parser, source.replace(/\r\n?/g, '\n'));
   const content = convertBlocks(tokens, options);
   return content.length > 0 ? { type: 'doc', content } : { type: 'doc', content: [paragraph([])] };
 };

@@ -253,6 +253,38 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     );
   });
 
+  // Ревью kit#144 (раунд 2): границы таблицы — у markdown-it, а не свои.
+  it('escapes only lines markdown-it took as a table', () => {
+    const code = (value: string) => text(value, [{ type: 'code' }]);
+    // Таблица без пустой строки, за ней заголовок и код вне ячейки — код не трогается.
+    const after = parse('| a | b |\n| --- | --- |\n| 1 | 2 |\n## Run\n`ps|grep`');
+    expect(after.content?.slice(1)).toEqual([
+      { type: 'heading', attrs: { level: 2 }, content: [text('Run')] },
+      p(code('ps|grep')),
+    ]);
+    // Setext-заголовок с `|` в коде — заголовок, а не таблица.
+    expect(parse('`a|b`\n---')).toEqual(
+      doc({ type: 'heading', attrs: { level: 2 }, content: [code('a|b')] }),
+    );
+    // Таблица в цитате: ячейка с кодом цела, хвост строки на месте.
+    const quoted = parse('> | a | b | c |\n> | --- | --- | --- |\n> | 1 | `x|y` | 2 |');
+    const row = quoted.content?.[0]?.content?.[0]?.content?.[1]?.content ?? [];
+    expect(row.map((cell) => cell.content?.[0]?.content)).toEqual([
+      [text('1')],
+      [code('x|y')],
+      [text('2')],
+    ]);
+    // Пример таблицы внутри ограды (с ложным «закрытием» ```text) — код как есть.
+    const fenced = '```\n```text\n| a | b |\n| --- | --- |\n| 1 | `x|y` |\n```';
+    expect(parse(fenced)).toEqual(
+      doc({
+        type: 'codeBlock',
+        attrs: { language: null },
+        content: [text('```text\n| a | b |\n| --- | --- |\n| 1 | `x|y` |')],
+      }),
+    );
+  });
+
   // Ревью kit#144: в пункте чек-листа только абзацы — картинка и черта
   // становятся абзацами, а не пропадают.
   it('keeps an image and a rule inside a checklist item as paragraphs', () => {
