@@ -235,7 +235,6 @@ export {
   drawerClassNames,
   hasModalDialogOpen,
   isDrawerAnimated,
-  resolveDrawerContainer,
   resolveDrawerFocusReturn,
   resolveDrawerView,
   returnDrawerFocus,

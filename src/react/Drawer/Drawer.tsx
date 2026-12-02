@@ -13,7 +13,6 @@ import {
   hasContent,
   hasModalDialogOpen,
   isDrawerAnimated,
-  resolveDrawerContainer,
   resolveDrawerView,
   returnDrawerFocus,
   trackSheetKeyboardInset,
@@ -43,8 +42,9 @@ const EXIT_FALLBACK_MS = 600;
  *
  * Слой монтируется порталом в `document.body` (или в `container`): `fixed` внутри
  * предка со стеклом (`backdrop-filter`) или `transform` отсчитывался бы от этого
- * предка, а не от окна (AMBT-326, AMBT-327). Шторка внутри `<dialog>` — в него:
- * вне верхнего слоя она была бы инертной (`resolveDrawerContainer`).
+ * предка, а не от окна (AMBT-326, AMBT-327). Шторке внутри модального
+ * `<dialog>` потребитель передаёт `container` в диалоге: вне верхнего слоя она
+ * была бы инертной.
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -68,19 +68,6 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   ...rest
 }) => {
   const [mounted, setMounted] = useState(open);
-  /**
-   * Куда монтировать слой без `container`: `<dialog>`, внутри которого шторка
-   * стоит, иначе `body` (`resolveDrawerContainer`). Выбирается
-   * после коммита открытия — по якорю на месте шторки, — а не при каждой
-   * отрисовке: посреди показа слой не переезжает.
-   */
-  const [autoContainer, setAutoContainer] = useState<HTMLElement | null>(null);
-  /**
-   * Якорь на месте шторки в документе: по нему видно, стоит ли она внутри
-   * `<dialog>`. `<template>` — невидимый и допустимый в любом родителе, включая
-   * таблицу и список.
-   */
-  const anchorRef = useRef<HTMLTemplateElement>(null);
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   /** Слой шторки: его поля поднимают панель над экранной клавиатурой. */
@@ -205,30 +192,16 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   }, [mounted]);
 
   /**
-   * Цель слоя — после коммита, когда якорь уже в документе, и до отрисовки
-   * кадра: обновление из layout-эффекта синхронное, шторка без цели на экран не
-   * попадает. Повторное открытие посреди выхода оставляет прежнюю цель (слой
-   * ещё в ней); после выхода цель сбрасывается.
-   */
-  useLayoutEffect(() => {
-    setAutoContainer((current) =>
-      mounted ? (current ?? resolveDrawerContainer(anchorRef.current)) : null,
-    );
-  }, [mounted]);
-
-  const target = container ?? autoContainer;
-
-  /**
    * Фокус уходит на саму панель, а не на первый орган управления: элемент при
    * программном фокусе матчит `:focus-visible`, и кольцо загоралось бы при
    * каждом открытии мышью. Панель с `tabindex="-1"` объявляет себя по
    * заголовку, дальше Tab идёт внутрь по порядку.
    */
   useEffect(() => {
-    if (mounted && !closing && target) {
+    if (mounted && !closing) {
       panelRef.current?.focus();
     }
-  }, [mounted, closing, target]);
+  }, [mounted, closing]);
 
   // Полоса над подвалом — поле комментария: шторка держится над экранной
   // клавиатурой, и поле с подвалом остаются видны (NF-07.4). Слой — `fixed` от
@@ -236,11 +209,11 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   // панели ровно её (`trackSheetKeyboardInset`, тот же приём, что у листов).
   // Только с полосой: шторке без поля ввода снизу подниматься незачем.
   useLayoutEffect(() => {
-    if (!mounted || !view.showDock || !target) {
+    if (!mounted || !view.showDock) {
       return;
     }
     return trackSheetKeyboardInset(layerRef.current);
-  }, [mounted, view.showDock, target]);
+  }, [mounted, view.showDock]);
 
   useEffect(() => {
     if (!mounted) {
@@ -263,9 +236,8 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     };
   }, [mounted]);
 
-  const anchor = <template ref={anchorRef} />;
-  if (!mounted || !target) {
-    return anchor;
+  if (!mounted) {
+    return null;
   }
 
   /**
@@ -297,7 +269,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     ? { 'aria-labelledby': titleId }
     : { 'aria-label': title };
 
-  const layer = createPortal(
+  return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
     <div
@@ -354,13 +326,6 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         ) : null}
       </section>
     </div>,
-    target,
-  );
-
-  return (
-    <>
-      {anchor}
-      {layer}
-    </>
+    container ?? document.body,
   );
 };

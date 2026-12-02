@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import {
   computed,
-  getCurrentInstance,
   nextTick,
   onBeforeUnmount,
   onBeforeUpdate,
-  onMounted,
   ref,
   shallowRef,
   useId,
@@ -15,7 +13,6 @@ import {
 import {
   hasModalDialogOpen,
   isDrawerAnimated,
-  resolveDrawerContainer,
   resolveDrawerView,
   returnDrawerFocus,
 } from '../../core';
@@ -77,29 +74,6 @@ const titleId = useId();
 const subtitleId = useId();
 
 const mounted = ref(props.open);
-const instance = getCurrentInstance();
-/**
- * Куда переносить слой: `container`; иначе `<dialog>`, внутри которого шторка
- * стоит, иначе `body` (`resolveDrawerContainer`). Выбирается при
- * открытии: цель `Teleport` ищется, когда он монтируется, и узел, появившийся
- * после монтирования `Drawer`, иначе не нашёлся бы. Повторное открытие посреди
- * выхода — в тот же узел; после выхода цель сбрасывается.
- */
-const target = shallowRef<string | HTMLElement | null>(null);
-
-/**
- * Цель для открытия или `null`, пока компонента нет в документе. Якорь — свой
- * узел шторки на месте (`$el`: заглушка `v-if` или начало `Teleport`): по нему
- * видно, стоит ли она внутри `<dialog>`. Правило по строению, а не по `:modal`:
- * модалка, открытая тем же обновлением, зовёт `showModal()` позже (ревью #143).
- */
-const resolveTarget = (): string | HTMLElement | null => {
-  if (props.container) {
-    return props.container;
-  }
-  const anchor = instance?.proxy?.$el as Node | null | undefined;
-  return anchor ? resolveDrawerContainer(anchor) : null;
-};
 const closing = ref(false);
 const panelRef = ref<HTMLElement | null>(null);
 let exitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -172,7 +146,6 @@ const finish = (): void => {
   const wasMounted = mounted.value;
   closing.value = false;
   mounted.value = false;
-  target.value = null;
   clearExitTimer();
   if (!wasMounted) {
     return;
@@ -249,9 +222,6 @@ watch(
       cancelFocusReturn?.();
       cancelFocusReturn = null;
       opener ??= document.activeElement;
-      if (!mounted.value || target.value === null) {
-        target.value = resolveTarget();
-      }
       closing.value = false;
       mounted.value = true;
       void focusPanel();
@@ -315,17 +285,6 @@ const onLayerClick = (event: MouseEvent): void => {
   }
 };
 
-// Открыта с самого монтирования: якоря до него нет. До этой минуты `Teleport`
-// выключен и рисует слой на месте — синхронно, как до портала; здесь он
-// переезжает в цель до отрисовки кадра. Перенос узла снимает с него фокус —
-// вернуть его, когда слой встанет.
-onMounted(() => {
-  if (mounted.value && target.value === null) {
-    target.value = resolveTarget();
-    void focusPanel();
-  }
-});
-
 onBeforeUnmount(() => {
   if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onKeydown);
@@ -342,8 +301,9 @@ onBeforeUnmount(() => {
   -->
   <!-- Слой — в `body` (или `container`): `fixed` внутри предка со стеклом
        (`backdrop-filter`) или `transform` отсчитывался бы от предка, а не от окна
-       (AMBT-326, AMBT-327). -->
-  <Teleport v-if="mounted" :to="target ?? 'body'" :disabled="target === null">
+       (AMBT-326, AMBT-327). `v-if` на самом `Teleport`: цель ищется при открытии,
+       и узел, появившийся после монтирования шторки, находится (ревью #143). -->
+  <Teleport v-if="mounted" :to="container ?? 'body'">
     <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
     <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
     <div

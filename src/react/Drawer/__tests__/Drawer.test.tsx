@@ -885,44 +885,23 @@ describe('Drawer portal (react)', () => {
     expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
   });
 
-  // Всё вне верхнего слоя при `showModal()` инертно: шторка из модалки остаётся
-  // в ней, как до портала (ревью #143). jsdom `:modal` не знает — подмена `matches`.
-  it('mounts into the open modal dialog it was opened from', async () => {
-    const user = userEvent.setup();
+  // Диалог кит не ищет (ревью #143): шторке внутри модалки потребитель даёт
+  // `container` в диалоге, без него слой — в `body`.
+  it('goes to body inside a dialog unless the container points into it', () => {
     const dialog = document.createElement('dialog');
-    const matches = dialog.matches.bind(dialog);
-    vi.spyOn(dialog, 'matches').mockImplementation((selector) =>
-      selector === ':modal' ? true : matches(selector),
-    );
     dialog.setAttribute('open', '');
     document.body.append(dialog);
-    render(<GlassOpener />, { container: dialog.appendChild(document.createElement('div')) });
-
-    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
-
-    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
-    expect(layer.parentElement).toBe(dialog);
-    expect(screen.getByTestId('glass')).not.toContainElement(layer);
-    cleanup();
-    dialog.remove();
-  });
-
-  // Ревью #143 (Cursor): модалка, открытая тем же обновлением, зовёт
-  // `showModal()` позже, и `:modal` её ещё не видит. Цель — по строению: шторка
-  // внутри `<dialog>` встаёт в него, модальный он уже или ещё нет.
-  it('mounts into the dialog it stands in, even before the dialog is modal', () => {
-    const dialog = document.createElement('dialog');
-    document.body.append(dialog);
-    render(
-      <Drawer open title="Уведомления" closeLabel="Закрыть" onClose={vi.fn()}>
-        <p>Содержимое</p>
-      </Drawer>,
-      { container: dialog.appendChild(document.createElement('div')) },
+    const host = dialog.appendChild(document.createElement('div'));
+    const view = render(
+      <Drawer open title="Уведомления" closeLabel="Закрыть" onClose={vi.fn()} />,
+      { container: host },
     );
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
 
-    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
-    expect(layer.parentElement).toBe(dialog);
-    expect(document.querySelector(`.${drawerClassNames.panel}`)).toHaveFocus();
+    view.rerender(
+      <Drawer open title="Уведомления" closeLabel="Закрыть" container={dialog} onClose={vi.fn()} />,
+    );
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
     cleanup();
     dialog.remove();
   });

@@ -658,42 +658,6 @@ describe('Drawer portal (vue)', () => {
     host.remove();
   });
 
-  it('teleports into the open modal dialog', async () => {
-    const dialog = document.createElement('dialog');
-    const matches = dialog.matches.bind(dialog);
-    vi.spyOn(dialog, 'matches').mockImplementation((selector) =>
-      selector === ':modal' ? true : matches(selector),
-    );
-    dialog.setAttribute('open', '');
-    document.body.append(dialog);
-    const wrapper = mount(Glass, { attachTo: dialog });
-
-    await wrapper.get('button').trigger('click');
-    await flushPromises();
-
-    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
-    wrapper.unmount();
-    dialog.remove();
-  });
-
-  // Ревью #143 (Cursor): модалка, открытая тем же обновлением, зовёт
-  // `showModal()` позже. Цель — по строению: шторка внутри `<dialog>` встаёт в
-  // него. Открытая с монтирования рисуется на месте и переезжает до кадра.
-  it('teleports into the dialog it stands in, even before the dialog is modal', async () => {
-    const dialog = document.createElement('dialog');
-    document.body.append(dialog);
-    const wrapper = mount(Drawer, {
-      props: { open: true, title: 'Уведомления', closeLabel: 'Закрыть' },
-      attachTo: dialog,
-    });
-    await flushPromises();
-
-    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
-    expect(document.activeElement).toBe(document.querySelector(`.${drawerClassNames.panel}`));
-    wrapper.unmount();
-    dialog.remove();
-  });
-
   it('moves a drawer open from the start into body and focuses it', async () => {
     const host = document.createElement('div');
     host.style.backdropFilter = 'blur(12px)';
@@ -708,6 +672,25 @@ describe('Drawer portal (vue)', () => {
     expect(document.activeElement).toBe(document.querySelector(`.${drawerClassNames.panel}`));
     wrapper.unmount();
     host.remove();
+  });
+
+  // Диалог кит не ищет (ревью #143): шторке внутри модалки потребитель даёт
+  // `container` в диалоге, без него слой — в `body`.
+  it('goes to body inside a dialog unless the container points into it', async () => {
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    const props = { open: true, title: 'Уведомления', closeLabel: 'Закрыть' };
+    const outside = mount(Drawer, { props, attachTo: dialog });
+    await flushPromises();
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
+    outside.unmount();
+
+    const inside = mount(Drawer, { props: { ...props, container: dialog }, attachTo: dialog });
+    await flushPromises();
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
+    inside.unmount();
+    dialog.remove();
   });
 
   it('keeps focus, Escape and the focus return through the portal', async () => {
