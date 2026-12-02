@@ -503,19 +503,91 @@ const convertTable = (inner: readonly Token[], options: RichTextMarkdownOptions)
   return { type: 'table', content: rows };
 };
 
+/** Длина серии `char`, начиная с `from` (`runLen` в `doc/md_parse.go`). */
+const runLength = (line: string, from: number, char: string): number => {
+  let n = 0;
+  while (line[from + n] === char) {
+    n += 1;
+  }
+  return n;
+};
+
+/** Начало ближайшей серии ровно из `k` обратных кавычек не раньше `from`; -1 — нет (`closingRun`). */
+const closingRun = (line: string, from: number, k: number): number => {
+  for (let j = from; j < line.length; ) {
+    if (line[j] !== '`') {
+      j += 1;
+      continue;
+    }
+    const n = runLength(line, j, '`');
+    if (n === k) {
+      return j;
+    }
+    j += n;
+  }
+  return -1;
+};
+
+/**
+ * В строке таблицы неэкранированный `|` стоит внутри кодового спана —
+ * `pipeInCodeSpan` из `ambt_proto/doc/md_parse.go`, построчно тот же. По GFM
+ * такой `|` делит ячейку раньше разбора кода: спан рвётся, ячейки сверх шапки
+ * отбрасываются, и хвост строки пропадал бы молча. Сервер такую строку
+ * отвергает (`table cell code`); вставка, как и для прочих отказов сервера, идёт
+ * тогда простым текстом (ревью kit#144). Спан — по правилу CommonMark: серия из
+ * k обратных кавычек без `\` перед ней закрывается ближайшей серией ровно из k.
+ */
+export const hasPipeInCodeSpan = (line: string): boolean => {
+  for (let i = 0; i < line.length; ) {
+    if (line[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (line[i] !== '`') {
+      i += 1;
+      continue;
+    }
+    const k = runLength(line, i, '`');
+    const end = closingRun(line, i + k, k);
+    if (end < 0) {
+      i += k;
+      continue;
+    }
+    for (let j = i + k; j < end; j += 1) {
+      if (line[j] === '|' && line[j - 1] !== '\\') {
+        return true;
+      }
+    }
+    i = end + k;
+  }
+  return false;
+};
+
 /**
  * Разобрать Markdown в документ. Результат — JSON схемы до проверки: дальше
- * его проводят через схему редактора, `cleanFragment` и профиль.
+ * его проводят через схему редактора, `cleanFragment` и профиль. `null` — текст
+ * разбирать нельзя, и вставка идёт простым текстом: голый `|` в коде ячейки.
+ *
+ * `|` в таблице — как у GFM и сервера: делит ячейку, если перед ним нет `\`;
+ * `\|` внутри кода остаётся в ячейке. Строки таблиц — у самого markdown-it
+ * (`table_open.map`): он уже учёл цитаты, списки и ограды.
  */
 export const parseRichTextMarkdown = (
   source: string,
   options: RichTextMarkdownOptions = {},
-): RichTextJSON => {
+): RichTextJSON | null => {
   parser ??= createParser();
-  // `|` в таблице — как у GFM и сервера: делит ячейку, если перед ним нет `\`;
-  // `\|` внутри кода остаётся в ячейке. Голый `|` в коде ячейки сервер
-  // отвергает (`table cell code`) — из его Markdown он не придёт.
-  const tokens = parser.parse(source.replace(/\r\n?/g, '\n'), {});
+  const normalized = source.replace(/\r\n?/g, '\n');
+  const tokens = parser.parse(normalized, {});
+  const lines = normalized.split('\n');
+  for (const token of tokens) {
+    if (token.type === 'table_open' && token.map) {
+      const [from, to] = token.map;
+      if (lines.slice(from, to).some(hasPipeInCodeSpan)) {
+        return null;
+      }
+    }
+  }
   const content = convertBlocks(tokens, options);
   return content.length > 0 ? { type: 'doc', content } : { type: 'doc', content: [paragraph([])] };
 };

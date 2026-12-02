@@ -242,6 +242,23 @@ describe('markdown paste', () => {
     ]);
   });
 
+  // Сервер отвергает голый `|` в коде ячейки (`table cell code`) — вставка
+  // простым текстом, ни одна ячейка не теряется (ревью kit#144).
+  it('pastes a table with a bare pipe inside code as plain text', () => {
+    const editor = create();
+    const md = '| a | b | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |';
+    paste(editor, md);
+    expect(types(editor)).toEqual(['paragraph', 'paragraph', 'paragraph']);
+    // Строки как есть; `` `x|y` `` правило вставки TipTap делает кодом, как у
+    // любой простой вставки, — хвост `2` на месте.
+    const row = json(editor).content?.[2]?.content;
+    expect(row).toEqual([
+      { type: 'text', text: '| 1 | ' },
+      { type: 'text', text: 'x|y', marks: [{ type: 'code' }] },
+      { type: 'text', text: ' | 2 |' },
+    ]);
+  });
+
   it('keeps a code block copied from the editor a code block', () => {
     const editor = create();
     paste(

@@ -78,13 +78,16 @@ export const createRichTextMarkdownPaste = ({
       const parse = (text: string, inlineOnly: boolean): Slice | null => {
         let fragment: Fragment;
         try {
-          const node = schema.nodeFromJSON(
-            parseRichTextMarkdown(text, {
-              knowsPerson,
-              // В `tracker` узла `image` нет: картинка — текст подписи (ADR-078, р. 2).
-              knowsAttachment: profile === 'wiki' ? knowsAttachment : undefined,
-            }),
-          );
+          const json = parseRichTextMarkdown(text, {
+            knowsPerson,
+            // В `tracker` узла `image` нет: картинка — текст подписи (ADR-078, р. 2).
+            knowsAttachment: profile === 'wiki' ? knowsAttachment : undefined,
+          });
+          // Сервер отверг бы такой Markdown (голый `|` в коде ячейки) — простой текст.
+          if (!json) {
+            return null;
+          }
+          const node = schema.nodeFromJSON(json);
           node.check();
           fragment = cleanFragment(node.content, schema, false);
         } catch {

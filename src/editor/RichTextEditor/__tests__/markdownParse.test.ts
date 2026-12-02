@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findRichTextTaskKeys, type RichTextJSON } from '../../../core/RichText';
-import { parseRichTextMarkdown } from '../markdown/parse';
+import { hasPipeInCodeSpan, parseRichTextMarkdown } from '../markdown/parse';
 
 /**
  * Разбор вставки Markdown (ADR-067, решение 6, «Обновлено 2026-12-02»; AMBT-324).
@@ -14,8 +14,16 @@ const pairs = readdirSync(DIR)
   .filter((file) => file.endsWith('.md') && file !== 'README.md')
   .map((file) => file.replace(/\.md$/, ''));
 
-const parse = (source: string): RichTextJSON =>
-  parseRichTextMarkdown(source, { knowsPerson: () => true, knowsAttachment: () => true });
+const parse = (source: string): RichTextJSON => {
+  const doc = parseRichTextMarkdown(source, {
+    knowsPerson: () => true,
+    knowsAttachment: () => true,
+  });
+  if (!doc) {
+    throw new Error('parse returned null');
+  }
+  return doc;
+};
 
 /** Голый ключ задачи — узел: так его сделает правило вставки редактора (и канонизация сервера). */
 const withTaskKeys = (node: RichTextJSON): RichTextJSON => {
@@ -202,38 +210,60 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     );
   });
 
-  // `|` в таблице — как у GFM, markdown-it и сервера, без предпрохода (ревью
-  // kit#144, решение координатора 02.12): делит ячейку, если перед ним нет `\`.
-  it('splits table cells like GFM: a bare pipe splits, an escaped one stays in code', () => {
+  // `|` в таблице — как у GFM и сервера; голый `|` в коде ячейки сервер
+  // отвергает (`table cell code`), и вставка идёт простым текстом (ревью kit#144,
+  // решение координатора 02.12) — та же проверка, что `pipeInCodeSpan`.
+  it('gives up on a bare pipe inside code in a table cell, keeps an escaped one', () => {
+    const md = { knowsPerson: () => true };
+    expect(
+      parseRichTextMarkdown('| a | b | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |', md),
+    ).toBeNull();
+    expect(
+      parseRichTextMarkdown('> | a | b | c |\n> | --- | --- | --- |\n> | 1 | `x|y` | 2 |', md),
+    ).toBeNull();
+    // Шапка, которую `|` в коде делит на лишние колонки, — не таблица (как у
+    // goldmark): абзац с кодом, а не отказ.
+    expect(parse('| `a|b` | c |\n| --- | --- |\n| 1 | 2 |').content?.[0]?.type).toBe('paragraph');
+
     const cells = (doc: RichTextJSON, row: number) =>
       (doc.content?.[0]?.content?.[row]?.content ?? []).map(
         (cell) => cell.content?.[0]?.content ?? [],
       );
     const code = (value: string) => text(value, [{ type: 'code' }]);
-
     expect(cells(parse('| a | b |\n| --- | --- |\n| `x\\|y` | z |'), 1)).toEqual([
       [code('x|y')],
       [text('z')],
     ]);
-    // Голый `|` в коде делит ячейку, как в GFM; ячейки сверх шапки отбрасываются.
-    expect(cells(parse('| a | b |\n| --- | --- |\n| `x|y` | z |'), 1)).toEqual([
-      [text('`x')],
-      [text('y`')],
-    ]);
-    // Примеры ревью: незакрытая кавычка не склеивает колонки.
-    expect(cells(parse('| char | example |\n| --- | --- |\n| ` | `code` |'), 1)).toEqual([
+    // Кавычки в разных ячейках сервер считает одним спаном с `|` внутри
+    // (`pipeInCodeSpan`) и строку отвергает — у нас тоже простой текст.
+    expect(
+      parseRichTextMarkdown('| char | example |\n| --- | --- |\n| ` | `code` |', md),
+    ).toBeNull();
+    expect(
+      parseRichTextMarkdown('| a | b |\n| --- | --- |\n| use `foo | use `bar |', md),
+    ).toBeNull();
+    // Незакрытая кавычка без пары — не спан, таблица прежняя.
+    expect(cells(parse('| char | b |\n| --- | --- |\n| ` | x |'), 1)).toEqual([
       [text('`')],
-      [code('code')],
+      [text('x')],
     ]);
-    expect(cells(parse('| a | b |\n| --- | --- |\n| use `foo | use `bar |'), 1)).toEqual([
-      [text('use `foo')],
-      [text('use `bar')],
+    // `|` в коде вне таблицы и в ограде — не строка таблицы.
+    expect(parse('вне таблицы `a|b`').content?.[0]?.content).toEqual([
+      text('вне таблицы '),
+      code('a|b'),
     ]);
-    // Шапка с `|` в коде остаётся таблицей из трёх колонок, обратных слэшей в коде нет.
-    const header = parse('| `a|b` | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |');
-    expect(header.content?.[0]?.type).toBe('table');
-    expect(cells(header, 0)).toEqual([[text('`a')], [text('b`')], [text('c')]]);
-    expect(JSON.stringify(header)).not.toContain('\\\\');
+    expect(parse('```\n| a | b |\n| --- | --- |\n| `x|y` | z |\n```').content?.[0]?.type).toBe(
+      'codeBlock',
+    );
+  });
+
+  it('ports pipeInCodeSpan from the server', () => {
+    expect(hasPipeInCodeSpan('| `x|y` |')).toBe(true);
+    expect(hasPipeInCodeSpan('| `x\\|y` |')).toBe(false);
+    expect(hasPipeInCodeSpan('| \\`x|y` |')).toBe(false);
+    expect(hasPipeInCodeSpan('| ``a`|`b`` |')).toBe(true);
+    expect(hasPipeInCodeSpan('| ` | `code` |')).toBe(true);
+    expect(hasPipeInCodeSpan('| use `foo | use `bar |')).toBe(true);
   });
 
   // Ревью kit#144: в пункте чек-листа только абзацы — картинка и черта
