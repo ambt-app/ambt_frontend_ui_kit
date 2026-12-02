@@ -13,6 +13,7 @@ import {
   popupClassNames,
   sheetClassNames,
 } from '../../../core';
+import { Button } from '../../Button';
 import { Drawer } from '../../Drawer';
 import { Separator } from '../../Separator';
 import { Menu } from '../Menu';
@@ -1545,5 +1546,165 @@ describe('Menu sheet detents and swipe (react)', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledWith('outside');
+  });
+});
+
+// AMBT-402 (NF-27.8): чипы-тумблеры над списком листа, вне `role="menu"`.
+describe('Menu sheetHeader (react)', () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+  });
+
+  const Filters = ({
+    presentation = 'sheet',
+    onClose = () => undefined,
+  }: {
+    presentation?: 'sheet' | 'panel';
+    onClose?: (reason: MenuCloseReason) => void;
+  }) => {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const [mine, setMine] = useState(false);
+    const [submenu, setSubmenu] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={(event) => setAnchor(event.currentTarget)}>
+          Фильтры
+        </button>
+        <Menu
+          open={anchor !== null}
+          anchor={anchor}
+          label="Фильтры"
+          title="Фильтры"
+          presentation={presentation}
+          onBack={submenu ? () => setSubmenu(false) : undefined}
+          backLabel="Назад"
+          sheetHeader={
+            submenu ? undefined : (
+              <MenuGroup label="Быстрые фильтры">
+                <Button size="compact" active={mine} onClick={() => setMine(!mine)}>
+                  Мои
+                </Button>
+                <Button size="compact" active={false}>
+                  Обновлённые недавно
+                </Button>
+              </MenuGroup>
+            )
+          }
+          onClose={(reason) => {
+            onClose(reason);
+            setAnchor(null);
+          }}
+        >
+          {submenu ? (
+            <MenuItem>Все</MenuItem>
+          ) : (
+            <>
+              <MenuItem submenu onClick={() => setSubmenu(true)}>
+                Исполнитель
+              </MenuItem>
+              <MenuItem>Заблокированные</MenuItem>
+            </>
+          )}
+        </Menu>
+      </>
+    );
+  };
+
+  const open = async (props: Parameters<typeof Filters>[0] = {}) => {
+    const user = userEvent.setup();
+    render(<Filters {...props} />);
+    await user.click(screen.getByRole('button', { name: 'Фильтры' }));
+    return user;
+  };
+
+  it('draws between the title and the list, outside the menu role', async () => {
+    await open();
+
+    const header = document.querySelector<HTMLElement>(`.${menuClassNames.sheetHeader}`);
+    const menu = screen.getByRole('menu', { name: 'Фильтры' });
+    expect(header?.previousElementSibling).toHaveClass(actionSheetClassNames.title);
+    expect(header?.nextElementSibling).toBe(menu);
+    const group = screen.getByRole('group', { name: 'Быстрые фильтры' });
+    expect(menu).not.toContainElement(group);
+    expect(group.firstElementChild).toHaveClass(menuClassNames.groupLabelSheet);
+  });
+
+  it('draws nothing without the slot and nothing in the panel', async () => {
+    render(
+      <Menu open anchor={makeAnchor()} label="Меню" presentation="sheet" onClose={() => undefined}>
+        <MenuItem>Открыть</MenuItem>
+      </Menu>,
+    );
+    expect(document.querySelector(`.${menuClassNames.sheetHeader}`)).toBeNull();
+    cleanup();
+
+    await open({ presentation: 'panel' });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Быстрые фильтры' })).toBeNull();
+  });
+
+  it('focuses the first item, walks between the chips and the list with Tab', async () => {
+    const onClose = vi.fn();
+    const user = await open({ onClose });
+    const first = screen.getByRole('menuitem', { name: 'Исполнитель' });
+    expect(first).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Обновлённые недавно' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Мои' })).toHaveFocus();
+    await user.tab();
+    await user.tab();
+    expect(first).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('toggles a chip with a click, Enter or Space and keeps the menu and the focus', async () => {
+    const onClose = vi.fn();
+    const user = await open({ onClose });
+    const mine = screen.getByRole('button', { name: 'Мои' });
+
+    await user.click(mine);
+    expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{Enter}');
+    expect(mine).toHaveAttribute('aria-pressed', 'false');
+    await user.keyboard(' ');
+    expect(mine).toHaveAttribute('aria-pressed', 'true');
+    expect(mine).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the arrows on the items and enters the list from a chip', async () => {
+    const user = await open();
+    const items = screen.getAllByRole('menuitem');
+
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(items[0]).toHaveFocus();
+
+    screen.getByRole('button', { name: 'Мои' }).focus();
+    await user.keyboard('{ArrowDown}');
+    expect(items[0]).toHaveFocus();
+  });
+
+  it('closes on Escape from a chip and returns the focus to the anchor', async () => {
+    const onClose = vi.fn();
+    const user = await open({ onClose });
+    screen.getByRole('button', { name: 'Мои' }).focus();
+
+    await user.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('escape');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Фильтры' })).toHaveFocus();
+  });
+
+  it('leaves with the consumer in a submenu, the focus stays in the list', async () => {
+    const user = await open();
+
+    await user.click(screen.getByRole('menuitem', { name: 'Исполнитель' }));
+
+    expect(document.querySelector(`.${menuClassNames.sheetHeader}`)).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Все' })).toHaveFocus();
   });
 });

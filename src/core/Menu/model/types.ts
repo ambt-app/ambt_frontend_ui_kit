@@ -104,6 +104,8 @@ export interface MenuView {
   sheetRootClassName: string;
   /** Заголовок листа над списком; он же имя меню (`aria-labelledby`). */
   sheetTitleClassName: string;
+  /** Слот `sheetHeader` листа: над списком и вне его роли. */
+  sheetHeaderClassName: string;
   /** Список пунктов листа с `role="menu"`: прокручивается он, а не лист. */
   sheetListClassName: string;
   sheetBackIconClassName: string;

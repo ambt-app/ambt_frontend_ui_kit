@@ -2,6 +2,7 @@ import { CheckIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
+import ButtonGroup from '../ButtonGroup';
 import PriorityIcon from '../PriorityIcon/PriorityIcon.vue';
 import SelectButton from '../SelectButton';
 import Separator from '../Separator';
@@ -591,5 +592,75 @@ export const CheckboxItemsSheet: Story = {
   render: () => ({
     components: { PriorityFilterMenu },
     template: '<PriorityFilterMenu presentation="sheet" />',
+  }),
+};
+
+/**
+ * Лист «Фильтры» (NF-27.8): «Быстрые фильтры» — чипы-тумблеры в `#sheetHeader`, над
+ * списком и вне `role="menu"`. Подпись группы — `MenuGroup`, чипы — `Compact`: вид
+ * 36, цель 44.
+ */
+const QuickFiltersMenu = defineComponent({
+  components: { Button, ButtonGroup, Menu, MenuGroup, MenuItem },
+  setup() {
+    const anchor = ref<HTMLElement | null>(null);
+    const picked = ref<string[]>(['Мои']);
+    const toggleChip = (name: string) => {
+      picked.value = picked.value.includes(name)
+        ? picked.value.filter((item) => item !== name)
+        : [...picked.value, name];
+    };
+    const toggle = (event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      anchor.value = anchor.value ? null : target;
+    };
+    return { anchor, picked, toggleChip, toggle, names: ['Мои', 'Обновлённые недавно'] };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <Button
+        variant="secondary"
+        size="compact"
+        aria-haspopup="menu"
+        :aria-expanded="anchor !== null"
+        @click="toggle"
+      >Фильтры</Button>
+      <Menu
+        :open="anchor !== null"
+        :anchor="anchor"
+        variant="toolbar"
+        label="Фильтры"
+        title="Фильтры"
+        close-label="Закрыть"
+        presentation="sheet"
+        @close="anchor = null"
+      >
+        <template #sheetHeader>
+          <MenuGroup label="Быстрые фильтры">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 20px 10px">
+              <ButtonGroup v-for="name in names" :key="name" :active="picked.includes(name)">
+                <Button
+                  variant="ghost"
+                  size="compact"
+                  :active="picked.includes(name)"
+                  @click="toggleChip(name)"
+                >{{ name }}</Button>
+              </ButtonGroup>
+            </div>
+          </MenuGroup>
+        </template>
+        <MenuItem submenu>Исполнитель</MenuItem>
+        <MenuItem submenu>Метка</MenuItem>
+        <MenuItem submenu>Приоритет</MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/** Чипы-тумблеры над списком листа — слот `#sheetHeader` (AMBT-402, NF-27.8). */
+export const SheetHeader: Story = {
+  render: () => ({
+    components: { QuickFiltersMenu },
+    template: '<QuickFiltersMenu />',
   }),
 };
