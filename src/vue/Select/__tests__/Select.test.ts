@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
 import {
@@ -13,6 +13,10 @@ import {
 } from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../Select.vue';
+
+// Шторка переносит слой в `body` (`Teleport`, AMBT-327): её содержимое не в
+// поддереве `wrapper`, искать его — по документу.
+const drawerPage = () => new DOMWrapper(document.body);
 
 // Размонтирование — в afterEach, а не последней строкой теста: упавший тест до
 // неё не доходит, и его шторка первой ловила бы Esc следующего теста, маскируя
@@ -978,7 +982,7 @@ describe('Select Escape inside a drawer', () => {
   it('keeps the drawer open when focus sits on a multi option', async () => {
     const wrapper = mountInDrawer({ label: 'Метки', variant: 'multi' });
 
-    await wrapper.get('[role="combobox"]').trigger('click');
+    await drawerPage().get('[role="combobox"]').trigger('click');
     await clickOption(1);
     // Мышью фокус на пункт не попадает (mousedown у списка отменён), но
     // программно или из режима обзора скринридера — может; capture — страховка.
@@ -998,7 +1002,7 @@ describe('Select Escape inside a drawer', () => {
   it('keeps the drawer open when focus fell to the body', async () => {
     const wrapper = mountInDrawer({ label: 'Доска', variant: 'search' });
 
-    const input = wrapper.get('input');
+    const input = drawerPage().get('input');
     await input.trigger('focus');
     await input.setValue('zzz');
     expect(statusText()).toBe('No options');

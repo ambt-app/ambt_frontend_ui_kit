@@ -1,11 +1,15 @@
 import userEvent from '@testing-library/user-event';
-import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 import { inlineEditClassNames } from '../../../core';
 import Drawer from '../../Drawer/Drawer.vue';
 import InlineEdit from '../InlineEdit.vue';
 import type { InlineEditProps } from '../model/types';
+
+// Шторка переносит слой в `body` (`Teleport`, AMBT-327): её содержимое не в
+// поддереве `wrapper`, искать его — по документу.
+const drawerPage = () => new DOMWrapper(document.body);
 
 enableAutoUnmount(afterEach);
 
@@ -237,10 +241,10 @@ describe('InlineEdit (vue)', () => {
         attachTo: document.body,
       });
       await nextTick();
-      await wrapper.get(`.${inlineEditClassNames.trigger}`).trigger('click');
+      await drawerPage().get(`.${inlineEditClassNames.trigger}`).trigger('click');
 
-      await wrapper.get('input').trigger('keydown', { key: 'Escape' });
-      expect(wrapper.find('input').exists()).toBe(false);
+      await drawerPage().get('input').trigger('keydown', { key: 'Escape' });
+      expect(drawerPage().find('input').exists()).toBe(false);
       expect(wrapper.emitted('close')).toBeUndefined();
 
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

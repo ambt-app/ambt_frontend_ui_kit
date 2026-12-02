@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   hasContent,
   hasModalDialogOpen,
@@ -38,6 +39,12 @@ const EXIT_FALLBACK_MS = 600;
  * (ADR-013, решение 2; ADR-027) — рейл хоста не затемнён и остаётся доступен с
  * клавиатуры, у шторки есть Esc и «Закрыть». Фокус после выхода возвращает
  * сама — туда, где он был до открытия.
+ *
+ * Слой монтируется порталом в `document.body` (или в `container`): `fixed` внутри
+ * предка со стеклом (`backdrop-filter`) или `transform` отсчитывался бы от этого
+ * предка, а не от окна (AMBT-326, AMBT-327). Шторке внутри модального
+ * `<dialog>` потребитель передаёт `container` в диалоге: вне верхнего слоя она
+ * была бы инертной.
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -55,6 +62,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   dock,
   onClose,
   onExited,
+  container,
   className,
   children,
   ...rest
@@ -261,7 +269,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
     ? { 'aria-labelledby': titleId }
     : { 'aria-label': title };
 
-  return (
+  return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть»
     // biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли
     <div
@@ -317,6 +325,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
           </DrawerChromeContext.Provider>
         ) : null}
       </section>
-    </div>
+    </div>,
+    container ?? document.body,
   );
 };

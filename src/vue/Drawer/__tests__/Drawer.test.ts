@@ -1,9 +1,15 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { drawerClassNames } from '../../../core';
 import Select from '../../Select/Select.vue';
 import Drawer from '../Drawer.vue';
+
+// Шторка переносит слой в `body` (`Teleport`, AMBT-327): её узлы не в поддереве
+// `wrapper`, искать их — по документу. Поэтому и размонтирование после каждого
+// кейса: забытая шторка соседа нашлась бы тем же поиском.
+enableAutoUnmount(afterEach);
+const page = () => new DOMWrapper(document.body);
 
 const mountDrawer = (open = true) =>
   mount(Drawer, {
@@ -14,18 +20,18 @@ const mountDrawer = (open = true) =>
 
 describe('Drawer (vue)', () => {
   it('renders the panel and its content when open', () => {
-    const wrapper = mountDrawer();
+    mountDrawer();
 
-    expect(wrapper.find('h2').text()).toBe('Организация');
-    expect(wrapper.text()).toContain('Содержимое');
+    expect(page().find('h2').text()).toBe('Организация');
+    expect(page().text()).toContain('Содержимое');
   });
 
   // Слой `fixed` перехватывает щелчки по всей странице, поэтому закрытая шторка
   // обязана исчезать из DOM, а не прятаться стилями.
   it('renders nothing while closed', () => {
-    const wrapper = mountDrawer(false);
+    mountDrawer(false);
 
-    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.layer}`).exists()).toBe(false);
   });
 
   /**
@@ -48,7 +54,7 @@ describe('Drawer (vue)', () => {
     await flushPromises();
 
     expect(wrapper.emitted('exited')).toHaveLength(1);
-    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.layer}`).exists()).toBe(false);
   });
 
   /**
@@ -73,7 +79,7 @@ describe('Drawer (vue)', () => {
       },
       attachTo: document.body,
     });
-    layer = wrapper.get(`.${drawerClassNames.layer}`).element;
+    layer = page().get(`.${drawerClassNames.layer}`).element;
 
     await wrapper.setProps({ open: false });
     await flushPromises();
@@ -93,7 +99,7 @@ describe('Drawer (vue)', () => {
    */
   it('stays silent when it is reopened before the exit is reported', async () => {
     const wrapper = mountDrawer();
-    const panel = wrapper.get(`.${drawerClassNames.panel}`).element;
+    const panel = page().get(`.${drawerClassNames.panel}`).element;
     const computedStyle = window.getComputedStyle.bind(window);
     const spy = vi
       .spyOn(window, 'getComputedStyle')
@@ -113,7 +119,7 @@ describe('Drawer (vue)', () => {
     await flushPromises();
 
     expect(wrapper.emitted('exited')).toBeUndefined();
-    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(true);
+    expect(page().find(`.${drawerClassNames.layer}`).exists()).toBe(true);
 
     spy.mockRestore();
     wrapper.unmount();
@@ -144,17 +150,17 @@ describe('Drawer (vue)', () => {
   // НЕ `<dialog>` намеренно: правило «Esc поверх модалки второго слоя не
   // закрывает шторку» проверяется селектором `dialog:modal`.
   it('is not built on a native dialog', () => {
-    const wrapper = mountDrawer();
+    mountDrawer();
 
-    expect(wrapper.find('dialog').exists()).toBe(false);
-    expect(wrapper.find(`.${drawerClassNames.layer}`).exists()).toBe(true);
+    expect(page().find('dialog').exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.layer}`).exists()).toBe(true);
   });
 
   // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133),
   // но немодальный: фокус не запирает (ADR-013, решение 2; ADR-027).
   it('is a non-modal dialog by role', () => {
     const wrapper = mountDrawer();
-    const panel = wrapper.find(`.${drawerClassNames.panel}`);
+    const panel = page().find(`.${drawerClassNames.panel}`);
 
     expect(panel.attributes('role')).toBe('dialog');
     expect(panel.attributes('aria-modal')).toBeUndefined();
@@ -162,16 +168,16 @@ describe('Drawer (vue)', () => {
   });
 
   it('names the panel by its heading', () => {
-    const wrapper = mountDrawer();
-    const panel = wrapper.find(`.${drawerClassNames.panel}`);
+    mountDrawer();
+    const panel = page().find(`.${drawerClassNames.panel}`);
 
-    expect(panel.attributes('aria-labelledby')).toBe(wrapper.find('h2').attributes('id'));
+    expect(panel.attributes('aria-labelledby')).toBe(page().find('h2').attributes('id'));
   });
 
   it('asks to close from the header button', async () => {
     const wrapper = mountDrawer();
 
-    await wrapper.find(`.${drawerClassNames.close}`).trigger('click');
+    await page().find(`.${drawerClassNames.close}`).trigger('click');
 
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
@@ -180,7 +186,7 @@ describe('Drawer (vue)', () => {
   // приходит на общего предка целей нажатия и отпускания (см. группу ниже).
   it('asks to close on a backdrop press and click', async () => {
     const wrapper = mountDrawer();
-    const layer = wrapper.find(`.${drawerClassNames.layer}`);
+    const layer = page().find(`.${drawerClassNames.layer}`);
 
     await layer.trigger('mousedown');
     await layer.trigger('click');
@@ -193,7 +199,7 @@ describe('Drawer (vue)', () => {
   it('keeps open on a click inside the panel', async () => {
     const wrapper = mountDrawer();
 
-    await wrapper.find(`.${drawerClassNames.body}`).trigger('click');
+    await page().find(`.${drawerClassNames.body}`).trigger('click');
 
     expect(wrapper.emitted('close')).toBeUndefined();
   });
@@ -226,7 +232,7 @@ describe('Drawer (vue)', () => {
       attachTo: document.body,
     });
     await nextTick();
-    const combobox = wrapper.find('[role="combobox"]');
+    const combobox = page().find('[role="combobox"]');
     expect(combobox.attributes('aria-expanded')).toBe('true');
 
     await combobox.trigger('keydown', { key: 'Escape' });
@@ -241,15 +247,15 @@ describe('Drawer (vue)', () => {
 
   it('shows the subtitle only when it is given', async () => {
     const wrapper = mountDrawer();
-    expect(wrapper.find(`.${drawerClassNames.subtitle}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.subtitle}`).exists()).toBe(false);
 
     await wrapper.setProps({ subtitle: 'Организация · 12 человек' });
 
-    expect(wrapper.find(`.${drawerClassNames.subtitle}`).text()).toBe('Организация · 12 человек');
+    expect(page().find(`.${drawerClassNames.subtitle}`).text()).toBe('Организация · 12 человек');
   });
 
   it('renders the overline and actions slots', () => {
-    const wrapper = mount(Drawer, {
+    mount(Drawer, {
       props: { open: true, title: 'Починить импорт CSV', closeLabel: 'Закрыть' },
       slots: {
         default: () => 'Описание',
@@ -259,8 +265,8 @@ describe('Drawer (vue)', () => {
       attachTo: document.body,
     });
 
-    expect(wrapper.text()).toContain('DEV-14');
-    expect(wrapper.text()).toContain('Сохранить');
+    expect(page().text()).toContain('DEV-14');
+    expect(page().text()).toContain('Сохранить');
   });
 });
 
@@ -275,12 +281,12 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       slots: { heading: () => h('input', { 'aria-label': 'Название задачи' }) },
       attachTo: document.body,
     });
-    const panel = wrapper.get(`.${drawerClassNames.panel}`);
-    const heading = wrapper.get('[role="heading"]');
+    const panel = page().get(`.${drawerClassNames.panel}`);
+    const heading = page().get('[role="heading"]');
 
     expect(heading.element.tagName).toBe('DIV');
     expect(heading.attributes('aria-level')).toBe('2');
-    expect(wrapper.find('h2').exists()).toBe(false);
+    expect(page().find('h2').exists()).toBe(false);
     expect(heading.find('input[aria-label="Название задачи"]').exists()).toBe(true);
     expect(panel.attributes('aria-label')).toBe('Починить импорт CSV');
     expect(panel.attributes('aria-labelledby')).toBeUndefined();
@@ -290,8 +296,8 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
   it('keeps the visible title as the name without a heading', () => {
     const wrapper = mountDrawer();
 
-    expect(wrapper.get('h2').text()).toBe('Организация');
-    expect(wrapper.get(`.${drawerClassNames.panel}`).attributes('aria-label')).toBeUndefined();
+    expect(page().get('h2').text()).toBe('Организация');
+    expect(page().get(`.${drawerClassNames.panel}`).attributes('aria-label')).toBeUndefined();
     wrapper.unmount();
   });
 
@@ -303,8 +309,8 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       slots: { overline: () => [h('span', 'DEV-14'), h('button', { type: 'button' }, '⧉')] },
       attachTo: document.body,
     });
-    const header = wrapper.get(`.${drawerClassNames.header}`);
-    const row = wrapper.get(`.${drawerClassNames.overline}`);
+    const header = page().get(`.${drawerClassNames.header}`);
+    const row = page().get(`.${drawerClassNames.overline}`);
 
     expect(header.classes()).toContain(drawerClassNames.headerOverline);
     expect(row.element.parentElement).toBe(header.element);
@@ -316,14 +322,12 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
     ]);
     expect(row.find('h2').exists()).toBe(false);
     expect(
-      row.element.compareDocumentPosition(wrapper.get('h2').element) &
+      row.element.compareDocumentPosition(page().get('h2').element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // Зазор 16 до тела держит соседний комбинатор `__header--overline + __body`:
     // встань между ними обёртка — правило молча отвалится, и зазор вернётся к 14.
-    expect(header.element.nextElementSibling).toBe(
-      wrapper.get(`.${drawerClassNames.body}`).element,
-    );
+    expect(header.element.nextElementSibling).toBe(page().get(`.${drawerClassNames.body}`).element);
     wrapper.unmount();
   });
 
@@ -331,13 +335,13 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
   // колонка имени и «Закрыть» справа от неё. Её потребляет профиль.
   it('keeps the close button beside the title column without an overline', () => {
     const wrapper = mountDrawer();
-    const header = wrapper.get(`.${drawerClassNames.header}`);
+    const header = page().get(`.${drawerClassNames.header}`);
 
     expect(header.classes()).not.toContain(drawerClassNames.headerOverline);
-    expect(wrapper.find(`.${drawerClassNames.overline}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.overline}`).exists()).toBe(false);
     expect(Array.from(header.element.children)).toStrictEqual([
-      wrapper.get(`.${drawerClassNames.info}`).element,
-      wrapper.get(`.${drawerClassNames.close}`).element,
+      page().get(`.${drawerClassNames.info}`).element,
+      page().get(`.${drawerClassNames.close}`).element,
     ]);
     wrapper.unmount();
   });
@@ -353,11 +357,11 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       },
       attachTo: document.body,
     });
-    const panel = wrapper.get(`.${drawerClassNames.panel}`).element;
-    const footer = wrapper.get(`.${drawerClassNames.actions}`).element;
+    const panel = page().get(`.${drawerClassNames.panel}`).element;
+    const footer = page().get(`.${drawerClassNames.actions}`).element;
 
     expect(panel.lastElementChild).toBe(footer);
-    expect(wrapper.get(`.${drawerClassNames.body}`).element.contains(footer)).toBe(false);
+    expect(page().get(`.${drawerClassNames.body}`).element.contains(footer)).toBe(false);
     // Без левой группы — ни группы, ни распорки: только кнопки.
     expect(Array.from(footer.children).map((node) => node.textContent)).toStrictEqual([
       'Сохранить',
@@ -383,7 +387,7 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
       attachTo: document.body,
     });
     const [start, spacer, ...buttons] = Array.from(
-      wrapper.get(`.${drawerClassNames.actions}`).element.children,
+      page().get(`.${drawerClassNames.actions}`).element.children,
     );
 
     expect(start?.classList.contains(drawerClassNames.actionsStart)).toBe(true);
@@ -405,7 +409,7 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
     });
 
     expect(
-      wrapper.get(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`).text(),
+      page().get(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`).text(),
     ).toBe('не сохранено');
     wrapper.unmount();
   });
@@ -413,7 +417,7 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
   it('renders no footer without either group', () => {
     const wrapper = mountDrawer();
 
-    expect(wrapper.find(`.${drawerClassNames.actions}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.actions}`).exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -433,12 +437,12 @@ describe('Drawer (vue) — заголовок-поле, шапка с overline �
         ),
     });
     const wrapper = mount(Host, { attachTo: document.body });
-    expect(wrapper.find(`.${drawerClassNames.actions}`).exists()).toBe(false);
+    expect(page().find(`.${drawerClassNames.actions}`).exists()).toBe(false);
 
     dirty.value = true;
     await nextTick();
 
-    expect(wrapper.get(`.${drawerClassNames.actionsStart}`).text()).toBe('не сохранено');
+    expect(page().get(`.${drawerClassNames.actionsStart}`).text()).toBe('не сохранено');
     wrapper.unmount();
   });
 });
@@ -451,19 +455,19 @@ describe('Drawer (vue) — закрытие по затемнению', () => {
   it('keeps open when the press started inside the panel', async () => {
     const wrapper = mountDrawer();
 
-    await wrapper.find(`.${drawerClassNames.body}`).trigger('mousedown');
-    await wrapper.find(`.${drawerClassNames.layer}`).trigger('click');
+    await page().find(`.${drawerClassNames.body}`).trigger('mousedown');
+    await page().find(`.${drawerClassNames.layer}`).trigger('click');
 
     expect(wrapper.emitted('close')).toBeUndefined();
   });
 
   it('does not carry the backdrop press over to the next click', async () => {
     const wrapper = mountDrawer();
-    const layer = wrapper.find(`.${drawerClassNames.layer}`);
+    const layer = page().find(`.${drawerClassNames.layer}`);
 
     await layer.trigger('mousedown');
     await layer.trigger('click');
-    await wrapper.find(`.${drawerClassNames.body}`).trigger('mousedown');
+    await page().find(`.${drawerClassNames.body}`).trigger('mousedown');
     await layer.trigger('click');
 
     expect(wrapper.emitted('close')).toHaveLength(1);
@@ -510,7 +514,7 @@ describe('Drawer focus return (vue)', () => {
 
     await wrapper.setProps({ open: false });
     await flushPromises();
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(page().find('[role="dialog"]').exists()).toBe(false);
     expect(document.activeElement).toBe(byId('opener'));
     wrapper.unmount();
   });
@@ -567,5 +571,148 @@ describe('Drawer focus (vue)', () => {
     expect(tab.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(lastPage);
     wrapper.unmount();
+  });
+});
+
+/**
+ * Портал (AMBT-327). Слой — `position: fixed`, но предок со стеклом
+ * (`backdrop-filter: var(--bf)`) или `transform` становится для него содержащим
+ * блоком (AMBT-326). В jsdom раскладки нет, поэтому проверяется место слоя в
+ * документе, а Esc, фокус и атрибуты — что `Teleport` их не сломал.
+ */
+describe('Drawer portal (vue)', () => {
+  const Glass = defineComponent({
+    props: { container: { type: [String, Object], default: undefined } },
+    setup(props) {
+      const open = ref(false);
+      const onClose = vi.fn(() => {
+        open.value = false;
+      });
+      return () =>
+        h('div', { 'data-testid': 'glass', style: { backdropFilter: 'blur(12px)' } }, [
+          h('button', { type: 'button', onClick: () => (open.value = true) }, 'Уведомления'),
+          h(
+            Drawer,
+            {
+              open: open.value,
+              title: 'Уведомления',
+              closeLabel: 'Закрыть',
+              container: props.container as string | HTMLElement | undefined,
+              class: 'bell-drawer',
+              'data-testid': 'bell',
+              onClose,
+            },
+            { default: () => h('button', { type: 'button' }, 'Отметить всё') },
+          ),
+        ]);
+    },
+  });
+
+  it('teleports the layer into document.body, outside the glass ancestor', async () => {
+    const wrapper = mount(Glass, { attachTo: document.body });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    expect(layer.parentElement).toBe(document.body);
+    expect(wrapper.get('[data-testid="glass"]').element.contains(layer)).toBe(false);
+  });
+
+  // Атрибуты потребителя — на слой: у `Teleport` своего узла нет.
+  it('passes the consumer attributes onto the layer', async () => {
+    const wrapper = mount(Glass, { attachTo: document.body });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    const layer = document.querySelector('[data-testid="bell"]') as HTMLElement;
+    expect(layer.classList.contains(drawerClassNames.layer)).toBe(true);
+    expect(layer.classList.contains('bell-drawer')).toBe(true);
+  });
+
+  it('teleports the layer into the given container', async () => {
+    const host = document.createElement('div');
+    host.id = 'drawer-host';
+    document.body.append(host);
+    const wrapper = mount(Glass, { props: { container: '#drawer-host' }, attachTo: document.body });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    expect(host.querySelector(`.${drawerClassNames.layer}`)).not.toBeNull();
+    wrapper.unmount();
+    host.remove();
+  });
+
+  // Цель ищется при открытии, а не при монтировании `Drawer` (ревью #143): узел,
+  // появившийся позже, находится.
+  it('finds a container that appeared after the drawer was mounted', async () => {
+    const wrapper = mount(Glass, { props: { container: '#late-host' }, attachTo: document.body });
+    const host = document.createElement('div');
+    host.id = 'late-host';
+    document.body.append(host);
+
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    expect(host.querySelector(`.${drawerClassNames.layer}`)).not.toBeNull();
+    wrapper.unmount();
+    host.remove();
+  });
+
+  it('moves a drawer open from the start into body and focuses it', async () => {
+    const host = document.createElement('div');
+    host.style.backdropFilter = 'blur(12px)';
+    document.body.append(host);
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Уведомления', closeLabel: 'Закрыть' },
+      attachTo: host,
+    });
+    await flushPromises();
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
+    expect(document.activeElement).toBe(document.querySelector(`.${drawerClassNames.panel}`));
+    wrapper.unmount();
+    host.remove();
+  });
+
+  // Диалог кит не ищет (ревью #143): шторке внутри модалки потребитель даёт
+  // `container` в диалоге, без него слой — в `body`.
+  it('goes to body inside a dialog unless the container points into it', async () => {
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    const props = { open: true, title: 'Уведомления', closeLabel: 'Закрыть' };
+    const outside = mount(Drawer, { props, attachTo: dialog });
+    await flushPromises();
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
+    outside.unmount();
+
+    const inside = mount(Drawer, { props: { ...props, container: dialog }, attachTo: dialog });
+    await flushPromises();
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
+    inside.unmount();
+    dialog.remove();
+  });
+
+  it('keeps focus, Escape and the focus return through the portal', async () => {
+    const wrapper = mount(Glass, { attachTo: document.body });
+    const opener = wrapper.get('button').element as HTMLButtonElement;
+    opener.focus();
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    const panel = document.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
+    expect(document.activeElement).toBe(panel);
+    expect(panel.getAttribute('role')).toBe('dialog');
+    expect(panel.hasAttribute('aria-modal')).toBe(false);
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await flushPromises();
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(opener);
+    });
   });
 });
