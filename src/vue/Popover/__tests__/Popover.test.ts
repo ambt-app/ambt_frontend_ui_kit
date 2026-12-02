@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref } from 'vue';
 import {
@@ -12,6 +12,10 @@ import {
 import Drawer from '../../Drawer/Drawer.vue';
 import Select from '../../Select/Select.vue';
 import Popover from '../Popover.vue';
+
+// Шторка переносит слой в `body` (`Teleport`, AMBT-327): её содержимое не в
+// поддереве `wrapper`, искать его — по документу.
+const drawerPage = () => new DOMWrapper(document.body);
 
 /** Якорь с настоящим прямоугольником: jsdom раскладки не считает, все нули. */
 const makeAnchor = (parent: HTMLElement = document.body): HTMLButtonElement => {
@@ -149,7 +153,9 @@ const InDrawerWithFooter = defineComponent({
 /** Открытый поповер исполнителя в шторке с подвалом. */
 const openAssignee = async () => {
   const wrapper = mount(InDrawerWithFooter, { attachTo: document.body });
-  const plaque = wrapper.findAll('button').find((button) => button.text() === 'Исполнитель');
+  const plaque = drawerPage()
+    .findAll('button')
+    .find((button) => button.text() === 'Исполнитель');
   await plaque?.trigger('click');
   await flushPromises();
   const panel = panelOf() as HTMLElement;
@@ -268,7 +274,9 @@ describe('Popover (vue)', () => {
       props: { onDrawerClose, onPopoverClose },
       attachTo: document.body,
     });
-    const plaque = wrapper.findAll('button').find((button) => button.text() === 'Доска');
+    const plaque = drawerPage()
+      .findAll('button')
+      .find((button) => button.text() === 'Доска');
     await plaque?.trigger('click');
     await flushPromises();
     expect(panelOf()).not.toBeNull();
@@ -740,11 +748,13 @@ describe('Popover (vue)', () => {
   it('takes an Escape from outside the panel before the Drawer does', async () => {
     const onDrawerClose = vi.fn();
     const onPopoverClose = vi.fn();
-    const wrapper = mount(InDrawer, {
+    mount(InDrawer, {
       props: { onDrawerClose, onPopoverClose },
       attachTo: document.body,
     });
-    const plaque = wrapper.findAll('button').find((button) => button.text() === 'Доска');
+    const plaque = drawerPage()
+      .findAll('button')
+      .find((button) => button.text() === 'Доска');
     await plaque?.trigger('click');
     await flushPromises();
     (document.activeElement as HTMLElement).blur();

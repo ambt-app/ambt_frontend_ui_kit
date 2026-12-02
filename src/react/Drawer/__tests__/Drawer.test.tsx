@@ -46,9 +46,9 @@ describe('Drawer (react)', () => {
   // Слой `fixed` перехватывает щелчки по всей странице, поэтому закрытая шторка
   // обязана исчезать из DOM, а не прятаться стилями.
   it('renders nothing while closed', () => {
-    const { container } = renderDrawer(false);
+    const { baseElement } = renderDrawer(false);
 
-    expect(container.firstChild).toBeNull();
+    expect(baseElement.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
   });
 
   /**
@@ -61,14 +61,14 @@ describe('Drawer (react)', () => {
    * его задержка.
    */
   it('reports that it has left the screen', () => {
-    const { onExited, rerenderDrawer, container } = renderDrawer(true);
+    const { onExited, rerenderDrawer, baseElement } = renderDrawer(true);
 
     expect(onExited).not.toHaveBeenCalled();
 
     rerenderDrawer(false);
 
     expect(onExited).toHaveBeenCalledTimes(1);
-    expect(container.firstChild).toBeNull();
+    expect(baseElement.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
   });
 
   /**
@@ -83,8 +83,8 @@ describe('Drawer (react)', () => {
     const onExited = vi.fn(() => {
       layerAtEvent = layer !== null && document.contains(layer);
     });
-    const { rerenderDrawer, container } = renderDrawer(true, vi.fn(), onExited);
-    layer = container.querySelector(`.${drawerClassNames.layer}`);
+    const { rerenderDrawer, baseElement } = renderDrawer(true, vi.fn(), onExited);
+    layer = baseElement.querySelector(`.${drawerClassNames.layer}`);
 
     rerenderDrawer(false);
 
@@ -116,10 +116,10 @@ describe('Drawer (react)', () => {
   // закрывает шторку» проверяется селектором `dialog:modal`, и будь шторка сама
   // модальным диалогом, селектор находил бы её.
   it('is not built on a native dialog', () => {
-    const { container } = renderDrawer(true);
+    const { baseElement } = renderDrawer(true);
 
-    expect(container.querySelector('dialog')).toBeNull();
-    expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
+    expect(baseElement.querySelector('dialog')).toBeNull();
+    expect(baseElement.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
   });
 
   // Шторка «Страницы» вики на 768 — диалог для скринридера (WK-03.4, AMBT-133),
@@ -131,8 +131,8 @@ describe('Drawer (react)', () => {
   });
 
   it('names the panel by its heading', () => {
-    const { container } = renderDrawer(true);
-    const panel = container.querySelector(`.${drawerClassNames.panel}`);
+    const { baseElement } = renderDrawer(true);
+    const panel = baseElement.querySelector(`.${drawerClassNames.panel}`);
     const heading = screen.getByRole('heading', { name: 'Организация' });
 
     expect(panel).toHaveAttribute('aria-labelledby', heading.id);
@@ -148,9 +148,9 @@ describe('Drawer (react)', () => {
 
   it('asks to close on a backdrop click', async () => {
     const onClose = vi.fn();
-    const { container } = renderDrawer(true, onClose);
+    const { baseElement } = renderDrawer(true, onClose);
 
-    await userEvent.click(container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement);
+    await userEvent.click(baseElement.querySelector(`.${drawerClassNames.layer}`) as HTMLElement);
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -206,14 +206,14 @@ describe('Drawer (react)', () => {
   // программном фокусе матчит `:focus-visible`, и кольцо загоралось бы при
   // каждом открытии мышью.
   it('moves the focus onto the panel', () => {
-    const { container } = renderDrawer(true);
+    const { baseElement } = renderDrawer(true);
 
-    expect(container.querySelector(`.${drawerClassNames.panel}`)).toHaveFocus();
+    expect(baseElement.querySelector(`.${drawerClassNames.panel}`)).toHaveFocus();
   });
 
   it('shows the subtitle only when it is given', () => {
-    const { container, rerender } = renderDrawer(true);
-    expect(container.querySelector(`.${drawerClassNames.subtitle}`)).toBeNull();
+    const { baseElement, rerender } = renderDrawer(true);
+    expect(baseElement.querySelector(`.${drawerClassNames.subtitle}`)).toBeNull();
 
     rerender(
       <Drawer
@@ -278,8 +278,8 @@ describe('Drawer (react)', () => {
 // В jsdom стили пакета не применены и `animationName` равен `none`, поэтому
 // здесь проверяется именно ветка «кадров нет».
 it('unmounts at once when the exit has no frames', () => {
-  const { container, rerender } = renderDrawer(true);
-  expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
+  const { baseElement, rerender } = renderDrawer(true);
+  expect(baseElement.querySelector(`.${drawerClassNames.layer}`)).toBeInTheDocument();
 
   rerender(
     <Drawer open={false} title="Организация" closeLabel="Закрыть" onClose={vi.fn()}>
@@ -287,7 +287,7 @@ it('unmounts at once when the exit has no frames', () => {
     </Drawer>,
   );
 
-  expect(container.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
+  expect(baseElement.querySelector(`.${drawerClassNames.layer}`)).toBeNull();
 });
 
 describe('Drawer (react) — заголовок-поле, шапка с overline и подвал', () => {
@@ -296,7 +296,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   // шторки при этом — строка `title`: `aria-labelledby` на заголовок с полем брал
   // бы имя из значения поля, и шторка переименовывалась бы на каждый символ.
   it('renders the heading inside a level-2 heading div, not an h2', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Починить импорт CSV"
@@ -309,11 +309,11 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     );
 
     expect(screen.getByRole('heading', { level: 2 }).tagName).toBe('DIV');
-    expect(container.querySelector('h2')).toBeNull();
+    expect(baseElement.querySelector('h2')).toBeNull();
   });
 
   it('renders the heading inside the title and names the panel by the title string', async () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Починить импорт CSV"
@@ -324,7 +324,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
         <p>Содержимое</p>
       </Drawer>,
     );
-    const panel = container.querySelector(`.${drawerClassNames.panel}`);
+    const panel = baseElement.querySelector(`.${drawerClassNames.panel}`);
     const field = screen.getByRole('textbox', { name: 'Название задачи' });
 
     expect(screen.getByRole('heading', { level: 2 })).toContainElement(field);
@@ -337,15 +337,17 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   });
 
   it('keeps the visible title as the name without a heading', () => {
-    const { container } = renderDrawer(true);
+    const { baseElement } = renderDrawer(true);
 
-    expect(container.querySelector(`.${drawerClassNames.panel}`)).not.toHaveAttribute('aria-label');
+    expect(baseElement.querySelector(`.${drawerClassNames.panel}`)).not.toHaveAttribute(
+      'aria-label',
+    );
   });
 
   // Идиома `heading={editing && <input />}`: вне правки в пропе `false`. Слота
   // нет — на экране строка `title`, и она же имя панели через видимый заголовок.
   it('falls back to the title string when the heading is false', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Починить импорт CSV"
@@ -359,7 +361,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     const heading = screen.getByRole('heading', { level: 2 });
 
     expect(heading).toHaveTextContent('Починить импорт CSV');
-    expect(container.querySelector(`.${drawerClassNames.panel}`)).toHaveAttribute(
+    expect(baseElement.querySelector(`.${drawerClassNames.panel}`)).toHaveAttribute(
       'aria-labelledby',
       heading.id,
     );
@@ -368,12 +370,12 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   // `overline={task?.key && …}` с пустым ключом: ряда нет, и шапка остаётся шапкой
   // «Организация», а не пустым рядом с одним «Закрыть» над заголовком.
   it('keeps the plain header for an empty overline', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer open title="Организация" overline="" closeLabel="Закрыть" onClose={vi.fn()}>
         <p>Содержимое</p>
       </Drawer>,
     );
-    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+    const header = baseElement.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
 
     expect(header).not.toHaveClass(drawerClassNames.headerOverline);
     expect(header.querySelector(`.${drawerClassNames.overline}`)).toBeNull();
@@ -382,7 +384,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   // Карточка задачи (прототип :1084–1099): «Закрыть ✕» в ряду overline у правого
   // края, заголовок под рядом на всю ширину.
   it('puts the close button into the overline row above the title', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Починить импорт CSV"
@@ -398,7 +400,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
         <p>Содержимое</p>
       </Drawer>,
     );
-    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+    const header = baseElement.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
     const row = header.querySelector(`.${drawerClassNames.overline}`) as HTMLElement;
     const title = screen.getByRole('heading', { name: 'Починить импорт CSV' });
 
@@ -414,14 +416,14 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     expect(row.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Зазор 16 до тела держит соседний комбинатор `__header--overline + __body`:
     // встань между ними обёртка — правило молча отвалится, и зазор вернётся к 14.
-    expect(header.nextElementSibling).toBe(container.querySelector(`.${drawerClassNames.body}`));
+    expect(header.nextElementSibling).toBe(baseElement.querySelector(`.${drawerClassNames.body}`));
   });
 
   // Шторка «Организация» (прототип :823) — без overline раскладка прежняя:
   // колонка имени и «Закрыть» справа от неё. Её потребляет профиль.
   it('keeps the close button beside the title column without an overline', () => {
-    const { container } = renderDrawer(true);
-    const header = container.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
+    const { baseElement } = renderDrawer(true);
+    const header = baseElement.querySelector(`.${drawerClassNames.header}`) as HTMLElement;
 
     expect(header).not.toHaveClass(drawerClassNames.headerOverline);
     expect(header.querySelector(`.${drawerClassNames.overline}`)).toBeNull();
@@ -434,7 +436,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   // Подвал прибит к низу панели (решение владельца): после тела и вне его
   // прокрутки. Кнопки в обёртку с рамкой и полями прототипа (:1133) кладёт кит.
   it('wraps the actions into a footer after the scrolling body', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Задача"
@@ -445,15 +447,15 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
         <p>Содержимое</p>
       </Drawer>,
     );
-    const panel = container.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
-    const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
+    const panel = baseElement.querySelector(`.${drawerClassNames.panel}`) as HTMLElement;
+    const footer = baseElement.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
 
     // Шапка, тело и подвал — в раскладке `DrawerContent`, единственной в панели.
-    const content = container.querySelector(`.${drawerClassNames.content}`) as HTMLElement;
+    const content = baseElement.querySelector(`.${drawerClassNames.content}`) as HTMLElement;
     expect(panel.children).toHaveLength(1);
     expect(panel.firstElementChild).toBe(content);
     expect(content.lastElementChild).toBe(footer);
-    expect(container.querySelector(`.${drawerClassNames.body}`)).not.toContainElement(footer);
+    expect(baseElement.querySelector(`.${drawerClassNames.body}`)).not.toContainElement(footer);
     // Без левой группы — ни группы, ни распорки: только кнопки.
     expect(Array.from(footer.children)).toStrictEqual([
       screen.getByRole('button', { name: 'Сохранить' }),
@@ -463,7 +465,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
   // Подвал карточки задачи (прототип :1134–1138): «→ В архив» и пометка слева,
   // распорка, «Отмена» и «Сохранить» справа.
   it('lays the start group out before a spacer and the actions', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Задача"
@@ -485,7 +487,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
         <p>Содержимое</p>
       </Drawer>,
     );
-    const footer = container.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
+    const footer = baseElement.querySelector(`.${drawerClassNames.actions}`) as HTMLElement;
     const [start, spacer, ...buttons] = Array.from(footer.children);
 
     expect(start).toHaveClass(drawerClassNames.actionsStart);
@@ -499,7 +501,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
 
   // Одна левая группа — тоже подвал: пометка не должна пропадать без кнопок.
   it('renders the footer for the start group alone', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Задача"
@@ -512,20 +514,20 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
     );
 
     expect(
-      container.querySelector(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`),
+      baseElement.querySelector(`.${drawerClassNames.actions} > .${drawerClassNames.actionsStart}`),
     ).toHaveTextContent('не сохранено');
   });
 
   it('renders no footer without either group', () => {
-    const { container } = renderDrawer(true);
+    const { baseElement } = renderDrawer(true);
 
-    expect(container.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
+    expect(baseElement.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
   });
 
   // `actionsStart={dirty && <Text>…</Text>}` при чистой форме — не подвал: иначе
   // под телом висела бы пустая полоса с рамкой и полями 16/26.
   it('renders no footer for empty groups', () => {
-    const { container } = render(
+    const { baseElement } = render(
       <Drawer
         open
         title="Задача"
@@ -538,7 +540,7 @@ describe('Drawer (react) — заголовок-поле, шапка с overline
       </Drawer>,
     );
 
-    expect(container.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
+    expect(baseElement.querySelector(`.${drawerClassNames.actions}`)).toBeNull();
   });
 });
 
@@ -548,8 +550,8 @@ describe('Drawer (react) — закрытие по затемнению', () => 
   // общим предком оказывается слой, и шторка закрылась бы вместе с правкой.
   it('keeps open when the press started inside the panel', () => {
     const onClose = vi.fn();
-    const { container } = renderDrawer(true, onClose);
-    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    const { baseElement } = renderDrawer(true, onClose);
+    const layer = baseElement.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
 
     fireEvent.mouseDown(screen.getByText('Содержимое'));
     fireEvent.click(layer);
@@ -559,8 +561,8 @@ describe('Drawer (react) — закрытие по затемнению', () => 
 
   it('closes when both the press and the click landed on the backdrop', () => {
     const onClose = vi.fn();
-    const { container } = renderDrawer(true, onClose);
-    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    const { baseElement } = renderDrawer(true, onClose);
+    const layer = baseElement.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
 
     fireEvent.mouseDown(layer);
     fireEvent.click(layer);
@@ -572,8 +574,8 @@ describe('Drawer (react) — закрытие по затемнению', () => 
   // закрытие и на следующем щелчке, начатом внутри панели.
   it('does not carry the backdrop press over to the next click', () => {
     const onClose = vi.fn();
-    const { container } = renderDrawer(true, onClose);
-    const layer = container.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    const { baseElement } = renderDrawer(true, onClose);
+    const layer = baseElement.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
 
     fireEvent.mouseDown(layer);
     fireEvent.click(layer);
@@ -759,6 +761,9 @@ describe('Drawer focus return (react)', () => {
  * затемнением доступен с клавиатуры, у шторки есть Esc и «Закрыть».
  */
 describe('Drawer focus (react)', () => {
+  // Слой уезжает в конец `body` (AMBT-327), и страница в порядке Tab стоит до
+  // него: Shift+Tab с первого органа панели уходит на рейл, Tab с последнего —
+  // из панели прочь. Круга нет ни в одну сторону.
   it('lets Tab leave the panel for the rest of the page', async () => {
     const user = userEvent.setup();
     render(
@@ -770,11 +775,15 @@ describe('Drawer focus (react)', () => {
         <button type="button">Рейл</button>
       </>,
     );
+    const panel = screen.getByRole('dialog', { name: 'Страницы' });
+
+    screen.getByRole('button', { name: 'Закрыть' }).focus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Рейл' })).toHaveFocus();
 
     screen.getByRole('button', { name: 'Последняя страница' }).focus();
     await user.tab();
-
-    expect(screen.getByRole('button', { name: 'Рейл' })).toHaveFocus();
+    expect(panel).not.toContainElement(document.activeElement as HTMLElement);
   });
 
   // Поповер в шторке уезжает порталом, но его нажатия всплывают по дереву React
@@ -809,5 +818,89 @@ describe('Drawer focus (react)', () => {
     await user.tab();
 
     expect(screen.getByRole('button', { name: 'Переименовать' })).toHaveFocus();
+  });
+});
+
+/**
+ * Портал (AMBT-327). Слой — `position: fixed`, но предок со стеклом
+ * (`backdrop-filter: var(--bf)`) или `transform` становится для него содержащим
+ * блоком: шторка колокольчика вставала в рамку верхней панели хоста (AMBT-326).
+ * В jsdom раскладки нет, поэтому проверяется место слоя в документе — вне
+ * такого предка, — а Esc, фокус и затемнение — что портал их не сломал.
+ */
+describe('Drawer portal (react)', () => {
+  const GlassOpener = ({ container }: { container?: Element }) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <div data-testid="glass" style={{ backdropFilter: 'blur(12px)', transform: 'none' }}>
+        <button type="button" onClick={() => setOpen(true)}>
+          Уведомления
+        </button>
+        <Drawer
+          open={open}
+          title="Уведомления"
+          closeLabel="Закрыть"
+          container={container}
+          onClose={() => setOpen(false)}
+        >
+          <button type="button">Отметить всё</button>
+        </Drawer>
+      </div>
+    );
+  };
+
+  it('mounts the layer into document.body, outside the glass ancestor', async () => {
+    const user = userEvent.setup();
+    render(<GlassOpener />);
+
+    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
+
+    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    expect(layer.parentElement).toBe(document.body);
+    expect(screen.getByTestId('glass')).not.toContainElement(layer);
+  });
+
+  it('mounts the layer into the given container', async () => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    document.body.append(host);
+    render(<GlassOpener container={host} />);
+
+    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
+
+    expect(host.querySelector(`.${drawerClassNames.layer}`)).not.toBeNull();
+    expect(screen.getByTestId('glass')).not.toContainElement(
+      screen.getByRole('dialog', { name: 'Уведомления' }),
+    );
+    cleanup();
+    host.remove();
+  });
+
+  it('keeps focus, Escape and the focus return through the portal', async () => {
+    const user = userEvent.setup();
+    render(<GlassOpener />);
+    const opener = screen.getByRole('button', { name: 'Уведомления' });
+
+    await user.click(opener);
+    const panel = screen.getByRole('dialog', { name: 'Уведомления' });
+    expect(panel).toHaveFocus();
+    expect(panel).not.toHaveAttribute('aria-modal');
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'Уведомления' })).toBeNull();
+    await vi.waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
+  });
+
+  it('closes on a backdrop press through the portal', async () => {
+    const user = userEvent.setup();
+    render(<GlassOpener />);
+
+    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
+    await user.click(document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement);
+
+    expect(screen.queryByRole('dialog', { name: 'Уведомления' })).toBeNull();
   });
 });

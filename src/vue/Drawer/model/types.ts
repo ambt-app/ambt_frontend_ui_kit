@@ -20,4 +20,13 @@ export interface DrawerProps {
   closeLabel: string;
   /** `aria-label` кнопки закрытия, если видимая подпись его не заменяет. */
   closeAriaLabel?: string;
+  /**
+   * Куда переносить слой шторки (`Teleport`): селектор или узел. По умолчанию —
+   * `body`. Слой — `position: fixed` от окна, но предок с `backdrop-filter`,
+   * `filter` или `transform` становится для него содержащим блоком, и шторка
+   * вставала бы в рамку этого предка (AMBT-326). Другой контейнер нужен, если
+   * шторку открывают внутри модального `<dialog>`: всё вне верхнего слоя при
+   * `showModal()` инертно.
+   */
+  container?: string | HTMLElement;
 }

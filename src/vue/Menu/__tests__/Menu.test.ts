@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type PropType, ref, type VNodeChild } from 'vue';
 import {
@@ -19,6 +19,10 @@ import Menu from '../Menu.vue';
 import MenuGroup from '../MenuGroup.vue';
 import MenuItem from '../MenuItem.vue';
 import { useContextMenuPoint } from '../useContextMenuPoint';
+
+// Шторка переносит слой в `body` (`Teleport`, AMBT-327): её содержимое не в
+// поддереве `wrapper`, искать его — по документу.
+const drawerPage = () => new DOMWrapper(document.body);
 
 /** Высота пункта в замере: jsdom раскладки не считает, все размеры нули. */
 const ITEM_PX = 34;
@@ -650,9 +654,11 @@ describe('Menu (vue)', () => {
             );
         },
       });
-      const wrapper = mount(InDrawer, { attachTo: document.body });
+      mount(InDrawer, { attachTo: document.body });
       await flushPromises();
-      const dots = wrapper.findAll('button').find((button) => button.text() === '⋯');
+      const dots = drawerPage()
+        .findAll('button')
+        .find((button) => button.text() === '⋯');
       await dots?.trigger('click');
       await flushPromises();
       expect(panelOf()).not.toBeNull();
