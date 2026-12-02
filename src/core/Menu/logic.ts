@@ -141,6 +141,7 @@ export const resolveMenuView = ({
     ].join(' '),
     sheetRootClassName: actionSheetClassNames.root,
     sheetTitleClassName: actionSheetClassNames.title,
+    sheetHeaderClassName: menuClassNames.sheetHeader,
     // Класс потребителя — на узел с ролью, как у панели: её роль и атрибуты
     // потребителя тоже на одном узле.
     sheetListClassName: [actionSheetClassNames.content, menuClassNames.sheetList, className]

@@ -136,6 +136,20 @@ describe('Menu styles', () => {
     });
   });
 
+  // AMBT-402: слот над списком не сжимается, Compact в нём — вид 36, цель 44.
+  it('keeps the sheet header in place and gives its compact buttons a 44 target', () => {
+    expect(scssDeclarations(rules, `.${menuClassNames.sheetHeader}`)).toStrictEqual({
+      flex: 'none',
+    });
+    const compact = `.${menuClassNames.sheetHeader} .ambt-button--compact`;
+    expect(scssDeclarations(rules, compact)).toStrictEqual({ position: 'relative' });
+    expect(scssDeclarations(rules, `${compact}::after`)).toMatchObject({
+      position: 'absolute',
+      height: '44px',
+      transform: 'translateY(-50%)',
+    });
+  });
+
   // L3-24g: ручка и заголовок стоят на месте, прокручивается список. Свёрнутый
   // лист ниже половины слоя, и ручка, уехав со списком, унесла бы единственный
   // способ его раскрыть.

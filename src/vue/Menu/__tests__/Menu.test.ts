@@ -13,6 +13,7 @@ import {
   popupClassNames,
   sheetClassNames,
 } from '../../../core';
+import Button from '../../Button/Button.vue';
 import Drawer from '../../Drawer/Drawer.vue';
 import Separator from '../../Separator/Separator.vue';
 import Menu from '../Menu.vue';
@@ -1600,5 +1601,158 @@ describe('Menu sheet detents and swipe (vue)', () => {
     await swipe(handle, 100, 260);
 
     expect(wrapper.emitted('close')).toEqual([['outside']]);
+  });
+});
+
+// AMBT-402 (NF-27.8): чипы-тумблеры над списком листа, вне `role="menu"`.
+describe('Menu sheetHeader (vue)', () => {
+  const Filters = defineComponent({
+    props: { presentation: { type: String as PropType<'sheet' | 'panel'>, default: 'sheet' } },
+    emits: ['closed'],
+    setup(props, { emit }) {
+      const anchor = ref<HTMLElement | null>(null);
+      const mine = ref(false);
+      const submenu = ref(false);
+      const header = (): VNodeChild =>
+        h(MenuGroup, { label: 'Быстрые фильтры' }, () => [
+          h(
+            Button,
+            {
+              size: 'compact',
+              active: mine.value,
+              onClick: () => {
+                mine.value = !mine.value;
+              },
+            },
+            () => 'Мои',
+          ),
+          h(Button, { size: 'compact', active: false }, () => 'Обновлённые недавно'),
+        ]);
+      return () => [
+        h(
+          'button',
+          {
+            type: 'button',
+            onClick: (event: MouseEvent) => {
+              anchor.value = event.currentTarget as HTMLElement;
+            },
+          },
+          'Фильтры',
+        ),
+        h(
+          Menu,
+          {
+            open: anchor.value !== null,
+            anchor: anchor.value,
+            label: 'Фильтры',
+            title: 'Фильтры',
+            presentation: props.presentation,
+            onBack: submenu.value
+              ? () => {
+                  submenu.value = false;
+                }
+              : undefined,
+            onClose: (reason: string) => {
+              emit('closed', reason);
+              anchor.value = null;
+            },
+          },
+          {
+            default: () =>
+              submenu.value
+                ? h(MenuItem, null, () => 'Все')
+                : [
+                    h(
+                      MenuItem,
+                      {
+                        submenu: true,
+                        onClick: () => {
+                          submenu.value = true;
+                        },
+                      },
+                      () => 'Исполнитель',
+                    ),
+                    h(MenuItem, null, () => 'Заблокированные'),
+                  ],
+            ...(submenu.value ? {} : { sheetHeader: header }),
+          },
+        ),
+      ];
+    },
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const byRole = (role: string, text: string): HTMLElement =>
+    [...document.querySelectorAll<HTMLElement>(role)].find(
+      (node) => node.textContent?.trim() === text,
+    ) as HTMLElement;
+  const button = (text: string) => byRole('button:not([role])', text);
+  const item = (text: string) => byRole('[role="menuitem"]', text);
+
+  const open = async (props: Record<string, unknown> = {}) => {
+    const user = userEvent.setup();
+    const wrapper = mount(Filters, { props, attachTo: document.body });
+    await user.click(button('Фильтры'));
+    await flushPromises();
+    return { user, wrapper };
+  };
+
+  it('draws between the title and the list, outside the menu role', async () => {
+    await open();
+
+    const header = document.querySelector(`.${menuClassNames.sheetHeader}`);
+    const menu = document.querySelector('[role="menu"]');
+    expect(header?.previousElementSibling).toHaveClass(actionSheetClassNames.title);
+    expect(header?.nextElementSibling).toBe(menu);
+    expect(menu?.querySelector('[role="group"]')).toBeNull();
+    expect(header?.querySelector('[role="group"]')).toHaveAccessibleName('Быстрые фильтры');
+  });
+
+  it('draws nothing in the panel', async () => {
+    await open({ presentation: 'panel' });
+
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(document.querySelector(`.${menuClassNames.sheetHeader}`)).toBeNull();
+  });
+
+  it('walks with Tab, toggles a chip and keeps the menu', async () => {
+    const { user, wrapper } = await open();
+    expect(item('Исполнитель')).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(button('Обновлённые недавно')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(button('Мои')).toHaveFocus();
+    await user.keyboard(' ');
+    await flushPromises();
+    expect(button('Мои')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Мои')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(item('Исполнитель')).toHaveFocus();
+    expect(wrapper.emitted('closed')).toBeUndefined();
+  });
+
+  it('closes on Escape from a chip and returns the focus to the anchor', async () => {
+    const { user, wrapper } = await open();
+    button('Мои').focus();
+
+    await user.keyboard('{Escape}');
+    await flushPromises();
+
+    expect(wrapper.emitted('closed')).toEqual([['escape']]);
+    expect(button('Фильтры')).toHaveFocus();
+  });
+
+  it('leaves with the consumer in a submenu, the focus stays in the list', async () => {
+    const { user } = await open();
+
+    await user.click(item('Исполнитель'));
+    await flushPromises();
+
+    expect(document.querySelector(`.${menuClassNames.sheetHeader}`)).toBeNull();
+    expect(item('Все')).toHaveFocus();
   });
 });

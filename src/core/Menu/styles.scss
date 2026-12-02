@@ -234,6 +234,30 @@
   }
 }
 
+/* Слот `sheetHeader` (AMBT-402; NF-27.8): органы, которым в `role="menu"` не
+ * место, — чипы-тумблеры «Быстрые фильтры». Стоит над списком и, как заголовок, не
+ * сжимается и не прокручивается. Полей нет: их несёт содержимое (`MenuGroup`). */
+.ambt-menu-sheet__header {
+  flex: none;
+}
+
+/* Кнопка Compact в слоте — вид 36, цель пальца 44 (WCAG 2.5.5): недостающее
+ * добирает невидимое поле сверху и снизу. Размер `touch` не годится — он растит
+ * саму кнопку. Ряды чипов с зазором 8 и полями по 4 друг друга не перекрывают. */
+.ambt-menu-sheet__header .ambt-button--compact {
+  position: relative;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 44px;
+    content: '';
+    transform: translateY(-50%);
+  }
+}
+
 .ambt-menu-sheet__list {
   min-height: 0;
   overflow-y: auto;

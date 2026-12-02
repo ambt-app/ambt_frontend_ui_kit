@@ -109,6 +109,7 @@ export const Menu: FC<MenuProps> = ({
   onBack,
   backLabel = 'Back',
   note,
+  sheetHeader,
   presentation = 'auto',
   variant = 'context',
   closeLabel = 'Close',
@@ -481,6 +482,9 @@ export const Menu: FC<MenuProps> = ({
                 <p id={titleId} className={view.sheetTitleClassName}>
                   {title}
                 </p>
+              ) : null}
+              {hasContent(sheetHeader) ? (
+                <div className={view.sheetHeaderClassName}>{sheetHeader}</div>
               ) : null}
               <div
                 {...rest}

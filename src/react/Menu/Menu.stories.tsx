@@ -2,6 +2,7 @@ import { CheckIcon } from '@ambt-app/icons/react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
+import { ButtonGroup } from '../ButtonGroup';
 import { PriorityIcon, type PriorityLevel } from '../PriorityIcon';
 import { SelectButton } from '../SelectButton';
 import { Separator } from '../Separator';
@@ -598,4 +599,73 @@ export const CheckboxItems: Story = {
 /** То же в листе снизу (TW-04.16). */
 export const CheckboxItemsSheet: Story = {
   render: () => <PriorityFilterMenu presentation="sheet" />,
+};
+
+/**
+ * Лист «Фильтры» (NF-27.8): «Быстрые фильтры» — чипы-тумблеры в `sheetHeader`, над
+ * списком и вне `role="menu"`. Подпись группы — `MenuGroup`, чипы — `Compact`: вид
+ * 36, цель 44.
+ */
+const QuickFiltersMenu = () => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [picked, setPicked] = useState<string[]>(['Мои']);
+
+  return (
+    <Stage>
+      <Button
+        variant="secondary"
+        size="compact"
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          const target = event.currentTarget;
+          setAnchor((open) => (open ? null : target));
+        }}
+      >
+        Фильтры
+      </Button>
+      <Menu
+        open={anchor !== null}
+        anchor={anchor}
+        variant="toolbar"
+        label="Фильтры"
+        title="Фильтры"
+        closeLabel="Закрыть"
+        presentation="sheet"
+        sheetHeader={
+          <MenuGroup label="Быстрые фильтры">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '2px 20px 10px' }}>
+              {['Мои', 'Обновлённые недавно'].map((name) => {
+                const on = picked.includes(name);
+                return (
+                  <ButtonGroup key={name} active={on}>
+                    <Button
+                      variant="ghost"
+                      size="compact"
+                      active={on}
+                      onClick={() =>
+                        setPicked(on ? picked.filter((item) => item !== name) : [...picked, name])
+                      }
+                    >
+                      {name}
+                    </Button>
+                  </ButtonGroup>
+                );
+              })}
+            </div>
+          </MenuGroup>
+        }
+        onClose={() => setAnchor(null)}
+      >
+        <MenuItem submenu>Исполнитель</MenuItem>
+        <MenuItem submenu>Метка</MenuItem>
+        <MenuItem submenu>Приоритет</MenuItem>
+      </Menu>
+    </Stage>
+  );
+};
+
+/** Чипы-тумблеры над списком листа — `sheetHeader` (AMBT-402, NF-27.8). */
+export const SheetHeader: Story = {
+  render: () => <QuickFiltersMenu />,
 };

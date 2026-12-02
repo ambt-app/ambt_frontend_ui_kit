@@ -144,6 +144,11 @@ const keyboard = computed(() => shown.value && anchorElement.value !== null);
 // а не кешируется — подменю приносит пояснение слотом, и кеш его бы не увидел.
 const hasTitle = (): boolean =>
   Boolean(slots.title) || (props.title !== undefined && props.title !== '');
+/**
+ * Слот `#sheetHeader` — содержимое листа между заголовком и списком, вне
+ * `role="menu"` (AMBT-402): то же, что проп `sheetHeader` React-адаптера.
+ */
+const hasSheetHeader = (): boolean => Boolean(slots.sheetHeader);
 const hasNote = (): boolean =>
   Boolean(slots.note) || (props.note !== undefined && props.note !== '');
 
@@ -495,6 +500,9 @@ const onBackClick = (): void => {
           <p v-if="view().showTitle" :id="titleId" :class="view().sheetTitleClassName">
             <slot name="title">{{ title }}</slot>
           </p>
+          <div v-if="hasSheetHeader()" :class="view().sheetHeaderClassName">
+            <slot name="sheetHeader" />
+          </div>
           <div
             v-bind="surfaceAttrs"
             :class="view().sheetListClassName"

@@ -27,6 +27,8 @@ export const menuClassNames = {
    * остаётся на месте, прокручивается список.
    */
   sheetList: 'ambt-menu-sheet__list',
+  /** Слот `sheetHeader` листа — между заголовком и списком, вне `role="menu"`. */
+  sheetHeader: 'ambt-menu-sheet__header',
   sheetBackIcon: 'ambt-menu-sheet__back-icon',
   sheetNote: 'ambt-menu-sheet__note',
 } as const;
