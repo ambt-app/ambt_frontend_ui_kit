@@ -507,84 +507,15 @@ const convertTable = (inner: readonly Token[], options: RichTextMarkdownOptions)
  * Разобрать Markdown в документ. Результат — JSON схемы до проверки: дальше
  * его проводят через схему редактора, `cleanFragment` и профиль.
  */
-const escapePipesInCode = (line: string): string => {
-  let out = '';
-  let i = 0;
-  while (i < line.length) {
-    if (line[i] === '\\') {
-      out += line.slice(i, i + 2);
-      i += 2;
-      continue;
-    }
-    if (line[i] !== '`') {
-      out += line[i];
-      i += 1;
-      continue;
-    }
-    let run = 0;
-    while (line[i + run] === '`') {
-      run += 1;
-    }
-    const fence = '`'.repeat(run);
-    // Закрывающая серия той же длины, не часть более длинной.
-    let close = line.indexOf(fence, i + run);
-    while (close !== -1 && (line[close + run] === '`' || line[close - 1] === '`')) {
-      close = line.indexOf(fence, close + 1);
-    }
-    if (close === -1) {
-      out += fence;
-      i += run;
-      continue;
-    }
-    // `\|` оставить как есть, голый `|` — экранировать.
-    const code = line
-      .slice(i + run, close)
-      .replace(/\\?\|/g, (pipe) => (pipe.length === 2 ? pipe : '\\|'));
-    out += fence + code + fence;
-    i = close + run;
-  }
-  return out;
-};
-
-/**
- * Неэкранированный `|` внутри кода в строке таблицы. По GFM он делит ячейку
- * раньше разбора кода: код рвётся, а ячейки сверх заголовка отбрасываются —
- * хвост строки пропадал бы молча. Сервер такую ячейку отвергает (`pipeInCodeSpan`,
- * «пишите `\|`»); вставка делает за автора то, что он и имел в виду: экранирует
- * `|` в коде строк таблицы, и код остаётся целым (ревью kit#144).
- *
- * Строки таблиц берутся у самого markdown-it (`table_open.map`): он уже учёл
- * цитаты, списки, ограды и то, где таблица кончается. Свой разбор границ
- * расходился с ним — лишний `\` в коде после таблицы, пропущенная таблица в
- * цитате (ревью kit#144). Нет таких строк — второго разбора нет.
- */
-const withTablePipesEscaped = (md: MarkdownItParser, source: string): Token[] => {
-  const tokens = md.parse(source, {});
-  const lines = source.split('\n');
-  let changed = false;
-  for (const token of tokens) {
-    if (token.type !== 'table_open' || !token.map) {
-      continue;
-    }
-    const [from, to] = token.map;
-    for (let index = from; index < to; index += 1) {
-      const line = lines[index];
-      if (line?.includes('`')) {
-        const escaped = escapePipesInCode(line);
-        changed ||= escaped !== line;
-        lines[index] = escaped;
-      }
-    }
-  }
-  return changed ? md.parse(lines.join('\n'), {}) : tokens;
-};
-
 export const parseRichTextMarkdown = (
   source: string,
   options: RichTextMarkdownOptions = {},
 ): RichTextJSON => {
   parser ??= createParser();
-  const tokens = withTablePipesEscaped(parser, source.replace(/\r\n?/g, '\n'));
+  // `|` в таблице — как у GFM и сервера: делит ячейку, если перед ним нет `\`;
+  // `\|` внутри кода остаётся в ячейке. Голый `|` в коде ячейки сервер
+  // отвергает (`table cell code`) — из его Markdown он не придёт.
+  const tokens = parser.parse(source.replace(/\r\n?/g, '\n'), {});
   const content = convertBlocks(tokens, options);
   return content.length > 0 ? { type: 'doc', content } : { type: 'doc', content: [paragraph([])] };
 };

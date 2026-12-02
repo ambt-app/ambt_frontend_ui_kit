@@ -202,87 +202,38 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     );
   });
 
-  // Ревью kit#144: голый `|` в коде ячейки по GFM делит ячейку раньше кода —
-  // код рвался, а ячейки сверх заголовка пропадали. Вставка экранирует его за
-  // автора; вне таблицы и в ограде код не трогается.
-  it('keeps code with a bare pipe whole inside a table cell', () => {
-    const cell = (type: string, content: RichTextJSON[]): RichTextJSON => ({
-      type,
-      attrs: { colspan: 1, rowspan: 1, colwidth: null },
-      content: [p(...content)],
-    });
-    expect(parse('| a | b | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |')).toEqual(
-      doc({
-        type: 'table',
-        content: [
-          {
-            type: 'tableRow',
-            content: [
-              cell('tableHeader', [text('a')]),
-              cell('tableHeader', [text('b')]),
-              cell('tableHeader', [text('c')]),
-            ],
-          },
-          {
-            type: 'tableRow',
-            content: [
-              cell('tableCell', [text('1')]),
-              cell('tableCell', [text('x|y', [{ type: 'code' }])]),
-              cell('tableCell', [text('2')]),
-            ],
-          },
-        ],
-      }),
-    );
-    expect(parse('вне таблицы `a|b` и `c\\|d`')).toEqual(
-      doc(
-        p(
-          text('вне таблицы '),
-          text('a|b', [{ type: 'code' }]),
-          text(' и '),
-          text('c\\|d', [{ type: 'code' }]),
-        ),
-      ),
-    );
-    expect(parse('```\n| a |\n| --- |\n| `x|y` |\n```')).toEqual(
-      doc({
-        type: 'codeBlock',
-        attrs: { language: null },
-        content: [text('| a |\n| --- |\n| `x|y` |')],
-      }),
-    );
-  });
-
-  // Ревью kit#144 (раунд 2): границы таблицы — у markdown-it, а не свои.
-  it('escapes only lines markdown-it took as a table', () => {
+  // `|` в таблице — как у GFM, markdown-it и сервера, без предпрохода (ревью
+  // kit#144, решение координатора 02.12): делит ячейку, если перед ним нет `\`.
+  it('splits table cells like GFM: a bare pipe splits, an escaped one stays in code', () => {
+    const cells = (doc: RichTextJSON, row: number) =>
+      (doc.content?.[0]?.content?.[row]?.content ?? []).map(
+        (cell) => cell.content?.[0]?.content ?? [],
+      );
     const code = (value: string) => text(value, [{ type: 'code' }]);
-    // Таблица без пустой строки, за ней заголовок и код вне ячейки — код не трогается.
-    const after = parse('| a | b |\n| --- | --- |\n| 1 | 2 |\n## Run\n`ps|grep`');
-    expect(after.content?.slice(1)).toEqual([
-      { type: 'heading', attrs: { level: 2 }, content: [text('Run')] },
-      p(code('ps|grep')),
-    ]);
-    // Setext-заголовок с `|` в коде — заголовок, а не таблица.
-    expect(parse('`a|b`\n---')).toEqual(
-      doc({ type: 'heading', attrs: { level: 2 }, content: [code('a|b')] }),
-    );
-    // Таблица в цитате: ячейка с кодом цела, хвост строки на месте.
-    const quoted = parse('> | a | b | c |\n> | --- | --- | --- |\n> | 1 | `x|y` | 2 |');
-    const row = quoted.content?.[0]?.content?.[0]?.content?.[1]?.content ?? [];
-    expect(row.map((cell) => cell.content?.[0]?.content)).toEqual([
-      [text('1')],
+
+    expect(cells(parse('| a | b |\n| --- | --- |\n| `x\\|y` | z |'), 1)).toEqual([
       [code('x|y')],
-      [text('2')],
+      [text('z')],
     ]);
-    // Пример таблицы внутри ограды (с ложным «закрытием» ```text) — код как есть.
-    const fenced = '```\n```text\n| a | b |\n| --- | --- |\n| 1 | `x|y` |\n```';
-    expect(parse(fenced)).toEqual(
-      doc({
-        type: 'codeBlock',
-        attrs: { language: null },
-        content: [text('```text\n| a | b |\n| --- | --- |\n| 1 | `x|y` |')],
-      }),
-    );
+    // Голый `|` в коде делит ячейку, как в GFM; ячейки сверх шапки отбрасываются.
+    expect(cells(parse('| a | b |\n| --- | --- |\n| `x|y` | z |'), 1)).toEqual([
+      [text('`x')],
+      [text('y`')],
+    ]);
+    // Примеры ревью: незакрытая кавычка не склеивает колонки.
+    expect(cells(parse('| char | example |\n| --- | --- |\n| ` | `code` |'), 1)).toEqual([
+      [text('`')],
+      [code('code')],
+    ]);
+    expect(cells(parse('| a | b |\n| --- | --- |\n| use `foo | use `bar |'), 1)).toEqual([
+      [text('use `foo')],
+      [text('use `bar')],
+    ]);
+    // Шапка с `|` в коде остаётся таблицей из трёх колонок, обратных слэшей в коде нет.
+    const header = parse('| `a|b` | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |');
+    expect(header.content?.[0]?.type).toBe('table');
+    expect(cells(header, 0)).toEqual([[text('`a')], [text('b`')], [text('c')]]);
+    expect(JSON.stringify(header)).not.toContain('\\\\');
   });
 
   // Ревью kit#144: в пункте чек-листа только абзацы — картинка и черта
