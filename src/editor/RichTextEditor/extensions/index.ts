@@ -81,6 +81,12 @@ export interface RichTextExtensionsInput {
    * 2026-12-02»). Читается на каждой вставке.
    */
   knowsPerson?: (id: string) => boolean;
+  /**
+   * Знает ли потребитель вложение этой страницы (`resolveImage`):
+   * `![подпись](attachment:<uuid>)` во вставке Markdown становится картинкой
+   * только тогда. Только профиль `wiki`; читается на каждой вставке.
+   */
+  knowsAttachment?: (id: string) => boolean;
 }
 
 export const createRichTextExtensions = ({
@@ -98,6 +104,7 @@ export const createRichTextExtensions = ({
   cellMenu = { current: null },
   entityLinkOrigin = () => undefined,
   knowsPerson = () => false,
+  knowsAttachment = () => false,
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
@@ -133,7 +140,7 @@ export const createRichTextExtensions = ({
   RichTextSanitize,
   // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
   // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
-  createRichTextMarkdownPaste({ profile, knowsPerson }),
+  createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),
   createRichTextSlash(slash),
   // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
   // подсказка узла — и без неё (WK-21.5); только в правке.

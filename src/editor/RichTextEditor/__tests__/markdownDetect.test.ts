@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isMarkdownTooDeep,
   isPlainClipboardHtml,
   looksLikeMarkdown,
   MARKDOWN_PASTE_MAX_LENGTH,
@@ -61,5 +62,21 @@ describe('isPlainClipboardHtml', () => {
     expect(isPlainClipboardHtml('<div><b>a</b></div>')).toBe(false);
     expect(isPlainClipboardHtml('<span><a href="https://a.example">a</a></span>')).toBe(false);
     expect(isPlainClipboardHtml('<p data-pm-slice="1 1 []">a</p>')).toBe(false);
+  });
+});
+
+/** Прескан глубины до разбора — как `markdownTooDeep` сервера (ревью ambt#283). */
+describe('isMarkdownTooDeep', () => {
+  it('catches more than 16 containers at a line start', () => {
+    expect(isMarkdownTooDeep(`${'> '.repeat(17)}x`)).toBe(true);
+    expect(isMarkdownTooDeep(`${'- '.repeat(17)}x`)).toBe(true);
+    expect(isMarkdownTooDeep(`${'> - '.repeat(9)}x`)).toBe(true);
+  });
+
+  it('lets the limit itself, code fences and indented code through', () => {
+    expect(isMarkdownTooDeep(`${'> '.repeat(16)}x`)).toBe(false);
+    expect(isMarkdownTooDeep(`\`\`\`\n${'> '.repeat(20)}x\n\`\`\``)).toBe(false);
+    expect(isMarkdownTooDeep(`    ${'> '.repeat(20)}x`)).toBe(false);
+    expect(isMarkdownTooDeep('---\n***\n1990. Год')).toBe(false);
   });
 });

@@ -23,11 +23,21 @@ const create = (
   {
     profile = 'wiki',
     knowsPerson,
-  }: { profile?: RichTextProfile; knowsPerson?: (id: string) => boolean } = {},
+    knowsAttachment,
+  }: {
+    profile?: RichTextProfile;
+    knowsPerson?: (id: string) => boolean;
+    knowsAttachment?: (id: string) => boolean;
+  } = {},
 ): Editor => {
   const editor = new Editor({
     element: document.createElement('div'),
-    extensions: createRichTextExtensions({ profile, mention: { current: null }, knowsPerson }),
+    extensions: createRichTextExtensions({
+      profile,
+      mention: { current: null },
+      knowsPerson,
+      knowsAttachment,
+    }),
     content,
   });
   editors.push(editor);
@@ -245,6 +255,24 @@ describe('markdown paste', () => {
         marks: [{ type: 'link', attrs: { href: 'https://img.example/a.png' } }],
       },
     ]);
+  });
+
+  it('keeps a known attachment image in the wiki and turns it into text in the tracker', () => {
+    const id = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+    const md = `## Схема\n\n![поток](attachment:${id})`;
+    const wiki = create(null, { knowsAttachment: (value) => value === id });
+    paste(wiki, md);
+    expect(json(wiki).content?.[1]).toEqual({
+      type: 'image',
+      attrs: { attachmentId: id, width: 'full', caption: 'поток' },
+    });
+
+    const tracker = create(null, { profile: 'tracker', knowsAttachment: () => true });
+    paste(tracker, md);
+    expect(json(tracker).content?.[1]).toEqual({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'поток' }],
+    });
   });
 
   it('pastes a document deeper than the schema allows as plain text', () => {

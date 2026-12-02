@@ -82,3 +82,69 @@ export const isPlainClipboardHtml = (html: string): boolean => {
   }
   return true;
 };
+
+/** Предел контейнеров в начале строки — `MaxDepth` сервера (`markdownTooDeep`). */
+export const MARKDOWN_PASTE_MAX_CONTAINERS = 16;
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const LIST_MARKER = /^(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)/;
+
+/** Сколько контейнеров (`>` и маркеров списка) открывает строка — с остановкой за пределом. */
+const countContainers = (line: string): number => {
+  let pos = 0;
+  let count = 0;
+  while (count <= MARKDOWN_PASTE_MAX_CONTAINERS) {
+    let indent = 0;
+    while (pos < line.length && (line[pos] === ' ' || line[pos] === '\t') && indent < 4) {
+      indent += line[pos] === '\t' ? 4 : 1;
+      pos += 1;
+    }
+    // Отступ от 4 — блок кода, а не новый контейнер.
+    if (indent >= 4) {
+      break;
+    }
+    if (line[pos] === '>') {
+      count += 1;
+      pos += 1;
+      continue;
+    }
+    const marker = LIST_MARKER.exec(line.slice(pos));
+    if (!marker) {
+      break;
+    }
+    count += 1;
+    pos += marker[0].length;
+  }
+  return count;
+};
+
+/**
+ * Слишком глубокий Markdown — до разбора, как `markdownTooDeep` в `ambt_proto/doc`
+ * (ADR-067, решение 6, «Обновлено 2026-12-02»; ревью ambt#283). Вложенные `>` на
+ * 256 КиБ строят дерево ценой в десятки мегабайт раньше, чем его отвергла бы
+ * проверка глубины после разбора. Срабатывание — вставка простым текстом.
+ *
+ * Счёт проще серверного: строки внутри ограды кода пропускаются, а
+ * продолжения контейнеров отступом не считаются. Лишнее срабатывание безопасно —
+ * это просто вставка без разбора.
+ */
+export const isMarkdownTooDeep = (text: string): boolean => {
+  let fence: string | null = null;
+  for (const line of text.split(/\r\n?|\n/)) {
+    const open = FENCE.exec(line)?.[1];
+    if (fence !== null) {
+      if (open !== undefined && open[0] === fence[0] && open.length >= fence.length) {
+        fence = null;
+      }
+      continue;
+    }
+    if (open) {
+      fence = open;
+      continue;
+    }
+    if (countContainers(line) > MARKDOWN_PASTE_MAX_CONTAINERS) {
+      return true;
+    }
+  }
+  return false;
+};

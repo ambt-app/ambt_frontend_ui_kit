@@ -15,7 +15,7 @@ const pairs = readdirSync(DIR)
   .map((file) => file.replace(/\.md$/, ''));
 
 const parse = (source: string): RichTextJSON =>
-  parseRichTextMarkdown(source, { knowsPerson: () => true });
+  parseRichTextMarkdown(source, { knowsPerson: () => true, knowsAttachment: () => true });
 
 /** Голый ключ задачи — узел: так его сделает правило вставки редактора (и канонизация сервера). */
 const withTaskKeys = (node: RichTextJSON): RichTextJSON => {
@@ -48,42 +48,12 @@ const withTaskKeys = (node: RichTextJSON): RichTextJSON => {
   return { ...node, content };
 };
 
-/**
- * Картинка вложения в ките — текст подписи (вложение чужой страницы сервер не
- * примет). Пустой абзац, которым сервер открывает пункт с картинкой (пункт
- * начинается с абзаца), не нужен: подпись сама становится этим абзацем.
- */
-const imagesAsCaptions = (node: RichTextJSON): RichTextJSON => {
-  if (!node.content) {
-    return node;
-  }
-  const children =
-    node.type === 'listItem' &&
-    node.content[0]?.type === 'paragraph' &&
-    !node.content[0].content &&
-    node.content[1]?.type === 'image'
-      ? node.content.slice(1)
-      : node.content;
-  return {
-    ...node,
-    content: children.map((child) => {
-      if (child.type !== 'image') {
-        return imagesAsCaptions(child);
-      }
-      const caption = typeof child.attrs?.caption === 'string' ? child.attrs.caption : '';
-      return caption
-        ? { type: 'paragraph', content: [{ type: 'text', text: caption }] }
-        : { type: 'paragraph' };
-    }),
-  };
-};
-
 const read = (name: string, ext: string): string =>
   readFileSync(join(DIR, `${name}.${ext}`), 'utf8');
 
 describe('parseRichTextMarkdown — диалект сервера', () => {
   it.each(pairs)('%s', (name) => {
-    const want = imagesAsCaptions(JSON.parse(read(name, 'json')) as RichTextJSON);
+    const want = JSON.parse(read(name, 'json')) as RichTextJSON;
     expect(withTaskKeys(parse(read(name, 'md')))).toEqual(want);
   });
 });
@@ -132,6 +102,27 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     expect(parse('до ![подпись](attachment:9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d) после')).toEqual(
       doc(p(text('до подпись после'))),
     );
+  });
+
+  // Вложение — узлом только если потребитель его знает (ревью ambt#283): чужой
+  // id сервер отвергает. Иначе подпись, без подписи — сам адрес.
+  it('keeps an attachment image only for a known attachment of this page', () => {
+    const id = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+    const known = (value: string) => value === id;
+    expect(
+      parseRichTextMarkdown(`![Схема](attachment:${id} "small")`, { knowsAttachment: known }),
+    ).toEqual(
+      doc({ type: 'image', attrs: { attachmentId: id, width: 'small', caption: 'Схема' } }),
+    );
+    const other = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+    expect(
+      parseRichTextMarkdown(`![Схема](attachment:${other})`, { knowsAttachment: known }),
+    ).toEqual(doc(p(text('Схема'))));
+    expect(parseRichTextMarkdown(`![](attachment:${other})`, { knowsAttachment: known })).toEqual(
+      doc(p(text(`attachment:${other}`))),
+    );
+    // Профиль tracker: функции нет — картинки нет.
+    expect(parseRichTextMarkdown(`![Схема](attachment:${id})`)).toEqual(doc(p(text('Схема'))));
   });
 
   it('drops a link that is not http(s) or too long, and a link title', () => {

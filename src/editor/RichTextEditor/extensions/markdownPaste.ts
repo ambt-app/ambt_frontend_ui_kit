@@ -8,7 +8,7 @@ import {
   type RichTextJSON,
   type RichTextProfile,
 } from '../../../core/RichText';
-import { isPlainClipboardHtml, looksLikeMarkdown } from '../markdown/detect';
+import { isMarkdownTooDeep, isPlainClipboardHtml, looksLikeMarkdown } from '../markdown/detect';
 import { parseRichTextMarkdown } from '../markdown/parse';
 import { cleanFragment } from './sanitize';
 
@@ -47,6 +47,8 @@ export interface RichTextMarkdownPasteOptions {
   profile: RichTextProfile;
   /** Знает ли потребитель человека — `resolvePerson`; читается на каждой вставке. */
   knowsPerson: (id: string) => boolean;
+  /** Знает ли потребитель вложение этой страницы — `resolveImage`; только `wiki`. */
+  knowsAttachment: (id: string) => boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export interface RichTextMarkdownPasteOptions {
 export const createRichTextMarkdownPaste = ({
   profile,
   knowsPerson,
+  knowsAttachment,
 }: RichTextMarkdownPasteOptions) =>
   Extension.create({
     name: 'richTextMarkdownPaste',
@@ -75,7 +78,13 @@ export const createRichTextMarkdownPaste = ({
       const parse = (text: string, inlineOnly: boolean): Slice | null => {
         let fragment: Fragment;
         try {
-          const node = schema.nodeFromJSON(parseRichTextMarkdown(text, { knowsPerson }));
+          const node = schema.nodeFromJSON(
+            parseRichTextMarkdown(text, {
+              knowsPerson,
+              // В `tracker` узла `image` нет: картинка — текст подписи (ADR-078, р. 2).
+              knowsAttachment: profile === 'wiki' ? knowsAttachment : undefined,
+            }),
+          );
           node.check();
           fragment = cleanFragment(node.content, schema, false);
         } catch {
@@ -111,7 +120,9 @@ export const createRichTextMarkdownPaste = ({
                 '$anchorCell' in selection ||
                 $from.parent.type.spec.code === true ||
                 !isPlainClipboardHtml(data?.getData('text/html') ?? '') ||
-                !looksLikeMarkdown(text)
+                !looksLikeMarkdown(text) ||
+                // Глубже предела — простой текст, не вызывая разборщик (как сервер).
+                isMarkdownTooDeep(text)
               ) {
                 return false;
               }

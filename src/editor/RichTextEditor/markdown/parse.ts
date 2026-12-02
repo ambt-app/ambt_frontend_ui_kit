@@ -29,6 +29,8 @@ const MENTION = /^@\[([0-9a-f-]{36})\]/;
 const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 const TASK_PREFIX = /^\[([ xX])\](?:[ \t]+|$)/;
 const BREAK_TAG = /^<br\s*\/?>$/i;
+const ATTACHMENT = 'attachment:';
+const CAPTION_MAX = 300;
 
 export interface RichTextMarkdownOptions {
   /**
@@ -38,6 +40,13 @@ export interface RichTextMarkdownOptions {
    * документа.
    */
   knowsPerson?: (id: string) => boolean;
+  /**
+   * Знает ли потребитель вложение этой страницы (`resolveImage`). Только тогда
+   * `![подпись](attachment:<uuid>)`, стоящая одна в абзаце, становится узлом
+   * `image`: чужой id сервер отвергает, и сохранение сорвалось бы целиком. Без
+   * функции (профиль `tracker`) картинки нет вовсе.
+   */
+  knowsAttachment?: (id: string) => boolean;
 }
 
 type Mark = NonNullable<RichTextJSON['marks']>[number];
@@ -197,14 +206,15 @@ const convertInline = (
         break;
       }
       case 'image': {
-        const src = token.attrGet('src') ?? '';
+        const src = String(token.attrGet('src') ?? '');
         const caption = altText(token.children ?? []).trim();
         if (isRichTextLinkHref(src) && !inLink()) {
           // Внешняя картинка — ссылка: текст — подпись, без подписи — адрес.
           out.push(text(caption || src, withMark(marks, { type: 'link', attrs: { href: src } })));
-        } else if (caption) {
-          // `attachment:` сервер принял бы только как вложение этой же страницы.
-          out.push(text(caption, marks));
+        } else {
+          // Картинку внутри текста, чужое вложение и прочие адреса сервер не
+          // примет: остаётся подпись, без подписи — сам адрес, а не пустота.
+          out.push(text(caption || src, marks));
         }
         break;
       }
@@ -267,6 +277,35 @@ const lines = (value: string): RichTextJSON[] => {
   return out;
 };
 
+/**
+ * Картинка вложения, стоящая одна в абзаце, — узел `image`, как у сервера
+ * (`soleImage`): title `"small"` — ширина «Меньше». Только если потребитель
+ * знает вложение этой страницы; иначе — `null`, и абзац разбирается текстом.
+ */
+const soleAttachmentImage = (
+  children: readonly Token[],
+  { knowsAttachment }: RichTextMarkdownOptions,
+): RichTextJSON | null => {
+  const [token, ...rest] = children;
+  if (!knowsAttachment || !token || token.type !== 'image' || rest.length > 0) {
+    return null;
+  }
+  const src = String(token.attrGet('src') ?? '');
+  const id = src.startsWith(ATTACHMENT) ? src.slice(ATTACHMENT.length) : '';
+  const caption = altText(token.children ?? []);
+  if (!UUID.test(id) || [...caption].length > CAPTION_MAX || !knowsAttachment(id)) {
+    return null;
+  }
+  return {
+    type: 'image',
+    attrs: {
+      attachmentId: id,
+      width: String(token.attrGet('title') ?? '') === 'small' ? 'small' : 'full',
+      caption: caption || null,
+    },
+  };
+};
+
 /** Узел и его закрывающий токен: блоки между ними — содержимое. */
 const findClose = (tokens: readonly Token[], from: number): number => {
   let level = 0;
@@ -324,7 +363,8 @@ const convertBlocks = (
     switch (token.type) {
       case 'paragraph_open': {
         const inline = tokens[i + 1];
-        out.push(paragraph(convertInline(inline?.children ?? [], options)));
+        const image = soleAttachmentImage(inline?.children ?? [], options);
+        out.push(image ?? paragraph(convertInline(inline?.children ?? [], options)));
         i = findClose(tokens, i) + 1;
         continue;
       }
