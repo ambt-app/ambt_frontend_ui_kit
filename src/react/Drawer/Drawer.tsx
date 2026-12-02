@@ -43,8 +43,8 @@ const EXIT_FALLBACK_MS = 600;
  *
  * Слой монтируется порталом в `document.body` (или в `container`): `fixed` внутри
  * предка со стеклом (`backdrop-filter`) или `transform` отсчитывался бы от этого
- * предка, а не от окна (AMBT-326, AMBT-327). При открытой модалке — в неё: вне
- * верхнего слоя шторка была бы инертной (`resolveDrawerContainer`).
+ * предка, а не от окна (AMBT-326, AMBT-327). Шторка внутри `<dialog>` — в него:
+ * вне верхнего слоя она была бы инертной (`resolveDrawerContainer`).
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -70,7 +70,7 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   const [mounted, setMounted] = useState(open);
   /**
    * Куда монтировать слой без `container`: `<dialog>`, внутри которого шторка
-   * стоит, открытая модалка или `body` (`resolveDrawerContainer`). Выбирается
+   * стоит, иначе `body` (`resolveDrawerContainer`). Выбирается
    * после коммита открытия — по якорю на месте шторки, — а не при каждой
    * отрисовке: посреди показа слой не переезжает.
    */

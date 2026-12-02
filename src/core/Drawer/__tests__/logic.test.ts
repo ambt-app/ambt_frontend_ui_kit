@@ -254,24 +254,13 @@ describe('resolveDrawerContainer', () => {
     expect(resolveDrawerContainer(anchor)).toBe(dialog);
   });
 
-  it('is the body without an open modal', () => {
-    document.body.append(document.createElement('dialog'));
+  // Шторку вне диалога в открытую модалку не переносим (ревью #143): закрывшись,
+  // модалка спрятала бы её с собой при `open === true`.
+  it('is the body outside a dialog, even with an open modal', () => {
+    modal();
+    const anchor = document.createElement('template');
+    document.body.append(anchor);
+    expect(resolveDrawerContainer(anchor)).toBe(document.body);
     expect(resolveDrawerContainer()).toBe(document.body);
-  });
-
-  it('is the open modal dialog', () => {
-    const dialog = modal();
-    expect(resolveDrawerContainer()).toBe(dialog);
-  });
-
-  it('prefers the modal that holds the focus, then the last one', () => {
-    const first = modal();
-    const second = modal();
-    expect(resolveDrawerContainer()).toBe(second);
-
-    const button = document.createElement('button');
-    first.append(button);
-    button.focus();
-    expect(resolveDrawerContainer()).toBe(first);
   });
 });

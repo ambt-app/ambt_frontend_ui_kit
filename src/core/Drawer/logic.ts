@@ -79,39 +79,23 @@ export const hasModalDialogOpen = (): boolean => {
 };
 
 /**
- * Куда по умолчанию монтировать слой шторки (AMBT-327).
+ * Куда по умолчанию монтировать слой шторки (AMBT-327): в `<dialog>`, внутри
+ * которого шторка стоит в документе (`anchor` — её узел на месте), иначе в
+ * `document.body`.
  *
  * Портал в `body` выносит слой из предка со стеклом или `transform`, но при
- * открытой модалке всё вне верхнего слоя инертно. Поэтому по порядку:
+ * открытой модалке всё вне верхнего слоя инертно, и шторка из `Modal` не
+ * принимала бы ввода. Правило по строению, а не по состоянию: модалка, открытая
+ * тем же обновлением, что и шторка, зовёт `showModal()` позже, и `:modal` её в
+ * этот момент ещё не видит (ревью #143). Тот же приём у `Popover`
+ * (`resolveSelectDropdownTarget`).
  *
- * 1. `<dialog>`, внутри которого шторка стоит в документе (`anchor` — её узел на
- *    месте). Правило по строению, а не по состоянию: модалка, открытая в том же
- *    обновлении, что и шторка, зовёт `showModal()` позже, и `:modal` её в этот
- *    момент ещё не видит (ревью #143). Так шторка остаётся там, где жила до
- *    портала. Тот же приём у `Popover` (`resolveSelectDropdownTarget`).
- * 2. Открытый модальный `<dialog>`, где фокус, иначе последний в документе:
- *    шторка открыта из модалки, но стоит вне её.
- * 3. `document.body`.
- *
- * Читается при открытии шторки; посреди показа слой не переезжает.
+ * Шторку вне диалога в открытую модалку не переносим (ревью #143): модалка,
+ * закрывшись, спрятала бы её с собой при `open === true`, без `onExited`. До
+ * портала такая шторка так же жила вне верхнего слоя — поведение прежнее.
  */
-export const resolveDrawerContainer = (anchor?: Node | null): HTMLElement => {
-  const own = anchor?.parentElement?.closest('dialog');
-  if (own) {
-    return own;
-  }
-  const isModal = (dialog: Element): boolean => {
-    try {
-      return dialog.matches(':modal');
-    } catch {
-      // Движок без `:modal` — модалок не видим, как и `hasModalDialogOpen`.
-      return false;
-    }
-  };
-  const modals = Array.from(document.querySelectorAll('dialog')).filter(isModal);
-  const active = document.activeElement;
-  return modals.find((dialog) => dialog.contains(active)) ?? modals.at(-1) ?? document.body;
-};
+export const resolveDrawerContainer = (anchor?: Node | null): HTMLElement =>
+  anchor?.parentElement?.closest('dialog') ?? document.body;
 
 /**
  * Играет ли элемент кадры прямо сейчас.
