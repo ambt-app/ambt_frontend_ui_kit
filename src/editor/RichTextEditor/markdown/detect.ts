@@ -48,9 +48,11 @@ export const looksLikeMarkdown = (text: string): boolean => {
 };
 
 /**
- * Элементы HTML «без разметки»: так кладут в буфер VS Code и терминалы — текст
- * в `div`/`span` со стилями, рядом с тем же `text/plain`. Такой HTML ничего не
- * добавляет к тексту, и разбирать нужно текст.
+ * Элементы HTML «без разметки»: так кладёт в буфер VS Code — текст в
+ * `div`/`span` со стилями, рядом с тем же `text/plain`. Такой HTML ничего не
+ * добавляет к тексту, и разбирать нужно текст. `pre` и `code` сюда не входят:
+ * блок кода, скопированный из редактора, должен остаться блоком кода (ревью
+ * ambt#283).
  */
 const PLAIN_ELEMENTS = new Set([
   'html',
@@ -61,12 +63,10 @@ const PLAIN_ELEMENTS = new Set([
   'title',
   'div',
   'span',
-  'pre',
-  'code',
   'br',
 ]);
 
-/** Нет HTML или в нём только элементы без разметки. */
+/** Нет HTML или в нём только элементы без разметки и это не копия из редактора. */
 export const isPlainClipboardHtml = (html: string): boolean => {
   if (!html.trim()) {
     return true;
@@ -75,6 +75,10 @@ export const isPlainClipboardHtml = (html: string): boolean => {
     return false;
   }
   const parsed = new DOMParser().parseFromString(html, 'text/html');
+  // Копия из редактора ProseMirror — всегда прежний путь через HTML.
+  if (parsed.querySelector('[data-pm-slice]')) {
+    return false;
+  }
   for (const element of Array.from(parsed.querySelectorAll('*'))) {
     if (!PLAIN_ELEMENTS.has(element.localName)) {
       return false;

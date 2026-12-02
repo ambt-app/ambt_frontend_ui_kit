@@ -201,8 +201,55 @@ describe('markdown paste', () => {
     });
     blocks.commands.setTextSelection(1);
     paste(blocks, '- a\n- b');
-    expect(types(blocks)[0]).toBe('heading');
-    expect(types(blocks)).not.toContain('bulletList');
+    // Блоки в заголовок не встают: простой текст одной строкой (ревью ambt#283).
+    expect(json(blocks).content).toEqual([
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: '- a - b' }] },
+    ]);
+  });
+
+  it('pastes blocks into a table cell as one line of plain text', () => {
+    const cell = (type: string, text?: string) => ({
+      type,
+      attrs: { colspan: 1, rowspan: 1, colwidth: null },
+      content: [
+        text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' },
+      ],
+    });
+    const editor = create({
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [
+            { type: 'tableRow', content: [cell('tableHeader', 'h')] },
+            { type: 'tableRow', content: [cell('tableCell')] },
+          ],
+        },
+      ],
+    });
+    // Позиция внутри абзаца второй ячейки.
+    let inside = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'tableCell') {
+        inside = pos + 2;
+      }
+    });
+    editor.commands.setTextSelection(inside);
+    paste(editor, '# Заголовок\n\n- раз\n- два');
+    const row = json(editor).content?.[0]?.content?.[1];
+    expect(row?.content?.[0]?.content).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: '# Заголовок - раз - два' }] },
+    ]);
+  });
+
+  it('keeps a code block copied from the editor a code block', () => {
+    const editor = create();
+    paste(
+      editor,
+      '# не заголовок',
+      '<pre data-pm-slice="0 0 []"><code># не заголовок</code></pre>',
+    );
+    expect(types(editor)).toEqual(['codeBlock']);
   });
 
   it('merges a single pasted paragraph into the paragraph at the caret', () => {

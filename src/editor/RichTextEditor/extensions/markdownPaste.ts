@@ -10,7 +10,7 @@ import {
 } from '../../../core/RichText';
 import { isMarkdownTooDeep, isPlainClipboardHtml, looksLikeMarkdown } from '../markdown/detect';
 import { parseRichTextMarkdown } from '../markdown/parse';
-import { cleanFragment } from './sanitize';
+import { cleanFragment, cleanText } from './sanitize';
 
 const CELLS = new Set(['tableCell', 'tableHeader']);
 
@@ -120,15 +120,22 @@ export const createRichTextMarkdownPaste = ({
                 '$anchorCell' in selection ||
                 $from.parent.type.spec.code === true ||
                 !isPlainClipboardHtml(data?.getData('text/html') ?? '') ||
-                !looksLikeMarkdown(text) ||
-                // Глубже предела — простой текст, не вызывая разборщик (как сервер).
-                isMarkdownTooDeep(text)
+                !looksLikeMarkdown(text)
               ) {
                 return false;
               }
-              const parsed = parse(text, inlineOnlyAt($from));
+              const inlineOnly = inlineOnlyAt($from);
+              // Глубже предела — простой текст, не вызывая разборщик (как сервер).
+              const parsed = isMarkdownTooDeep(text) ? null : parse(text, inlineOnly);
               if (!parsed) {
-                return false;
+                if (!inlineOnly) {
+                  return false;
+                }
+                // Ячейка и заголовок — одна строка: откат в простой текст сворачивает
+                // переносы в пробел, жёсткого переноса там нет (ревью ambt#283).
+                const line = cleanText(text.replace(/[ \t]*(?:\r\n?|\n)+[ \t]*/g, ' '), false);
+                view.dispatch(view.state.tr.insertText(line).scrollIntoView());
+                return true;
               }
 
               // Шаг 1 — сырой текст отдельным шагом истории.

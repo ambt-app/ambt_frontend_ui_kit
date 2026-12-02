@@ -54,7 +54,6 @@ describe('isPlainClipboardHtml', () => {
         '<meta charset="utf-8"><div style="color: #ccc;"><div><span style="color:#569cd6;">#</span><span> a</span></div><br></div>',
       ),
     ).toBe(true);
-    expect(isPlainClipboardHtml('<pre><code>x</code></pre>')).toBe(true);
   });
 
   it('treats HTML with markup as rich', () => {
@@ -62,6 +61,9 @@ describe('isPlainClipboardHtml', () => {
     expect(isPlainClipboardHtml('<div><b>a</b></div>')).toBe(false);
     expect(isPlainClipboardHtml('<span><a href="https://a.example">a</a></span>')).toBe(false);
     expect(isPlainClipboardHtml('<p data-pm-slice="1 1 []">a</p>')).toBe(false);
+    // Блок кода (из редактора или откуда угодно) — разметка: остаётся блоком кода.
+    expect(isPlainClipboardHtml('<pre><code>x</code></pre>')).toBe(false);
+    expect(isPlainClipboardHtml('<div data-pm-slice="0 0 []"><span>x</span></div>')).toBe(false);
   });
 });
 
