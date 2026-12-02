@@ -202,6 +202,90 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     );
   });
 
+  // Ревью kit#144: голый `|` в коде ячейки по GFM делит ячейку раньше кода —
+  // код рвался, а ячейки сверх заголовка пропадали. Вставка экранирует его за
+  // автора; вне таблицы и в ограде код не трогается.
+  it('keeps code with a bare pipe whole inside a table cell', () => {
+    const cell = (type: string, content: RichTextJSON[]): RichTextJSON => ({
+      type,
+      attrs: { colspan: 1, rowspan: 1, colwidth: null },
+      content: [p(...content)],
+    });
+    expect(parse('| a | b | c |\n| --- | --- | --- |\n| 1 | `x|y` | 2 |')).toEqual(
+      doc({
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [
+              cell('tableHeader', [text('a')]),
+              cell('tableHeader', [text('b')]),
+              cell('tableHeader', [text('c')]),
+            ],
+          },
+          {
+            type: 'tableRow',
+            content: [
+              cell('tableCell', [text('1')]),
+              cell('tableCell', [text('x|y', [{ type: 'code' }])]),
+              cell('tableCell', [text('2')]),
+            ],
+          },
+        ],
+      }),
+    );
+    expect(parse('вне таблицы `a|b` и `c\\|d`')).toEqual(
+      doc(
+        p(
+          text('вне таблицы '),
+          text('a|b', [{ type: 'code' }]),
+          text(' и '),
+          text('c\\|d', [{ type: 'code' }]),
+        ),
+      ),
+    );
+    expect(parse('```\n| a |\n| --- |\n| `x|y` |\n```')).toEqual(
+      doc({
+        type: 'codeBlock',
+        attrs: { language: null },
+        content: [text('| a |\n| --- |\n| `x|y` |')],
+      }),
+    );
+  });
+
+  // Ревью kit#144: в пункте чек-листа только абзацы — картинка и черта
+  // становятся абзацами, а не пропадают.
+  it('keeps an image and a rule inside a checklist item as paragraphs', () => {
+    const id = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+    const known = { knowsAttachment: () => true };
+    expect(
+      parseRichTextMarkdown(`- [ ] шаг\n\n  ![схема](attachment:${id})\n\n  ---`, known),
+    ).toEqual(
+      doc({
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { checked: false },
+            content: [p(text('шаг')), p(text('схема')), p(text('---'))],
+          },
+        ],
+      }),
+    );
+    expect(parseRichTextMarkdown(`- [x] шаг\n\n  ![](attachment:${id})`, known)).toEqual(
+      doc({
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { checked: true },
+            content: [p(text('шаг')), p(text(`attachment:${id}`))],
+          },
+        ],
+      }),
+    );
+  });
+
   it('keeps a mention of an unknown person as text', () => {
     const id = '0b8f1c2e-5d4a-4c1e-9f3a-2b7c6d8e9f01';
     expect(parseRichTextMarkdown(`привет @[${id}]`, { knowsPerson: () => false })).toEqual(

@@ -326,6 +326,14 @@ const flattenToParagraphs = (blocks: RichTextJSON[]): RichTextJSON[] => {
       out.push(paragraph(block.content ?? []));
     } else if (block.type === 'codeBlock') {
       out.push(paragraph(lines(block.content?.[0]?.text ?? '')));
+    } else if (block.type === 'image') {
+      // Картинка — подпись, без подписи — сам адрес (ревью kit#144).
+      const caption = typeof block.attrs?.caption === 'string' ? block.attrs.caption : '';
+      out.push(
+        paragraph([{ type: 'text', text: caption || `${ATTACHMENT}${block.attrs?.attachmentId}` }]),
+      );
+    } else if (block.type === 'horizontalRule') {
+      out.push(paragraph([{ type: 'text', text: '---' }]));
     } else if (block.content) {
       out.push(...flattenToParagraphs(block.content));
     }
@@ -499,12 +507,94 @@ const convertTable = (inner: readonly Token[], options: RichTextMarkdownOptions)
  * Разобрать Markdown в документ. Результат — JSON схемы до проверки: дальше
  * его проводят через схему редактора, `cleanFragment` и профиль.
  */
+const DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
+
+/** Строка таблицы: `|` внутри серии обратных кавычек экранировать, если он не экранирован. */
+const escapePipesInCode = (line: string): string => {
+  let out = '';
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] === '\\') {
+      out += line.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (line[i] !== '`') {
+      out += line[i];
+      i += 1;
+      continue;
+    }
+    let run = 0;
+    while (line[i + run] === '`') {
+      run += 1;
+    }
+    const fence = '`'.repeat(run);
+    // Закрывающая серия той же длины, не часть более длинной.
+    let close = line.indexOf(fence, i + run);
+    while (close !== -1 && (line[close + run] === '`' || line[close - 1] === '`')) {
+      close = line.indexOf(fence, close + 1);
+    }
+    if (close === -1) {
+      out += fence;
+      i += run;
+      continue;
+    }
+    // `\|` оставить как есть, голый `|` — экранировать.
+    const code = line
+      .slice(i + run, close)
+      .replace(/\\?\|/g, (pipe) => (pipe.length === 2 ? pipe : '\\|'));
+    out += fence + code + fence;
+    i = close + run;
+  }
+  return out;
+};
+
+/**
+ * Неэкранированный `|` внутри кода в строке таблицы. По GFM он делит ячейку
+ * раньше разбора кода: код рвётся, а ячейки сверх заголовка отбрасываются —
+ * хвост строки пропадал бы молча. Сервер такую ячейку отвергает (`pipeInCodeSpan`,
+ * «пишите `\|`»); вставка делает за автора то, что он и имел в виду: экранирует
+ * `|` в коде строк таблицы, и код остаётся целым (ревью kit#144).
+ */
+const escapeTablePipesInCode = (source: string): string => {
+  const rows = source.split('\n');
+  let inTable = false;
+  let fence: string | null = null;
+  return rows
+    .map((line, index) => {
+      const open = FENCE_LINE.exec(line)?.[1];
+      if (fence !== null) {
+        if (open !== undefined && open[0] === fence[0] && open.length >= fence.length) {
+          fence = null;
+        }
+        return line;
+      }
+      if (open !== undefined) {
+        fence = open;
+        inTable = false;
+        return line;
+      }
+      if (line.trim() === '') {
+        inTable = false;
+        return line;
+      }
+      // Шапка таблицы — строка с `|`, за которой идёт строка-разделитель.
+      const next = rows[index + 1] ?? '';
+      if (!inTable && line.includes('|') && DELIMITER_ROW.test(next) && next.includes('-')) {
+        inTable = true;
+      }
+      return inTable && line.includes('`') ? escapePipesInCode(line) : line;
+    })
+    .join('\n');
+};
+
 export const parseRichTextMarkdown = (
   source: string,
   options: RichTextMarkdownOptions = {},
 ): RichTextJSON => {
   parser ??= createParser();
-  const tokens = parser.parse(source.replace(/\r\n?/g, '\n'), {});
+  const tokens = parser.parse(escapeTablePipesInCode(source.replace(/\r\n?/g, '\n')), {});
   const content = convertBlocks(tokens, options);
   return content.length > 0 ? { type: 'doc', content } : { type: 'doc', content: [paragraph([])] };
 };
