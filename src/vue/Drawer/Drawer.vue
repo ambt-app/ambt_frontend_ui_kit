@@ -35,6 +35,10 @@ import type { DrawerProps } from './model/types';
  */
 const EXIT_FALLBACK_MS = 600;
 
+// Атрибуты потребителя — на слой, а не на `Teleport`: у телепорта своего узла
+// нет, и сквозные `class`/`data-*` пропали бы с предупреждением.
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<DrawerProps>();
 const emit = defineEmits<{
   /** Просьба закрыть: Esc, щелчок по затемнению или кнопка «Закрыть». */
@@ -295,31 +299,68 @@ onBeforeUnmount(() => {
     `click` один сказал бы «да» и на щелчке, начатом внутри панели (см.
     `onLayerMouseDown`).
   -->
-  <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
-  <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
-  <div v-if="mounted" :class="view.className" @mousedown="onLayerMouseDown" @click="onLayerClick">
-    <!-- Имя панели — видимый заголовок; с полем в слоте `heading` — строка
+  <!-- Слой — в `body` (или `container`): `fixed` внутри предка со стеклом
+       (`backdrop-filter`) или `transform` отсчитывался бы от предка, а не от окна
+       (AMBT-326, AMBT-327). `v-if` на самом `Teleport`: цель ищется при открытии,
+       и узел, появившийся после монтирования шторки, находится (ревью #143). -->
+  <Teleport v-if="mounted" :to="container ?? 'body'">
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
+    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
+    <div
+      v-bind="$attrs"
+      :class="view.className"
+      @mousedown="onLayerMouseDown"
+      @click="onLayerClick"
+    >
+      <!-- Имя панели — видимый заголовок; с полем в слоте `heading` — строка
          `title`: иначе шторка переименовывалась бы на каждый набранный символ. -->
-    <!-- Диалог ролью, а не элементом (ADR-030, решение 1), с именем (WK-03.4).
+      <!-- Диалог ролью, а не элементом (ADR-030, решение 1), с именем (WK-03.4).
          Без `aria-modal` и без круга Tab: шторка фокус не запирает (ADR-013,
          решение 2; ADR-027) — рейл хоста рядом с затемнением остаётся доступен. -->
-    <section
-      ref="panelRef"
-      :class="view.panelClassName"
-      role="dialog"
-      tabindex="-1"
-      :aria-labelledby="view.labelledByHeading ? titleId : undefined"
-      :aria-label="view.labelledByHeading ? undefined : title"
-      :aria-describedby="subtitle ? subtitleId : undefined"
-      @animationend="onPanelAnimationEnd"
-    >
-      <div :class="view.headerClassName">
-        <!-- С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю
+      <section
+        ref="panelRef"
+        :class="view.panelClassName"
+        role="dialog"
+        tabindex="-1"
+        :aria-labelledby="view.labelledByHeading ? titleId : undefined"
+        :aria-label="view.labelledByHeading ? undefined : title"
+        :aria-describedby="subtitle ? subtitleId : undefined"
+        @animationend="onPanelAnimationEnd"
+      >
+        <div :class="view.headerClassName">
+          <!-- С overline «Закрыть ✕» встаёт в его ряд, а заголовок — под ряд на всю
              ширину (прототип :1084–1099); без него — справа от колонки имени,
              как у шторки «Организация» (:823). Кнопка одна, меняется место. -->
-        <div v-if="view.showOverline" :class="view.overlineClassName">
-          <slot name="overline" />
+          <div v-if="view.showOverline" :class="view.overlineClassName">
+            <slot name="overline" />
+            <button
+              type="button"
+              :class="view.closeClassName"
+              :aria-label="closeAriaLabel"
+              @click="emit('close')"
+            >
+              {{ closeLabel }} <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+          <div :class="view.infoClassName">
+            <!-- С полем в слоте `heading` заголовок — `div` с ролью heading того же
+               уровня, а не `h2`: у `h2` модель содержимого только фразовая, а поле
+               правки несёт блочные узлы (корень InlineEdit, подсказка). -->
+            <!-- biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же -->
+            <div
+              v-if="!view.labelledByHeading"
+              :id="titleId"
+              :class="view.titleClassName"
+              role="heading"
+              aria-level="2"
+            >
+              <slot name="heading" />
+            </div>
+            <h2 v-else :id="titleId" :class="view.titleClassName">{{ title }}</h2>
+            <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
+          </div>
           <button
+            v-if="!view.showOverline"
             type="button"
             :class="view.closeClassName"
             :aria-label="closeAriaLabel"
@@ -328,49 +369,23 @@ onBeforeUnmount(() => {
             {{ closeLabel }} <span aria-hidden="true">✕</span>
           </button>
         </div>
-        <div :class="view.infoClassName">
-          <!-- С полем в слоте `heading` заголовок — `div` с ролью heading того же
-               уровня, а не `h2`: у `h2` модель содержимого только фразовая, а поле
-               правки несёт блочные узлы (корень InlineEdit, подсказка). -->
-          <!-- biome-ignore lint/a11y/useSemanticElements: `h2` не может содержать блочное поле правки, роль и уровень те же -->
-          <div
-            v-if="!view.labelledByHeading"
-            :id="titleId"
-            :class="view.titleClassName"
-            role="heading"
-            aria-level="2"
-          >
-            <slot name="heading" />
-          </div>
-          <h2 v-else :id="titleId" :class="view.titleClassName">{{ title }}</h2>
-          <p v-if="subtitle" :id="subtitleId" :class="view.subtitleClassName">{{ subtitle }}</p>
+
+        <div :class="view.bodyClassName">
+          <slot />
         </div>
-        <button
-          v-if="!view.showOverline"
-          type="button"
-          :class="view.closeClassName"
-          :aria-label="closeAriaLabel"
-          @click="emit('close')"
-        >
-          {{ closeLabel }} <span aria-hidden="true">✕</span>
-        </button>
-      </div>
 
-      <div :class="view.bodyClassName">
-        <slot />
-      </div>
-
-      <!-- Подвал — после тела и вне его прокрутки: прибит к низу панели.
+        <!-- Подвал — после тела и вне его прокрутки: прибит к низу панели.
            [левая группа][распорка][кнопки] — ряд прототипа (:1133–1138). -->
-      <div v-if="view.showActions" :class="view.actionsClassName">
-        <template v-if="view.showActionsStart">
-          <div :class="view.actionsStartClassName">
-            <slot name="actions-start" />
-          </div>
-          <span :class="view.actionsSpacerClassName" />
-        </template>
-        <slot name="actions" />
-      </div>
-    </section>
-  </div>
+        <div v-if="view.showActions" :class="view.actionsClassName">
+          <template v-if="view.showActionsStart">
+            <div :class="view.actionsStartClassName">
+              <slot name="actions-start" />
+            </div>
+            <span :class="view.actionsSpacerClassName" />
+          </template>
+          <slot name="actions" />
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>
