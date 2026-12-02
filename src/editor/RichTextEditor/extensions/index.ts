@@ -7,6 +7,7 @@ import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
 import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
+import { createRichTextMarkdownPaste } from './markdownPaste';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
 import { RichTextPageRef } from './pageRef';
 import { createRichTextPageSuggest, type RichTextPageSuggestBridge } from './pageSuggest';
@@ -74,6 +75,18 @@ export interface RichTextExtensionsInput {
    * вводе; `undefined` — ссылки остаются ссылками.
    */
   entityLinkOrigin?: () => string | undefined;
+  /**
+   * Знает ли потребитель человека (`resolvePerson`): `@[uuid]` во вставке
+   * Markdown становится упоминанием только тогда (ADR-067, решение 6, «Обновлено
+   * 2026-12-02»). Читается на каждой вставке.
+   */
+  knowsPerson?: (id: string) => boolean;
+  /**
+   * Знает ли потребитель вложение этой страницы (`resolveImage`):
+   * `![подпись](attachment:<uuid>)` во вставке Markdown становится картинкой
+   * только тогда. Только профиль `wiki`; читается на каждой вставке.
+   */
+  knowsAttachment?: (id: string) => boolean;
 }
 
 export const createRichTextExtensions = ({
@@ -90,6 +103,8 @@ export const createRichTextExtensions = ({
   tableLock = { current: null },
   cellMenu = { current: null },
   entityLinkOrigin = () => undefined,
+  knowsPerson = () => false,
+  knowsAttachment = () => false,
 }: RichTextExtensionsInput): Extensions => [
   StarterKit.configure({
     underline: false,
@@ -123,6 +138,9 @@ export const createRichTextExtensions = ({
   // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
   createRichTextEntityLinks(entityLinkOrigin),
   RichTextSanitize,
+  // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
+  // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
+  createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),
   createRichTextSlash(slash),
   // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
   // подсказка узла — и без неё (WK-21.5); только в правке.

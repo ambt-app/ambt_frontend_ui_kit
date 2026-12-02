@@ -63,7 +63,7 @@ const normalizeTable = (table: PMNode, schema: Schema): PMNode[] => {
   return [table.type.create(null, rebuilt)];
 };
 
-const cleanFragment = (fragment: Fragment, schema: Schema, inCode: boolean): Fragment => {
+export const cleanFragment = (fragment: Fragment, schema: Schema, inCode: boolean): Fragment => {
   const nodes: PMNode[] = [];
   fragment.forEach((node) => {
     if (node.isText) {

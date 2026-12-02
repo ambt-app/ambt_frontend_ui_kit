@@ -1,0 +1,49 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "См. "
+        },
+        {
+          "type": "taskRef",
+          "attrs": {
+            "key": "DEV-12"
+          }
+        },
+        {
+          "type": "text",
+          "text": ", "
+        },
+        {
+          "type": "taskRef",
+          "attrs": {
+            "key": "OPS2-1"
+          },
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " и "
+        },
+        {
+          "type": "taskRef",
+          "attrs": {
+            "key": "AB-123456789012345678"
+          }
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    }
+  ]
+}
