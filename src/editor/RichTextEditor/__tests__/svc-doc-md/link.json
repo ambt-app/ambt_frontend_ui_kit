@@ -1,0 +1,46 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Читай "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/docs?a=1&b=2"
+              }
+            }
+          ],
+          "text": "документацию"
+        },
+        {
+          "type": "text",
+          "text": " и "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://ru.wikipedia.org/wiki/Тест_(значения)"
+              }
+            }
+          ],
+          "text": "ссылку (со скобками)"
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    }
+  ]
+}

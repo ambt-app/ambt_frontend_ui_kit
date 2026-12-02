@@ -214,6 +214,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onDropFiles: dropFiles,
     emptyHints,
     entityLinkOrigin,
+    resolvePerson,
   });
   latest.current = {
     uploadImage,
@@ -233,6 +234,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onDropFiles: dropFiles,
     emptyHints,
     entityLinkOrigin,
+    resolvePerson,
   };
 
   // Подсказки TipTap живут в плагинах, их состояние — здесь.
@@ -332,6 +334,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         tableLock,
         cellMenu,
         entityLinkOrigin: () => latest.current.entityLinkOrigin,
+        knowsPerson: (id) => latest.current.resolvePerson?.(id) != null,
       }),
     // `profile` — из `useState` и не меняется: схема собирается один раз.
     [profile],
