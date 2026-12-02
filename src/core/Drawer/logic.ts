@@ -79,6 +79,30 @@ export const hasModalDialogOpen = (): boolean => {
 };
 
 /**
+ * Куда по умолчанию монтировать слой шторки (AMBT-327): в открытый модальный
+ * `<dialog>`, если он есть, иначе в `document.body`.
+ *
+ * Портал в `body` выносит слой из предка со стеклом или `transform`, но при
+ * открытой модалке всё вне верхнего слоя инертно: шторка, открытая из `Modal`,
+ * в `body` не принимала бы ни мыши, ни клавиатуры. До портала она жила внутри
+ * диалога — так и остаётся. Из нескольких модальных — тот, где фокус, иначе
+ * последний в документе. Читается при открытии шторки.
+ */
+export const resolveDrawerContainer = (): HTMLElement => {
+  const isModal = (dialog: Element): boolean => {
+    try {
+      return dialog.matches(':modal');
+    } catch {
+      // Движок без `:modal` — модалок не видим, как и `hasModalDialogOpen`.
+      return false;
+    }
+  };
+  const modals = Array.from(document.querySelectorAll('dialog')).filter(isModal);
+  const active = document.activeElement;
+  return modals.find((dialog) => dialog.contains(active)) ?? modals.at(-1) ?? document.body;
+};
+
+/**
  * Играет ли элемент кадры прямо сейчас.
  *
  * Читать нужно с УЖЕ применённым классом выхода: до него `animationName` вернёт

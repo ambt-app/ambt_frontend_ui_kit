@@ -3,6 +3,7 @@ import { drawerClassNames } from '../classNames';
 import {
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerContainer,
   resolveDrawerFocusReturn,
   resolveDrawerView,
   returnDrawerFocus,
@@ -221,5 +222,46 @@ describe('returnDrawerFocus', () => {
     page.removeAttribute('inert');
     vi.advanceTimersByTime(1000);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+/**
+ * Цель портала шторки (AMBT-327): открытая модалка, иначе `body`. jsdom `:modal`
+ * не знает — модальность диалога подменяется на его `matches`.
+ */
+describe('resolveDrawerContainer', () => {
+  const modal = (): HTMLDialogElement => {
+    const dialog = document.createElement('dialog');
+    const matches = dialog.matches.bind(dialog);
+    vi.spyOn(dialog, 'matches').mockImplementation((selector) =>
+      selector === ':modal' ? true : matches(selector),
+    );
+    document.body.append(dialog);
+    return dialog;
+  };
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('is the body without an open modal', () => {
+    document.body.append(document.createElement('dialog'));
+    expect(resolveDrawerContainer()).toBe(document.body);
+  });
+
+  it('is the open modal dialog', () => {
+    const dialog = modal();
+    expect(resolveDrawerContainer()).toBe(dialog);
+  });
+
+  it('prefers the modal that holds the focus, then the last one', () => {
+    const first = modal();
+    const second = modal();
+    expect(resolveDrawerContainer()).toBe(second);
+
+    const button = document.createElement('button');
+    first.append(button);
+    button.focus();
+    expect(resolveDrawerContainer()).toBe(first);
   });
 });

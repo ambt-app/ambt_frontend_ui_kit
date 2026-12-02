@@ -642,6 +642,40 @@ describe('Drawer portal (vue)', () => {
     host.remove();
   });
 
+  // Цель ищется при открытии, а не при монтировании `Drawer` (ревью #143): узел,
+  // появившийся позже, находится.
+  it('finds a container that appeared after the drawer was mounted', async () => {
+    const wrapper = mount(Glass, { props: { container: '#late-host' }, attachTo: document.body });
+    const host = document.createElement('div');
+    host.id = 'late-host';
+    document.body.append(host);
+
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    expect(host.querySelector(`.${drawerClassNames.layer}`)).not.toBeNull();
+    wrapper.unmount();
+    host.remove();
+  });
+
+  it('teleports into the open modal dialog', async () => {
+    const dialog = document.createElement('dialog');
+    const matches = dialog.matches.bind(dialog);
+    vi.spyOn(dialog, 'matches').mockImplementation((selector) =>
+      selector === ':modal' ? true : matches(selector),
+    );
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    const wrapper = mount(Glass, { attachTo: dialog });
+
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
+    wrapper.unmount();
+    dialog.remove();
+  });
+
   it('keeps focus, Escape and the focus return through the portal', async () => {
     const wrapper = mount(Glass, { attachTo: document.body });
     const opener = wrapper.get('button').element as HTMLButtonElement;

@@ -2,6 +2,7 @@ export { drawerClassNames } from './classNames';
 export {
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerContainer,
   resolveDrawerFocusReturn,
   resolveDrawerView,
   returnDrawerFocus,

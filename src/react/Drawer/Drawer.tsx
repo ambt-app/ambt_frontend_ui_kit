@@ -13,6 +13,7 @@ import {
   hasContent,
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerContainer,
   resolveDrawerView,
   returnDrawerFocus,
   trackSheetKeyboardInset,
@@ -42,7 +43,8 @@ const EXIT_FALLBACK_MS = 600;
  *
  * Слой монтируется порталом в `document.body` (или в `container`): `fixed` внутри
  * предка со стеклом (`backdrop-filter`) или `transform` отсчитывался бы от этого
- * предка, а не от окна (AMBT-326, AMBT-327).
+ * предка, а не от окна (AMBT-326, AMBT-327). При открытой модалке — в неё: вне
+ * верхнего слоя шторка была бы инертной (`resolveDrawerContainer`).
  */
 export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   open,
@@ -66,6 +68,14 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
   ...rest
 }) => {
   const [mounted, setMounted] = useState(open);
+  /**
+   * Куда монтировать слой без `container`: открытая модалка или `body`
+   * (`resolveDrawerContainer`). Выбирается при открытии, а не при каждой
+   * отрисовке: шторка не должна переезжать между узлами посреди показа.
+   */
+  const [autoContainer, setAutoContainer] = useState<HTMLElement | null>(() =>
+    open ? resolveDrawerContainer() : null,
+  );
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   /** Слой шторки: его поля поднимают панель над экранной клавиатурой. */
@@ -125,6 +135,10 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
       cancelFocusReturnRef.current?.();
       cancelFocusReturnRef.current = null;
       openerRef.current ??= document.activeElement;
+      // Повторное открытие посреди выхода — в тот же узел: слой ещё в нём.
+      if (!mountedRef.current) {
+        setAutoContainer(resolveDrawerContainer());
+      }
       setMounted(true);
       setClosing(false);
       return;
@@ -324,6 +338,6 @@ export const Drawer: FC<PropsWithChildren<DrawerProps>> = ({
         ) : null}
       </section>
     </div>,
-    container ?? document.body,
+    container ?? autoContainer ?? document.body,
   );
 };

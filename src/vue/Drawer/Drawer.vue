@@ -13,6 +13,7 @@ import {
 import {
   hasModalDialogOpen,
   isDrawerAnimated,
+  resolveDrawerContainer,
   resolveDrawerView,
   returnDrawerFocus,
 } from '../../core';
@@ -74,6 +75,17 @@ const titleId = useId();
 const subtitleId = useId();
 
 const mounted = ref(props.open);
+/**
+ * Куда переносить слой: `container` или открытая модалка, иначе `body`
+ * (`resolveDrawerContainer`). Выбирается при открытии: цель `Teleport` ищется,
+ * когда он монтируется, и узел, появившийся после монтирования `Drawer`, иначе
+ * не нашёлся бы. Повторное открытие посреди выхода — в тот же узел.
+ */
+const target = shallowRef<string | HTMLElement>(
+  props.open && typeof document !== 'undefined'
+    ? (props.container ?? resolveDrawerContainer())
+    : 'body',
+);
 const closing = ref(false);
 const panelRef = ref<HTMLElement | null>(null);
 let exitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -222,6 +234,9 @@ watch(
       cancelFocusReturn?.();
       cancelFocusReturn = null;
       opener ??= document.activeElement;
+      if (!mounted.value) {
+        target.value = props.container ?? resolveDrawerContainer();
+      }
       closing.value = false;
       mounted.value = true;
       void focusPanel();
@@ -302,11 +317,10 @@ onBeforeUnmount(() => {
   <!-- Слой — в `body` (или `container`): `fixed` внутри предка со стеклом
        (`backdrop-filter`) или `transform` отсчитывался бы от предка, а не от окна
        (AMBT-326, AMBT-327). -->
-  <Teleport :to="container ?? 'body'">
+  <Teleport v-if="mounted" :to="target">
     <!-- biome-ignore lint/a11y/noStaticElementInteractions: затемнение закрывает шторку щелчком, клавиатурный путь — Escape и «Закрыть» -->
     <!-- biome-ignore lint/a11y/useKeyWithClickEvents: у затемнения нет своей клавиатурной роли -->
     <div
-      v-if="mounted"
       v-bind="$attrs"
       :class="view.className"
       @mousedown="onLayerMouseDown"

@@ -829,7 +829,7 @@ describe('Drawer focus (react)', () => {
  * такого предка, — а Esc, фокус и затемнение — что портал их не сломал.
  */
 describe('Drawer portal (react)', () => {
-  const GlassOpener = ({ container }: { container?: Element }) => {
+  const GlassOpener = ({ container }: { container?: Element | null }) => {
     const [open, setOpen] = useState(false);
     return (
       <div data-testid="glass" style={{ backdropFilter: 'blur(12px)', transform: 'none' }}>
@@ -874,6 +874,37 @@ describe('Drawer portal (react)', () => {
     );
     cleanup();
     host.remove();
+  });
+
+  it('treats a null container as no container', async () => {
+    const user = userEvent.setup();
+    render(<GlassOpener container={null} />);
+
+    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
+  });
+
+  // Всё вне верхнего слоя при `showModal()` инертно: шторка из модалки остаётся
+  // в ней, как до портала (ревью #143). jsdom `:modal` не знает — подмена `matches`.
+  it('mounts into the open modal dialog it was opened from', async () => {
+    const user = userEvent.setup();
+    const dialog = document.createElement('dialog');
+    const matches = dialog.matches.bind(dialog);
+    vi.spyOn(dialog, 'matches').mockImplementation((selector) =>
+      selector === ':modal' ? true : matches(selector),
+    );
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    render(<GlassOpener />, { container: dialog.appendChild(document.createElement('div')) });
+
+    await user.click(screen.getByRole('button', { name: 'Уведомления' }));
+
+    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    expect(layer.parentElement).toBe(dialog);
+    expect(screen.getByTestId('glass')).not.toContainElement(layer);
+    cleanup();
+    dialog.remove();
   });
 
   it('keeps focus, Escape and the focus return through the portal', async () => {
