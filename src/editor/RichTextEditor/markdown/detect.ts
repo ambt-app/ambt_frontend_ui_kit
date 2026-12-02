@@ -48,23 +48,20 @@ export const looksLikeMarkdown = (text: string): boolean => {
 };
 
 /**
- * Элементы HTML «без разметки»: так кладёт в буфер VS Code — текст в
- * `div`/`span` со стилями, рядом с тем же `text/plain`. Такой HTML ничего не
- * добавляет к тексту, и разбирать нужно текст. `pre` и `code` сюда не входят:
- * блок кода, скопированный из редактора, должен остаться блоком кода (ревью
- * ambt#283).
+ * HTML «без разметки»: так кладёт в буфер VS Code — `<meta charset>` и текст в
+ * `div`/`span`/`br` со стилями, рядом с тем же `text/plain`. Такой HTML ничего
+ * не добавляет к тексту, и разбирать нужно текст.
+ *
+ * `DOMParser` всегда строит оболочку `html`/`head`/`body` — она разметкой не
+ * считается (ревью ambt#283). `meta` и `style` ничего не рисуют и допустимы
+ * везде: без обёртки парсер уносит их в `head`, а Chrome отдаёт буфер в обёртке
+ * `<html><body><!--StartFragment-->…`, и тогда они остаются в `body`. Из
+ * рисующих элементов допустимы только `div`, `span`, `br`.
+ * `pre` и `code` сюда не входят: блок кода, скопированный из редактора, должен
+ * остаться блоком кода.
  */
-const PLAIN_ELEMENTS = new Set([
-  'html',
-  'head',
-  'body',
-  'meta',
-  'style',
-  'title',
-  'div',
-  'span',
-  'br',
-]);
+const PLAIN_HEAD = new Set(['meta', 'style']);
+const PLAIN_BODY = new Set(['meta', 'style', 'div', 'span', 'br']);
 
 /** Нет HTML или в нём только элементы без разметки и это не копия из редактора. */
 export const isPlainClipboardHtml = (html: string): boolean => {
@@ -79,12 +76,9 @@ export const isPlainClipboardHtml = (html: string): boolean => {
   if (parsed.querySelector('[data-pm-slice]')) {
     return false;
   }
-  for (const element of Array.from(parsed.querySelectorAll('*'))) {
-    if (!PLAIN_ELEMENTS.has(element.localName)) {
-      return false;
-    }
-  }
-  return true;
+  const only = (root: Element, allowed: ReadonlySet<string>): boolean =>
+    Array.from(root.querySelectorAll('*')).every((element) => allowed.has(element.localName));
+  return only(parsed.head, PLAIN_HEAD) && only(parsed.body, PLAIN_BODY);
 };
 
 /** Предел контейнеров в начале строки — `MaxDepth` сервера (`markdownTooDeep`). */

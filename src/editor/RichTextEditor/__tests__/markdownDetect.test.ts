@@ -56,6 +56,24 @@ describe('isPlainClipboardHtml', () => {
     ).toBe(true);
   });
 
+  // Как кладёт VS Code (ревью ambt#283): `meta` и `style` парсер уносит в `head`,
+  // оболочку `html`/`head`/`body` строит сам — это не разметка.
+  it('treats a real VS Code clipboard as plain', () => {
+    const vscode =
+      '<html><body>\n<!--StartFragment--><meta charset="utf-8"><style>.x{color:red}</style>' +
+      '<div style="color: #cccccc;background-color: #1f1f1f;font-family: Menlo, monospace;white-space: pre;">' +
+      '<div><span style="color: #569cd6;font-weight: bold;"># Заголовок</span></div><br>' +
+      '<div><span>- пункт</span></div></div><!--EndFragment-->\n</body></html>';
+    expect(isPlainClipboardHtml(vscode)).toBe(true);
+  });
+
+  it('accepts meta and style only in head, and nothing but div, span, br in body', () => {
+    expect(
+      isPlainClipboardHtml('<html><head><title>t</title></head><body><div>x</div></body></html>'),
+    ).toBe(false);
+    expect(isPlainClipboardHtml('<div><p>x</p></div>')).toBe(false);
+  });
+
   it('treats HTML with markup as rich', () => {
     expect(isPlainClipboardHtml('<p>a</p>')).toBe(false);
     expect(isPlainClipboardHtml('<div><b>a</b></div>')).toBe(false);
