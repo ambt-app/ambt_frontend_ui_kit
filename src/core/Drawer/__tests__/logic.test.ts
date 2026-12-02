@@ -244,6 +244,16 @@ describe('resolveDrawerContainer', () => {
     document.body.replaceChildren();
   });
 
+  it('is the dialog the anchor stands in, modal or not yet', () => {
+    const dialog = document.createElement('dialog');
+    const anchor = document.createElement('template');
+    dialog.append(document.createElement('div'));
+    dialog.firstElementChild?.append(anchor);
+    document.body.append(dialog);
+    modal();
+    expect(resolveDrawerContainer(anchor)).toBe(dialog);
+  });
+
   it('is the body without an open modal', () => {
     document.body.append(document.createElement('dialog'));
     expect(resolveDrawerContainer()).toBe(document.body);

@@ -676,6 +676,40 @@ describe('Drawer portal (vue)', () => {
     dialog.remove();
   });
 
+  // Ревью #143 (Cursor): модалка, открытая тем же обновлением, зовёт
+  // `showModal()` позже. Цель — по строению: шторка внутри `<dialog>` встаёт в
+  // него. Открытая с монтирования рисуется на месте и переезжает до кадра.
+  it('teleports into the dialog it stands in, even before the dialog is modal', async () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Уведомления', closeLabel: 'Закрыть' },
+      attachTo: dialog,
+    });
+    await flushPromises();
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(dialog);
+    expect(document.activeElement).toBe(document.querySelector(`.${drawerClassNames.panel}`));
+    wrapper.unmount();
+    dialog.remove();
+  });
+
+  it('moves a drawer open from the start into body and focuses it', async () => {
+    const host = document.createElement('div');
+    host.style.backdropFilter = 'blur(12px)';
+    document.body.append(host);
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: 'Уведомления', closeLabel: 'Закрыть' },
+      attachTo: host,
+    });
+    await flushPromises();
+
+    expect(document.querySelector(`.${drawerClassNames.layer}`)?.parentElement).toBe(document.body);
+    expect(document.activeElement).toBe(document.querySelector(`.${drawerClassNames.panel}`));
+    wrapper.unmount();
+    host.remove();
+  });
+
   it('keeps focus, Escape and the focus return through the portal', async () => {
     const wrapper = mount(Glass, { attachTo: document.body });
     const opener = wrapper.get('button').element as HTMLButtonElement;

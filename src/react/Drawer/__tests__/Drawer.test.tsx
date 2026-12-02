@@ -907,6 +907,26 @@ describe('Drawer portal (react)', () => {
     dialog.remove();
   });
 
+  // Ревью #143 (Cursor): модалка, открытая тем же обновлением, зовёт
+  // `showModal()` позже, и `:modal` её ещё не видит. Цель — по строению: шторка
+  // внутри `<dialog>` встаёт в него, модальный он уже или ещё нет.
+  it('mounts into the dialog it stands in, even before the dialog is modal', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    render(
+      <Drawer open title="Уведомления" closeLabel="Закрыть" onClose={vi.fn()}>
+        <p>Содержимое</p>
+      </Drawer>,
+      { container: dialog.appendChild(document.createElement('div')) },
+    );
+
+    const layer = document.querySelector(`.${drawerClassNames.layer}`) as HTMLElement;
+    expect(layer.parentElement).toBe(dialog);
+    expect(document.querySelector(`.${drawerClassNames.panel}`)).toHaveFocus();
+    cleanup();
+    dialog.remove();
+  });
+
   it('keeps focus, Escape and the focus return through the portal', async () => {
     const user = userEvent.setup();
     render(<GlassOpener />);
