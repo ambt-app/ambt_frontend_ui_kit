@@ -316,6 +316,29 @@ describe('CommentReactions — фокус после своего щелчка',
     },
   );
 
+  // Фокус встал внутри комментария не на реакции (поле правки, «Изменить») —
+  // запрос снят и не перебивает чужой возврат фокуса.
+  it('фокус на другом органе комментария снимает запрос', async () => {
+    render(
+      <Live
+        initial={[
+          { code: 'eyes', count: 1, reactedByMe: true },
+          { code: 'tada', count: 1, reactedByMe: false },
+        ]}
+        delay
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Looking: 1, including you' }));
+    screen.getByRole('button', { name: 'Reply' }).focus();
+    (document.activeElement as HTMLElement).blur();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Looking: 1, including you' })).toBeNull(),
+    );
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('фокус, ушедший из комментария, не возвращается', async () => {
     render(
       <>

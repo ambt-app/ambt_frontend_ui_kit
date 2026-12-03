@@ -186,6 +186,16 @@ describe('resolveCommentView — ответы и реакции (ADR-082, ADR-08
   });
 });
 
+// Ревью #147: в правке ряда реакций нет, как и действий.
+describe('resolveCommentView — реакции в правке', () => {
+  it('hides the reactions row while editing', () => {
+    expect(resolveCommentView({ editing: true, hasReactions: true })).toMatchObject({
+      showBodyReactions: false,
+      showHeaderReactions: false,
+    });
+  });
+});
+
 describe('resolveCommentLabel — ответ', () => {
   it('prefixes a reply', () => {
     expect(

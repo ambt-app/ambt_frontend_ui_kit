@@ -1,11 +1,11 @@
-import { commentClassNames } from '../../../core';
+import { commentClassNames, commentReactionsClassNames } from '../../../core';
 
 /**
  * Сколько ждать перерисовку после своего щелчка: потребитель кладёт реакцию в
  * кеш сразу или через тик-другой (трекер отменяет летящие запросы ленты), а не
  * через секунды.
  */
-const REFOCUS_TTL_MS = 2000;
+const REFOCUS_TTL_MS = 1000;
 
 interface PendingRefocusType {
   /** Комментарий, в котором щёлкнули: ряд реакций в нём переезжает и пересоздаётся. */
@@ -21,9 +21,21 @@ const release = (): void => {
   document.removeEventListener('pointerdown', onOutside, true);
 };
 
-/** Человек ушёл из комментария сам — возвращать фокус некуда и незачем. */
+/** Ряд реакций или его кнопка — туда фокус и возвращает запрос. */
+const isReactionNode = (node: Element): boolean =>
+  node.closest(`.${commentReactionsClassNames.root}, .${commentReactionsClassNames.add}`) !== null;
+
+/**
+ * Человек ушёл из комментария сам или фокус встал внутри него не на реакции
+ * (поле правки, «Изменить») — возвращать фокус незачем, и запрос снимается: он
+ * не должен перебить чужой возврат фокуса (ревью #147).
+ */
 function onOutside(event: Event): void {
-  if (pending && event.target instanceof Node && !pending.scope.contains(event.target)) {
+  const { target } = event;
+  if (!pending || !(target instanceof Element)) {
+    return;
+  }
+  if (!pending.scope.contains(target) || (event.type === 'focusin' && !isReactionNode(target))) {
     release();
   }
 }

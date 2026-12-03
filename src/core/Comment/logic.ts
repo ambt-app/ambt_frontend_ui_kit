@@ -72,7 +72,9 @@ export const resolveCommentView = ({
     showDelete: acting && canDelete,
     showHeaderReactions: reactionButton && !narrow,
     showRowReactions: reactionButton && narrow,
-    showBodyReactions: live && hasReactions && !reactionsInActions,
+    // В правке ряда нет, как и действий (ревью #147): снятая последняя реакция
+    // убрала бы ряд без замены, и фокус упал бы мимо поля правки.
+    showBodyReactions: acting && hasReactions && !reactionsInActions,
     showEditor: live && editing,
   };
 };
