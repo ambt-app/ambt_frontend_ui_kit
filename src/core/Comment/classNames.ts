@@ -10,7 +10,13 @@ export const commentClassNames = {
   highlighted: 'ambt-comment--highlighted',
   /** Автор ушёл из организации: «Бывший участник», имя и плашка --sub. */
   former: 'ambt-comment--former',
+  /** Ответ в ветке (ADR-082, NF-21.1): поля ответа, правый край скруглён. */
+  reply: 'ambt-comment--reply',
+  /** Заглушка удалённого корня с ответами (NF-21.10). */
+  deleted: 'ambt-comment--deleted',
   avatar: 'ambt-comment__avatar',
+  /** Плашка заглушки: пунктирная рамка 28 с иконкой «удалено». */
+  ghost: 'ambt-comment__ghost',
   main: 'ambt-comment__main',
   header: 'ambt-comment__header',
   author: 'ambt-comment__author',
@@ -19,7 +25,19 @@ export const commentClassNames = {
   time: 'ambt-comment__time',
   edited: 'ambt-comment__edited',
   actions: 'ambt-comment__actions',
+  /** Строка действий под текстом на узкой ширине (NF-21.3). */
+  actionsRow: 'ambt-comment__actions-row',
   body: 'ambt-comment__body',
+  /** «Комментарий удалён» курсивом --sub. */
+  deletedText: 'ambt-comment__deleted-text',
+  /** Ряд реакций под текстом (NF-22). */
+  reactions: 'ambt-comment__reactions',
+  /** «Показать ещё N ответов» / «Показать ранние ответы» под корнем. */
+  moreReplies: 'ambt-comment__more-replies',
+  /** Ветка: сдвиг и линия --mw от плашки корня. */
+  replies: 'ambt-comment__replies',
+  /** Поле ответа под веткой; на узкой — во всю ширину ленты. */
+  replyField: 'ambt-comment__reply-field',
   /** Упоминание в тексте: «@К. Кузнецова» акцентом. */
   mention: 'ambt-comment__mention',
   /** Упоминание открывает карточку человека: ссылка или кнопка (ADR-074). */

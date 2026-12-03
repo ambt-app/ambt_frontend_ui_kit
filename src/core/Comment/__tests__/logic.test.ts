@@ -113,3 +113,88 @@ describe('isCommentLinkHref', () => {
     expect(isCommentLinkHref('https://')).toBe(false);
   });
 });
+
+describe('resolveCommentView — ответы и реакции (ADR-082, ADR-083)', () => {
+  it('adds «Reply» to the actions and hides it while editing', () => {
+    expect(resolveCommentView({ canReply: true })).toMatchObject({
+      showActions: true,
+      showReply: true,
+    });
+    expect(resolveCommentView({ canReply: true, editing: true })).toMatchObject({
+      showActions: false,
+      showReply: false,
+    });
+  });
+
+  // NF-21.10: заглушка — без шапки, действий и реакций.
+  it('draws the stub without header, actions and reactions', () => {
+    const view = resolveCommentView({
+      deleted: true,
+      canReply: true,
+      canEdit: true,
+      canDelete: true,
+      hasReactions: true,
+      edited: true,
+    });
+
+    expect(view.rootClassName).toBe(`${commentClassNames.root} ${commentClassNames.deleted}`);
+    expect(view).toMatchObject({
+      showHeader: false,
+      showActions: false,
+      showActionsRow: false,
+      showEdited: false,
+      showBodyReactions: false,
+      showHeaderReactions: false,
+      showEditor: false,
+    });
+  });
+
+  it('marks a reply', () => {
+    expect(resolveCommentView({ reply: true }).rootClassName).toBe(
+      `${commentClassNames.root} ${commentClassNames.reply}`,
+    );
+  });
+
+  // NF-21.3: узкая — действия строкой под текстом; реакций нет — кнопка к действиям.
+  it('places the actions and the lone reaction button by the width', () => {
+    expect(
+      resolveCommentView({ canReply: true, hasReactions: true, reactionsInActions: true }),
+    ).toMatchObject({
+      showActions: true,
+      showActionsRow: false,
+      showHeaderReactions: true,
+      showRowReactions: false,
+      showBodyReactions: false,
+    });
+    expect(
+      resolveCommentView({
+        canReply: true,
+        hasReactions: true,
+        reactionsInActions: true,
+        narrow: true,
+      }),
+    ).toMatchObject({
+      showActions: false,
+      showActionsRow: true,
+      showHeaderReactions: false,
+      showRowReactions: true,
+    });
+    expect(resolveCommentView({ hasReactions: true, narrow: true })).toMatchObject({
+      showActionsRow: false,
+      showBodyReactions: true,
+    });
+  });
+});
+
+describe('resolveCommentLabel — ответ', () => {
+  it('prefixes a reply', () => {
+    expect(
+      resolveCommentLabel({
+        author: 'Т. Алиев',
+        time: '9 мин назад',
+        timeTitle: '5 октября 2026, 14:23',
+        replyPrefix: 'Ответ',
+      }),
+    ).toBe('Ответ · Т. Алиев, 5 октября 2026, 14:23');
+  });
+});
