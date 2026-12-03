@@ -155,6 +155,11 @@ packages:
     peerDependencies:
       react: ^19.2.0
       vue: ^3.5.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
 
   '@asamuzakjp/css-color@6.0.5':
     resolution: {integrity: sha512-mbhpPMmnw/kwW19aRNmSUl1QzLbdGo1SCuE49BT98MNwqF6zaHb3o2owssFc/PEO/4t2UjqtCNwocuDtJornzA==}
@@ -4145,7 +4150,7 @@ snapshots:
   '@adobe/css-tools@4.5.0': {}
 
   '@ambt-app/icons@0.12.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
-    dependencies:
+    optionalDependencies:
       react: 19.2.8
       vue: 3.5.40(typescript@5.9.3)
 
