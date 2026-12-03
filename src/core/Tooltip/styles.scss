@@ -1,0 +1,61 @@
+/* Обычные глобальные классы, а не CSS-модуль — см. classNames.ts. */
+
+.ambt-tooltip {
+  display: inline-flex;
+}
+
+/* Подсказка (NF-18.40…18.42): поверхность выпадающих панелей, текст 12.
+ * Координаты ставит `controlTooltip`, верхний слой — `popover="manual"`;
+ * `z-index` — фолбэк без `popover`, над шторкой (900) и поповером (910).
+ * Сброс `inset`, `margin`, `overflow` и `color` — от умолчаний UA для [popover]. */
+.ambt-tooltip__panel {
+  position: fixed;
+  inset: auto;
+  z-index: 920;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 180px;
+  margin: 0;
+  padding: 6px 10px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--sfDD);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bfDD);
+  font-family: var(--fb);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  cursor: default;
+  overflow: visible;
+  animation: omFade 0.12s ease-out;
+}
+
+.ambt-tooltip__panel[hidden] {
+  display: none;
+}
+
+/* Мостик через зазор: курсор едет со значка на панель, не теряя наведения. Только
+ * со стороны значка: с другой он съедал бы нажатие по тому, что под панелью. */
+.ambt-tooltip__panel::before {
+  position: absolute;
+  inset: -7px 0 0;
+  z-index: -1;
+  content: "";
+}
+
+.ambt-tooltip__panel[data-placement="top"]::before {
+  inset: 0 0 -7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambt-tooltip__panel {
+    animation: none;
+  }
+}

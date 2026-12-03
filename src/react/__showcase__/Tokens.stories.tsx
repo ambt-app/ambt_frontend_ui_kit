@@ -31,6 +31,8 @@ const COLOR_TOKENS = [
   'accInk',
   'ok',
   'warn',
+  'warnBg',
+  'warnLine',
   'err',
 ] as const;
 

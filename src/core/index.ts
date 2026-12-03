@@ -763,6 +763,19 @@ export {
   toastClassNames,
 } from './Toast';
 export {
+  controlTooltip,
+  planTooltipPosition,
+  TOOLTIP_CLOSE_DELAY,
+  TOOLTIP_GAP,
+  TOOLTIP_OFFSET,
+  TOOLTIP_OPEN_DELAY,
+  TOOLTIP_VIEWPORT_MARGIN,
+  type TooltipControlInput,
+  type TooltipPlan,
+  type TooltipPlanInput,
+  tooltipClassNames,
+} from './Tooltip';
+export {
   clearTopbarCrumbs,
   setTopbarCrumbs,
   TOPBAR_EVENT,

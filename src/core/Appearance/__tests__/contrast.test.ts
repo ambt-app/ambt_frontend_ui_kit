@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { backdropStops, contrastRatio, over, type Rgb, tint } from '../../../../test/contrast';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
-import { APPEARANCE_SCHEME_COUNT, APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../model/data';
+import {
+  APPEARANCE_SCHEME_COUNT,
+  APPEARANCE_STYLE_ORDER,
+  APPEARANCE_STYLES,
+  WARN_BG_PERCENT,
+} from '../model/data';
 import type {
   AppearanceColors,
   AppearanceMode,
@@ -61,7 +66,7 @@ const hoverSurfaceOf = (
  * Вуали лежат на странице, поэтому у градиента каждая подложка проверяется по
  * каждой его точке — худшая и решает.
  */
-const planesOf = (c: AppearanceColors, hover: string): Plane[] =>
+const planesOf = (c: AppearanceColors, hover: string, warnBg: number): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => {
     const surface = over(c.surface, page);
     const dropdown = over(c.sfDD, page);
@@ -88,6 +93,11 @@ const planesOf = (c: AppearanceColors, hover: string): Plane[] =>
       // тёмного стекла --chBg светлее покоя, и `s2 на surface` её не покрывает.
       { name: `chBg#${index}`, color: hovered },
       { name: `s2 на chBg#${index}`, color: over(c.s2, hovered) },
+      // Карточка с помехой (--warnBg, ADR-079): доля --warn в смеси с --surface —
+      // то же, что тон этой доли поверх поверхности. На ней — ключ, метка на --s2,
+      // значки.
+      { name: `warnBg#${index}`, color: over(tint(c.warn, warnBg), surface) },
+      { name: `s2 на warnBg#${index}`, color: over(c.s2, over(tint(c.warn, warnBg), surface)) },
     ];
   });
 
@@ -114,8 +124,12 @@ const tintsOf = (c: AppearanceColors, tone: 'accent' | 'warn' | 'err' | 'ok'): P
  *   ошибка под полем;
  * - `accInk` — подпись на заливке `--accent` (кнопка primary).
  */
-const pairsOf = (c: AppearanceColors, hover: string): [keyof AppearanceColors, Plane[]][] => {
-  const planes = planesOf(c, hover);
+const pairsOf = (
+  c: AppearanceColors,
+  hover: string,
+  warnBg: number,
+): [keyof AppearanceColors, Plane[]][] => {
+  const planes = planesOf(c, hover, warnBg);
   const onBanners = [
     ...planes,
     ...tintsOf(c, 'accent'),
@@ -161,7 +175,11 @@ describe('контраст текстовых токенов', () => {
       const colors = resolveSchemeColors(style, scheme, mode);
       const failures: string[] = [];
 
-      for (const [token, planes] of pairsOf(colors, hoverSurfaceOf(style, mode, colors))) {
+      for (const [token, planes] of pairsOf(
+        colors,
+        hoverSurfaceOf(style, mode, colors),
+        WARN_BG_PERCENT[mode] / 100,
+      )) {
         const text = over(colors[token], [0, 0, 0]);
         for (const plane of planes) {
           const ratio = contrastRatio(text, plane.color);
