@@ -24,6 +24,8 @@ const SHADOW_TOKENS = 3;
 // Три ховер-токена, которым мало стилистики: тень, заливка и цвет рамки зависят
 // ещё и от режима. Едут в блоке теней, своих селекторов не заводят.
 const HOVER_TOKENS = 3;
+/** Производные: --warnBg и --warnLine (ADR-079). */
+const DERIVED_TOKENS = 2;
 const MODES = ['light', 'dark'] as const;
 
 /** Тела правил по селектору: `:root[…] { … }`. */
@@ -46,14 +48,23 @@ describe('tokens.css', () => {
     );
   });
 
-  it('`:root` несёт полный набор из 56 токенов и светлую схему контролов', () => {
+  it('`:root` несёт полный набор из 58 токенов и светлую схему контролов', () => {
     const body = ruleBody(':root');
 
     expect(body).not.toBeNull();
     expect(countTokens(body as string)).toBe(
-      COLOR_TOKENS + FORM_TOKENS + SHADOW_TOKENS + HOVER_TOKENS,
+      COLOR_TOKENS + FORM_TOKENS + SHADOW_TOKENS + HOVER_TOKENS + DERIVED_TOKENS,
     );
     expect(body).toContain('color-scheme: light;');
+  });
+
+  it('подложка помехи в тёмном режиме — своя доля --warn (WARN_BG_PERCENT)', () => {
+    expect(ruleBody(':root')).toContain(
+      '--warnBg: color-mix(in srgb, var(--warn) 10%, var(--surface));',
+    );
+    expect(ruleBody(':root[data-mode="dark"]')).toContain(
+      '--warnBg: color-mix(in srgb, var(--warn) 6%, var(--surface));',
+    );
   });
 
   it('каждая стилистика объявляет все токены формы', () => {

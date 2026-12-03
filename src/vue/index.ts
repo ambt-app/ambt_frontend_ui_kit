@@ -217,3 +217,5 @@ export type {
   ToastViewportProps,
 } from './Toast';
 export { Toast, ToastProvider, ToastViewport } from './Toast';
+export type { TooltipProps } from './Tooltip';
+export { default as Tooltip } from './Tooltip';

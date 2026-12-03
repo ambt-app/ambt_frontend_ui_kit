@@ -26,6 +26,7 @@
 import type {
   AppearanceForm,
   AppearanceHover,
+  AppearanceMode,
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
@@ -679,3 +680,11 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
     ],
   },
 };
+
+/**
+ * Доля --warn в подложке помехи --warnBg (ADR-079, NF-18), проценты. В кадре 10;
+ * в тёмном режиме мелкий текст на метке --s2 поверх такой подложки падает до
+ * 4.3:1, поэтому там 6 — наибольшая доля, при которой порог ADR-034 держат все
+ * тёмные сочетания (тест контраста).
+ */
+export const WARN_BG_PERCENT: Record<AppearanceMode, number> = { light: 10, dark: 6 };

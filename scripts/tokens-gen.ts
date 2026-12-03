@@ -11,7 +11,11 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { APPEARANCE_STYLE_ORDER, APPEARANCE_STYLES } from '../src/core/Appearance/model/data.ts';
+import {
+  APPEARANCE_STYLE_ORDER,
+  APPEARANCE_STYLES,
+  WARN_BG_PERCENT,
+} from '../src/core/Appearance/model/data.ts';
 import type {
   AppearanceForm,
   AppearanceHoverSet,
@@ -131,6 +135,22 @@ const shadowsOf = (style: AppearanceStyle, mode: AppearanceMode) =>
 const hoverOf = (style: AppearanceStyle, mode: AppearanceMode) =>
   APPEARANCE_STYLES[style].hover[mode] as unknown as Record<string, string>;
 
+/**
+ * Производные токены: формула одна на все сочетания, слагаемые — токены осей.
+ * Стоят в `:root`, а не в каждом блоке: перекрытия осей — тоже на `:root`
+ * (`:root[data-…]`), и `var()` считается по ним на том же элементе.
+ *
+ * `warnBg` и `warnLine` — подложка и рамка помехи (ADR-079, NF-18): карточка
+ * доски, строка шторки.
+ */
+const warnBg = (mode: AppearanceMode): string =>
+  `color-mix(in srgb, var(--warn) ${WARN_BG_PERCENT[mode]}%, var(--surface))`;
+
+const DERIVED: Record<string, string> = {
+  warnBg: warnBg('light'),
+  warnLine: 'color-mix(in srgb, var(--warn) 50%, var(--line))',
+};
+
 const blocks: string[] = [];
 
 // Полный набор значений по умолчанию. Документ без атрибутов вовсе — первый визит
@@ -144,14 +164,18 @@ blocks.push(
       declarations(FORM_ORDER, formOf(DEFAULT_STYLE)),
       declarations(SHADOW_ORDER, shadowsOf(DEFAULT_STYLE, DEFAULT_MODE)),
       declarations(HOVER_ORDER, hoverOf(DEFAULT_STYLE, DEFAULT_MODE)),
+      declarations(Object.keys(DERIVED), DERIVED),
       '  color-scheme: light;',
     ].join('\n'),
   ),
 );
 
+// Доля --warn в тёмном режиме своя (WARN_BG_PERCENT).
 // `color-scheme` — не токен, а спутник режима: по нему браузер красит нативные
 // контролы и скроллбары. Светлый уже стоит в `:root`, перекрывать нужно только тёмный.
-blocks.push(rule(':root[data-mode="dark"]', '  color-scheme: dark;'));
+blocks.push(
+  rule(':root[data-mode="dark"]', `  --warnBg: ${warnBg('dark')};\n  color-scheme: dark;`),
+);
 
 // Форма зависит только от стилистики — четыре блока вместо двадцати четырёх.
 for (const style of APPEARANCE_STYLE_ORDER) {

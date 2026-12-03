@@ -55,6 +55,7 @@ import '../core/TaskChip/styles.scss';
 import '../core/Text/styles.scss';
 import '../core/Textarea/styles.scss';
 import '../core/Toast/styles.scss';
+import '../core/Tooltip/styles.scss';
 import '../core/Tree/styles.scss';
 import '../core/UploadZone/styles.scss';
 import '../core/VersionList/styles.scss';

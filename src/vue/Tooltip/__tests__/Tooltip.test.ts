@@ -1,0 +1,40 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import Tooltip from '../Tooltip.vue';
+
+describe('Tooltip (vue)', () => {
+  it('describes the wrapped control and shows on its focus', async () => {
+    const wrapper = mount(Tooltip, {
+      attachTo: document.body,
+      props: { content: 'Ждём доступ' },
+      attrs: { class: 'own' },
+      slots: { default: '<button type="button">Помеха</button>' },
+    });
+    const button = wrapper.get('button');
+    const panel = wrapper.get('[role="tooltip"]');
+    expect(wrapper.classes()).toStrictEqual(['ambt-tooltip', 'own']);
+    expect(button.attributes('aria-describedby')).toBe(panel.attributes('id'));
+    expect(panel.text()).toBe('Ждём доступ');
+    expect(panel.attributes('hidden')).toBeDefined();
+    button.element.focus();
+    expect(panel.attributes('hidden')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('moves to another focus target and lets it go on unmount', async () => {
+    const card = document.createElement('div');
+    const wrapper = mount(Tooltip, {
+      slots: { default: '<i />', content: '<b>Д. Соколова</b>' },
+    });
+    const icon = wrapper.get('i');
+    expect(icon.attributes('aria-describedby')).toBeDefined();
+    await wrapper.setProps({ focusTarget: card });
+    expect(icon.attributes('aria-describedby')).toBeUndefined();
+    expect(card.getAttribute('aria-describedby')).toBe(
+      wrapper.get('[role="tooltip"]').attributes('id'),
+    );
+    expect(wrapper.get('b').text()).toBe('Д. Соколова');
+    wrapper.unmount();
+    expect(card.hasAttribute('aria-describedby')).toBe(false);
+  });
+});

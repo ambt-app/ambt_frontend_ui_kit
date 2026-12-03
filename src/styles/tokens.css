@@ -68,10 +68,13 @@
   --chSh: var(--sh);
   --chBg: var(--surface);
   --chBr: var(--ink);
+  --warnBg: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  --warnLine: color-mix(in srgb, var(--warn) 50%, var(--line));
   color-scheme: light;
 }
 
 :root[data-mode="dark"] {
+  --warnBg: color-mix(in srgb, var(--warn) 6%, var(--surface));
   color-scheme: dark;
 }
 
