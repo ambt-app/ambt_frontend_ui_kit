@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Modal } from '../Modal';
 import { Tooltip } from './Tooltip';
 
 const flag = (
@@ -96,3 +97,19 @@ export const OnCard: Story = {
     </div>
   ),
 };
+
+const InModalExample = () => {
+  const [open, setOpen] = useState(true);
+  return (
+    <Modal open={open} title="Окно" closeLabel="Закрыть" onClose={() => setOpen(false)}>
+      <Tooltip content={text}>
+        <button type="button" style={{ padding: '6px 12px' }}>
+          Подсказка в окне
+        </button>
+      </Tooltip>
+    </Modal>
+  );
+};
+
+/** В модальном окне один Escape прячет подсказку и закрывает окно. */
+export const InModal: Story = { render: () => <InModalExample /> };

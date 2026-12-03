@@ -1,3 +1,4 @@
+import { hasModalDialogOpen } from '../../Drawer/logic';
 import { raiseSelectDropdown } from '../../Select/utils/selectDropdownLayer';
 import { planTooltipPosition, TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY } from '../logic';
 import type { TooltipControlInput } from '../model/types';
@@ -108,10 +109,16 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
    * На `<html>` в фазе всплытия, как у `Popover`: открытое меню и список берут
    * Escape раньше и помечают его, шторка (слушает документ) — позже и
    * помеченное пропускает.
+   *
+   * Прячется подсказка всегда, а клавишу забирает, только если её никто не взял и
+   * модального диалога нет: `Modal` закрывает `cancel` платформы, который после
+   * отмены `keydown` не приходит, — диалогу понадобился бы второй Escape.
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
-      event.preventDefault();
+    if (event.key === 'Escape') {
+      if (!event.defaultPrevented && !hasModalDialogOpen()) {
+        event.preventDefault();
+      }
       dismiss();
     } else if (event.key === 'Enter' || event.key === ' ') {
       dismiss();

@@ -108,12 +108,27 @@ describe('controlTooltip', () => {
     expect(panel.hidden).toBe(true);
   });
 
-  it('does not take Escape already handled below', () => {
+  it('hides on Escape already handled below', () => {
     start(card);
     card.focus();
     card.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     card.dispatchEvent(key('Escape'));
-    expect(panel.hidden).toBe(false);
+    expect(panel.hidden).toBe(true);
+  });
+
+  // jsdom не знает `:modal` — диалог подменяется; сам `cancel` проверен в браузере
+  // (история InModal).
+  it('hides but leaves Escape to an open modal dialog', () => {
+    const query = document.querySelector.bind(document);
+    vi.spyOn(document, 'querySelector').mockImplementation((selector: string) =>
+      selector === 'dialog:modal' ? document.createElement('dialog') : query(selector),
+    );
+    start(card);
+    card.focus();
+    const pressed = key('Escape');
+    card.dispatchEvent(pressed);
+    expect(panel.hidden).toBe(true);
+    expect(pressed.defaultPrevented).toBe(false);
   });
 
   it('gives way to an action: Enter, space and a press anywhere', () => {
