@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Tooltip } from '../Tooltip';
@@ -41,6 +41,19 @@ describe('Tooltip', () => {
     act(() => card.focus());
     expect(screen.getByRole('tooltip')).toBeVisible();
     unmount();
+  });
+
+  it('follows the child replaced in place', async () => {
+    const view = (ready: boolean) => (
+      <Tooltip content="Ждём доступ">
+        {ready ? <button type="button">Помеха</button> : <i aria-busy="true" />}
+      </Tooltip>
+    );
+    const { rerender } = render(view(false));
+    rerender(view(true));
+    await waitFor(() =>
+      expect(screen.getByRole('button')).toHaveAccessibleDescription('Ждём доступ'),
+    );
   });
 
   it('hides on a press on the panel without clicking the link around it', () => {

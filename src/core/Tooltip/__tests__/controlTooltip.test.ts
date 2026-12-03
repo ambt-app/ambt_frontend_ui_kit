@@ -217,6 +217,54 @@ describe('controlTooltip', () => {
     expect(icon.hasAttribute('aria-describedby')).toBe(false);
   });
 
+  // Потребитель меняет содержимое на месте: спиннер → значок.
+  describe('when the wrapped element is replaced', () => {
+    const replace = async (): Promise<HTMLElement> => {
+      const next = document.createElement('button');
+      vi.spyOn(next, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 100, 16, 16));
+      document.getElementById('icon')?.replaceWith(next);
+      // Наблюдатель — микрозадача.
+      await Promise.resolve();
+      return next;
+    };
+
+    it('moves the description and the keyboard focus to the new one', async () => {
+      start();
+      const old = document.getElementById('icon') as HTMLElement;
+      const next = await replace();
+      expect(old.hasAttribute('aria-describedby')).toBe(false);
+      expect(next.getAttribute('aria-describedby')).toBe('tip');
+      next.focus();
+      expect(panel.hidden).toBe(false);
+      expect([panel.style.left, panel.style.top]).toStrictEqual(['192px', '122px']);
+      expect(panel.dataset.placement).toBe('bottom');
+    });
+
+    it('keeps a hovered panel at the new one and closes a panel of the lost focus', async () => {
+      start();
+      root.dispatchEvent(pointer('pointerenter'));
+      vi.advanceTimersByTime(TOOLTIP_OPEN_DELAY);
+      const next = await replace();
+      expect(panel.hidden).toBe(false);
+      expect(panel.style.left).toBe('192px');
+
+      root.dispatchEvent(pointer('pointerleave'));
+      vi.advanceTimersByTime(TOOLTIP_CLOSE_DELAY);
+      next.focus();
+      expect(panel.hidden).toBe(false);
+      next.replaceWith(document.createElement('button'));
+      await Promise.resolve();
+      expect(panel.hidden).toBe(true);
+    });
+
+    it('keeps the card as the focus target', async () => {
+      start(card);
+      const next = await replace();
+      expect(next.hasAttribute('aria-describedby')).toBe(false);
+      expect(card.getAttribute('aria-describedby')).toBe('other tip');
+    });
+  });
+
   it('anchors to the wrapper around bare text', () => {
     root.replaceChildren('текст', panel);
     start();

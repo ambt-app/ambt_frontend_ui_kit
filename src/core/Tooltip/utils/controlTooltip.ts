@@ -56,16 +56,23 @@ const describe = (node: Element, id: string): (() => void) => {
 export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput): (() => void) => {
   const doc = root.ownerDocument;
   const view = doc.defaultView ?? window;
-  const first = root.firstElementChild;
-  // Обёрнут голый текст — первый ребёнок уже панель, и якорь — сама обёртка.
-  const wrapped = first && first !== panel ? first : root;
-  const target = focusTarget ?? wrapped;
+  /**
+   * Обёрнутый элемент сейчас, а не при запуске: потребитель меняет его на месте
+   * (спиннер → значок), и прежний узел дал бы нулевые координаты. Обёрнут голый
+   * текст — первый ребёнок уже панель, и якорь — сама обёртка.
+   */
+  const wrapped = (): Element => {
+    const first = root.firstElementChild;
+    return first && first !== panel ? first : root;
+  };
+  /** Чей фокус открывает и кому подсказка — описание. Меняет только `retarget`. */
+  let target = focusTarget ?? wrapped();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let hovered = false;
   let focused = false;
 
   const place = (): void => {
-    const anchor = wrapped.getBoundingClientRect();
+    const anchor = wrapped().getBoundingClientRect();
     const size = panel.getBoundingClientRect();
     const plan = planTooltipPosition({
       anchor: { top: anchor.top, bottom: anchor.bottom, left: anchor.left },
@@ -75,6 +82,8 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
     });
     panel.style.left = `${plan.left}px`;
     panel.style.top = `${plan.top}px`;
+    // Сторона мостика к значку — styles.scss.
+    panel.dataset.placement = plan.placement;
   };
 
   const hide = (): void => {
@@ -177,21 +186,48 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
   };
 
   panel.hidden = true;
-  const undescribe = describe(target, panel.id);
+  let undescribe = describe(target, panel.id);
+
+  /** Ребёнка сменили: описание и фокус — новому, панель — к нему. Фокус снятого
+   * узла ушёл вместе с ним, и `focusout` о нём не придёт. */
+  const retarget = (): void => {
+    const next = focusTarget ?? wrapped();
+    if (next !== target) {
+      undescribe();
+      target = next;
+      undescribe = describe(target, panel.id);
+      focused = false;
+    }
+    if (panel.hidden) {
+      return;
+    }
+    if (hovered || focused) {
+      place();
+    } else {
+      hide();
+    }
+  };
+  const children = new MutationObserver(retarget);
+  children.observe(root, { childList: true });
+
+  // Без `focusTarget` слушает обёртка: события ребёнка всплывают к ней, какой бы
+  // он ни был.
+  const focusHost = focusTarget ?? root;
   root.addEventListener('pointerenter', onEnter);
   root.addEventListener('pointerleave', onLeave);
   // Нажатие до показа снимает и отложенный показ: началось перетаскивание.
   root.addEventListener('pointerdown', dismiss);
-  target.addEventListener('focusin', onFocusIn);
-  target.addEventListener('focusout', onFocusOut);
+  focusHost.addEventListener('focusin', onFocusIn);
+  focusHost.addEventListener('focusout', onFocusOut);
 
   return () => {
+    children.disconnect();
     hide();
     undescribe();
     root.removeEventListener('pointerenter', onEnter);
     root.removeEventListener('pointerleave', onLeave);
     root.removeEventListener('pointerdown', dismiss);
-    target.removeEventListener('focusin', onFocusIn);
-    target.removeEventListener('focusout', onFocusOut);
+    focusHost.removeEventListener('focusin', onFocusIn);
+    focusHost.removeEventListener('focusout', onFocusOut);
   };
 };

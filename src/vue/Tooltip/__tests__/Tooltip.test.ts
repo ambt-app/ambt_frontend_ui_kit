@@ -46,6 +46,20 @@ describe('Tooltip (vue)', () => {
     wrapper.unmount();
   });
 
+  it('follows the child replaced in place', async () => {
+    const wrapper = mount({
+      components: { Tooltip },
+      props: { ready: Boolean },
+      template:
+        '<Tooltip content="Ждём"><button v-if="ready" type="button" /><i v-else /></Tooltip>',
+    });
+    await wrapper.setProps({ ready: true });
+    expect(wrapper.get('button').attributes('aria-describedby')).toBe(
+      wrapper.get('[role="tooltip"]').attributes('id'),
+    );
+    wrapper.unmount();
+  });
+
   it('moves to another focus target and lets it go on unmount', async () => {
     const card = document.createElement('div');
     const wrapper = mount(Tooltip, {

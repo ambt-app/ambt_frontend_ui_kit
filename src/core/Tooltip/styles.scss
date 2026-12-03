@@ -41,12 +41,17 @@
   display: none;
 }
 
-/* Мостик через зазор: курсор едет со значка на панель, не теряя наведения. */
+/* Мостик через зазор: курсор едет со значка на панель, не теряя наведения. Только
+ * со стороны значка: с другой он съедал бы нажатие по тому, что под панелью. */
 .ambt-tooltip__panel::before {
   position: absolute;
-  inset: -7px 0;
+  inset: -7px 0 0;
   z-index: -1;
   content: "";
+}
+
+.ambt-tooltip__panel[data-placement="top"]::before {
+  inset: 0 0 -7px;
 }
 
 @media (prefers-reduced-motion: reduce) {
