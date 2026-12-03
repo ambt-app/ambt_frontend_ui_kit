@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import type { CommentReactionCode, CommentReactionSummary } from '../../core';
+import { Comment } from '../Comment';
+import { CommentReactions } from './CommentReactions';
+import type { CommentReactionsLabelsInput } from './model/types';
+
+/** Тексты ADR-083 (решение 9) — так их передаёт трекер из своего i18n. */
+const ru: CommentReactionsLabelsInput = {
+  group: 'Реакции',
+  add: 'Добавить реакцию',
+  close: 'Закрыть',
+  expand: 'Развернуть',
+  collapse: 'Свернуть',
+  reactions: {
+    thumbs_up: 'Нравится',
+    thumbs_down: 'Не нравится',
+    ok_hand: 'Хорошо',
+    hundred: 'Сто процентов',
+    check: 'Готово',
+    x: 'Нет',
+    heart: 'Сердце',
+    pray: 'Спасибо',
+    clap: 'Браво',
+    tada: 'Ура',
+    fire: 'Огонь',
+    rocket: 'Поехали',
+    smile: 'Смешно',
+    open_mouth: 'Ого',
+    cry: 'Грустно',
+    thinking: 'Хм',
+    eyes: 'Смотрю',
+    hourglass: 'Ждём',
+  },
+  more: (count) => `Показать ещё ${count} реакций`,
+  chip: (label, count, mine) => `${label}: ${count}${mine ? ', вы среди них' : ''}`,
+  who: (people, count) =>
+    `${people.slice(0, 2).join(', ')}${count > 2 ? ` и ещё ${count - 2}` : ''}`,
+  whoAll: (people, count) =>
+    `${people.join(', ')}${count > people.length ? ` и ещё ${count - people.length}` : ''}`,
+};
+
+/** Данные кадров NF-22: комментарий Т. Алиева — 👍 5 (своя), 🎉 2, 🚀 1. */
+const START: CommentReactionSummary[] = [
+  {
+    code: 'thumbs_up',
+    count: 5,
+    reactedByMe: true,
+    people: ['Д. Соколова', 'К. Кузнецова', 'М. Орлов', 'Е. Васильева', 'П. Никитин'],
+  },
+  { code: 'tada', count: 2, reactedByMe: false, people: ['М. Орлов', 'Бывший участник'] },
+  { code: 'rocket', count: 1, reactedByMe: false, people: ['Д. Соколова'] },
+];
+
+/** Оптимистичная постановка, как у трекера: чип меняется сразу. */
+const toggle = (
+  list: CommentReactionSummary[],
+  code: CommentReactionCode,
+  reacted: boolean,
+): CommentReactionSummary[] => {
+  const found = list.find((item) => item.code === code);
+  if (!found) {
+    return reacted
+      ? [...list, { code, count: 1, reactedByMe: true, people: ['К. Кузнецова'] }]
+      : list;
+  }
+  return list
+    .map((item) =>
+      item.code === code
+        ? {
+            ...item,
+            reactedByMe: reacted,
+            count: item.count + (reacted ? 1 : -1),
+            people: reacted
+              ? [...(item.people ?? []), 'К. Кузнецова']
+              : (item.people ?? []).filter((name) => name !== 'К. Кузнецова'),
+          }
+        : item,
+    )
+    .filter((item) => item.count > 0);
+};
+
+const Live = ({
+  initial,
+  archived = false,
+  layout,
+}: {
+  initial: CommentReactionSummary[];
+  archived?: boolean;
+  layout?: 'wide' | 'narrow';
+}) => {
+  const [reactions, setReactions] = useState(initial);
+  const empty = reactions.length === 0;
+  return (
+    <Comment
+      author="Т. Алиев"
+      initials="ТА"
+      time="вчера, 09:10"
+      timeTitle="4 октября 2026, 09:10"
+      replyLabel="Ответить"
+      deleteLabel="Удалить"
+      layout={layout}
+      onReply={archived ? undefined : () => undefined}
+      onDelete={archived ? undefined : () => undefined}
+      reactionsInActions={empty}
+      reactions={
+        <CommentReactions
+          reactions={reactions}
+          labels={ru}
+          onToggle={
+            archived
+              ? undefined
+              : (code, reacted) => setReactions((list) => toggle(list, code, reacted))
+          }
+        />
+      }
+    >
+      Стенд готов, остался прокси. Сертификат выпущу сегодня.
+    </Comment>
+  );
+};
+
+// Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
+const meta: Meta<typeof CommentReactions> = {
+  title: 'UI/CommentReactions',
+  component: CommentReactions,
+  parameters: { layout: 'centered' },
+  args: { reactions: START },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof CommentReactions>;
+
+/** NF-22.1, NF-22.4: ряд чипов, своя нажата; меню 6×3, подсказка «кто». */
+export const Row: Story = {
+  render: () => (
+    <div
+      style={{ width: 700, padding: '0 30px', display: 'flex', flexDirection: 'column', gap: 12 }}
+    >
+      <Live initial={START} />
+      <Live initial={[]} />
+    </div>
+  ),
+};
+
+/** NF-21.14, NF-22.8: задача в архиве — чипы неактивны, кнопки нет. */
+export const Archived: Story = {
+  render: () => (
+    <div style={{ width: 700, padding: '0 30px' }}>
+      <Live initial={START} archived />
+    </div>
+  ),
+};
+
+/** NF-21.3, NF-22.3: 375 — чипы 32, действия строкой; меню — лист снизу. */
+export const Narrow: Story = {
+  render: () => (
+    <div
+      style={{ width: 343, padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}
+    >
+      <Live initial={START} layout="narrow" />
+      <Live initial={[]} layout="narrow" />
+    </div>
+  ),
+};

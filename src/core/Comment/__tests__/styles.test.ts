@@ -102,3 +102,30 @@ describe('Comment styles', () => {
     });
   });
 });
+
+/** Числа кадров NF-21 (ответы): сдвиг ветки и поля ответа. */
+describe('Comment thread styles (NF-21)', () => {
+  it('draws the thread line from the middle of the root plate', () => {
+    expect(scssDeclarations(rules, `.${commentClassNames.replies}`)).toStrictEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      margin: '0 -10px 0 13px',
+      'border-left': 'var(--mw) solid var(--line)',
+    });
+    expect(
+      scssDeclarations(rules, `.${commentClassNames.root}.${commentClassNames.reply}`),
+    ).toStrictEqual({
+      margin: '0',
+      padding: '10px 10px 10px 24px',
+      'border-radius': '0 var(--ri) var(--ri) 0',
+    });
+  });
+
+  it('draws the stub plate dashed', () => {
+    expect(scssDeclarations(rules, `.${commentClassNames.ghost}`)).toMatchObject({
+      width: '28px',
+      height: '28px',
+      border: 'var(--bw) dashed var(--line)',
+    });
+  });
+});

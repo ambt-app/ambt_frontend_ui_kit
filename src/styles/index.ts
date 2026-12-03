@@ -23,6 +23,7 @@ import '../core/ClickableCard/styles.scss';
 import '../core/Chip/styles.scss';
 import '../core/CodeBlock/styles.scss';
 import '../core/Comment/styles.scss';
+import '../core/CommentReactions/styles.scss';
 import '../core/CopyField/styles.scss';
 import '../core/Drawer/styles.scss';
 import '../core/EntityDrawerState/styles.scss';

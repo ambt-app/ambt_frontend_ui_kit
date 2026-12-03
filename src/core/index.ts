@@ -222,6 +222,23 @@ export {
   resolveCommentView,
 } from './Comment';
 export {
+  COMMENT_REACTION_CODES,
+  COMMENT_REACTION_EMOJI,
+  COMMENT_REACTION_LABELS_EN,
+  COMMENT_REACTIONS_COLUMNS,
+  COMMENT_REACTIONS_LABELS_EN,
+  type CommentReactionChip,
+  type CommentReactionCode,
+  type CommentReactionSummary,
+  type CommentReactionsLabels,
+  commentReactionsClassNames,
+  hasCommentReactionChips,
+  isCommentReactionCode,
+  resolveCommentReactionChips,
+  resolveCommentReactionsLabels,
+  resolveReactionGridTarget,
+} from './CommentReactions';
+export {
   type CopyFieldView,
   type CopyFieldViewInput,
   copyFieldClassNames,

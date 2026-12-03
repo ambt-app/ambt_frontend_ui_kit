@@ -1,3 +1,4 @@
+import { DeletedIcon } from '@ambt-app/icons/react';
 import {
   type FC,
   type HTMLAttributes,
@@ -17,10 +18,12 @@ import {
   isPlainBreadcrumbClick,
   resolveCommentLabel,
   resolveCommentView,
+  SHEET_MEDIA_QUERY,
 } from '../../core';
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
+import { useMediaQueryMatch } from '../shared/useMediaQueryMatch';
 import { Textarea } from '../Textarea';
 import type { CommentLinkProps, CommentMentionProps, CommentProps } from './model/types';
 
@@ -31,6 +34,11 @@ import type { CommentLinkProps, CommentMentionProps, CommentProps } from './mode
  * `<article>` с доступным именем «кто, когда» (точным временем). Действия —
  * кнопки-ссылки кита. Правка: поле получает фокус с кареткой в конце текста,
  * Esc отменяет и дальше не идёт — шторка вокруг ленты его не видит.
+ *
+ * Ответы (ADR-082, NF-21): «Ответить» в действиях, ветка `replies` и поле ответа
+ * `replyField` — после `<article>` корня, «Показать ещё N ответов» — под его
+ * текстом; заглушка `deleted` — строка «Комментарий удалён». Реакции (ADR-083,
+ * NF-22) — слот `reactions` под текстом или к действиям (`reactionsInActions`).
  */
 export const Comment: FC<CommentProps> = ({
   author,
@@ -60,10 +68,26 @@ export const Comment: FC<CommentProps> = ({
   cancelLabel = 'Cancel',
   editHint = 'Esc — cancel',
   editFieldLabel = 'Edit comment',
+  onReply,
+  replyLabel = 'Reply',
+  reply = false,
+  replyPrefix = 'Reply',
+  replies,
+  replyField,
+  onShowMoreReplies,
+  moreRepliesLabel,
+  moreRepliesLoading = false,
+  deleted = false,
+  deletedLabel = 'Comment deleted',
+  reactions,
+  reactionsInActions = false,
+  layout = 'auto',
   className,
   children,
   ...rest
 }) => {
+  // Ширину окна слушает только `auto`: заданной раскладке она не нужна.
+  const narrowMedia = useMediaQueryMatch(SHEET_MEDIA_QUERY, layout === 'auto');
   const view = resolveCommentView({
     highlighted,
     former,
@@ -71,6 +95,12 @@ export const Comment: FC<CommentProps> = ({
     edited,
     canEdit: onEdit !== undefined,
     canDelete: onDelete !== undefined,
+    canReply: onReply !== undefined,
+    reply,
+    deleted,
+    narrow: layout === 'narrow' || (layout === 'auto' && narrowMedia),
+    hasReactions: reactions !== undefined && reactions !== null && reactions !== false,
+    reactionsInActions,
     className,
   });
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
@@ -143,7 +173,73 @@ export const Comment: FC<CommentProps> = ({
     }
   };
 
-  return (
+  const moreRepliesButton =
+    onShowMoreReplies && moreRepliesLabel ? (
+      <Button
+        variant="link"
+        tone="accent"
+        className={commentClassNames.moreReplies}
+        loading={moreRepliesLoading}
+        onClick={onShowMoreReplies}
+      >
+        {moreRepliesLabel}
+      </Button>
+    ) : null;
+
+  const hasReplies = replies !== undefined && replies !== null && replies !== false;
+  const hasReplyField = replyField !== undefined && replyField !== null && replyField !== false;
+  const thread =
+    hasReplies || hasReplyField ? (
+      <>
+        {hasReplies ? <div className={commentClassNames.replies}>{replies}</div> : null}
+        {hasReplyField ? <div className={commentClassNames.replyField}>{replyField}</div> : null}
+      </>
+    ) : null;
+
+  const actionButtons = (
+    <>
+      {view.showReply ? (
+        <Button variant="link" tone="muted" onClick={onReply}>
+          {replyLabel}
+        </Button>
+      ) : null}
+      {view.showEdit ? (
+        <Button variant="link" tone="muted" data-comment-edit="" onClick={onEdit}>
+          {editLabel}
+        </Button>
+      ) : null}
+      {view.showDelete ? (
+        <Button variant="link" tone="danger" onClick={onDelete}>
+          {deleteLabel}
+        </Button>
+      ) : null}
+    </>
+  );
+
+  if (deleted) {
+    // Заглушка: ни автора, ни времени, ни действий; под ней — ветка (NF-21.10).
+    return (
+      <div className={commentClassNames.thread}>
+        <article
+          {...rest}
+          ref={articleRef}
+          className={view.rootClassName}
+          aria-label={deletedLabel}
+        >
+          <span className={commentClassNames.ghost} aria-hidden="true">
+            <DeletedIcon />
+          </span>
+          <div className={view.mainClassName}>
+            <p className={commentClassNames.deletedText}>{deletedLabel}</p>
+            {moreRepliesButton}
+          </div>
+        </article>
+        {thread}
+      </div>
+    );
+  }
+
+  const article = (
     <article
       {...rest}
       ref={articleRef}
@@ -153,6 +249,7 @@ export const Comment: FC<CommentProps> = ({
         authorBadgeLabel: authorBadge ? (authorBadgeLabel ?? authorBadge) : undefined,
         time,
         timeTitle,
+        replyPrefix: reply ? replyPrefix : undefined,
       })}
     >
       <Avatar size={28} className={view.avatarClassName} aria-hidden="true">
@@ -174,16 +271,8 @@ export const Comment: FC<CommentProps> = ({
           {view.showEdited ? <span className={view.editedClassName}>· {editedLabel}</span> : null}
           {view.showActions ? (
             <span className={view.actionsClassName}>
-              {view.showEdit ? (
-                <Button variant="link" tone="muted" data-comment-edit="" onClick={onEdit}>
-                  {editLabel}
-                </Button>
-              ) : null}
-              {view.showDelete ? (
-                <Button variant="link" tone="danger" onClick={onDelete}>
-                  {deleteLabel}
-                </Button>
-              ) : null}
+              {view.showHeaderReactions ? reactions : null}
+              {actionButtons}
             </span>
           ) : null}
         </div>
@@ -222,8 +311,27 @@ export const Comment: FC<CommentProps> = ({
         ) : (
           <div className={view.bodyClassName}>{children}</div>
         )}
+        {view.showBodyReactions ? reactions : null}
+        {view.showActionsRow ? (
+          <div className={view.actionsRowClassName}>
+            {view.showRowReactions ? reactions : null}
+            {actionButtons}
+          </div>
+        ) : null}
+        {moreRepliesButton}
       </div>
     </article>
+  );
+
+  // Корень и ветка — одним блоком (ревью #147): фрагмент у родителя с `gap`
+  // (лента-колонка) разрывал бы ветку зазором и отрывал линию от плашки корня.
+  return thread ? (
+    <div className={commentClassNames.thread}>
+      {article}
+      {thread}
+    </div>
+  ) : (
+    article
   );
 };
 

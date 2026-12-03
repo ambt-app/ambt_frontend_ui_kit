@@ -39,6 +39,9 @@ export {
   // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
   addCalendarDays,
   applyAppearance,
+  // Реакции на комментарий (ADR-083): набор кодов и «есть ли ряд» — куда
+  // ставить слот у `Comment` (`reactionsInActions`).
+  COMMENT_REACTION_CODES,
   // Крошки топбара от ремоута (ADR-070): хвост пути после крошки раздела.
   clearTopbarCrumbs,
   // Шторка сущности поверх раздела (ADR-074): продукт просит, хост открывает.
@@ -51,7 +54,9 @@ export {
   ENTITY_DRAWER_REF_PATTERNS,
   entityDrawerHref,
   GRANTS_CHANGED_EVENT,
+  hasCommentReactionChips,
   isAppearancePreference,
+  isCommentReactionCode,
   isEntityDrawerTarget,
   isPriorityLevel,
   LICENSE_EVENT,
@@ -150,8 +155,21 @@ export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { CodeBlockProps } from './CodeBlock';
 export { CodeBlock } from './CodeBlock';
-export type { CommentLinkProps, CommentMentionProps, CommentProps } from './Comment';
+export type {
+  CommentLayout,
+  CommentLinkProps,
+  CommentMentionProps,
+  CommentProps,
+} from './Comment';
 export { Comment, CommentLink, CommentMention } from './Comment';
+export type {
+  CommentReactionCode,
+  CommentReactionSummary,
+  CommentReactionsLabels,
+  CommentReactionsLabelsInput,
+  CommentReactionsProps,
+} from './CommentReactions';
+export { CommentReactions } from './CommentReactions';
 export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
 export type { DrawerContentProps, DrawerProps, DrawerSide, DrawerWidth } from './Drawer';

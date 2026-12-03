@@ -196,3 +196,110 @@ export const Editing: Story = {
 
 /** K-32: метка автора «AI» (`authorBadge`) во всех состояниях комментария. */
 export const AuthorBadge: Story = { render: () => <AuthorBadgeStates /> };
+
+const replyLabels = {
+  ...labels,
+  replyLabel: 'Ответить',
+  replyPrefix: 'Ответ',
+  deletedLabel: 'Комментарий удалён',
+};
+
+/**
+ * NF-21.1, NF-21.10: корень с веткой (превью — три последних, «Показать ещё 1
+ * ответ»), поле ответа под веткой, заглушка удалённого корня. Колонка 700 с
+ * полями 30 — тело шторки на 1440.
+ */
+const Thread = ({ layout }: { layout?: 'wide' | 'narrow' }) => {
+  const [busy, setBusy] = useState(false);
+  const reply = (author: string, initials: string, time: string, text: string) => (
+    <Comment
+      {...replyLabels}
+      layout={layout}
+      reply
+      author={author}
+      initials={initials}
+      time={time}
+      timeTitle={`5 октября 2026, ${time}`}
+      onReply={() => undefined}
+      onDelete={() => undefined}
+    >
+      {text}
+    </Comment>
+  );
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Comment
+        {...replyLabels}
+        layout={layout}
+        author="Д. Соколова"
+        initials="ДС"
+        time="12 мин назад"
+        timeTitle="5 октября 2026, 14:20"
+        onReply={() => undefined}
+        onDelete={() => undefined}
+        moreRepliesLabel="Показать ещё 1 ответ"
+        moreRepliesLoading={busy}
+        onShowMoreReplies={() => setBusy(true)}
+        replies={
+          <>
+            {reply(
+              'Т. Алиев',
+              'ТА',
+              '14:23',
+              'На тесте то же самое: после входа редирект на auth.taiga.team, сессия теряется.',
+            )}
+            {reply(
+              'К. Кузнецова',
+              'КК',
+              '14:26',
+              'Нашла: в nginx остался старый server_name. Поправлю и выложу через час.',
+            )}
+            {reply(
+              'Д. Соколова',
+              'ДС',
+              '14:30',
+              'Спасибо! Проверю вход с телефона после выкладки.',
+            )}
+          </>
+        }
+        replyField={
+          <textarea
+            aria-label="Ответ"
+            placeholder="Ответ…"
+            rows={3}
+            style={{ width: '100%', boxSizing: 'border-box' }}
+          />
+        }
+      >
+        <CommentMention>@К. Кузнецова</CommentMention>, посмотри конфиг прокси — после переезда
+        редирект уходит на старый домен.
+      </Comment>
+      <Comment
+        {...replyLabels}
+        layout={layout}
+        deleted
+        author=""
+        time=""
+        replies={reply('М. Орлов', 'МО', '14:21', 'Посмотрю логи балансировщика.')}
+      />
+    </div>
+  );
+};
+
+/** NF-21: ветка ответов, «Показать ещё», поле ответа, заглушка. */
+export const Replies: Story = {
+  render: () => (
+    <div style={{ width: 700, padding: '0 30px' }}>
+      <Thread layout="wide" />
+    </div>
+  ),
+};
+
+/** NF-21.3: 375 — ветка с малым отступом, действия строкой под текстом. */
+export const RepliesNarrow: Story = {
+  render: () => (
+    <div style={{ width: 343, padding: '0 16px' }}>
+      <Thread layout="narrow" />
+    </div>
+  ),
+};

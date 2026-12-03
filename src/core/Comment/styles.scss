@@ -190,3 +190,107 @@ button.ambt-comment__mention--link {
   font-family: var(--fm);
   font-size: 10.5px;
 }
+
+/* Ответы (ADR-082; кадры NF-21, «Дизайн Ambt», стр. 21). Ветка — под корнем:
+ * линия --mw цвета --line от плашки корня (13 от края ленты — середина плашки
+ * 28), аватар ответа встаёт под текст корня (38 от края ленты). Справа ветка
+ * выходит за ленту на 10, как подсветка корня. Ответы стоят вплотную: поля 10
+ * у каждого дают тот же шаг, что зазор ленты. */
+/* Корень с веткой — один блок ленты: обычный поток, без своего зазора. */
+.ambt-comment-thread {
+  display: block;
+}
+
+.ambt-comment__replies {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -10px 0 13px;
+  border-left: var(--mw) solid var(--line);
+}
+
+/* Ответ: поля 10 10 10 24 — плашка встаёт под текст корня; скруглён только
+ * правый край, левый упирается в линию ветки. */
+.ambt-comment.ambt-comment--reply {
+  margin: 0;
+  padding: 10px 10px 10px 24px;
+  border-radius: 0 var(--ri) var(--ri) 0;
+}
+
+/* Поле ответа — под веткой, на той же линии, по краю плашек ответов (NF-21.4). */
+.ambt-comment__reply-field {
+  margin: 0 0 0 13px;
+  padding: 10px 0 4px 24px;
+  border-left: var(--mw) solid var(--line);
+}
+
+/* «Показать ещё N ответов» / «Показать ранние ответы» — ссылка --accT под
+ * текстом корня (NF-21.7…21.9), поля 2 0. */
+.ambt-comment__more-replies.ambt-button {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 0;
+}
+
+/* Заглушка удалённого корня (NF-21.10): вместо плашки — пунктирная рамка 28 с
+ * иконкой «удалено» 14 --sub; текст курсивом --sub на базовой линии имени. */
+.ambt-comment__ghost {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: var(--bw) dashed var(--line);
+  border-radius: var(--rb);
+  color: var(--sub);
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.ambt-comment__deleted-text {
+  margin: 0;
+  padding-top: 3px;
+  color: var(--sub);
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* Строка действий под текстом и реакциями — на узкой ширине (NF-21.3): видна
+ * всегда, ссылки с полями 12 4 (цель для пальца), кнопка реакции 36 первой. */
+.ambt-comment__actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 0 -6px -4px;
+
+  .ambt-button {
+    padding: 12px 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Ветка на узкой ширине: линия в 4 от края ленты, аватар ответа — в 14. */
+  .ambt-comment__replies {
+    margin-left: 4px;
+  }
+
+  .ambt-comment.ambt-comment--reply {
+    padding: 8px 8px 8px 10px;
+  }
+
+  /* Поле ответа во всю ширину шторки-листа, без линии (NF-21.5). */
+  .ambt-comment__reply-field {
+    margin: 0;
+    padding: 0;
+    border-left: 0;
+  }
+
+  .ambt-comment__more-replies.ambt-button {
+    padding: 12px 0;
+  }
+}

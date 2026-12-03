@@ -1,0 +1,250 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Реакции на комментарий (ADR-083; кадры NF-22.1…22.12, «Дизайн Ambt», стр. 21).
+ * Ряд под текстом: чипы «эмодзи · число» через 6, отступ сверху 4. */
+.ambt-comment-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+/* Чип — кнопка-пилюля 28 (на < 768 — 32: цель касания), поля 0 10 0 8. Чужая
+ * реакция — рамка --line и число --sub. */
+.ambt-comment-reactions__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rp);
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--fb);
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Фокус с клавиатуры (NF-22.6): кольцо --accent с отступом 2. */
+.ambt-comment-reactions__chip:focus-visible,
+.ambt-comment-reactions__add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Своя реакция (`aria-pressed`): подложка 14 % --accent, рамка и число --accT,
+ * число 600. Подложка — кандидат в токен `--accTint` (кадры NF-22). */
+.ambt-comment-reactions__chip--pressed {
+  border-color: var(--accT);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accT);
+
+  .ambt-comment-reactions__count {
+    font-weight: 600;
+  }
+}
+
+/* Задача в архиве (NF-21.14, NF-22.8): чипы видны, неактивны — без акцента,
+ * эмодзи приглушён до .55, как флажки чек-листа в архиве. Своя — подложка --s2
+ * и жирное число. */
+.ambt-comment-reactions__chip--disabled {
+  cursor: default;
+
+  .ambt-comment-reactions__emoji {
+    opacity: 0.55;
+  }
+}
+
+.ambt-comment-reactions__chip--disabled.ambt-comment-reactions__chip--pressed {
+  border-color: var(--line);
+  background: var(--s2);
+  color: var(--sub);
+}
+
+.ambt-comment-reactions__emoji {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.ambt-comment-reactions__count {
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* «Добавить реакцию» в конце ряда — круглая 28 в рамке --line, значок 16 --sub;
+ * меню открыто — подложка --s2. */
+.ambt-comment-reactions__add {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rp);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+
+  &[aria-expanded='true'] {
+    background: var(--s2);
+  }
+}
+
+/* Реакций нет — кнопка без рамки в строке действий (NF-21.1): 28 в шапке с
+ * обратным отступом −6 по вертикали, чтобы не раздвигать строку имени. */
+.ambt-comment-reactions__add--bare {
+  align-self: center;
+  margin: -6px 0;
+  border: 0;
+  border-radius: var(--rb);
+}
+
+@media (max-width: 767px) {
+  .ambt-comment-reactions__chip {
+    height: 32px;
+  }
+
+  .ambt-comment-reactions__add {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* В строке действий на узкой ширине — 36 без отступа (NF-21.3). */
+  .ambt-comment-reactions__add--bare {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+  }
+}
+
+/* Панель меню у кнопки (NF-22.1): поля 4 вместо 8 поповера, сетка 6×3 клеток 30
+ * через 2 — меню 198 в ширину. Два класса — чтобы перебить поля поповера. */
+.ambt-popover__panel.ambt-comment-reactions__picker {
+  padding: 4px;
+}
+
+.ambt-comment-reactions__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
+  gap: 2px;
+}
+
+/* Клетка — эмодзи 17 без видимой подписи (подпись — имя и `title`). */
+.ambt-comment-reactions__cell {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ri);
+  background: transparent;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--s2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  /* Выбранная — подложка 14 % --accent и кольцо --accT внутрь. */
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 0 0 0 var(--bw) var(--accT);
+  }
+}
+
+/* Лист на узкой ширине (NF-22.3, NF-22.12): клетки 44 во всю ширину через 4,
+ * в рамке --line на --surface, эмодзи 20. Свёрнут — первый ряд и «+12» (7
+ * колонок), раскрыт — 6×3. */
+.ambt-comment-reactions__picker--sheet {
+  .ambt-comment-reactions__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .ambt-comment-reactions__grid--collapsed {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .ambt-comment-reactions__cell {
+    width: auto;
+    height: 44px;
+    border: var(--bw) solid var(--line);
+    border-radius: var(--rb);
+    background: var(--surface);
+    font-size: 20px;
+
+    &[aria-checked='true'] {
+      border-color: var(--accT);
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      box-shadow: none;
+    }
+  }
+}
+
+/* «+12» — моно 12 --sub. */
+.ambt-comment-reactions__cell.ambt-comment-reactions__cell--more {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+/* «Кто» в листе — под каждой стоящей реакцией, разделитель --line сверху. */
+.ambt-comment-reactions__who {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.ambt-comment-reactions__who-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: var(--bw) solid var(--line);
+}
+
+.ambt-comment-reactions__who-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ambt-comment-reactions__who-emoji {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.ambt-comment-reactions__who-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ambt-comment-reactions__who-count {
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+.ambt-comment-reactions__who-names {
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
