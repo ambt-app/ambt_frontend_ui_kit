@@ -34,6 +34,11 @@ export const commentClassNames = {
   reactions: 'ambt-comment__reactions',
   /** «Показать ещё N ответов» / «Показать ранние ответы» под корнем. */
   moreReplies: 'ambt-comment__more-replies',
+  /**
+   * Корень с веткой и полем ответа — одним блоком: зазор ленты-колонки не встаёт
+   * между корнем и его ответами.
+   */
+  thread: 'ambt-comment-thread',
   /** Ветка: сдвиг и линия --mw от плашки корня. */
   replies: 'ambt-comment__replies',
   /** Поле ответа под веткой; на узкой — во всю ширину ленты. */

@@ -1,7 +1,9 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { commentReactionsClassNames } from '../../../core';
+import { commentReactionsClassNames, hasCommentReactionChips } from '../../../core';
+import { Comment } from '../../Comment';
 import { CommentReactions } from '../CommentReactions';
 import type { CommentReactionSummary } from '../model/types';
 
@@ -239,5 +241,93 @@ describe('CommentReactions (react)', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
     expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(6);
+  });
+});
+
+// Ревью #147: свой щелчок убирает элемент с фокусом, а `Comment` переносит слот
+// между шапкой и текстом — фокус возвращается на «Добавить реакцию».
+describe('CommentReactions — фокус после своего щелчка', () => {
+  afterEach(cleanup);
+
+  const Live = ({
+    initial,
+    delay = false,
+  }: {
+    initial: CommentReactionSummary[];
+    delay?: boolean;
+  }) => {
+    const [reactions, setReactions] = useState(initial);
+    const apply = (code: string, reacted: boolean) => {
+      const next = reacted
+        ? [...reactions, { code, count: 1, reactedByMe: true }]
+        : reactions.filter((item) => item.code !== code);
+      if (delay) {
+        setTimeout(() => setReactions(next), 0);
+      } else {
+        setReactions(next);
+      }
+    };
+    return (
+      <Comment
+        author="Т. Алиев"
+        time="вчера"
+        onReply={() => {}}
+        reactionsInActions={!hasCommentReactionChips(reactions)}
+        reactions={
+          <CommentReactions
+            reactions={reactions}
+            presentation="panel"
+            onToggle={(code, reacted) => apply(code, reacted)}
+          />
+        }
+      >
+        Текст
+      </Comment>
+    );
+  };
+
+  it.each([false, true])(
+    'снятая последняя реакция — фокус на кнопке без ряда (кеш через тик: %s)',
+    async (delay) => {
+      render(<Live initial={[{ code: 'eyes', count: 1, reactedByMe: true }]} delay={delay} />);
+
+      screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Add reaction'));
+      expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull();
+    },
+  );
+
+  it.each([false, true])(
+    'первая реакция из меню — фокус на кнопке в конце ряда (кеш через тик: %s)',
+    async (delay) => {
+      render(<Live initial={[]} delay={delay} />);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
+      await userEvent.keyboard('{Enter}');
+
+      const group = await screen.findByRole('group', { name: 'Reactions' });
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(group).getByRole('button', { name: 'Add reaction' }),
+        ),
+      );
+    },
+  );
+
+  it('фокус, ушедший из комментария, не возвращается', async () => {
+    render(
+      <>
+        <Live initial={[{ code: 'eyes', count: 1, reactedByMe: true }]} delay />
+        <button type="button">снаружи</button>
+      </>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Looking: 1, including you' }));
+    screen.getByRole('button', { name: 'снаружи' }).focus();
+
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull());
+    expect(document.activeElement).toHaveTextContent('снаружи');
   });
 });

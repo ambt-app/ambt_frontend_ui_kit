@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +23,7 @@ import {
 import { Popover } from '../Popover';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { Tooltip } from '../Tooltip';
+import { requestReactionRefocus, takeReactionRefocus } from './lib/reactionRefocus';
 import type { CommentReactionsProps } from './model/types';
 
 /** Свёрнутый лист — первый смысловой ряд и «+N» (NF-22.3). */
@@ -67,6 +69,17 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const cellsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const firstCellRef = useRef<HTMLButtonElement | null>(null);
   const [active, setActive] = useState(0);
+  /** Внешний узел ряда: группа чипов или одна кнопка, когда реакций нет. */
+  const rootRef = useRef<HTMLElement | null>(null);
+  const addRef = useRef<HTMLButtonElement | null>(null);
+  // Свой щелчок убрал элемент с фокусом (чип с последней реакцией, кнопку без
+  // ряда) — фокус на «Добавить реакцию» этого ряда (ревью #147). Каждую
+  // перерисовку: кеш потребителя обновляется и после щелчка.
+  useLayoutEffect(() => {
+    if (takeReactionRefocus(rootRef.current)) {
+      addRef.current?.focus();
+    }
+  });
   /** Раскрыли «+12» — фокус на первую клетку второго ряда, где стояла «+12». */
   const focusAfterExpand = useRef(false);
 
@@ -101,8 +114,13 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     setAnchor(event.currentTarget);
   };
 
+  const toggle = (code: CommentReactionCode, reacted: boolean): void => {
+    requestReactionRefocus(rootRef.current);
+    onToggle?.(code, reacted);
+  };
+
   const pick = (code: CommentReactionCode): void => {
-    onToggle?.(code, !mine.has(code));
+    toggle(code, !mine.has(code));
     close();
   };
 
@@ -119,6 +137,12 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const addButton = readOnly ? null : (
     <button
       {...(chips.length === 0 ? rest : {})}
+      ref={(node) => {
+        addRef.current = node;
+        if (chips.length === 0) {
+          rootRef.current = node;
+        }
+      }}
       type="button"
       className={[cn.add, chips.length === 0 && cn.addBare, chips.length === 0 && className]
         .filter(Boolean)
@@ -145,7 +169,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         aria-pressed={chip.reactedByMe}
         aria-disabled={readOnly || undefined}
         aria-label={labels.chip(label, chip.count, chip.reactedByMe)}
-        onClick={readOnly ? undefined : () => onToggle?.(chip.code, !chip.reactedByMe)}
+        onClick={readOnly ? undefined : () => toggle(chip.code, !chip.reactedByMe)}
       >
         <span className={cn.emoji} aria-hidden="true">
           {chip.emoji}
@@ -272,6 +296,9 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     // biome-ignore lint/a11y/useSemanticElements: ряд кнопок, а не поля формы — у `fieldset` рамка и `legend`, которых в кадре нет
     <div
       {...rest}
+      ref={(node) => {
+        rootRef.current = node;
+      }}
       role="group"
       aria-label={labels.group}
       className={[cn.root, className].filter(Boolean).join(' ')}

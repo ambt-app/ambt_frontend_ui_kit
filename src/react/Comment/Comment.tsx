@@ -219,7 +219,7 @@ export const Comment: FC<CommentProps> = ({
   if (deleted) {
     // Заглушка: ни автора, ни времени, ни действий; под ней — ветка (NF-21.10).
     return (
-      <>
+      <div className={commentClassNames.thread}>
         <article
           {...rest}
           ref={articleRef}
@@ -235,7 +235,7 @@ export const Comment: FC<CommentProps> = ({
           </div>
         </article>
         {thread}
-      </>
+      </div>
     );
   }
 
@@ -323,11 +323,13 @@ export const Comment: FC<CommentProps> = ({
     </article>
   );
 
+  // Корень и ветка — одним блоком (ревью #147): фрагмент у родителя с `gap`
+  // (лента-колонка) разрывал бы ветку зазором и отрывал линию от плашки корня.
   return thread ? (
-    <>
+    <div className={commentClassNames.thread}>
       {article}
       {thread}
-    </>
+    </div>
   ) : (
     article
   );

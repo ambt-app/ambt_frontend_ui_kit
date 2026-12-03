@@ -89,6 +89,9 @@ describe('Comment — ответы (ADR-082, NF-21)', () => {
 
     const root = screen.getByTestId('root');
     expect(root.tagName).toBe('ARTICLE');
+    // Одним блоком (ревью #147): зазор ленты-колонки не встаёт между корнем и веткой.
+    expect(container.childElementCount).toBe(1);
+    expect(root.parentElement).toHaveClass(commentClassNames.thread);
     const thread = container.querySelector(`.${commentClassNames.replies}`);
     expect(thread?.previousElementSibling).toBe(root);
     expect(within(thread as HTMLElement).getByRole('article')).toHaveAccessibleName(
