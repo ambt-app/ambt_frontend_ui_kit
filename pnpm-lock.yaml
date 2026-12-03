@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@ambt-app/icons':
-        specifier: ^0.10.0
-        version: 0.10.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))
+        specifier: ^0.12.0
+        version: 0.12.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))
       '@floating-ui/dom':
         specifier: 1.8.0
         version: 1.8.0
@@ -150,16 +150,11 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@ambt-app/icons@0.10.0':
-    resolution: {integrity: sha512-L6R26G9WHsl84dvOvXsiAWbfhb/DWAQnIRWzaT6LHNplr+FNKze9tuBrjVjR0kRsqAoQHc1tE8r30TxIIt2Gpg==, tarball: https://npm.pkg.github.com/download/@ambt-app/icons/0.10.0/ba8424a4fb9f774619e36bcf2245ccb531bce45e}
+  '@ambt-app/icons@0.12.0':
+    resolution: {integrity: sha512-BnzTig5FU2QJZj/Q9Uvk6me5kSgbA2DDE77EvYP7bBljq2T5uHoyRq3o4uL7Fee1SQ3BGeJrZmoKaJzPYSsTBg==, tarball: https://npm.pkg.github.com/download/@ambt-app/icons/0.12.0/a3d487edcefda782e6778b607a00a0268d07741c}
     peerDependencies:
       react: ^19.2.0
       vue: ^3.5.0
-    peerDependenciesMeta:
-      react:
-        optional: true
-      vue:
-        optional: true
 
   '@asamuzakjp/css-color@6.0.5':
     resolution: {integrity: sha512-mbhpPMmnw/kwW19aRNmSUl1QzLbdGo1SCuE49BT98MNwqF6zaHb3o2owssFc/PEO/4t2UjqtCNwocuDtJornzA==}
@@ -4149,8 +4144,8 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ambt-app/icons@0.10.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
-    optionalDependencies:
+  '@ambt-app/icons@0.12.0(react@19.2.8)(vue@3.5.40(typescript@5.9.3))':
+    dependencies:
       react: 19.2.8
       vue: 3.5.40(typescript@5.9.3)
 
