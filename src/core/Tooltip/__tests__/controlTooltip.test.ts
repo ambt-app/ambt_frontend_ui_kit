@@ -131,6 +131,55 @@ describe('controlTooltip', () => {
     }
   });
 
+  describe('a press on the panel', () => {
+    const REST = ['mousedown', 'pointerup', 'mouseup', 'click', 'contextmenu', 'dragstart'];
+    const heard = vi.fn();
+
+    beforeEach(() => {
+      heard.mockClear();
+      start(card);
+      card.focus();
+      for (const type of ['pointerdown', ...REST]) {
+        card.addEventListener(type, (event) => heard(event.type));
+      }
+    });
+
+    /** Событие на узле под курсором: после скрытия панели это карточка. */
+    const fire = (type: string, node: Element = card): Event => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      node.dispatchEvent(event);
+      return event;
+    };
+
+    it('only hides it: the rest of the gesture does not reach the card', () => {
+      fire('pointerdown', panel);
+      expect(panel.hidden).toBe(true);
+      for (const type of REST) {
+        expect(fire(type).defaultPrevented).toBe(true);
+      }
+      expect(heard).not.toHaveBeenCalled();
+
+      vi.runAllTimers();
+      expect(fire('click').defaultPrevented).toBe(false);
+      expect(heard).toHaveBeenCalledExactlyOnceWith('click');
+    });
+
+    it.each(['pointerdown', 'pointercancel'])('lets go when the release is lost: %s', (type) => {
+      fire('pointerdown', panel);
+      fire(type);
+      heard.mockClear();
+      fire('click');
+      expect(heard).toHaveBeenCalledExactlyOnceWith('click');
+    });
+
+    it('on a real control hides the panel and reaches the control', () => {
+      fire('pointerdown', more);
+      expect(panel.hidden).toBe(true);
+      expect(fire('click', more).defaultPrevented).toBe(false);
+      expect(heard.mock.calls.flat()).toStrictEqual(['pointerdown', 'click']);
+    });
+  });
+
   it('describes the target next to foreign descriptions and cleans up', () => {
     start(card);
     expect(card.getAttribute('aria-describedby')).toBe('other tip');

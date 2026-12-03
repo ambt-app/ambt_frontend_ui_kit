@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Tooltip from '../Tooltip.vue';
 
 describe('Tooltip (vue)', () => {
@@ -18,6 +18,31 @@ describe('Tooltip (vue)', () => {
     expect(panel.attributes('hidden')).toBeDefined();
     button.element.focus();
     expect(panel.attributes('hidden')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('hides on a press on the panel without clicking the link around it', async () => {
+    const onClick = vi.fn();
+    const wrapper = mount(
+      {
+        components: { Tooltip },
+        setup: () => ({ onClick }),
+        template:
+          '<a href="#task" @click.prevent="onClick"><Tooltip content="Ждём"><button type="button" /></Tooltip></a>',
+      },
+      { attachTo: document.body },
+    );
+    wrapper.get('button').element.focus();
+    const panel = wrapper.get('[role="tooltip"]');
+    expect(panel.attributes('hidden')).toBeUndefined();
+    await panel.trigger('pointerdown');
+    expect(panel.attributes('hidden')).toBeDefined();
+    await wrapper.trigger('click');
+    expect(onClick).not.toHaveBeenCalled();
+
+    await wrapper.trigger('pointerdown');
+    await wrapper.trigger('click');
+    expect(onClick).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });
 

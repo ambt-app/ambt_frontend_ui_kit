@@ -1,6 +1,7 @@
 import { raiseSelectDropdown } from '../../Select/utils/selectDropdownLayer';
 import { planTooltipPosition, TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY } from '../logic';
 import type { TooltipControlInput } from '../model/types';
+import { swallowGesture } from './swallowGesture';
 
 /** Фокус с клавиатуры. Движок без `:focus-visible` считает таким любой. */
 const isKeyboardFocus = (node: Element): boolean => {
@@ -43,7 +44,8 @@ const describe = (node: Element, id: string): (() => void) => {
  *   подсказки не открывает: на тач её нет.
  * - Скрытие — уход курсора и фокуса, Escape, нажатие куда угодно, Enter и пробел:
  *   действие началось, и панель ему мешает. Скрытая так не возвращается, пока
- *   курсор или фокус не придут заново.
+ *   курсор или фокус не придут заново. Нажатие на саму панель только скрывает её:
+ *   карточка под ней не открывается. Нажатие на орган управления до него доходит.
  * - Панель — внутри обёртки, поэтому курсор на ней — всё ещё наведение
  *   (WCAG 1.4.13). В верхний слой её поднимает `popover="manual"`: колонка с
  *   прокруткой не обрезает.
@@ -82,7 +84,7 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
     lowerPanel(panel);
     panel.hidden = true;
     doc.documentElement.removeEventListener('keydown', onKeyDown);
-    doc.removeEventListener('pointerdown', dismiss, true);
+    doc.removeEventListener('pointerdown', onPress, true);
     view.removeEventListener('scroll', place, true);
     view.removeEventListener('resize', place);
   };
@@ -91,6 +93,15 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
     hovered = false;
     focused = false;
     hide();
+  };
+
+  /** Панель исчезает под курсором, и без гашения `click` достался бы карточке. */
+  const onPress = (event: Event): void => {
+    if (event.composedPath().includes(panel)) {
+      event.stopPropagation();
+      swallowGesture(view);
+    }
+    dismiss();
   };
 
   /**
@@ -116,7 +127,7 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
     raiseSelectDropdown(panel);
     place();
     doc.documentElement.addEventListener('keydown', onKeyDown);
-    doc.addEventListener('pointerdown', dismiss, true);
+    doc.addEventListener('pointerdown', onPress, true);
     view.addEventListener('scroll', place, true);
     view.addEventListener('resize', place);
   };

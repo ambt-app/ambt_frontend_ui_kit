@@ -48,6 +48,7 @@ const Card = ({ comment }: { comment?: string }) => {
       tabIndex={0}
       aria-label="DEV-23 · Шаблоны писем · С помехой"
       style={{
+        position: 'relative',
         width: 264,
         padding: 12,
         background: 'var(--warnBg)',
@@ -62,6 +63,7 @@ const Card = ({ comment }: { comment?: string }) => {
         <span style={{ fontFamily: 'var(--fm)', fontSize: 11, color: 'var(--accT)' }}>DEV-23</span>
         <Tooltip
           focusTarget={card}
+          style={{ position: 'relative', zIndex: 1 }}
           content={
             <>
               <span style={{ display: 'block', color: 'var(--sub)' }}>Д. Соколова, 2 окт</span>
@@ -74,12 +76,18 @@ const Card = ({ comment }: { comment?: string }) => {
           </span>
         </Tooltip>
       </span>
-      Шаблоны писем на трёх языках
+      <a href="#opened" tabIndex={-1} style={{ color: 'inherit', textDecoration: 'none' }}>
+        Шаблоны писем на трёх языках
+        <span style={{ position: 'absolute', inset: 0 }} />
+      </a>
     </article>
   );
 };
 
-/** NF-18.40 и NF-18.41: значок в карточке, фокус берёт карточка; с комментарием и без. */
+/**
+ * NF-18.40 и NF-18.41: значок в карточке, фокус берёт карточка; с комментарием и без.
+ * Ссылка растянута на карточку, как на доске: нажатие на панель её не открывает.
+ */
 export const OnCard: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 96, paddingBottom: 96 }}>
