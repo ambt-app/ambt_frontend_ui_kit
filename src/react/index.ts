@@ -29,7 +29,6 @@ export type {
   TopbarCrumbsOptions,
   TopbarEventDetail,
 } from '../core';
-// Хозяину `reveal` нужен класс `revealHost`: строку потребитель не держит у себя.
 export {
   APPEARANCE_CHANGED_EVENT,
   APPEARANCE_SCHEME_COUNT,
@@ -54,6 +53,7 @@ export {
   ENTITY_DRAWER_PARAMS,
   ENTITY_DRAWER_REF_PATTERNS,
   entityDrawerHref,
+  // Хозяину `reveal` нужен класс `revealHost`: строку потребитель не держит у себя.
   favoriteToggleClassNames,
   GRANTS_CHANGED_EVENT,
   hasCommentReactionChips,

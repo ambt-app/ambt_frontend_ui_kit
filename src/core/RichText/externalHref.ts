@@ -5,7 +5,7 @@
  * `new URL`. Общие фикстуры — `src/editor/fixtures/external_href/`, копия
  * `doc/testdata/external_href` целиком (как `tracker`, ADR-078, решение 6).
  *
- * Метка `link` в тексте (`isRichTextLinkHref`) мягче: пробелы Unicode, символы
+ * Метка `link` в тексте (`isRichTextLinkHref`) мягче: управляющие символы, символы
  * формата и хост с портом она не проверяет — ужесточать её — отдельное решение
  * к ADR-078.
  */
@@ -35,18 +35,29 @@ export type ExternalHrefError =
 const SCHEME = /^https?:\/\//;
 // Как `isLine` и `utf8.RuneError` у Go: управляющий символ, U+FFFD (одиночный
 // суррогат на проводе станет им же) и сам одиночный суррогат.
-const CONTROL = /[\p{Cc}\p{Cs}�]/u;
+const CONTROL = /[\p{Cc}\p{Cs}\uFFFD]/u;
 const SPACE = /[\p{Zs}\p{Zl}\p{Zp}]/u;
 const FORMAT = /\p{Cf}/u;
-// `strings.TrimSpace` у Go — свойство White_Space; `String#trim` не то же самое:
-// снимает U+FEFF и оставляет U+0085.
-const EDGE_SPACE = /^\p{White_Space}+|\p{White_Space}+$/gu;
+const WHITE_SPACE = /^\p{White_Space}$/u;
 
 /**
  * Обрезка по краям, как `strings.TrimSpace` на сервере: в фикстурах адрес уже
- * обрезан, и проверять надо обрезанный.
+ * обрезан, и проверять надо обрезанный. Свойство White_Space, а не `String#trim`:
+ * тот снимает U+FEFF и оставляет U+0085. Циклом, а не регуляркой с `\s+$`: та
+ * откатывается с каждого внутреннего пробела, и вставка длинного текста в поле
+ * подвешивала бы поток (символы White_Space все в BMP — хватает единиц UTF-16).
  */
-export const trimExternalHref = (value: string): string => value.replace(EDGE_SPACE, '');
+export const trimExternalHref = (value: string): string => {
+  let start = 0;
+  let end = value.length;
+  while (start < end && WHITE_SPACE.test(value.charAt(start))) {
+    start++;
+  }
+  while (end > start && WHITE_SPACE.test(value.charAt(end - 1))) {
+    end--;
+  }
+  return value.slice(start, end);
+};
 
 /**
  * Что не так с адресом внешней ссылки, `null` — годен. Адрес не обрезается и не

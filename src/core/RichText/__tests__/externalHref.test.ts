@@ -56,7 +56,7 @@ describe('resolveExternalHrefError', () => {
   });
 
   it('refuses U+FFFD and a lone surrogate as Go refuses broken UTF-8', () => {
-    expect(resolveExternalHrefError('https://example.com/�')).toBe('control');
+    expect(resolveExternalHrefError('https://example.com/\uFFFD')).toBe('control');
     expect(resolveExternalHrefError('https://example.com/\uD800')).toBe('control');
     expect(resolveExternalHrefError('https://example.com/\u0085')).toBe('control');
   });
@@ -110,7 +110,14 @@ describe('trimExternalHref', () => {
     expect(trimExternalHref(' \t https://example.com \n ')).toBe('https://example.com');
     expect(trimExternalHref('\u0085https://example.com\u0085')).toBe('https://example.com');
     // BOM — не White_Space: TrimSpace его оставит, и проверка откажет по format.
-    expect(trimExternalHref('﻿https://example.com')).toBe('﻿https://example.com');
+    expect(trimExternalHref('\uFEFFhttps://example.com')).toBe('\uFEFFhttps://example.com');
     expect(trimExternalHref('https://example.com/a b')).toBe('https://example.com/a b');
+  });
+
+  it('stays linear on a long paste with inner spaces', () => {
+    const paste = `a${' '.repeat(200_000)}a`;
+    const started = performance.now();
+    expect(trimExternalHref(` ${paste} `)).toBe(paste);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
