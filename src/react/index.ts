@@ -147,6 +147,8 @@ export type {
 export { Calendar } from './Calendar';
 export type { CardActionsProps, CardProps, CardTitleTag } from './Card';
 export { Card, CardActions } from './Card';
+export type { CellButtonProps } from './CellButton';
+export { CellButton } from './CellButton';
 export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ChecklistProgressProps, ChecklistProgressVariant } from './ChecklistProgress';
@@ -186,6 +188,13 @@ export type { FavoriteToggleProps, FavoriteToggleVariant } from './FavoriteToggl
 export { FavoriteToggle } from './FavoriteToggle';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
+export type {
+  GroupMoreButtonProps,
+  GroupToggleDot,
+  GroupToggleProps,
+  GroupToggleVariant,
+} from './GroupToggle';
+export { GroupMoreButton, GroupToggle } from './GroupToggle';
 export type { ImageViewerProps } from './ImageViewer';
 export { ImageViewer } from './ImageViewer';
 export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
@@ -289,6 +298,8 @@ export type {
   TableBodyProps,
   TableCellProps,
   TableEmptyProps,
+  TableGroupMoreRowProps,
+  TableGroupRowProps,
   TableHeaderProps,
   TableHeadProps,
   TableProps,
@@ -300,6 +311,8 @@ export {
   TableBody,
   TableCell,
   TableEmpty,
+  TableGroupMoreRow,
+  TableGroupRow,
   TableHead,
   TableHeader,
   TableRow,

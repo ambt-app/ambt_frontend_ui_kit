@@ -1,5 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import type { TableSortDirection } from '../../../core';
+import type { GroupMoreButtonProps } from '../../GroupToggle/GroupMoreButton';
+import type { GroupToggleProps } from '../../GroupToggle/model/types';
 
 export type { TableSortDirection };
 
@@ -52,4 +54,24 @@ export interface TableEmptyProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   title?: string;
   /** Подпись empty-панели. Без значения — дефолт ядра. */
   description?: string;
+}
+
+/**
+ * Строка-шапка группы (ADR-086, р. 9; NF-25). Пропсы кнопки свёртки — как у
+ * `GroupToggle` (кроме `variant` и `className`); `className` — на `tr`.
+ */
+export interface TableGroupRowProps extends Omit<GroupToggleProps, 'variant' | 'className'> {
+  /** Сколько столбцов занимает ячейка шапки — все столбцы таблицы. */
+  colSpan: number;
+  /** Не первая группа: зазор 12 над шапкой. */
+  spaced?: boolean;
+  className?: string;
+}
+
+/** Строка «Показать ещё в группе (N)» (ADR-086, р. 9; NF-25). */
+export interface TableGroupMoreRowProps
+  extends Omit<GroupMoreButtonProps, 'variant' | 'className'> {
+  /** Сколько столбцов занимает ячейка — все столбцы таблицы. */
+  colSpan: number;
+  className?: string;
 }

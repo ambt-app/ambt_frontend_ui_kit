@@ -1,13 +1,17 @@
 import { DocumentIcon } from '@ambt-app/icons/react';
 import { type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
+import { CellButton } from '../CellButton';
 import type { TableSortDirection } from './model/types';
 import { Table } from './Table';
 import { TableBody } from './TableBody';
 import { TableCell } from './TableCell';
 import { TableEmpty } from './TableEmpty';
+import { TableGroupMoreRow } from './TableGroupMoreRow';
+import { TableGroupRow } from './TableGroupRow';
 import { TableHead } from './TableHead';
 import { TableHeader } from './TableHeader';
 import { TableRow } from './TableRow';
@@ -369,4 +373,91 @@ export const SortableNarrow: Story = {
       ]}
     />
   ),
+};
+
+const GROUPS = [
+  {
+    key: 'kk',
+    label: 'К. Кузнецова',
+    tag: 'вы',
+    initials: 'КК',
+    rows: [['DEV-14', 'Перенести авторизацию на новый шлюз', '12 авг']],
+  },
+  {
+    key: 'ta',
+    label: 'Т. Алиев',
+    initials: 'ТА',
+    rows: [
+      ['DEV-22', 'Ограничить частоту входа', '3 сен'],
+      ['OPS-12', 'Алерты дублируются', '—'],
+    ],
+  },
+] as const;
+
+const GroupedDemo = () => {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Ключ</TableHead>
+          <TableHead>Название</TableHead>
+          <TableHead>Исполнитель</TableHead>
+          <TableHead>Срок</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {GROUPS.map((group, index) => {
+          const expanded = !collapsed.includes(group.key);
+          return [
+            <TableGroupRow
+              key={group.key}
+              colSpan={4}
+              spaced={index > 0}
+              expanded={expanded}
+              onExpandedChange={(next) =>
+                setCollapsed((list) =>
+                  next ? list.filter((k) => k !== group.key) : [...list, group.key],
+                )
+              }
+              label={group.label}
+              tag={'tag' in group ? group.tag : undefined}
+              count={String(group.rows.length)}
+              leading={<Avatar size={22}>{group.initials}</Avatar>}
+            />,
+            ...(expanded
+              ? group.rows.map(([key, title, due]) => (
+                  <TableRow key={key}>
+                    <TableCell>{key}</TableCell>
+                    <TableCell>{title}</TableCell>
+                    <TableCell>
+                      <CellButton haspopup="listbox" aria-label={`Исполнитель: ${group.label}`}>
+                        {group.label}
+                      </CellButton>
+                    </TableCell>
+                    <TableCell>
+                      <CellButton haspopup="dialog" aria-label={`Срок: ${due}`}>
+                        {due}
+                      </CellButton>
+                    </TableCell>
+                  </TableRow>
+                ))
+              : []),
+            ...(expanded && group.key === 'ta'
+              ? [
+                  <TableGroupMoreRow key="ta-more" colSpan={4}>
+                    Показать ещё в группе (7)
+                  </TableGroupMoreRow>,
+                ]
+              : []),
+          ];
+        })}
+      </TableBody>
+    </Table>
+  );
+};
+
+/** NF-25 · группировка по исполнителю: шапки групп со свёрткой и ячейки-триггеры. */
+export const Grouped: Story = {
+  render: () => <GroupedDemo />,
 };
