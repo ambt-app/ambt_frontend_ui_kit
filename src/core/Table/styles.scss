@@ -50,6 +50,38 @@
   }
 }
 
+/* Шапка группы (ADR-086, р. 9; NF-25): строка с одной ячейкой на всю ширину
+ * (`colSpan`). Полоса — не сама строка, а блок внутри ячейки: у `tr` нет поля,
+ * а между группами в кадре зазор 12 над шапкой; линия строки выше остаётся. */
+.ambt-table__group-row {
+  background: transparent;
+}
+
+.ambt-table__group-cell {
+  padding: 0;
+
+  &.ambt-table__group-cell--spaced {
+    padding-top: 12px;
+  }
+}
+
+/* Строка «Показать ещё в группе (N)» (NF-25, строка 78): поля 4 0, по центру. */
+.ambt-table__group-more-cell {
+  padding: 4px 0;
+  border-bottom: var(--bw) solid var(--line);
+  text-align: center;
+}
+
+.ambt-table__group-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 6px;
+  border-bottom: var(--bw) solid var(--line);
+  background: var(--s2);
+}
+
 /* Зазор колонок — 12 из прототипа, отданный правым отступом ячейки: `gap` в
  * таблице не работает, а последняя колонка должна прижиматься к краю. */
 .ambt-table__head,
@@ -187,7 +219,10 @@
 /* Кольцо фокуса (2 + отступ 2) у крайнего столбца вылезает за край таблицы, а
  * контейнер прокрутки обрезает всё, что за ним. Поля по 4 с обратным сдвигом
  * дают кольцу место, не сдвигая ни шапку, ни строки. */
-.ambt-table__scroll:has(.ambt-table__sort) {
+/* То же для ячейки-триггера (`CellButton`, ADR-086): в крайнем столбце её кольцо
+ * (2 + отступ 1) иначе срезалось бы. */
+.ambt-table__scroll:has(.ambt-table__sort),
+.ambt-table__scroll:has(.ambt-cell-button) {
   margin-inline: -4px;
   padding-inline: 4px;
 }

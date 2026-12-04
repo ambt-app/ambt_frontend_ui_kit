@@ -1,0 +1,100 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Ячейка-триггер (ADR-086, р. 9; `TableScreen`, NF-25, ячейки «Колонка»,
+ * «Исполнитель», «Срок», «Приоритет», «Метка»). Кнопка шире ячейки на 16 и
+ * выше строки текста: поля 8 выносом влево и вправо, 6 — вверх и вниз, чтобы
+ * значение стояло там же, где текст соседних ячеек без правки. Шрифт — ячейки
+ * (`font: inherit`), набор значения — у потребителя. */
+.ambt-cell-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  min-width: 0;
+  min-height: 32px;
+  margin: -6px -8px;
+  padding: 0 6px 0 8px;
+  border: var(--bw) solid transparent;
+  border-radius: var(--ri);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  appearance: none;
+
+  &:hover {
+    border-color: var(--line);
+    background: var(--s2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Последний столбец `Table` кита без правого поля (12 зазора отдано соседу):
+ * вынос вправо уводил бы кнопку за край и включал горизонтальную прокрутку
+ * (на 768 последний столбец — «Срок», он правится). Вынос — только влево. */
+.ambt-table__cell:last-child > .ambt-cell-button {
+  width: calc(100% + 8px);
+  margin-right: 0;
+}
+
+/* Первый столбец без левого поля — зеркально: вынос только вправо. */
+.ambt-table__cell:first-child > .ambt-cell-button {
+  width: calc(100% + 8px);
+  margin-left: 0;
+}
+
+.ambt-cell-button--open,
+.ambt-cell-button--open:hover {
+  border-color: var(--accT);
+  background: var(--s2);
+}
+
+/* Значок значения (приоритет 15, NF-25 «Приоритет» — значок без подписи). */
+.ambt-cell-button__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.ambt-cell-button__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-cell-button__fill {
+  flex: 1;
+}
+
+/* Шеврон 14 --sub: в покое скрыт, виден при наведении, фокусе и открытом пикере. */
+.ambt-cell-button__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--sub);
+  opacity: 0;
+}
+
+.ambt-cell-button:hover .ambt-cell-button__chevron,
+.ambt-cell-button:focus-visible .ambt-cell-button__chevron,
+.ambt-cell-button--open .ambt-cell-button__chevron {
+  opacity: 1;
+}
+
+.ambt-cell-button__spinner {
+  flex: none;
+}
+
+/* Сохраняется (NF-25, `ed="saving"`): значение приглушено, индикатор 12. */
+.ambt-cell-button--saving .ambt-cell-button__value,
+.ambt-cell-button--saving .ambt-cell-button__icon {
+  opacity: 0.7;
+}
