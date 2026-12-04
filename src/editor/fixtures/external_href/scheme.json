@@ -1,0 +1,54 @@
+[
+  {
+    "href": "https://github.com/the-kind-one-wiklz/ambt/pull/1",
+    "valid": true
+  },
+  {
+    "href": "http://example.com",
+    "valid": true
+  },
+  {
+    "href": "https://example.com/path?q=1#frag",
+    "valid": true
+  },
+  {
+    "href": "javascript:alert(1)",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "ftp://example.com/file",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "data:text/html,hi",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "HTTPS://example.com",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "//example.com",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "example.com",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "",
+    "valid": false,
+    "reason": "scheme"
+  },
+  {
+    "href": "https://",
+    "valid": false,
+    "reason": "host"
+  }
+]

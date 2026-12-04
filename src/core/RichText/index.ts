@@ -15,6 +15,13 @@ export {
   resolveRichTextLinkError,
 } from './blocks';
 export { richTextClassNames } from './classNames';
+export type { ExternalHrefError } from './externalHref';
+export {
+  EXTERNAL_HREF_MAX,
+  isExternalHref,
+  resolveExternalHrefError,
+  trimExternalHref,
+} from './externalHref';
 export {
   RICH_TEXT_HEADING_LEVELS,
   resolveRichTextHeadingTag,

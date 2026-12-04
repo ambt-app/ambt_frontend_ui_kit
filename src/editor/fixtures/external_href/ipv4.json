@@ -1,0 +1,66 @@
+[
+  {
+    "href": "https://1.2.3.4/",
+    "valid": true
+  },
+  {
+    "href": "http://0x7f.1/",
+    "valid": true
+  },
+  {
+    "href": "http://127.1/",
+    "valid": true
+  },
+  {
+    "href": "http://4294967295/",
+    "valid": true
+  },
+  {
+    "href": "http://4294967296/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://1.2.3.256/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://1.2.3.4.5/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://example.123/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://foo.0x1/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://999999999999/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "http://08/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "http://0.0.0.256/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "http://1.2.3.4./",
+    "valid": true
+  },
+  {
+    "href": "https://example.com.123abc/",
+    "valid": true
+  }
+]
