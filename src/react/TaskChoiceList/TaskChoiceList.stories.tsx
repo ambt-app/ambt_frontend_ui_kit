@@ -38,6 +38,7 @@ const Interactive = (
   },
 ) => {
   const { initial = null, ...rest } = props;
+  // Повторное нажатие на выбранную строку отдаёт null — выбор снимается.
   const [value, setValue] = useState<string | null>(initial);
   return <TaskChoiceList {...rest} value={value} onValueChange={setValue} />;
 };
@@ -62,7 +63,7 @@ export const Panel: Story = {
   ),
 };
 
-/** NF-20.4 · выбрана DEV-48: подложка и кольцо строки, название 500. */
+/** NF-20.4 · выбрана DEV-48: подложка и кольцо строки, название 500. Повторное нажатие снимает выбор. */
 export const Selected: Story = {
   render: (args) => (
     <Frame width={480}>

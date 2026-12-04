@@ -89,6 +89,49 @@ describe('TaskChoiceList', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('DEV-16');
   });
 
+  it('повторное нажатие на выбранную — по кольцу, по подписи, Пробелом — снимает выбор', () => {
+    const onValueChange = vi.fn();
+    render(
+      <TaskChoiceList
+        {...ru}
+        items={ITEMS}
+        value="DEV-48"
+        presentation="panel"
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const radio = screen.getByRole('radio', { name: /^DEV-48 / });
+    fireEvent.click(radio);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    fireEvent.click(screen.getByText('Не работает кнопка входа'));
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    // Пробел на кольце браузер превращает в click — тот же путь.
+    radio.focus();
+    fireEvent.keyDown(radio, { key: ' ', code: 'Space' });
+    fireEvent.keyUp(radio, { key: ' ', code: 'Space' });
+    fireEvent.click(radio);
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+    expect(onValueChange.mock.calls.every(([key]) => key === null)).toBe(true);
+  });
+
+  it('нажатие на невыбранную выбирает её, а не снимает выбор', () => {
+    const onValueChange = vi.fn();
+    render(
+      <TaskChoiceList
+        {...ru}
+        items={ITEMS}
+        value="DEV-48"
+        presentation="panel"
+        onValueChange={onValueChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: /^OPS-17 / }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith('OPS-17');
+  });
+
   it('выбранная строка отмечена кольцом и классом', () => {
     render(<TaskChoiceList {...ru} items={ITEMS} value="DEV-48" presentation="panel" />);
 

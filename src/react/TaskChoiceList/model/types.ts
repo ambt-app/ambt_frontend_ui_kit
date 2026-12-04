@@ -32,8 +32,11 @@ export interface TaskChoiceListProps
   items: readonly TaskChoiceListItem[];
   /** Ключ выбранной задачи; `null` или пропуск — ничего не выбрано. */
   value?: string | null;
-  /** Выбор строки (кольцо назад не снимается: снимает потребитель, сменив `value`). */
-  onValueChange?: (taskKey: string) => void;
+  /**
+   * Выбор строки — её ключ; повторное нажатие на выбранную (мышью по кольцу или
+   * подписи, Пробелом) снимает выбор — `null`.
+   */
+  onValueChange?: (taskKey: string | null) => void;
   /** Текст пустой выдачи, блок при ней держит высоту: «Похожих нет». */
   emptyText?: ReactNode;
   /** Пометка задач колонок done: «Готово». */

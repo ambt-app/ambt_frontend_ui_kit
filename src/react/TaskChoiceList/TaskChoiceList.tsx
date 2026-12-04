@@ -19,7 +19,8 @@ const defaultOpenLabel = (taskKey: string): string => `Open ${taskKey} in a new 
  * не закрывается), название — подпись кольца, колонка и «Готово». Ссылка стоит
  * вне `<label>`: щелчок по ключу открывает задачу, а не выбирает строку. Имя
  * кольца — ключ, название, колонка и пометка (`aria-labelledby`), без текста
- * ссылки «Открыть…».
+ * ссылки «Открыть…». Повторное нажатие на выбранную строку снимает выбор
+ * (`onValueChange(null)`): «Связать как дубль» уходит без отдельной кнопки.
  */
 export const TaskChoiceList: FC<TaskChoiceListProps> = ({
   label,
@@ -84,6 +85,15 @@ export const TaskChoiceList: FC<TaskChoiceListProps> = ({
                     checked={checked}
                     aria-labelledby={nameIds}
                     onCheckedChange={() => onValueChange?.(item.taskKey)}
+                    // Повторное нажатие на выбранное кольцо (мышью, по подписи или
+                    // Пробелом) снимает выбор: change браузер не шлёт, click — шлёт.
+                    // «Выбрано» берётся из пропсов: к моменту click браузер уже
+                    // отметил и только что выбранное кольцо.
+                    onClick={() => {
+                      if (checked) {
+                        onValueChange?.(null);
+                      }
+                    }}
                     className={c.radio}
                   />
                   <a
