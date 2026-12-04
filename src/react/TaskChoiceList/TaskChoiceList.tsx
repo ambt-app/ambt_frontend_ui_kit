@@ -94,14 +94,19 @@ export const TaskChoiceList: FC<TaskChoiceListProps> = ({
                         onValueChange?.(null);
                       }
                     }}
-                    // Пробел на уже выбранном радио не шлёт ни click, ни change —
-                    // снимаем на keydown. preventDefault — чтобы браузер, который всё
-                    // же дошлёт click, не снял выбор второй раз. Стрелки — как у
-                    // радиогруппы: переход с выбором, снятия ими нет.
+                    // Пробел — целиком на keydown: на выбранном радио браузер не шлёт
+                    // ни click, ни change, а автоповтор при удержании заново взводит
+                    // click на keyup и вернул бы снятый выбор. Поэтому
+                    // preventDefault — на каждом keydown Пробела, включая повтор;
+                    // значение меняется только на первом: выбранная снимается,
+                    // невыбранная выбирается. Стрелки — как у радиогруппы.
                     onKeyDown={(event) => {
-                      if (checked && event.key === ' ') {
-                        event.preventDefault();
-                        onValueChange?.(null);
+                      if (event.key !== ' ') {
+                        return;
+                      }
+                      event.preventDefault();
+                      if (!event.repeat) {
+                        onValueChange?.(checked ? null : item.taskKey);
                       }
                     }}
                     className={c.radio}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { taskChoiceListClassNames as c, SHEET_MEDIA_QUERY } from '../../../core';
 import type { TaskChoiceListItem } from '../model/types';
@@ -130,7 +131,38 @@ describe('TaskChoiceList', () => {
     expect(onValueChange).toHaveBeenCalledWith(null);
   });
 
-  it('Пробел на невыбранном кольце и стрелки выбор не снимают', () => {
+  it('удержание Пробела на выбранной: выбор снят один раз и не возвращается', () => {
+    const onValueChange = vi.fn();
+    const Controlled = () => {
+      const [value, setValue] = useState<string | null>('DEV-48');
+      return (
+        <TaskChoiceList
+          {...ru}
+          items={ITEMS}
+          value={value}
+          presentation="panel"
+          onValueChange={(next) => {
+            onValueChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    };
+    render(<Controlled />);
+
+    const radio = screen.getByRole('radio', { name: /^DEV-48 / });
+    radio.focus();
+    expect(fireEvent.keyDown(radio, { key: ' ', code: 'Space' })).toBe(false);
+    // Автоповтор приходит, когда кольцо уже снято: гасится и значение не трогает.
+    expect(fireEvent.keyDown(radio, { key: ' ', code: 'Space', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(radio, { key: ' ', code: 'Space', repeat: true })).toBe(false);
+    fireEvent.keyUp(radio, { key: ' ', code: 'Space' });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(null);
+    expect(radio).not.toBeChecked();
+  });
+
+  it('Пробел (и удержание) на невыбранной выбирает её один раз', () => {
     const onValueChange = vi.fn();
     render(
       <TaskChoiceList
@@ -143,7 +175,25 @@ describe('TaskChoiceList', () => {
     );
 
     const other = screen.getByRole('radio', { name: /^OPS-17 / });
-    expect(fireEvent.keyDown(other, { key: ' ', code: 'Space' })).toBe(true);
+    expect(fireEvent.keyDown(other, { key: ' ', code: 'Space' })).toBe(false);
+    expect(fireEvent.keyDown(other, { key: ' ', code: 'Space', repeat: true })).toBe(false);
+    fireEvent.keyUp(other, { key: ' ', code: 'Space' });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith('OPS-17');
+  });
+
+  it('стрелки — как у радиогруппы: keydown не гасится, выбор не снимается', () => {
+    const onValueChange = vi.fn();
+    render(
+      <TaskChoiceList
+        {...ru}
+        items={ITEMS}
+        value="DEV-48"
+        presentation="panel"
+        onValueChange={onValueChange}
+      />,
+    );
+
     const selected = screen.getByRole('radio', { name: /^DEV-48 / });
     expect(fireEvent.keyDown(selected, { key: 'ArrowDown', code: 'ArrowDown' })).toBe(true);
     expect(onValueChange).not.toHaveBeenCalled();
