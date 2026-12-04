@@ -89,7 +89,7 @@ describe('TaskChoiceList', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('DEV-16');
   });
 
-  it('повторное нажатие на выбранную — по кольцу, по подписи, Пробелом — снимает выбор', () => {
+  it('повторное нажатие мышью на выбранную — по кольцу и по подписи — снимает выбор', () => {
     const onValueChange = vi.fn();
     render(
       <TaskChoiceList
@@ -106,13 +106,47 @@ describe('TaskChoiceList', () => {
     expect(onValueChange).toHaveBeenLastCalledWith(null);
     fireEvent.click(screen.getByText('Не работает кнопка входа'));
     expect(onValueChange).toHaveBeenLastCalledWith(null);
-    // Пробел на кольце браузер превращает в click — тот же путь.
-    radio.focus();
-    fireEvent.keyDown(radio, { key: ' ', code: 'Space' });
-    fireEvent.keyUp(radio, { key: ' ', code: 'Space' });
-    fireEvent.click(radio);
-    expect(onValueChange).toHaveBeenCalledTimes(3);
+    expect(onValueChange).toHaveBeenCalledTimes(2);
     expect(onValueChange.mock.calls.every(([key]) => key === null)).toBe(true);
+  });
+
+  it('Пробел на выбранном кольце снимает выбор без click и гасит действие браузера', () => {
+    const onValueChange = vi.fn();
+    render(
+      <TaskChoiceList
+        {...ru}
+        items={ITEMS}
+        value="DEV-48"
+        presentation="panel"
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const radio = screen.getByRole('radio', { name: /^DEV-48 / });
+    radio.focus();
+    // Браузер на выбранном радио click не шлёт — тест его и не досылает.
+    expect(fireEvent.keyDown(radio, { key: ' ', code: 'Space' })).toBe(false);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(null);
+  });
+
+  it('Пробел на невыбранном кольце и стрелки выбор не снимают', () => {
+    const onValueChange = vi.fn();
+    render(
+      <TaskChoiceList
+        {...ru}
+        items={ITEMS}
+        value="DEV-48"
+        presentation="panel"
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const other = screen.getByRole('radio', { name: /^OPS-17 / });
+    expect(fireEvent.keyDown(other, { key: ' ', code: 'Space' })).toBe(true);
+    const selected = screen.getByRole('radio', { name: /^DEV-48 / });
+    expect(fireEvent.keyDown(selected, { key: 'ArrowDown', code: 'ArrowDown' })).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it('нажатие на невыбранную выбирает её, а не снимает выбор', () => {

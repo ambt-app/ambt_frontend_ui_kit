@@ -85,12 +85,22 @@ export const TaskChoiceList: FC<TaskChoiceListProps> = ({
                     checked={checked}
                     aria-labelledby={nameIds}
                     onCheckedChange={() => onValueChange?.(item.taskKey)}
-                    // Повторное нажатие на выбранное кольцо (мышью, по подписи или
-                    // Пробелом) снимает выбор: change браузер не шлёт, click — шлёт.
-                    // «Выбрано» берётся из пропсов: к моменту click браузер уже
-                    // отметил и только что выбранное кольцо.
+                    // Повторное нажатие на выбранное кольцо снимает выбор. Мышью и по
+                    // подписи — click (change браузер не шлёт). «Выбрано» берётся из
+                    // пропсов: к моменту click браузер уже отметил и только что
+                    // выбранное кольцо.
                     onClick={() => {
                       if (checked) {
+                        onValueChange?.(null);
+                      }
+                    }}
+                    // Пробел на уже выбранном радио не шлёт ни click, ни change —
+                    // снимаем на keydown. preventDefault — чтобы браузер, который всё
+                    // же дошлёт click, не снял выбор второй раз. Стрелки — как у
+                    // радиогруппы: переход с выбором, снятия ими нет.
+                    onKeyDown={(event) => {
+                      if (checked && event.key === ' ') {
+                        event.preventDefault();
                         onValueChange?.(null);
                       }
                     }}
