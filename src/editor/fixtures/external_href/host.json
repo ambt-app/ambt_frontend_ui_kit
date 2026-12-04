@@ -1,0 +1,74 @@
+[
+  {
+    "href": "https://example.com:443/",
+    "valid": true
+  },
+  {
+    "href": "https://example.com:0080/",
+    "valid": true
+  },
+  {
+    "href": "https://example.com:/",
+    "valid": true
+  },
+  {
+    "href": "https://example.com:65535",
+    "valid": true
+  },
+  {
+    "href": "https://example.com:65536",
+    "valid": false,
+    "reason": "port"
+  },
+  {
+    "href": "https://example.com:99999",
+    "valid": false,
+    "reason": "port"
+  },
+  {
+    "href": "https://example.com:80:80",
+    "valid": false,
+    "reason": "port"
+  },
+  {
+    "href": "https://example.com:8a",
+    "valid": false,
+    "reason": "port"
+  },
+  {
+    "href": "https://:::",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://:80/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://[::1]:8080/",
+    "valid": true
+  },
+  {
+    "href": "https://[2001:db8::1]/",
+    "valid": true
+  },
+  {
+    "href": "https://[]/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://[::1]x/",
+    "valid": false,
+    "reason": "port"
+  },
+  {
+    "href": "https://github.com@evil.com/",
+    "valid": true
+  },
+  {
+    "href": "https://user:pass@example.com/",
+    "valid": true
+  }
+]

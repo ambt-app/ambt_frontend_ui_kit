@@ -29,6 +29,7 @@ export type {
   TopbarCrumbsOptions,
   TopbarEventDetail,
 } from '../core';
+// Хозяину `reveal` нужен класс `revealHost`: строку потребитель не держит у себя.
 export {
   APPEARANCE_CHANGED_EVENT,
   APPEARANCE_SCHEME_COUNT,
@@ -53,6 +54,7 @@ export {
   ENTITY_DRAWER_PARAMS,
   ENTITY_DRAWER_REF_PATTERNS,
   entityDrawerHref,
+  favoriteToggleClassNames,
   GRANTS_CHANGED_EVENT,
   hasCommentReactionChips,
   isAppearancePreference,
@@ -85,15 +87,25 @@ export {
 } from '../core';
 // Документ и простой текст трекера (ADR-078, решения 1 и 3): без TipTap —
 // проекция, длина и старый текст нужны и показу, и полю правки.
-export type { RichTextJSON, RichTextProfile, RichTextTaskItem } from '../core/RichText';
+// Адрес внешней ссылки задачи (ADR-080, решение 6) — правило сервера `ValidExternalHref`.
+export type {
+  ExternalHrefError,
+  RichTextJSON,
+  RichTextProfile,
+  RichTextTaskItem,
+} from '../core/RichText';
 export {
   countRichTextChecklist,
+  EXTERNAL_HREF_MAX,
   findRichTextTaskKeys,
+  isExternalHref,
   RICH_TEXT_TRACKER_MAX_LENGTH,
+  resolveExternalHrefError,
   richTextFromPlainText,
   richTextLength,
   richTextProjection,
   richTextTaskItems,
+  trimExternalHref,
 } from '../core/RichText';
 export type {
   ActionSheetItemProps,

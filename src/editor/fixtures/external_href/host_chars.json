@@ -1,0 +1,54 @@
+[
+  {
+    "href": "https://a<b.com/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a>b.com/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a^b.com/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a|b.com/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a%41b/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a%25b/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://a{b}/",
+    "valid": true
+  },
+  {
+    "href": "https://us{er@example.com/",
+    "valid": true
+  },
+  {
+    "href": "https://[fe80::1%25en0]/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://[zz]/",
+    "valid": false,
+    "reason": "host"
+  },
+  {
+    "href": "https://[::ffff:1.2.3.4]/",
+    "valid": true
+  }
+]

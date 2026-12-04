@@ -1,0 +1,61 @@
+[
+  {
+    "href": "https://example.com/a b",
+    "valid": false,
+    "reason": "space"
+  },
+  {
+    "href": "https://example.com/a b",
+    "valid": false,
+    "reason": "space"
+  },
+  {
+    "href": "https://example.com/a　b",
+    "valid": false,
+    "reason": "space"
+  },
+  {
+    "href": "https://example.com/a b",
+    "valid": false,
+    "reason": "space"
+  },
+  {
+    "href": "https://example.com/a b",
+    "valid": false,
+    "reason": "space"
+  },
+  {
+    "href": "https://example.com/a‮b",
+    "valid": false,
+    "reason": "format"
+  },
+  {
+    "href": "https://example.com/a​b",
+    "valid": false,
+    "reason": "format"
+  },
+  {
+    "href": "https://example.com/a⁦b",
+    "valid": false,
+    "reason": "format"
+  },
+  {
+    "href": "https://example.com/a﻿b",
+    "valid": false,
+    "reason": "format"
+  },
+  {
+    "href": "https://example.com/a\tb",
+    "valid": false,
+    "reason": "control"
+  },
+  {
+    "href": "https://example.com/a\nb",
+    "valid": false,
+    "reason": "control"
+  },
+  {
+    "href": "https://пример.рф/путь",
+    "valid": true
+  }
+]
