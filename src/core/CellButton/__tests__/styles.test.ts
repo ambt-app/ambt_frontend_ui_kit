@@ -6,13 +6,13 @@ const rules = readScssRules('src/core/CellButton/styles.scss');
 
 /** Литералы NF-25 из `TableScreen` (функция `EB`, ячейки правки). */
 describe('CellButton styles', () => {
-  it('шире ячейки на 16, 32, поля 0 6 0 8 выносом −6 −8, рамка прозрачная', () => {
+  it('шире ячейки на 12, 32, поля 0 4 0 6 выносом −6, рамка прозрачная', () => {
     expect(scssDeclarations(rules, `.${c.root}`)).toMatchObject({
       gap: '4px',
-      width: 'calc(100% + 16px)',
+      width: 'calc(100% + 12px)',
       'min-height': '32px',
-      margin: '-6px -8px',
-      padding: '0 6px 0 8px',
+      margin: '-6px',
+      padding: '0 4px 0 6px',
       border: 'var(--bw) solid transparent',
       'border-radius': 'var(--ri)',
       background: 'transparent',
@@ -20,16 +20,29 @@ describe('CellButton styles', () => {
     });
   });
 
+  it('соседние правимые столбцы не перекрываются: вынос справа + слева ≤ зазор Table', () => {
+    const px = (value: string | undefined): number => Number.parseFloat(value ?? 'NaN');
+    // Зазор между столбцами — правое поле ячейки `Table` кита.
+    const tableRules = readScssRules('src/core/Table/styles.scss');
+    const gap = px(scssDeclarations(tableRules, '.ambt-table__cell')['padding-right']);
+    // margin: -6px — вынос по всем сторонам; ширина — 100% + левый и правый вынос.
+    const outdent = -px(scssDeclarations(rules, `.${c.root}`).margin);
+    const width = scssDeclarations(rules, `.${c.root}`).width;
+    expect(width).toBe(`calc(100% + ${outdent * 2}px)`);
+    expect(gap).toBe(12);
+    expect(outdent * 2).toBeLessThanOrEqual(gap);
+  });
+
   it('в последнем столбце Table — вынос только влево', () => {
     expect(scssDeclarations(rules, `.ambt-table__cell:last-child > .${c.root}`)).toStrictEqual({
-      width: 'calc(100% + 8px)',
+      width: 'calc(100% + 6px)',
       'margin-right': '0',
     });
   });
 
   it('в первом столбце Table — вынос только вправо', () => {
     expect(scssDeclarations(rules, `.ambt-table__cell:first-child > .${c.root}`)).toStrictEqual({
-      width: 'calc(100% + 8px)',
+      width: 'calc(100% + 6px)',
       'margin-left': '0',
     });
   });

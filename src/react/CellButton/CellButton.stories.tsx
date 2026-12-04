@@ -59,6 +59,22 @@ export const Long: Story = {
   ),
 };
 
+/** Две правимые ячейки рядом с зазором 12: зоны нажатия касаются, не перекрываются. */
+export const Neighbours: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <Cell width={140}>
+        <CellButton {...args} />
+      </Cell>
+      <Cell width={100}>
+        <CellButton haspopup="dialog" aria-label="Срок: 12 авг">
+          12 авг
+        </CellButton>
+      </Cell>
+    </div>
+  ),
+};
+
 /** Открытие по Enter / Space / щелчку переключает `open` (пикер — у потребителя). */
 export const Toggle: Story = {
   render: (args) => {
