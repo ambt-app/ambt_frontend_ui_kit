@@ -27,6 +27,7 @@ import '../core/CommentReactions/styles.scss';
 import '../core/CopyField/styles.scss';
 import '../core/Drawer/styles.scss';
 import '../core/EntityDrawerState/styles.scss';
+import '../core/FavoriteToggle/styles.scss';
 import '../core/FieldButton/styles.scss';
 import '../core/ImageViewer/styles.scss';
 import '../core/InlineEdit/styles.scss';

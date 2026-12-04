@@ -1,0 +1,102 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Звезда избранного (ADR-084, р. 6 и 7; NF-23): `BoardsScreen` (карточка),
+ * `BoardHeader` (шапка доски), `TaskDrawer` (строка над заголовком),
+ * `ListsPanel` (менеджер фильтров). Кнопка без подложки, значок — контур 1.5;
+ * отмеченная — заливка и --accT, неотмеченная — --sub (в рамке — --ink). */
+.ambt-favorite-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: none;
+  color: var(--sub);
+  cursor: pointer;
+  appearance: none;
+
+  > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+/* Менеджер сохранённых фильтров (`ListsPanel`, NF-24): 32, значок 18. */
+.ambt-favorite-toggle--ghost-list {
+  width: 32px;
+  height: 32px;
+}
+
+/* Шапка доски (NF-23.7): 32, значок 20. */
+.ambt-favorite-toggle--ghost {
+  width: 32px;
+  height: 32px;
+
+  > svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Шторка задачи (NF-23.9, 23.10): рамка --line, 30, значок 16 --ink, кольцо
+ * фокуса снаружи — как у «Следить» рядом. */
+.ambt-favorite-toggle--outline {
+  width: 30px;
+  height: 30px;
+  border: var(--bw) solid var(--line);
+  color: var(--ink);
+
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+.ambt-favorite-toggle--pressed {
+  color: var(--accT);
+}
+
+/* Цель касания 44 на узком экране (NF-23.3, 23.8, 23.12): значок прежний. */
+@media (max-width: 767px) {
+  .ambt-favorite-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Карточка доски (NF-23.4, 23.5): неотмеченная звезда видна при наведении на
+ * карточку и в собственном фокусе; на касании и уже 768 — всегда (ADR-084, р. 7).
+ * Фокус внутри карточки её не проявляет, как в кадре: `:focus-within` держал бы
+ * звезду видимой после щелчка мышью, когда указатель уже ушёл (тот же довод у
+ * `Card`). Цвет, а не `opacity` и не `visibility`: кнопка остаётся в табе и в
+ * дереве доступности, слой наложения не появляется. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .ambt-favorite-toggle--reveal {
+    color: transparent;
+  }
+
+  .ambt-favorite-reveal-host:hover .ambt-favorite-toggle--reveal,
+  .ambt-favorite-toggle--reveal:focus-visible {
+    color: var(--sub);
+  }
+}
