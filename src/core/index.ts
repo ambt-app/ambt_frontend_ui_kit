@@ -287,6 +287,13 @@ export {
   resolveEntityDrawerStateView,
 } from './EntityDrawerState';
 export {
+  type FavoriteToggleVariant,
+  type FavoriteToggleView,
+  type FavoriteToggleViewInput,
+  favoriteToggleClassNames,
+  resolveFavoriteToggleView,
+} from './FavoriteToggle';
+export {
   type FieldButtonHaspopup,
   type FieldButtonTone,
   type FieldButtonView,

@@ -182,6 +182,8 @@ export type {
   EntityDrawerStateShape,
 } from './EntityDrawerState';
 export { EntityDrawerState } from './EntityDrawerState';
+export type { FavoriteToggleProps, FavoriteToggleVariant } from './FavoriteToggle';
+export { FavoriteToggle } from './FavoriteToggle';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
 export type { ImageViewerProps } from './ImageViewer';
