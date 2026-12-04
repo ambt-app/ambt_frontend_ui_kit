@@ -743,6 +743,17 @@ export {
   taskChipClassNames,
 } from './TaskChip';
 export {
+  resolveTaskChoiceListRows,
+  resolveTaskChoiceListView,
+  resolveTaskChoiceRowView,
+  TASK_CHOICE_LIST_MAX_ROWS,
+  type TaskChoiceListView,
+  type TaskChoiceListViewInput,
+  type TaskChoiceRowView,
+  type TaskChoiceRowViewInput,
+  taskChoiceListClassNames,
+} from './TaskChoiceList';
+export {
   resolveTextView,
   type TextTag,
   type TextVariant,
