@@ -312,6 +312,8 @@ export type {
   TaskChipUnavailable,
 } from './TaskChip';
 export { TaskChip } from './TaskChip';
+export type { TaskChoiceListItem, TaskChoiceListProps } from './TaskChoiceList';
+export { TaskChoiceList } from './TaskChoiceList';
 export type { TextProps, TextTag, TextVariant } from './Text';
 export { Text } from './Text';
 export type { TextareaProps } from './Textarea';

@@ -53,6 +53,7 @@ import '../core/Switch/styles.scss';
 import '../core/Table/styles.scss';
 import '../core/Tabs/styles.scss';
 import '../core/TaskChip/styles.scss';
+import '../core/TaskChoiceList/styles.scss';
 import '../core/Text/styles.scss';
 import '../core/Textarea/styles.scss';
 import '../core/Toast/styles.scss';

@@ -1,0 +1,177 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Список задач с выбором одной (ADR-081, р. 4 и 6; `NewTaskModal`, NF-20.1…20.12):
+ * блок «Похожие задачи» между названием и описанием окна создания.
+ *
+ * Высота держится под 5 строк (на листе — под 3) и при пустой выдаче: раз
+ * появившись, блок не двигает описание под курсором (NF-20.3). Держит её не
+ * блок, а область под заголовком (`__body`): на ≤ 500 подсказка переносится,
+ * и заголовок выше 18 кадра. Подсказка при пустой выдаче не видна, но место
+ * держит (`__hint--hidden`), так что высота заголовка в обоих состояниях одна. */
+.ambt-task-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+/* Заголовок и подсказка в одну строку, при нехватке места — переносом. */
+.ambt-task-choice-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+/* Подпись блока — как у подписей полей окна: --fl, 11, разрядка .1em, капс. */
+.ambt-task-choice-list__label {
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 11px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ambt-task-choice-list__hint {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ambt-task-choice-list__hint--hidden {
+  visibility: hidden;
+}
+
+/* Область под заголовком: 5 строк по 34 и 4 зазора по 2 (на листе — 3 по 44). */
+.ambt-task-choice-list__body {
+  min-height: 178px;
+}
+
+.ambt-task-choice-list--sheet .ambt-task-choice-list__body {
+  min-height: 136px;
+}
+
+/* «Похожих нет» (NF-20.3): строка высотой в строку списка с линией сверху. */
+.ambt-task-choice-list__empty {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 34px;
+  border-top: var(--bw) solid var(--line);
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.ambt-task-choice-list__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Строка — своя сетка, как в кадре (`simCols`): кольцо, ключ, название, колонка
+ * задачи, пометка «Готово». Пометка и колонка одной строки места у названий
+ * других строк не отнимают. Строка 34 (на листе 44 — цель пальца), поля 8
+ * выносом за край блока. */
+.ambt-task-choice-list__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 34px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: var(--ri);
+}
+
+.ambt-task-choice-list--sheet .ambt-task-choice-list__row {
+  grid-template-columns: 20px auto minmax(0, 1fr) auto;
+  min-height: 44px;
+}
+
+.ambt-task-choice-list--sheet .ambt-task-choice-list__empty {
+  min-height: 44px;
+}
+
+/* Выбранная (NF-20.4): подложка --s2 и кольцо --accT внутрь строки. */
+.ambt-task-choice-list__row--checked {
+  background: var(--s2);
+  box-shadow: inset 0 0 0 var(--bw) var(--accT);
+}
+
+/* Кольцо — `Radio` кита без подписи; на листе крупнее: 20 и точка 10. */
+.ambt-task-choice-list__radio {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.ambt-task-choice-list--sheet .ambt-task-choice-list__radio .ambt-radio__control {
+  width: 20px;
+  height: 20px;
+}
+
+.ambt-task-choice-list--sheet .ambt-task-choice-list__radio .ambt-radio__dot {
+  width: 10px;
+  height: 10px;
+}
+
+/* Ключ — ссылка в новую вкладку: моно 12 / 500, --accT, подчёркнут. */
+.ambt-task-choice-list__key {
+  border-radius: var(--ri);
+  color: var(--accT);
+  font-family: var(--fm);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Название — подпись кольца: 13 в одну строку с многоточием; выбранное — 500. */
+.ambt-task-choice-list__title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ambt-task-choice-list__row--checked .ambt-task-choice-list__title {
+  font-weight: 500;
+}
+
+.ambt-task-choice-list__column {
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* «Готово» у задач колонок done (NF-20.1, PRD-3): 11 / 500, --ok, рамка --line. */
+/* Последняя колонка строки: без колонки задачи (лист, строка без неё) пометка
+ * не съезжает в чужую ячейку. */
+.ambt-task-choice-list__done {
+  grid-column: -2;
+  justify-self: start;
+  padding: 1px 6px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
