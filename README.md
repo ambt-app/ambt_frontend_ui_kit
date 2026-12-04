@@ -66,12 +66,13 @@ React (и наоборот).
 
 ## Что нового после 1.40.0
 
-Минор (AMBT-350; ADR-084, решения 6 и 7, ADR-031, решение 2; кадры NF-23): звезда избранного.
+Минор (AMBT-350; ADR-084, решения 6–8, ADR-031, решение 2; кадры NF-23): звезда избранного.
 
-- **`FavoriteToggle`** (только React) — кнопка-переключатель `aria-pressed` со значком `StarIcon` /
-  `StarFilledIcon` из `@ambt-app/icons`. Только controlled: `pressed` и `onPressedChange(next)`;
-  оптимистичная смена и откат — у потребителя. Имя — `addLabel` / `removeLabel` по состоянию
-  (по умолчанию `Add to favorites` / `Remove from favorites`).
+- **`FavoriteToggle`** (только React) — кнопка со значком `StarIcon` / `StarFilledIcon` из
+  `@ambt-app/icons`. Только controlled: `pressed` и `onPressedChange(next)`; оптимистичная смена и
+  откат — у потребителя. Имя — действие по состоянию: `addLabel` / `removeLabel` (по умолчанию
+  `Add to favorites` / `Remove from favorites`). `aria-pressed` нет: по APG меняющееся имя и
+  `aria-pressed` вместе дают двойной сигнал («Убрать из избранного, нажата»; ADR-084 р. 8).
   - Вид по месту (`variant`): `ghost-compact` (по умолчанию) — без рамки, 28, значок 18: карточка
     доски; `ghost-list` — 32, значок 18: менеджер сохранённых фильтров; `ghost` — 32, значок 20:
     шапка доски; `outline` — рамка `--line`, 30,

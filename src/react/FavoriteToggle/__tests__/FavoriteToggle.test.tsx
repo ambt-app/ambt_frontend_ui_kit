@@ -6,13 +6,13 @@ import { FavoriteToggle } from '../FavoriteToggle';
 const ru = { addLabel: 'В избранное', removeLabel: 'Убрать из избранного' };
 
 describe('FavoriteToggle', () => {
-  it('неотмеченная — кнопка «В избранное» с aria-pressed=false и контуром', () => {
+  it('неотмеченная — кнопка «В избранное» без aria-pressed, контур', () => {
     const onPressedChange = vi.fn();
     render(<FavoriteToggle {...ru} pressed={false} onPressedChange={onPressedChange} />);
 
     const button = screen.getByRole('button', { name: 'В избранное' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(button).not.toHaveAttribute('aria-pressed');
     expect(button).toHaveClass(c.root, c.ghostCompact);
     expect(button.querySelector('svg')).toHaveAttribute('width', '18');
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -20,11 +20,12 @@ describe('FavoriteToggle', () => {
     expect(onPressedChange).toHaveBeenCalledWith(true);
   });
 
-  it('отмеченная — «Убрать из избранного», aria-pressed=true, снимается', () => {
+  it('отмеченная — «Убрать из избранного» без aria-pressed, снимается', () => {
     const onPressedChange = vi.fn();
     render(<FavoriteToggle {...ru} pressed variant="outline" onPressedChange={onPressedChange} />);
 
-    const button = screen.getByRole('button', { name: 'Убрать из избранного', pressed: true });
+    const button = screen.getByRole('button', { name: 'Убрать из избранного' });
+    expect(button).not.toHaveAttribute('aria-pressed');
     expect(button).toHaveClass(c.outline, c.pressed);
     expect(button.querySelector('svg')).toHaveAttribute('width', '16');
     fireEvent.click(button);

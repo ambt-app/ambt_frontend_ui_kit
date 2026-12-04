@@ -4,8 +4,9 @@ import type { FavoriteToggleVariant } from '../../../core';
 export type { FavoriteToggleVariant };
 
 /**
- * Звезда избранного (ADR-084, р. 6; NF-23). Остальные атрибуты ложатся на
- * `<button>`; `aria-label` берётся из `addLabel` / `removeLabel`.
+ * Звезда избранного (ADR-084, р. 6 и 8; NF-23). Остальные атрибуты ложатся на
+ * `<button>`; `aria-label` берётся из `addLabel` / `removeLabel`, `aria-pressed`
+ * не ставится: состояние уже сказано именем.
  */
 export interface FavoriteToggleProps
   extends Omit<

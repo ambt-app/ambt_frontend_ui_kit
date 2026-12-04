@@ -5,8 +5,11 @@ import type { FavoriteToggleProps } from './model/types';
 
 /**
  * Звезда избранного (ADR-084, р. 6 и 7; ADR-031, р. 2; NF-23). Логика — в ядре
- * (`core/FavoriteToggle`), здесь — разметка: `<button aria-pressed>` со
- * значком `StarIcon` / `StarFilledIcon`, имя — из `addLabel` / `removeLabel`.
+ * (`core/FavoriteToggle`), здесь — разметка: `<button>` со значком `StarIcon` /
+ * `StarFilledIcon`, имя — действие по состоянию: `addLabel` / `removeLabel`.
+ * `aria-pressed` нет: по APG у переключателя либо постоянное имя с
+ * `aria-pressed`, либо меняющееся имя без него, иначе читалка скажет
+ * «Убрать из избранного, нажата» (решение координатора 05.12, ADR-084 р. 8).
  */
 export const FavoriteToggle: FC<FavoriteToggleProps> = ({
   pressed,
@@ -27,7 +30,6 @@ export const FavoriteToggle: FC<FavoriteToggleProps> = ({
       {...rest}
       type="button"
       className={view.className}
-      aria-pressed={pressed}
       aria-label={pressed ? removeLabel : addLabel}
       onClick={(event) => {
         onClick?.(event);
