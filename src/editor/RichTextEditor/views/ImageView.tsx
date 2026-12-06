@@ -1,3 +1,4 @@
+import { DeletedIcon } from '@ambt-app/icons/react';
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { type FC, useId } from 'react';
 import {
@@ -52,6 +53,7 @@ export const ImageView: FC<ReactNodeViewProps> = ({ node, selected, editor, upda
             role="img"
             aria-label={labels.imageMissing}
           >
+            <DeletedIcon className={richTextClassNames.imageMissingIcon} aria-hidden />
             {labels.imageMissing}
           </span>
         ) : !editing && onOpenImage ? (
@@ -61,10 +63,15 @@ export const ImageView: FC<ReactNodeViewProps> = ({ node, selected, editor, upda
             aria-label={alt}
             onClick={() => onOpenImage(attachmentId)}
           >
-            <img src={image.src} alt="" />
+            <img src={image.src} alt="" loading="lazy" />
           </button>
         ) : (
-          <img className={richTextClassNames.imagePicture} src={image.src} alt={alt} />
+          <img
+            className={richTextClassNames.imagePicture}
+            src={image.src}
+            alt={alt}
+            loading="lazy"
+          />
         )}
       </div>
       {editing && selected ? (

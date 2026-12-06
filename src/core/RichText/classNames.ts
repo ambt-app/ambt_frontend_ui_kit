@@ -66,6 +66,7 @@ export const richTextClassNames = {
   imageBox: 'ambt-rich-text__image-box',
   imagePicture: 'ambt-rich-text__image-picture',
   imageMissing: 'ambt-rich-text__image-missing',
+  imageMissingIcon: 'ambt-rich-text__image-missing-icon',
   imageCaption: 'ambt-rich-text__image-caption',
   imageControls: 'ambt-rich-text__image-controls',
   imageWidths: 'ambt-rich-text__image-widths',

@@ -80,8 +80,8 @@ export const createRichTextMarkdownPaste = ({
         try {
           const json = parseRichTextMarkdown(text, {
             knowsPerson,
-            // В `tracker` узла `image` нет: картинка — текст подписи (ADR-078, р. 2).
-            knowsAttachment: profile === 'wiki' ? knowsAttachment : undefined,
+            // Картинка — только файл этой страницы или задачи (ADR-090, р. 7).
+            knowsAttachment,
           });
           // Сервер отверг бы такой Markdown (голый `|` в коде ячейки) — простой текст.
           if (!json) {

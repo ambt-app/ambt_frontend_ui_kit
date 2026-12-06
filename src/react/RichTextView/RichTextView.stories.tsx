@@ -14,10 +14,17 @@ import { RichTextView } from './RichTextView';
 
 const PERSON = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
 
+const IMAGE = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420"><rect width="960" height="420" fill="#e9e6df"/><g fill="none" stroke="#8a8579" stroke-width="3"><rect x="60" y="150" width="200" height="120" rx="10"/><rect x="380" y="150" width="200" height="120" rx="10"/><path d="M260 210h120"/></g></svg>',
+)}`;
+
 const consumer: Pick<
   RichTextViewProps,
-  'resolvePerson' | 'resolveTask' | 'resolvePage' | 'labels'
+  'resolvePerson' | 'resolveTask' | 'resolvePage' | 'resolveImage' | 'onOpenImage' | 'labels'
 > = {
+  resolveImage: (id) => (id === IMAGE ? { src: PICTURE, name: 'вход-502.png' } : null),
+  onOpenImage: () => undefined,
   resolvePerson: (id) => (id === PERSON ? { label: 'Д. Соколова', href: '#user' } : null),
   resolveTask: (key) =>
     key === 'DEV-31' || key === 'DEV-14'
@@ -35,6 +42,8 @@ const consumer: Pick<
     formerPerson: 'Бывший участник',
     codeBlock: 'Блок кода',
     emptyTaskItem: 'Пустой пункт',
+    imageMissing: 'Картинка удалена',
+    openImage: 'Открыть картинку',
   },
 };
 
@@ -103,5 +112,33 @@ export const OldPlainText: Story = {
     content: richTextFromPlainText(
       `# 1 — сначала логи *gateway*, потом DNS.\nСтенд поднят.\n\nПосле DEV-14 проверить редиректы; ISO-9001 — не ключ задачи, @[${PERSON}] в курсе.\n\n- [ ] перевыпустить сертификат — старый текст, это не чек-лист`,
     ),
+  },
+};
+
+const figure = (attachmentId: string, caption: string, width: 'full' | 'small'): RichTextJSON => ({
+  type: 'image',
+  attrs: { attachmentId, width, caption },
+});
+
+/**
+ * NF-30.10, NF-30.11 (ADR-090, решение 7): картинка в описании и в комментарии —
+ * по списку файлов задачи, нажатие — просмотр K-30; файла нет — «Картинка
+ * удалена» без запроса, подпись остаётся. Узкая ширина — 343.
+ */
+export const Images: Story = {
+  args: {
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'После входа через старый шлюз — 502:' }],
+        },
+        figure(IMAGE, '502 после входа через старый шлюз', 'full'),
+        figure(IMAGE, 'Меньше — половина колонки', 'small'),
+        { type: 'paragraph', content: [{ type: 'text', text: 'Скриншот редиректа удалили:' }] },
+        figure('9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6e', 'Редирект после входа', 'full'),
+      ],
+    },
   },
 };

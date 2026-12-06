@@ -251,13 +251,47 @@ interface TrackerFieldProps {
   /** Шторка 760 (описание, комментарий), поле «Новой задачи» 486, 375 — 343. */
   width: 760 | 486 | 343;
   content: RichTextDocument;
+  /** Файлы задачи (ADR-090, решение 7): «Картинка», «Файл», бросок и скриншот из буфера. */
+  files?: boolean;
 }
+
+/** Описание с картинкой задачи и картинкой удалённого файла (NF-30.8, NF-30.11). */
+const TRACKER_IMAGES: RichTextDocument = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'После входа через старый шлюз — 502:' }],
+    },
+    {
+      type: 'image',
+      attrs: {
+        attachmentId: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21',
+        width: 'full',
+        caption: '502 после входа через старый шлюз',
+      },
+    },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Старый скриншот удалили:' }] },
+    {
+      type: 'image',
+      attrs: {
+        attachmentId: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c99',
+        width: 'small',
+        caption: 'Редирект после входа',
+      },
+    },
+  ],
+};
+
+/** Готовые файлы задачи — резолвер картинок трекера: id вне списка — «Картинка удалена». */
+const resolveTrackerImage: RichTextEditorProps['resolveImage'] = (id) =>
+  id === '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c21' ? { src: SCHEMA_PNG, name: 'вход-502.png' } : null;
 
 /**
  * Поле трекера (K-57; ADR-078, решения 2 и 9): профиль `tracker`, «[[» —
  * страницы, ⌘↵ — «Сохранить», счётчик проекции «N / 10 000» под полем.
  */
-const TrackerField = ({ width, content }: TrackerFieldProps) => {
+const TrackerField = ({ width, content, files = false }: TrackerFieldProps) => {
   const [query, setQuery] = useState<string | null>(null);
   const [length, setLength] = useState(0);
   const [saved, setSaved] = useState(0);
@@ -275,8 +309,16 @@ const TrackerField = ({ width, content }: TrackerFieldProps) => {
         onPageQuery={setQuery}
         pageOptions={PAGES.filter((page) => page.label.toLowerCase().includes(needle))}
         {...consumer}
+        resolveImage={files ? resolveTrackerImage : consumer.resolveImage}
+        uploadImage={files ? fakeUpload : undefined}
+        onAttachFile={files ? () => undefined : undefined}
+        onDropFiles={files ? () => undefined : undefined}
         labels={{
           ...consumer.labels,
+          imageUploading: 'Загружается',
+          imageCancel: 'Отменить',
+          imageFailed: 'Не загрузилась',
+          imageRetry: 'Повторить',
           pageList: 'Связать со страницей вики',
           pageEmpty: 'Страниц не нашли',
           pageLoading: 'Ищем страницы…',
@@ -296,10 +338,26 @@ const TrackerField = ({ width, content }: TrackerFieldProps) => {
   );
 };
 
-/** K-57 · TW-14.90…14.97: описание задачи в правке — панель без «Картинки» и «Файла», «/» — 10 блоков. */
+/** K-57 · TW-14.90…14.97: описание задачи в правке без файлов — панель без «Картинки» и «Файла», «/» — 10 блоков. */
 export const TrackerDescription: StoryObj<typeof TrackerField> = {
   render: (args) => <TrackerField {...args} />,
   args: { width: 760, content: trackerBlocks.doc as RichTextDocument },
+};
+
+/**
+ * NF-30.8, NF-30.11 (ADR-090, решение 7): описание с файлами задачи — «Картинка» и
+ * «Файл» в панели и «/», вставка скриншота грузит его сразу (имя с «fail» — сбой),
+ * картинка удалённого файла — «Картинка удалена».
+ */
+export const TrackerDescriptionWithImages: StoryObj<typeof TrackerField> = {
+  render: (args) => <TrackerField {...args} />,
+  args: { width: 760, content: TRACKER_IMAGES, files: true },
+};
+
+/** NF-30.8 · 375: картинки в тексте видны, вставки нет. */
+export const TrackerNarrowWithImages: StoryObj<typeof TrackerField> = {
+  render: (args) => <TrackerField {...args} />,
+  args: { width: 343, content: TRACKER_IMAGES, files: true },
 };
 
 /** K-57 · TW-13.39…13.43: поле «Описание» в «Новой задаче» — без селекта стиля. */

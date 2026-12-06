@@ -321,22 +321,24 @@ describe('markdown paste', () => {
     ]);
   });
 
-  it('keeps a known attachment image in the wiki and turns it into text in the tracker', () => {
+  it('keeps a known attachment image in the wiki and in the tracker (ADR-090, decision 7)', () => {
     const id = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
     const md = `## Схема\n\n![поток](attachment:${id})`;
+    const image = { type: 'image', attrs: { attachmentId: id, width: 'full', caption: 'поток' } };
     const wiki = create(null, { knowsAttachment: (value) => value === id });
     paste(wiki, md);
-    expect(json(wiki).content?.[1]).toEqual({
-      type: 'image',
-      attrs: { attachmentId: id, width: 'full', caption: 'поток' },
-    });
+    expect(json(wiki).content?.[1]).toEqual(image);
 
-    const tracker = create(null, { profile: 'tracker', knowsAttachment: () => true });
+    const tracker = create(null, { profile: 'tracker', knowsAttachment: (value) => value === id });
     paste(tracker, md);
-    expect(json(tracker).content?.[1]).toEqual({
-      type: 'paragraph',
-      content: [{ type: 'text', text: 'поток' }],
-    });
+    expect(json(tracker).content?.[1]).toEqual(image);
+  });
+
+  it('leaves an image of another task as text in the tracker', () => {
+    const md = '![поток](attachment:9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d)';
+    const tracker = create(null, { profile: 'tracker', knowsAttachment: () => false });
+    paste(tracker, md);
+    expect(JSON.stringify(json(tracker))).not.toContain('"image"');
   });
 
   it('pastes a document deeper than the schema allows as plain text', () => {

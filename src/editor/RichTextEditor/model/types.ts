@@ -151,10 +151,11 @@ export interface RichTextEditorProps
   editable?: boolean;
   /**
    * Профиль схемы (ADR-078, решение 2), задаётся при монтировании: `wiki` (по
-   * умолчанию) — страница вики; `tracker` — описание и комментарий задачи: без
-   * узла «Картинка» и без «Файла» в панели и «/» (десять блоков), вставка срезает
-   * картинку (подпись остаётся текстом), `uploadImage`, `onAttachFile` и
-   * `onDropFiles` не действуют, сбой схемы — по профилю.
+   * умолчанию) — страница вики; `tracker` — описание и комментарий задачи:
+   * плотный текст, сбой схемы — по профилю. С ADR-090 (решение 7) в трекере
+   * есть картинка, `uploadImage`, `onAttachFile` и `onDropFiles` — как в вики;
+   * вставка срезает картинку, чей id не знает `resolveImage` и которой нет в
+   * этом документе (подпись остаётся абзацем).
    */
   profile?: RichTextProfile;
   /**
@@ -189,7 +190,11 @@ export interface RichTextEditorProps
   resolveTask?: (key: string) => RichTextTask | null;
   /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */
   resolvePage?: (number: string) => RichTextPage | null;
-  /** Адрес картинки по `attachmentId`; `null` — вложение удалено. */
+  /**
+   * Адрес картинки по `attachmentId`; `null` — вложение удалено («Картинка
+   * удалена»). В трекере — по списку готовых файлов задачи, в поле комментария —
+   * ещё и черновиков этого комментария (ADR-090, решения 2 и 7).
+   */
   resolveImage?: (attachmentId: string) => RichTextImage | null;
   /** Нажатие по картинке в чтении — просмотр K-30 у потребителя. */
   onOpenImage?: (attachmentId: string) => void;
@@ -257,7 +262,10 @@ export interface RichTextEditorProps
     file: File,
     options: { signal: AbortSignal; onProgress: (percent: number) => void },
   ) => Promise<{ attachmentId: string }>;
-  /** «Файл» в панели и «/»: файл уходит во «Вложения» страницы, а не в текст (WK-10). */
+  /**
+   * «Файл» в панели и «/»: файл уходит во «Вложения» страницы или задачи, в поле
+   * комментария — в его черновики, а не в текст (WK-10, ADR-090, решение 7).
+   */
   onAttachFile?: () => void;
   /**
    * Файлы, брошенные в текст правки или вставленные из буфера, которые не встают

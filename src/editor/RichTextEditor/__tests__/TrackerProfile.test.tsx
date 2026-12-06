@@ -12,6 +12,7 @@ import { RichTextEditor } from '../RichTextEditor';
 /**
  * Режим полей трекера (K-57; ADR-078, решения 2 и 9; AMBT-273): профиль
  * `tracker`, панель без селекта стиля, ⌘/Ctrl+↵, длина проекции, подсказка «[[».
+ * С ADR-090 (решение 7) — картинка, «Файл» и бросок файлов, как в вики.
  */
 
 const layout = {
@@ -74,12 +75,12 @@ const setup = (props: Partial<RichTextEditorProps> = {}) => {
 };
 
 describe('RichTextEditor — tracker profile: toolbar and «/»', () => {
-  it('has no image and no file even when the consumer passes uploads', () => {
+  it('has image and file when the consumer passes uploads (ADR-090, decision 7)', () => {
     setup({ uploadImage: vi.fn(), onAttachFile: vi.fn() });
     const toolbar = screen.getByRole('toolbar', { name: 'Оформление текста' });
     expect(within(toolbar).getByRole('button', { name: 'Таблица' })).toBeInTheDocument();
-    expect(within(toolbar).queryByRole('button', { name: 'Картинка' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Файл' })).toBeNull();
+    expect(within(toolbar).getByRole('button', { name: 'Картинка' })).toBeInTheDocument();
+    expect(within(toolbar).getByRole('button', { name: 'Файл' })).toBeInTheDocument();
     expect(
       within(toolbar).getByRole('button', { name: 'Стиль текста: Абзац' }),
     ).toBeInTheDocument();
@@ -96,8 +97,20 @@ describe('RichTextEditor — tracker profile: toolbar and «/»', () => {
     expect(stops[0]).toHaveAccessibleName('Жирный');
   });
 
-  it('lists ten blocks after «/»', async () => {
-    const { user } = setup({
+  it('has no image and no file without uploads', () => {
+    setup();
+    const toolbar = screen.getByRole('toolbar', { name: 'Оформление текста' });
+    expect(within(toolbar).queryByRole('button', { name: 'Картинка' })).toBeNull();
+    expect(within(toolbar).queryByRole('button', { name: 'Файл' })).toBeNull();
+  });
+
+  it('has no image on 375 even with uploads (WK-12.10)', () => {
+    setup({ presentation: 'sheet', uploadImage: vi.fn() });
+    expect(screen.queryByRole('button', { name: 'Картинка' })).toBeNull();
+  });
+
+  it('lists twelve blocks after «/» with uploads and ten without', async () => {
+    const { user, unmount } = setup({
       content: EMPTY,
       uploadImage: vi.fn(),
       onAttachFile: vi.fn(),
@@ -105,10 +118,34 @@ describe('RichTextEditor — tracker profile: toolbar and «/»', () => {
     await user.click(field());
     await user.keyboard('/');
     const list = screen.getByRole('listbox', { name: 'Блоки' });
-    expect(within(list).getAllByRole('option')).toHaveLength(10);
+    expect(within(list).getAllByRole('option')).toHaveLength(12);
+    unmount();
+
+    const second = setup({ content: EMPTY });
+    await second.user.click(field());
+    await second.user.keyboard('/');
+    expect(
+      within(screen.getByRole('listbox', { name: 'Блоки' })).getAllByRole('option'),
+    ).toHaveLength(10);
   });
 
-  it('shows the failure for a document with an image', async () => {
+  it('opens a document with an image and shows it by the resolver', async () => {
+    const id = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+    const image: RichTextDocument = {
+      type: 'doc',
+      content: [{ type: 'image', attrs: { attachmentId: id, width: 'full', caption: 'Вход' } }],
+    };
+    setup({
+      content: image,
+      editable: false,
+      resolveImage: (value) => (value === id ? { src: '/f/1', name: 'вход-502.png' } : null),
+    });
+    const img = await screen.findByRole('img', { name: 'Вход' });
+    expect(img).toHaveAttribute('src', '/f/1');
+    expect(img).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('shows «Image deleted» for an image whose file is gone', async () => {
     const image: RichTextDocument = {
       type: 'doc',
       content: [
@@ -122,9 +159,14 @@ describe('RichTextEditor — tracker profile: toolbar and «/»', () => {
         },
       ],
     };
-    setup({ content: image, errorTitle: 'Описание не открылось' });
-    expect(await screen.findByText('Описание не открылось')).toBeInTheDocument();
-    expect(field()).toHaveAttribute('contenteditable', 'false');
+    setup({
+      content: image,
+      errorTitle: 'Описание не открылось',
+      labels: { ...LABELS, imageMissing: 'Картинка удалена' },
+    });
+    expect(await screen.findByRole('img', { name: 'Картинка удалена' })).toBeInTheDocument();
+    expect(screen.queryByText('Описание не открылось')).toBeNull();
+    expect(field()).toHaveAttribute('contenteditable', 'true');
   });
 });
 
@@ -227,10 +269,17 @@ afterEach(() => {
   }
 });
 
-const trackerEditor = (content: JSONContent | null): Editor => {
+const trackerEditor = (
+  content: JSONContent | null,
+  knowsAttachment?: (id: string) => boolean,
+): Editor => {
   const editor = new Editor({
     element: document.createElement('div'),
-    extensions: createRichTextExtensions({ profile: 'tracker', mention: { current: null } }),
+    extensions: createRichTextExtensions({
+      profile: 'tracker',
+      mention: { current: null },
+      knowsAttachment,
+    }),
     content,
     enableContentCheck: true,
   });
@@ -238,12 +287,46 @@ const trackerEditor = (content: JSONContent | null): Editor => {
   return editor;
 };
 
-describe('tracker profile — paste (ADR-078, decision 2)', () => {
-  const paste = (html: string): RichTextJSON => {
-    const editor = trackerEditor(null);
+describe('tracker profile — paste (ADR-090, decision 7)', () => {
+  const OWN = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+  const paste = (html: string, content: JSONContent | null = null): RichTextJSON => {
+    const editor = trackerEditor(content, (id) => id === OWN);
+    // Каретка — в конце: выделенная первая картинка заменилась бы вставкой.
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
     editor.view.pasteHTML(html);
     return editor.getJSON() as RichTextJSON;
   };
+
+  it('keeps an image of this task', () => {
+    const doc = paste(
+      `<p>Схема:</p><figure data-attachment-id="${OWN}" data-width="small"><figcaption>Потоки</figcaption></figure>`,
+    );
+    expect(doc.content).toContainEqual({
+      type: 'image',
+      attrs: { attachmentId: OWN, width: 'small', caption: 'Потоки' },
+    });
+    expect(checkRichTextDocument(doc, { profile: 'tracker' })).toEqual([]);
+  });
+
+  it('keeps an image already in this document (a copy or a move)', () => {
+    const id = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c33';
+    const doc = paste(`<figure data-attachment-id="${id}" data-width="full"></figure>`, {
+      type: 'doc',
+      content: [
+        { type: 'image', attrs: { attachmentId: id, width: 'full', caption: null } },
+        { type: 'paragraph' },
+      ],
+    });
+    expect(JSON.stringify(doc).match(/"image"/g)).toHaveLength(2);
+  });
+
+  it('drops an image inside a quote and keeps the quote valid', () => {
+    const doc = paste(
+      '<blockquote><figure data-attachment-id="0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11" data-width="full"></figure></blockquote>',
+    );
+    expect(JSON.stringify(doc)).not.toContain('"image"');
+    expect(checkRichTextDocument(doc, { profile: 'tracker' })).toEqual([]);
+  });
 
   it('drops an image from a wiki page and keeps its caption as text', () => {
     const doc = paste(

@@ -16,7 +16,9 @@ import { createPortal } from 'react-dom';
 import {
   checkRichTextDocument,
   filterRichTextSlashBlocks,
+  isRichTextImageFile,
   nextRichTextSlashIndex,
+  RICH_TEXT_IMAGE_TYPES,
   type RichTextJSON,
   type RichTextSlashBlock,
   type RichTextSlashBlockSpec,
@@ -54,17 +56,15 @@ import { Toolbar } from './toolbar/Toolbar';
 import { useKeyboardInset } from './useKeyboardInset';
 import { type RichTextUpload, UploadView } from './views/UploadView';
 
-/** Картинки из перетаскивания, буфера или выбора файла. */
-const imageFiles = (source: { files: FileList | null } | null): File[] =>
-  Array.from(source?.files ?? []).filter((file) => file.type.startsWith('image/'));
-
 /** В буфере есть текст — HTML или простой: вставка текста, а не файла. */
 const hasClipboardText = (data: DataTransfer | null): boolean =>
   Boolean(data?.getData('text/html') || data?.getData('text/plain'));
 
 /**
- * Брошенные или вставленные файлы: картинки — в текст, если их есть кому грузить
- * (`uploadImage`), остальное — во «Вложения» через `onDropFiles` (WK-10).
+ * Брошенные, вставленные или выбранные файлы: растровые картинки (png, jpeg,
+ * gif, webp) — в текст, если их есть кому грузить (`uploadImage`), остальное, в
+ * том числе SVG и HEIC, — во «Вложения» через `onDropFiles` (WK-10; ADR-068,
+ * решение 8; ADR-090, решение 7).
  */
 const splitDroppedFiles = (
   source: { files: FileList | null } | null,
@@ -73,7 +73,7 @@ const splitDroppedFiles = (
   const images: File[] = [];
   const others: File[] = [];
   for (const file of Array.from(source?.files ?? [])) {
-    (canUpload && file.type.startsWith('image/') ? images : others).push(file);
+    (canUpload && isRichTextImageFile(file) ? images : others).push(file);
   }
   return { images, others };
 };
@@ -140,7 +140,6 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const [page, setPage] = useState<PageState | null>(null);
   // Схема собирается при монтировании: профиль дальше не меняется.
   const [profile] = useState(profileProp);
-  const tracker = profile === 'tracker';
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [slashActive, setSlashActive] = useState(0);
   const [link, setLink] = useState<{ current: string | null } | null>(null);
@@ -172,11 +171,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
   const uploadControllers = useRef(new Map<string, AbortController>());
-  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет. В
-  // полях трекера картинок нет вовсе (ADR-078, решение 2), как и вложений.
-  const canUpload = !tracker && uploadImage !== undefined && !compact;
-  const attachFile = tracker ? undefined : onAttachFile;
-  const dropFiles = tracker ? undefined : onDropFiles;
+  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет — и в
+  // вики, и в полях трекера (ADR-090, решение 7).
+  const canUpload = uploadImage !== undefined && !compact;
+  const attachFile = onAttachFile;
+  const dropFiles = onDropFiles;
   const onInsertImage = canUpload ? () => fileInput.current?.click() : undefined;
   const uploadSeq = useRef(0);
   /** Узел места загрузки: декорация ProseMirror, React рисует в него порталом. */
@@ -556,7 +555,13 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   };
 
   const pickFiles = (event: ChangeEvent<HTMLInputElement>): void => {
-    startUploads(imageFiles(event.target));
+    // Окно выбора просит только растр, но «Все файлы» в нём остаются: нерастровый
+    // файл уходит во «Вложения», а не узлом картинки.
+    const { images, others } = splitDroppedFiles(event.target, true);
+    startUploads(images);
+    if (others.length > 0) {
+      latest.current.onDropFiles?.(others);
+    }
     event.target.value = '';
   };
 
@@ -729,7 +734,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             ref={fileInput}
             className={richTextClassNames.fileInput}
             type="file"
-            accept="image/*"
+            accept={RICH_TEXT_IMAGE_TYPES.join(',')}
             multiple
             tabIndex={-1}
             aria-hidden="true"

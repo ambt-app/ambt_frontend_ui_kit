@@ -242,3 +242,65 @@ describe('RichTextView — checklist (ADR-078, decision 8)', () => {
     expect(within(list).getAllByRole('checkbox')[0]).toHaveClass(richTextClassNames.checkDisabled);
   });
 });
+
+describe('RichTextView — image (ADR-090, decision 7)', () => {
+  const ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+  const GONE = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6e';
+  const img = (attachmentId: string, caption: string | null = null, width = 'full') => ({
+    type: 'image',
+    attrs: { attachmentId, width, caption },
+  });
+  const resolveImage = vi.fn((id: string) =>
+    id === ID ? { src: '/api/tracker/attachments/1/content', name: 'вход-502.png' } : null,
+  );
+  const labels = { imageMissing: 'Картинка удалена', openImage: 'Открыть картинку' };
+
+  it('draws a known image lazily, opens it with the viewer', async () => {
+    const onOpenImage = vi.fn();
+    render(
+      <RichTextView
+        profile="tracker"
+        content={doc(p({ type: 'text', text: 'Вход:' }), img(ID, '502 после входа', 'small'))}
+        resolveImage={resolveImage}
+        onOpenImage={onOpenImage}
+        labels={labels}
+      />,
+    );
+    const button = screen.getByRole('button', {
+      name: 'Открыть картинку вход-502.png · 502 после входа',
+    });
+    const picture = button.querySelector('img');
+    expect(picture).toHaveAttribute('src', '/api/tracker/attachments/1/content');
+    expect(picture).toHaveAttribute('loading', 'lazy');
+    expect(picture).toHaveAttribute('alt', '');
+    expect(button.closest('figure')).toHaveClass(richTextClassNames.imageSmall);
+    expect(screen.getByText('502 после входа').tagName).toBe('FIGCAPTION');
+    await userEvent.setup().click(button);
+    expect(onOpenImage).toHaveBeenCalledWith(ID);
+  });
+
+  it('is a plain image without a viewer', () => {
+    render(<RichTextView content={doc(img(ID))} resolveImage={resolveImage} labels={labels} />);
+    expect(screen.getByRole('img', { name: 'вход-502.png' })).toHaveAttribute('loading', 'lazy');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows «Image deleted» without a request and keeps the caption', () => {
+    const { container } = render(
+      <RichTextView
+        profile="tracker"
+        content={doc(img(GONE, 'схема'))}
+        resolveImage={resolveImage}
+        labels={labels}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Картинка удалена' })).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('схема')).toBeInTheDocument();
+  });
+
+  it('shows «Image deleted» in English by default and without a resolver', () => {
+    render(<RichTextView content={doc(img(ID))} />);
+    expect(screen.getByRole('img', { name: 'Image deleted' })).toBeInTheDocument();
+  });
+});

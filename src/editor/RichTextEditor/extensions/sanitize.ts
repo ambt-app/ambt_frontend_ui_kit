@@ -114,3 +114,98 @@ export const RichTextSanitize = Extension.create({
     ];
   },
 });
+
+/** id картинок документа: перенос своей картинки мышью — не чужая картинка. */
+const imageIds = (doc: PMNode): Set<string> => {
+  const ids = new Set<string>();
+  doc.descendants((node) => {
+    if (node.type.name === 'image' && typeof node.attrs.attachmentId === 'string') {
+      ids.add(node.attrs.attachmentId);
+    }
+    return node.isBlock;
+  });
+  return ids;
+};
+
+/**
+ * Картинка с чужим id (страница вики, другая задача) — абзацем подписи, без
+ * подписи — ничем; в узле, где нужен хотя бы один блок, — пустым абзацем.
+ */
+const dropForeignImages = (
+  fragment: Fragment,
+  schema: Schema,
+  keep: (id: string) => boolean,
+): Fragment => {
+  const nodes: PMNode[] = [];
+  fragment.forEach((node) => {
+    if (node.type.name === 'image') {
+      const id = typeof node.attrs.attachmentId === 'string' ? node.attrs.attachmentId : '';
+      if (keep(id)) {
+        nodes.push(node);
+        return;
+      }
+      const caption = cleanText(
+        typeof node.attrs.caption === 'string' ? node.attrs.caption : '',
+        false,
+      );
+      const { paragraph } = schema.nodes;
+      if (caption && paragraph) {
+        nodes.push(paragraph.create(null, schema.text(caption)));
+      }
+      return;
+    }
+    if (node.isTextblock || node.isLeaf) {
+      nodes.push(node);
+      return;
+    }
+    let content = dropForeignImages(node.content, schema, keep);
+    if (content.childCount === 0 && node.childCount > 0) {
+      const empty = schema.nodes.paragraph?.create();
+      content = empty ? Fragment.from(empty) : content;
+    }
+    nodes.push(node.copy(content));
+  });
+  return Fragment.fromArray(nodes);
+};
+
+/**
+ * Трекер (ADR-090, решение 7): вставка и бросок фрагмента срезают картинку,
+ * чей \`attachmentId\` — не файл этой задачи (\`knows\`, тот же резолвер, что у
+ * показа) и не картинка этого же документа (перенос мышью). Подпись остаётся
+ * абзацем — как прежде срезалась любая картинка (ADR-078, решение 2, AMBT-273);
+ * иначе сохранение получило бы отказ сервера.
+ */
+export const createRichTextForeignImages = (knows: (id: string) => boolean) =>
+  Extension.create({
+    name: 'richTextForeignImages',
+
+    addProseMirrorPlugins() {
+      const { schema } = this.editor;
+      return [
+        new Plugin({
+          key: new PluginKey('richTextForeignImages'),
+          props: {
+            transformPasted: (slice, view) => {
+              let own: Set<string> | null = null;
+              const keep = (id: string): boolean => {
+                if (knows(id)) {
+                  return true;
+                }
+                own ??= imageIds(view.state.doc);
+                return own.has(id);
+              };
+              const content = dropForeignImages(slice.content, schema, keep);
+              if (content.eq(slice.content)) {
+                return slice;
+              }
+              // Картинка — лист: открытые края среза идут не через неё, глубина
+              // их остаётся прежней. Срез из одной картинки без подписи — пустой.
+              return content.size === 0
+                ? Slice.empty
+                : new Slice(content, slice.openStart, slice.openEnd);
+            },
+          },
+        }),
+      ];
+    },
+  });
