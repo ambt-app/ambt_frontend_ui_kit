@@ -22,13 +22,18 @@
   align-items: center;
 }
 
+/* Рамку рисует `.ambt-input__field`: размеры и отступ под лупу — на ней (кадр:
+ * высота 40, на 375 — 44, `padding: 0 12px 0 40px`). */
 .ambt-member-picker__search {
   position: relative;
   flex: 1;
   min-width: 0;
 
-  input {
-    padding-inline-start: 40px;
+  .ambt-input__field {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding-block: 0;
+    padding-inline: 40px 12px;
   }
 }
 
@@ -279,12 +284,38 @@
   }
 }
 
-/* Поле поиска — 40, на 375 — 44 (WikiMembers `fieldH`). */
-.ambt-member-picker__search input {
-  box-sizing: border-box;
-  min-height: 40px;
+.ambt-member-picker--sheet .ambt-member-picker__search .ambt-input__field {
+  min-height: 44px;
 }
 
-.ambt-member-picker--sheet .ambt-member-picker__search input {
+/* Почта человека — моно 11.5 (WikiMembers `P(...)`). */
+.ambt-member-picker__note--mono,
+.ambt-member-row__note--mono {
+  font-family: var(--fm);
+  font-size: 11.5px;
+}
+
+/* Роль строки на компьютере — 32, кегль 13 (WikiMembers `selH`, `selFs`); на 375 — 44. */
+.ambt-member-row:not(.ambt-member-row--sheet) .ambt-member-row__role .ambt-select__field {
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+
+.ambt-member-picker--sheet .ambt-member-picker__bar .ambt-select__field {
   min-height: 44px;
+}
+
+/* «Убрать» — капс --sub, ширина 64 вровень вправо, цель от 28; на 375 —
+ * крестик 44 с выносом за край строки (WikiMembers `margin-right:-10px`). */
+.ambt-member-row__remove {
+  flex: none;
+  justify-content: flex-end;
+  min-width: 64px;
+  min-height: 28px;
+}
+
+.ambt-member-row--sheet .ambt-member-row__remove {
+  min-width: 0;
+  margin-right: -10px;
 }

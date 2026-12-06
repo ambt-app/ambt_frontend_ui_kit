@@ -42,5 +42,7 @@ describe('MemberPicker core', () => {
   it('makes initials from a name', () => {
     expect(memberInitials('Д. Соколова')).toBe('ДС');
     expect(memberInitials('anna')).toBe('A');
+    // Имени нет — почта: одна буква локальной части, как `initialsOf` вики.
+    expect(memberInitials('thekindone92@gmail.com')).toBe('T');
   });
 });

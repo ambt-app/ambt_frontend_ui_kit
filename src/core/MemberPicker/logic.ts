@@ -25,14 +25,19 @@ export const groupMemberCandidates = (
   return items;
 };
 
-/** Инициалы по имени: «Д. Соколова» → «ДС», «anna@x.io» → «A». */
+/**
+ * Инициалы по имени: «Д. Соколова» → «ДС». Имени нет и вместо него почта —
+ * одна буква её локальной части: «anna@x.io» → «A» (как `initialsOf` вики).
+ */
 export const memberInitials = (name: string): string =>
-  name
-    .split(/[\s.]+/u)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toUpperCase() ?? '')
-    .join('');
+  name.includes('@')
+    ? (Array.from(name.trim())[0]?.toUpperCase() ?? '')
+    : name
+        .split(/[\s.]+/u)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => Array.from(part)[0]?.toUpperCase() ?? '')
+        .join('');
 
 /** Следующий выбираемый пункт по стрелке: уже добавленные пропускаются, края — по кругу. */
 export const nextMemberOption = (

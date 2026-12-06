@@ -154,6 +154,121 @@ describe('MemberPicker (WK-28.5, NF-31.3)', () => {
   });
 });
 
+describe('MemberPicker — review fixes', () => {
+  it('returns focus to the add button after Escape and after a pick', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemberPicker
+        presentation="panel"
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+  });
+
+  it('keeps the highlight when the same candidates come in a new array', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Добавить человека или отдел' });
+    await user.click(field);
+    await user.keyboard('{ArrowDown}');
+    const before = field.getAttribute('aria-activedescendant');
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={[...CANDIDATES]}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    expect(field).toHaveAttribute('aria-activedescendant', before ?? '');
+  });
+
+  it('names the groups for screen readers', () => {
+    render(
+      <MemberPicker
+        presentation="panel"
+        open
+        grouped
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    const list = screen.getByRole('listbox');
+    expect(within(list).getByRole('group', { name: 'Отделы' })).toBeInTheDocument();
+    expect(within(list).getByRole('group', { name: 'Люди' })).toBeInTheDocument();
+    const groups = within(list).getAllByRole('group');
+    expect(within(groups[0] as HTMLElement).getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('resets the query when the consumer closes a controlled picker', () => {
+    const onQueryChange = vi.fn();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={[]}
+        onQueryChange={onQueryChange}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open={false}
+        candidates={[]}
+        onQueryChange={onQueryChange}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('takes roles that arrive later', async () => {
+    const onPick = vi.fn();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={CANDIDATES}
+        onPick={onPick}
+        labels={LABELS}
+      />,
+    );
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open
+        roles={ROLES}
+        candidates={CANDIDATES}
+        onPick={onPick}
+        labels={LABELS}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('option', { name: /Д\. Соколова/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }), 'viewer');
+  });
+});
+
 describe('MemberRow (WK-28, NF-31.2)', () => {
   it('changes the role and removes the member', async () => {
     const onRemove = vi.fn();

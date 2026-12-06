@@ -1,5 +1,5 @@
 import { OrganizationIcon, SearchIcon } from '@ambt-app/icons/react';
-import { type FC, useEffect, useId, useMemo, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   memberPickerClassNames as cls,
   groupMemberCandidates,
@@ -87,32 +87,71 @@ export const MemberPicker: FC<MemberPickerProps> = ({
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
   const [query, setQuery] = useState('');
-  const [role, setRole] = useState(defaultRole ?? roles?.[0]?.value);
+  const [roleState, setRole] = useState<string | undefined>(undefined);
+  // Роли могут прийти позже: пока не выбрано — `defaultRole` или первая.
+  const role = roleState ?? defaultRole ?? roles?.[0]?.value;
   const [active, setActive] = useState(-1);
   const listId = useId();
   const optionId = (index: number): string => `${listId}-${index}`;
+  /** Обёртка кнопки «+ Участник»: `Button` кита ref не принимает. */
+  const addRef = useRef<HTMLDivElement>(null);
+  /** Пикер закрыли из себя (Esc, выбор): фокус возвращается на кнопку. */
+  const restoreFocus = useRef(false);
 
   const items = useMemo(() => groupMemberCandidates(candidates, grouped), [candidates, grouped]);
+  // Группы для разметки: «Отделы», затем «Люди» — каждая `role="group"` с именем.
+  const groups = useMemo(() => {
+    const out: { kind: MemberCandidate['kind']; candidates: MemberCandidate[] }[] = [];
+    for (const item of items) {
+      if (item.type === 'group') {
+        out.push({ kind: item.kind, candidates: [] });
+      } else {
+        out.at(-1)?.candidates.push(item.candidate);
+      }
+    }
+    return out;
+  }, [items]);
   // Порядок стрелок — порядок на экране: отделы, затем люди.
   const ordered = useMemo(
     () => items.flatMap((item) => (item.type === 'candidate' ? [item.candidate] : [])),
     [items],
   );
 
-  // Новая выдача — подсветка на первой выбираемой строке (кадр NF-31.3).
+  // Новая выдача — подсветка на первой выбираемой строке (кадр NF-31.3). Ключ —
+  // по содержимому: новый массив с теми же строками подсветку не сбрасывает.
+  const contentKey = ordered
+    .map((candidate) => `${candidate.kind}:${candidate.id}:${candidate.added ? 1 : 0}`)
+    .join('|');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: сброс — по содержимому выдачи и открытию
   useEffect(() => {
     setActive(nextMemberOption(ordered, -1, 1));
-  }, [ordered]);
+  }, [contentKey, open]);
+
+  // Закрыли — набранное сбрасывается, и при управляемом `open` тоже.
+  const wasOpen = useRef(open);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: только на смену `open`
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      setQuery('');
+      onQueryChange?.('');
+      if (restoreFocus.current) {
+        addRef.current?.querySelector('button')?.focus();
+      }
+    }
+    restoreFocus.current = false;
+    wasOpen.current = open;
+  }, [open]);
 
   const setOpen = (next: boolean): void => {
     if (openProp === undefined) {
       setOpenState(next);
     }
     onOpenChange?.(next);
-    if (!next) {
-      setQuery('');
-      onQueryChange?.('');
-    }
+  };
+
+  const close = (): void => {
+    restoreFocus.current = true;
+    setOpen(false);
   };
 
   const pick = (candidate: MemberCandidate): void => {
@@ -121,7 +160,7 @@ export const MemberPicker: FC<MemberPickerProps> = ({
     }
     onPick(candidate, roles ? role : undefined);
     if (closeOnPick) {
-      setOpen(false);
+      close();
     }
   };
 
@@ -129,7 +168,7 @@ export const MemberPicker: FC<MemberPickerProps> = ({
 
   if (!open) {
     return (
-      <div {...rest} className={rootClassName}>
+      <div {...rest} ref={addRef} className={rootClassName}>
         <Button
           type="button"
           variant="secondary"
@@ -142,6 +181,48 @@ export const MemberPicker: FC<MemberPickerProps> = ({
       </div>
     );
   }
+
+  const renderOption = (candidate: MemberCandidate): ReactNode => {
+    const index = ordered.indexOf(candidate);
+    return (
+      // Выбор — мышью по строке; с клавиатуры — стрелки и Enter в поле.
+      // biome-ignore lint/a11y/useKeyWithClickEvents: клавиатура — у поля (combobox)
+      <div
+        key={`${candidate.kind}-${candidate.id}`}
+        id={optionId(index)}
+        role="option"
+        tabIndex={-1}
+        aria-selected={index === active}
+        aria-disabled={candidate.added ? true : undefined}
+        className={[
+          cls.option,
+          index === active ? cls.optionActive : null,
+          candidate.added ? cls.optionAdded : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onMouseEnter={() => {
+          if (!candidate.added) {
+            setActive(index);
+          }
+        }}
+        // Фокус остаётся в поле: нажатие по строке его не забирает.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => pick(candidate)}
+      >
+        <MemberBadge kind={candidate.kind} name={candidate.name} initials={candidate.initials} />
+        <span className={cls.copy}>
+          <span className={cls.name}>{candidate.name}</span>
+          {candidate.note ? (
+            <span className={candidate.kind === 'user' ? `${cls.note} ${cls.noteMono}` : cls.note}>
+              {candidate.note}
+            </span>
+          ) : null}
+        </span>
+        {candidate.added ? <span className={cls.added}>{labels.added}</span> : null}
+      </div>
+    );
+  };
 
   const empty = ordered.length === 0;
   const activeCandidate = ordered[active];
@@ -171,13 +252,17 @@ export const MemberPicker: FC<MemberPickerProps> = ({
                 // Только пикер: окно вокруг не закрывается и не теряет набранное.
                 event.preventDefault();
                 event.stopPropagation();
-                setOpen(false);
+                close();
               } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 setActive(nextMemberOption(ordered, active, event.key === 'ArrowDown' ? 1 : -1));
-              } else if (event.key === 'Enter' && activeCandidate) {
+              } else if (event.key === 'Enter') {
+                // Без подсвеченной строки Enter тоже гасится: иначе он отправил бы
+                // форму вокруг («Новое пространство»).
                 event.preventDefault();
-                pick(activeCandidate);
+                if (activeCandidate) {
+                  pick(activeCandidate);
+                }
               }
             }}
           />
@@ -191,7 +276,7 @@ export const MemberPicker: FC<MemberPickerProps> = ({
             optionStyle="picker"
             dropdownAlign="end"
             dropdownWidth="wide"
-            size="touch"
+            size={sheet ? 'touch' : 'default'}
             presentation={sheet ? 'sheet' : 'panel'}
             value={role}
             onChange={(value) => setRole(String(value))}
@@ -217,55 +302,17 @@ export const MemberPicker: FC<MemberPickerProps> = ({
       ) : (
         <>
           <div id={listId} role="listbox" aria-label={labels.results} className={cls.list}>
-            {items.map((item) => {
-              if (item.type === 'group') {
-                return (
-                  <span key={`group-${item.kind}`} role="presentation" className={cls.group}>
-                    {item.kind === 'department' ? labels.departments : labels.people}
-                  </span>
-                );
-              }
-              const { candidate } = item;
-              const index = ordered.indexOf(candidate);
-              return (
-                // Выбор — мышью по строке; с клавиатуры — стрелки и Enter в поле.
-                // biome-ignore lint/a11y/useKeyWithClickEvents: клавиатура — у поля (combobox)
-                <div
-                  key={`${candidate.kind}-${candidate.id}`}
-                  id={optionId(index)}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={index === active}
-                  aria-disabled={candidate.added ? true : undefined}
-                  className={[
-                    cls.option,
-                    index === active ? cls.optionActive : null,
-                    candidate.added ? cls.optionAdded : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onMouseEnter={() => {
-                    if (!candidate.added) {
-                      setActive(index);
-                    }
-                  }}
-                  // Фокус остаётся в поле: нажатие по строке его не забирает.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => pick(candidate)}
-                >
-                  <MemberBadge
-                    kind={candidate.kind}
-                    name={candidate.name}
-                    initials={candidate.initials}
-                  />
-                  <span className={cls.copy}>
-                    <span className={cls.name}>{candidate.name}</span>
-                    {candidate.note ? <span className={cls.note}>{candidate.note}</span> : null}
-                  </span>
-                  {candidate.added ? <span className={cls.added}>{labels.added}</span> : null}
-                </div>
-              );
-            })}
+            {grouped
+              ? groups.map((group) => (
+                  // biome-ignore lint/a11y/useSemanticElements: группа опций внутри listbox (ARIA), не fieldset формы
+                  <div key={group.kind} role="group" aria-labelledby={`${listId}-${group.kind}`}>
+                    <span id={`${listId}-${group.kind}`} className={cls.group}>
+                      {group.kind === 'department' ? labels.departments : labels.people}
+                    </span>
+                    {group.candidates.map(renderOption)}
+                  </div>
+                ))
+              : ordered.map(renderOption)}
           </div>
           {loading ? (
             // Люди уже есть, отделы ещё в пути: строки не ждут обхода справочника.

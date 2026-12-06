@@ -47,7 +47,13 @@ export const MemberRow: FC<MemberRowProps> = ({
       <MemberBadge kind={kind} name={name} initials={initials} gone={gone} />
       <span className={cls.rowCopy}>
         <span className={cls.rowName}>{name}</span>
-        {note ? <span className={cls.rowNote}>{note}</span> : null}
+        {note ? (
+          <span
+            className={kind === 'user' && !gone ? `${cls.rowNote} ${cls.rowNoteMono}` : cls.rowNote}
+          >
+            {note}
+          </span>
+        ) : null}
       </span>
       {readOnly ? (
         gone ? null : (
@@ -63,7 +69,7 @@ export const MemberRow: FC<MemberRowProps> = ({
           ) : (
             <Select
               className={cls.rowRole}
-              aria-label={roleLabel}
+              aria-label={roleLabel ?? name}
               sheetTitle={roleSheetTitle}
               // Строка пикера кита (K-17): на компьютере пояснение второй строкой и
               // список шире поля, вровень правым краем; на 375 — лист.
@@ -71,7 +77,7 @@ export const MemberRow: FC<MemberRowProps> = ({
               optionStyle="picker"
               dropdownAlign="end"
               dropdownWidth="wide"
-              size="touch"
+              size={sheet ? 'touch' : 'default'}
               presentation={sheet ? 'sheet' : 'panel'}
               value={roleValue}
               onChange={(value) => onRoleChange?.(String(value))}
@@ -84,6 +90,7 @@ export const MemberRow: FC<MemberRowProps> = ({
                 variant="ghost"
                 iconOnly
                 size="large"
+                className={cls.rowRemove}
                 icon={<CloseIcon />}
                 aria-label={removeLabel ?? removeText}
                 disabled={resolving}
@@ -92,8 +99,9 @@ export const MemberRow: FC<MemberRowProps> = ({
             ) : (
               <Button
                 type="button"
-                variant="ghost"
-                size="small"
+                variant="link"
+                tone="muted"
+                className={cls.rowRemove}
                 aria-label={removeLabel}
                 disabled={resolving}
                 onClick={onRemove}
