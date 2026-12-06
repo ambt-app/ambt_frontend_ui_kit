@@ -7,7 +7,7 @@
         "content": [
           {
             "type": "text",
-            "text": "Схема входа:"
+            "text": "до"
           }
         ]
       },
@@ -18,17 +18,13 @@
           "width": "full",
           "caption": "схема"
         }
-      },
-      {
-        "type": "paragraph",
-        "content": [
-          {
-            "type": "text",
-            "text": "дальше"
-          }
-        ]
       }
     ]
   },
-  "projection": "Схема входа:\n\nдальше"
+  "projection": "до",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
 }
