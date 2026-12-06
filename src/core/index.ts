@@ -368,6 +368,15 @@ export {
   notifyLive,
 } from './Live';
 export {
+  groupMemberCandidates,
+  type MemberCandidate,
+  type MemberPickerItem,
+  type MemberSubjectKind,
+  memberInitials,
+  memberPickerClassNames,
+  nextMemberOption,
+} from './MemberPicker';
+export {
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,

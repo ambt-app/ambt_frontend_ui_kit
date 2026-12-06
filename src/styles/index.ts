@@ -35,6 +35,7 @@ import '../core/ImageViewer/styles.scss';
 import '../core/InlineEdit/styles.scss';
 import '../core/Input/styles.scss';
 import '../core/KeyChip/styles.scss';
+import '../core/MemberPicker/styles.scss';
 import '../core/MentionSuggest/styles.scss';
 import '../core/Menu/styles.scss';
 import '../core/Modal/styles.scss';

@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import type { MemberCandidate } from '../../core';
+import { MemberPicker } from './MemberPicker';
+import { MemberRow } from './MemberRow';
+import type { MemberPickerProps } from './model/types';
+
+/**
+ * Пикер людей и отделов и строка участника (WK-28, NF-31.2, NF-31.3; ADR-091,
+ * решение 12): одни и те же у участников пространства вики и у «Доступа» доски
+ * трекера. Набор данных — как на странице 00 макета.
+ */
+
+const BOARD_CANDIDATES: MemberCandidate[] = [
+  { kind: 'department', id: 'd-ops', name: 'Эксплуатация', note: 'Отдел · 2 чел.', added: true },
+  { kind: 'department', id: 'd-prod', name: 'Продукт', note: 'Отдел · 2 чел.', added: true },
+  { kind: 'department', id: 'd-dev', name: 'Разработка', note: 'Отдел · 3 чел.' },
+  { kind: 'user', id: 'u-ds', name: 'Д. Соколова', note: 'd.sokolova@taiga.team' },
+  { kind: 'user', id: 'u-ev', name: 'Е. Васильева', note: 'e.vasilieva@taiga.team', added: true },
+  { kind: 'user', id: 'u-pn', name: 'П. Никитин', note: 'p.nikitin@taiga.team' },
+  { kind: 'user', id: 'u-ta', name: 'Т. Алиев', note: 't.aliev@taiga.team' },
+];
+
+const BOARD_ROLES = [
+  {
+    value: 'viewer',
+    label: 'Читает',
+    hint: 'Видит доску и задачи, ставит звёзды и следит — без правок и комментариев',
+  },
+  { value: 'editor', label: 'Правит', hint: 'Создаёт, правит и переносит задачи, комментирует' },
+];
+
+const WIKI_ROLES = [
+  { value: 'reader', label: 'Читает', hint: 'Только чтение и история' },
+  {
+    value: 'editor',
+    label: 'Правит',
+    hint: 'Всё со страницами: создание, правка, перенос, корзина',
+  },
+  { value: 'manager', label: 'Управляет', hint: 'Плюс настройки и участники пространства' },
+];
+
+const BOARD_LABELS: MemberPickerProps['labels'] = {
+  add: '+ Добавить',
+  field: 'Добавить человека или отдел',
+  placeholder: 'Человек или отдел',
+  results: 'Найденные люди и отделы',
+  departments: 'Отделы',
+  people: 'Люди',
+  added: 'уже в списке',
+  empty: 'Никого не нашли',
+  loading: 'Загрузка…',
+  failed: 'Не удалось найти людей и отделы',
+  retry: 'Повторить',
+  role: 'Роль для добавленных',
+  roleSheetTitle: 'Роль для добавленных',
+};
+
+/** Выдача фильтруется по набранному, как ответ справочника. */
+const Live = (props: Omit<MemberPickerProps, 'onPick'> & { width: number }) => {
+  const { width, candidates, ...rest } = props;
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState('');
+  const needle = query.trim().toLowerCase();
+  return (
+    <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <MemberPicker
+        {...rest}
+        candidates={candidates.filter((c) => c.name.toLowerCase().includes(needle))}
+        onQueryChange={setQuery}
+        onPick={(candidate, role) => setPicked(`${candidate.name}${role ? ` · ${role}` : ''}`)}
+      />
+      <span style={{ fontFamily: 'var(--fm)', fontSize: 11, color: 'var(--sub)' }}>
+        выбрано: {picked || '—'}
+      </span>
+    </div>
+  );
+};
+
+const meta: Meta<typeof Live> = {
+  title: 'UI/MemberPicker',
+  component: Live,
+  parameters: { layout: 'padded' },
+  args: {
+    width: 560,
+    candidates: BOARD_CANDIDATES,
+    labels: BOARD_LABELS,
+    presentation: 'panel',
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Live>;
+
+/** WK-28.5: вики — «+ Участник», выдача одним списком, роль даёт потребитель. */
+export const Wiki: Story = {
+  args: {
+    candidates: BOARD_CANDIDATES.map((c) => ({ ...c, added: false })),
+    labels: { ...BOARD_LABELS, add: '+ Участник', field: 'Добавить участника' },
+    hint: 'Новый участник получает роль «Читает»',
+  },
+};
+
+/** NF-31.3: доска — группы «Отделы» и «Люди», уже добавленные отмечены, роль перед добавлением. */
+export const Board: Story = { args: { open: true, grouped: true, roles: BOARD_ROLES } };
+
+/** NF-31.3 · 375: поле и роль 44, строки 52 (в листе снизу у потребителя). */
+export const BoardNarrow: Story = {
+  args: { open: true, grouped: true, roles: BOARD_ROLES, width: 343, presentation: 'sheet' },
+};
+
+/** Справочник отвечает — «Загрузка…». */
+export const Loading: Story = {
+  args: { open: true, grouped: true, loading: true, candidates: [] },
+};
+
+/** Никого не нашли. */
+export const Empty: Story = { args: { open: true, grouped: true, candidates: [] } };
+
+/** Справочник не ответил: причина и «Повторить» над тем, что есть. */
+export const Failed: Story = {
+  args: {
+    open: true,
+    grouped: true,
+    error: true,
+    onRetry: () => undefined,
+    candidates: BOARD_CANDIDATES.slice(3, 5),
+  },
+};
+
+const Rows = ({ narrow, readOnly }: { narrow: boolean; readOnly: boolean }) => {
+  const presentation = narrow ? 'sheet' : 'panel';
+  const remove = (name: string) => ({
+    onRemove: () => undefined,
+    removeLabel: `Убрать «${name}» из доступа к доске`,
+    labels: { remove: 'Убрать' },
+  });
+  return (
+    <ul aria-label="Доступ к доске" style={{ width: narrow ? 343 : 560, margin: 0, padding: 0 }}>
+      <MemberRow
+        presentation={presentation}
+        readOnly={readOnly}
+        kind="department"
+        name="Эксплуатация"
+        note="Отдел · 2 чел."
+        roleValue="viewer"
+        roles={BOARD_ROLES}
+        roleLabel="Роль: Эксплуатация"
+        onRoleChange={() => undefined}
+        {...remove('Эксплуатация')}
+      />
+      <MemberRow
+        presentation={presentation}
+        readOnly={readOnly}
+        kind="user"
+        name="Е. Васильева"
+        note="e.vasilieva@taiga.team"
+        roleValue="editor"
+        roles={BOARD_ROLES}
+        roleLabel="Роль: Е. Васильева"
+        onRoleChange={() => undefined}
+        {...remove('Е. Васильева')}
+      />
+      <MemberRow
+        presentation={presentation}
+        readOnly={readOnly}
+        kind="department"
+        gone
+        name="Удалённый отдел"
+        note="Отдел удалён — строка ничего не открывает"
+        roles={BOARD_ROLES}
+        {...remove('Удалённый отдел')}
+      />
+      <MemberRow
+        presentation={presentation}
+        readOnly={readOnly}
+        kind="user"
+        name="Т. Алиев"
+        note="t.aliev@taiga.team"
+        roleValue="manager"
+        roles={WIKI_ROLES}
+        roleLabel="Роль: Т. Алиев"
+        onRoleChange={() => undefined}
+        {...remove('Т. Алиев')}
+      />
+    </ul>
+  );
+};
+
+/** NF-31.2, WK-28.1: строки — отдел, человек, удалённый отдел (только «Убрать»), роль вики. */
+export const MemberRows: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: false, readOnly: false },
+};
+
+/** NF-31.2 · 375, WK-28.2: строки 60, роль 116, крестик 44. */
+export const MemberRowsNarrow: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: true, readOnly: false },
+};
+
+/** WK-29.6: архив — роль словом, без «Убрать». */
+export const MemberRowsReadOnly: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: false, readOnly: true },
+};
