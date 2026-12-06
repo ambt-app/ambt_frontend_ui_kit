@@ -155,10 +155,14 @@ describe('NotificationRow', () => {
         time="сегодня, 13:10"
         unread
         unreadLabel="Не прочитано"
+        aria-label="FIN-3 · Счета"
+        aria-describedby="leak"
       />,
     );
     const row = screen.getByRole('button');
     expect(row).toHaveClass(c.masked);
+    expect(row).not.toHaveAttribute('aria-label');
+    expect(row).not.toHaveAttribute('aria-describedby');
     expect(row).toHaveTextContent('Задача недоступна');
     expect(row).not.toHaveTextContent('FIN-3');
     expect(row).not.toHaveTextContent('Д. Соколова');

@@ -328,6 +328,8 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  /* Высотой в строку подписи — как значок пикера: там пункт выровнен по верху. */
+  height: 1lh;
   color: var(--sub);
 
   svg {

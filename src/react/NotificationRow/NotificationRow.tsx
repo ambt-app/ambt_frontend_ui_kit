@@ -26,6 +26,21 @@ const Pause: FC<{ mark?: string }> = ({ mark = '.' }) => (
   <span className={notificationRowClassNames.pause}>{mark}</span>
 );
 
+/**
+ * Строка без доступа (`masked`) называется только своим видимым текстом: своё
+ * имя или описание потребителя могли бы вынести ключ, автора или отрывок.
+ */
+const withoutOwnName = <T extends Record<string, unknown>>(props: T): T => {
+  const {
+    'aria-label': _label,
+    'aria-labelledby': _labelledBy,
+    'aria-describedby': _describedBy,
+    'aria-description': _description,
+    ...safe
+  } = props;
+  return safe as T;
+};
+
 const TYPE_ICONS: Record<NotificationRowTaskType, typeof TypeTaskIcon> = {
   epic: TypeEpicIcon,
   story: TypeStoryIcon,
@@ -73,7 +88,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   const TypeIcon = task?.type ? TYPE_ICONS[task.type] : null;
 
   return (
-    <button {...rest} type="button" className={view.className}>
+    <button {...(masked ? withoutOwnName(rest) : rest)} type="button" className={view.className}>
       {masked ? (
         <span className={notificationRowClassNames.lock} aria-hidden="true">
           <LockIcon />
