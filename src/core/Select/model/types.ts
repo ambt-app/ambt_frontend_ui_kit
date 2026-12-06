@@ -274,6 +274,7 @@ export interface SelectView {
   optionHintClassName: string;
   optionMarkClassName: string;
   optionMetaClassName: string;
+  optionBadgeClassName: string;
   /** Слот иконки 16 строки пикера. */
   optionIconClassName: string;
   /** Ключ задачи строки пикера. */

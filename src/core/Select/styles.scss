@@ -323,6 +323,19 @@
   letter-spacing: 0.04em;
 }
 
+/* Значок после подписи (NF-31.5): замок 13 --sub перед метой. */
+.ambt-select__option-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--sub);
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
 /* Цветной образец: и в поле, и в пункте — один размер и одна рамка. */
 .ambt-select__swatch {
   flex: none;

@@ -1,5 +1,6 @@
 import {
   BellIcon,
+  LockIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -52,6 +53,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   dateTime,
   unread = false,
   unreadLabel = 'Unread',
+  masked = false,
   className,
   ...rest
 }) => {
@@ -59,8 +61,10 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   const view = resolveNotificationRowView({
     unread,
     type: task?.type,
-    richQuote: hasQuote && typeof quote !== 'string' && typeof quote !== 'number',
-    className,
+    richQuote: !masked && hasQuote && typeof quote !== 'string' && typeof quote !== 'number',
+    className: masked
+      ? [notificationRowClassNames.masked, className].filter(Boolean).join(' ')
+      : className,
   });
   const lead = resolveNotificationRowLead({
     hasAvatar: Boolean(avatar),
@@ -70,7 +74,11 @@ export const NotificationRow: FC<NotificationRowProps> = ({
 
   return (
     <button {...rest} type="button" className={view.className}>
-      {lead === 'avatar' && avatar ? (
+      {masked ? (
+        <span className={notificationRowClassNames.lock} aria-hidden="true">
+          <LockIcon />
+        </span>
+      ) : lead === 'avatar' && avatar ? (
         <Avatar
           size={32}
           tone={avatar.former ? 'former' : 'primary'}
@@ -86,7 +94,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
       )}
       <span className={notificationRowClassNames.body}>
         <span className={notificationRowClassNames.title}>
-          {who ? (
+          {who && !masked ? (
             <>
               {who} · {event}
             </>
@@ -95,7 +103,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
           )}
           <Pause />
         </span>{' '}
-        {task ? (
+        {task && !masked ? (
           <span className={notificationRowClassNames.task}>
             {TypeIcon ? (
               <span
@@ -118,7 +126,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
             <Pause />
           </span>
         ) : null}{' '}
-        {hasQuote ? (
+        {hasQuote && !masked ? (
           <span className={view.quoteClassName}>
             {quote}
             <Pause />

@@ -10,6 +10,9 @@ export const notificationRowClassNames = {
   unread: 'ambt-notification-row--unread',
   /** Плашка «Системы» и незнакомого продукта: --s2, рамка --line, значок 18. */
   system: 'ambt-notification-row__system',
+  /** Задача недоступна (NF-31.9): замок 16 --sub в пунктирном квадрате 32, первая строка --sub. */
+  masked: 'ambt-notification-row--masked',
+  lock: 'ambt-notification-row__lock',
   body: 'ambt-notification-row__body',
   title: 'ambt-notification-row__title',
   task: 'ambt-notification-row__task',

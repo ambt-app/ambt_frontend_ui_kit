@@ -83,6 +83,7 @@ export const Select: FC<SelectProps> = ({
   optionStyle = 'default',
   renderOptionIcon,
   renderValueIcon,
+  renderOptionBadge,
   footer,
   'aria-label': ariaLabel,
   className,
@@ -888,6 +889,12 @@ export const Select: FC<SelectProps> = ({
                   </span>
                 ) : null}
               </span>
+              {(() => {
+                const badge = renderOptionBadge?.(option);
+                return hasContent(badge) ? (
+                  <span className={view.optionBadgeClassName}>{badge}</span>
+                ) : null;
+              })()}
               {option.meta ? <span className={view.optionMetaClassName}>{option.meta}</span> : null}
               {/* Индикатор один и справа: у множественного выбора полый
                   кружок означает «не выбрано», заполненный — «выбрано».

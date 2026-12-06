@@ -297,6 +297,15 @@ export const PanelComposition: Story = {
   render: () => <PanelDemo />,
 };
 
+/**
+ * NF-31.9 (ADR-091, р. 7): строка о задаче закрытой доски без доступа — замок в
+ * пунктирном квадрате, «Задача недоступна» --sub, без автора, ключа и отрывка;
+ * время и «не прочитано» остаются.
+ */
+export const Masked: Story = {
+  args: { ...MENTION, masked: true, event: 'Задача недоступна', time: 'сегодня, 13:10' },
+};
+
 /** Тёмный режим: строки и чипы на тех же токенах. */
 export const Dark: Story = {
   globals: { mode: 'dark' },

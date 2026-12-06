@@ -63,6 +63,7 @@ export const selectClassNames = {
   optionHint: 'ambt-select__option-hint',
   optionMark: 'ambt-select__option-mark',
   optionMeta: 'ambt-select__option-meta',
+  optionBadge: 'ambt-select__option-badge',
   optionIcon: 'ambt-select__option-icon',
   optionKey: 'ambt-select__option-key',
   /**
