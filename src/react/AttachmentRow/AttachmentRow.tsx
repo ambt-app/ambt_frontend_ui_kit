@@ -116,7 +116,7 @@ export const AttachmentRow: FC<AttachmentRowProps> = ({
       <span className={view.tailClassName} aria-hidden="true">
         {tail}
       </span>
-      {nameAction ? null : <span className={view.fullNameClassName}>{name}</span>}
+      {ready && nameAction ? null : <span className={view.fullNameClassName}>{name}</span>}
     </span>
   );
 
@@ -170,7 +170,10 @@ export const AttachmentRow: FC<AttachmentRowProps> = ({
   }
 
   return (
-    <li {...rest} className={view.rootClassName}>
+    <li
+      {...rest}
+      className={nameAction ? `${view.rootClassName} ${view.namedClassName}` : view.rootClassName}
+    >
       <Icon className={view.iconClassName} aria-hidden />
       <span className={view.bodyClassName}>
         {body}

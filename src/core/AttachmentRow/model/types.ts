@@ -47,6 +47,8 @@ export interface AttachmentRowView {
   errorClassName: string;
   actionsClassName: string;
   nameLinkClassName: string;
+  /** Строка вложения задачи (`nameAction`, NF-30.1): поля 8, высота от 44. */
+  namedClassName: string;
   originClassName: string;
   moreClassName: string;
   showMeta: boolean;

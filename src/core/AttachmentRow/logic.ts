@@ -102,6 +102,7 @@ export const resolveAttachmentRowView = ({
   errorClassName: attachmentRowClassNames.errorText,
   actionsClassName: attachmentRowClassNames.actions,
   nameLinkClassName: attachmentRowClassNames.nameLink,
+  namedClassName: attachmentRowClassNames.named,
   originClassName: attachmentRowClassNames.origin,
   moreClassName: attachmentRowClassNames.more,
   showMeta: status === 'ready',

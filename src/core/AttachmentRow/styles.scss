@@ -262,3 +262,25 @@
     min-height: 44px;
   }
 }
+
+/* Строка вложения задачи (NF-30.1, `nameAction`): поля 8, высота от 44, мета 1.45;
+ * «Отменить» и «Убрать» — цели от 28. Сбой — имя --sub (NF-30.4). */
+.ambt-attachment-row--named {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 0;
+
+  .ambt-attachment-row__meta {
+    line-height: 1.45;
+  }
+}
+
+/* Кнопки-ссылки строки — цель от 28 (NF-30.3, 30.4); тело строки выше, высота
+ * строки вики от этого не меняется. */
+.ambt-attachment-row__actions > .ambt-button {
+  min-height: 28px;
+}
+
+.ambt-attachment-row--error .ambt-attachment-row__name {
+  color: var(--sub);
+}

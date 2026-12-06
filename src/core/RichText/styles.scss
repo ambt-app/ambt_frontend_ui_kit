@@ -1116,9 +1116,17 @@ button.ambt-rich-text__image-picture {
     justify-content: flex-start;
   }
 
-  .ambt-rich-text__image--small .ambt-rich-text__image-box {
+  /* «Меньше» — 50 % (на ≤767 — 60 %) у всей фигуры: подпись той же ширины, что
+   * картинка (TaskText, NF-30.8). */
+  .ambt-rich-text__image--small {
+    width: 50%;
+
     @media (max-width: 767px) {
       width: 60%;
+    }
+
+    .ambt-rich-text__image-box {
+      width: 100%;
     }
   }
 

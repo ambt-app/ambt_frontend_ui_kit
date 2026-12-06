@@ -235,3 +235,23 @@ describe('AttachmentRow — task attachments (NF-30)', () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('AttachmentRow — name for screen readers', () => {
+  it('keeps the full name when the row with nameAction is not ready', () => {
+    inList(
+      <AttachmentRow
+        name="nginx-auth.conf"
+        status="error"
+        errorText="Не загрузился"
+        nameAction={{ ariaLabel: 'Скачать nginx-auth.conf', href: '/f' }}
+        onCancel={vi.fn()}
+        cancelLabel="Убрать"
+      />,
+    );
+    const row = screen.getByRole('listitem');
+    expect(row.querySelector(`.${attachmentRowClassNames.fullName}`)).toHaveTextContent(
+      'nginx-auth.conf',
+    );
+    expect(within(row).queryByRole('link')).toBeNull();
+  });
+});

@@ -319,7 +319,6 @@ const TrackerField = ({ width, content, files = false }: TrackerFieldProps) => {
           imageCancel: 'Отменить',
           imageFailed: 'Не загрузилась',
           imageRetry: 'Повторить',
-          actions: { image: 'Картинка', file: 'Файл' },
           pageList: 'Связать со страницей вики',
           pageEmpty: 'Страниц не нашли',
           pageLoading: 'Ищем страницы…',

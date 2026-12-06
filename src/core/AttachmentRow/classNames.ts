@@ -10,6 +10,7 @@ export const attachmentRowClassNames = {
   error: 'ambt-attachment-row--error',
   compact: 'ambt-attachment-row--compact',
   sheet: 'ambt-attachment-row--sheet',
+  named: 'ambt-attachment-row--named',
   nameLink: 'ambt-attachment-row__name-link',
   origin: 'ambt-attachment-row__origin',
   more: 'ambt-attachment-row__more',
