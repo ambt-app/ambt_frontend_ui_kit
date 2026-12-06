@@ -40,6 +40,22 @@ export const WIKI_PAGE_NUMBER_PATTERN = /^[1-9][0-9]{0,17}$/;
 /** Идентификатор человека и вложения — UUID в нижнем регистре. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/**
+ * Растровые типы картинки в тексте (ADR-068, решения 5 и 8; ADR-090, решение 7):
+ * узлом `image` становятся только они. SVG, HEIC, BMP и прочие `image/*` —
+ * файлы во «Вложениях»: сервер отверг бы такой узел.
+ */
+export const RICH_TEXT_IMAGE_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+] as const;
+
+/** Файл встаёт в текст картинкой: растр из `RICH_TEXT_IMAGE_TYPES`. */
+export const isRichTextImageFile = (file: { type: string }): boolean =>
+  (RICH_TEXT_IMAGE_TYPES as readonly string[]).includes(file.type.toLowerCase());
+
 export const RICH_TEXT_IMAGE_WIDTHS = [
   'full',
   'small',

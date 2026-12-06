@@ -132,6 +132,58 @@ describe('RichTextEditor (react) — dropped files (WK-10)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // Ревью kit#152 (Cursor, раунд 1): узлом картинки — только растр (ADR-068, р. 8).
+  it('sends SVG and HEIC to onDropFiles even with uploadImage', () => {
+    const position = vi
+      .spyOn(EditorView.prototype, 'posAtCoords')
+      .mockReturnValue({ pos: 1, inside: -1 });
+    const onDropFiles = vi.fn();
+    const { calls, uploadImage } = deferredUpload();
+    render(
+      <RichTextEditor
+        content={TEXT}
+        label="Текст страницы"
+        labels={LABELS}
+        presentation="panel"
+        uploadImage={uploadImage}
+        onDropFiles={onDropFiles}
+      />,
+    );
+    const svg = new File(['<svg/>'], 'схема.svg', { type: 'image/svg+xml' });
+    const heic = new File(['heic'], 'фото.heic', { type: 'image/heic' });
+    const webp = new File(['webp'], 'вход.webp', { type: 'image/webp' });
+
+    fireEvent.drop(field(), { dataTransfer: transfer([svg, heic, webp]) });
+
+    expect(onDropFiles).toHaveBeenCalledWith([svg, heic]);
+    expect(calls.map(({ file: uploaded }) => uploaded)).toEqual([webp]);
+    position.mockRestore();
+  });
+
+  it('asks the picker for raster images only', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const onDropFiles = vi.fn();
+    const { calls, uploadImage } = deferredUpload();
+    render(
+      <RichTextEditor
+        content={TEXT}
+        label="Текст страницы"
+        labels={LABELS}
+        presentation="panel"
+        uploadImage={uploadImage}
+        onDropFiles={onDropFiles}
+      />,
+    );
+    await user.click(field());
+    await user.click(screen.getByRole('button', { name: 'Картинка' }));
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input).toHaveAttribute('accept', 'image/png,image/jpeg,image/gif,image/webp');
+    const svg = new File(['<svg/>'], 'схема.svg', { type: 'image/svg+xml' });
+    await user.upload(input as HTMLInputElement, [svg, png('вход.png')]);
+    expect(onDropFiles).toHaveBeenCalledWith([svg]);
+    expect(calls.map(({ file }) => file.name)).toEqual(['вход.png']);
+  });
+
   it('splits a drop: the image into the text, the rest to onDropFiles', () => {
     const position = vi
       .spyOn(EditorView.prototype, 'posAtCoords')
