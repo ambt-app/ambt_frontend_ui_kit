@@ -331,8 +331,8 @@ const blockText = (node: RichTextJSON): string => {
             .join(' | '),
         )
         .join('\n');
-    case 'image':
-      return typeof node.attrs?.caption === 'string' ? node.attrs.caption : '';
+    // Картинка — пусто, подпись тоже: проекция — текст реплики, файлы
+    // показываются рядом (ADR-090, решение 2), как `Projection` Go-пакета.
     default:
       return '';
   }

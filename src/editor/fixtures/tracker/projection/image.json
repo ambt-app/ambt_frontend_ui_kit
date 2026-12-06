@@ -1,8 +1,4 @@
 {
-  "expect": {
-    "path": "content[1]",
-    "construct": "image"
-  },
   "doc": {
     "type": "doc",
     "content": [
@@ -11,7 +7,7 @@
         "content": [
           {
             "type": "text",
-            "text": "до"
+            "text": "Схема входа:"
           }
         ]
       },
@@ -22,7 +18,17 @@
           "width": "full",
           "caption": "схема"
         }
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "дальше"
+          }
+        ]
       }
     ]
-  }
+  },
+  "projection": "Схема входа:\n\nдальше"
 }

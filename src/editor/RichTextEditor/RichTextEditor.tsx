@@ -140,7 +140,6 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const [page, setPage] = useState<PageState | null>(null);
   // Схема собирается при монтировании: профиль дальше не меняется.
   const [profile] = useState(profileProp);
-  const tracker = profile === 'tracker';
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [slashActive, setSlashActive] = useState(0);
   const [link, setLink] = useState<{ current: string | null } | null>(null);
@@ -172,11 +171,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
   const uploadControllers = useRef(new Map<string, AbortController>());
-  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет. В
-  // полях трекера картинок нет вовсе (ADR-078, решение 2), как и вложений.
-  const canUpload = !tracker && uploadImage !== undefined && !compact;
-  const attachFile = tracker ? undefined : onAttachFile;
-  const dropFiles = tracker ? undefined : onDropFiles;
+  // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет — и в
+  // вики, и в полях трекера (ADR-090, решение 7).
+  const canUpload = uploadImage !== undefined && !compact;
+  const attachFile = onAttachFile;
+  const dropFiles = onDropFiles;
   const onInsertImage = canUpload ? () => fileInput.current?.click() : undefined;
   const uploadSeq = useRef(0);
   /** Узел места загрузки: декорация ProseMirror, React рисует в него порталом. */

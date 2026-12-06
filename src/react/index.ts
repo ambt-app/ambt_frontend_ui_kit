@@ -277,6 +277,7 @@ export { ProgressBar } from './ProgressBar';
 export type { RadioProps } from './Radio';
 export { Radio } from './Radio';
 export type {
+  RichTextViewImage,
   RichTextViewLabels,
   RichTextViewPage,
   RichTextViewPerson,

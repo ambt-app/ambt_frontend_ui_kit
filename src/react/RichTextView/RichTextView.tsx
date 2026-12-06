@@ -1,3 +1,4 @@
+import { DeletedIcon } from '@ambt-app/icons/react';
 import { type FC, Fragment, type MouseEvent, type ReactNode, useMemo } from 'react';
 import { isPlainBreadcrumbClick } from '../../core/Breadcrumbs/logic';
 import {
@@ -17,6 +18,8 @@ const DEFAULT_LABELS: RichTextViewLabels = {
   formerPerson: 'Former member',
   codeBlock: 'Code block',
   emptyTaskItem: 'Empty item',
+  imageMissing: 'Image deleted',
+  openImage: 'Open image',
 };
 
 type Context = Omit<RichTextViewProps, 'content' | 'labels' | 'profile' | 'className'> & {
@@ -211,6 +214,63 @@ const listItem = (node: RichTextJSON, key: number, ctx: Context): ReactNode => (
   <li key={key}>{children(node).map((child, i) => block(child, i, ctx))}</li>
 );
 
+/**
+ * Картинка (ADR-090, решение 7): разметка и классы — как у `ImageView`
+ * редактора в чтении. Файла нет — «Картинка удалена» без `<img>` и без
+ * запроса; подпись остаётся.
+ */
+const image = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
+  const attachmentId = typeof node.attrs?.attachmentId === 'string' ? node.attrs.attachmentId : '';
+  const caption = typeof node.attrs?.caption === 'string' ? node.attrs.caption : '';
+  const small = node.attrs?.width === 'small';
+  const file = attachmentId ? (ctx.resolveImage?.(attachmentId) ?? null) : null;
+  const { onOpenImage } = ctx;
+  const name = file
+    ? [`${ctx.labels.openImage} ${file.name}`, caption].filter(Boolean).join(' · ')
+    : '';
+  return (
+    <figure
+      key={key}
+      className={[richTextClassNames.image, small ? richTextClassNames.imageSmall : null]
+        .filter(Boolean)
+        .join(' ')}
+      data-attachment-id={attachmentId}
+    >
+      <div className={richTextClassNames.imageBox}>
+        {file === null ? (
+          <span
+            className={richTextClassNames.imageMissing}
+            role="img"
+            aria-label={ctx.labels.imageMissing}
+          >
+            <DeletedIcon className={richTextClassNames.imageMissingIcon} aria-hidden />
+            {ctx.labels.imageMissing}
+          </span>
+        ) : onOpenImage ? (
+          <button
+            type="button"
+            className={richTextClassNames.imagePicture}
+            aria-label={name}
+            onClick={() => onOpenImage(attachmentId)}
+          >
+            <img src={file.src} alt="" loading="lazy" />
+          </button>
+        ) : (
+          <img
+            className={richTextClassNames.imagePicture}
+            src={file.src}
+            alt={caption || file.name}
+            loading="lazy"
+          />
+        )}
+      </div>
+      {caption ? (
+        <figcaption className={richTextClassNames.imageCaption}>{caption}</figcaption>
+      ) : null}
+    </figure>
+  );
+};
+
 const tableCell = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
   const content = children(node).map((child, i) => paragraph(child, i, ctx));
   return node.type === 'tableHeader' ? <th key={key}>{content}</th> : <td key={key}>{content}</td>;
@@ -270,8 +330,10 @@ const block = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
           </table>
         </div>
       );
+    case 'image':
+      return image(node, key, ctx);
     default:
-      // Картинка вики и чужие узлы — не для показа без редактора.
+      // Чужие узлы — не для показа.
       return null;
   }
 };
@@ -282,7 +344,8 @@ const block = (node: RichTextJSON, key: number, ctx: Context): ReactNode => {
  * теги — те же, что у `RichTextEditor` в чтении, вид совпадает. Флажки
  * чек-листа отмечаются, если передан `onToggleTaskItem`; чипы людей, задач и
  * страниц — те же компоненты кита по `resolvePerson`, `resolveTask`,
- * `resolvePage`. Картинок (`image`) показ не рисует.
+ * `resolvePage`; картинки — по `resolveImage` (ADR-090, решение 7), файла нет —
+ * «Картинка удалена».
  */
 export const RichTextView: FC<RichTextViewProps> = ({
   content,
@@ -290,6 +353,8 @@ export const RichTextView: FC<RichTextViewProps> = ({
   resolvePerson,
   resolveTask,
   resolvePage,
+  resolveImage,
+  onOpenImage,
   onOpenPerson,
   onToggleTaskItem,
   taskItems,
@@ -320,6 +385,8 @@ export const RichTextView: FC<RichTextViewProps> = ({
     resolvePerson,
     resolveTask,
     resolvePage,
+    resolveImage,
+    onOpenImage,
     onOpenPerson,
     onToggleTaskItem,
     taskItems,

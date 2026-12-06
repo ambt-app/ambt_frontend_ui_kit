@@ -411,6 +411,11 @@ button.ambt-rich-text__image-picture {
   font-size: 12px;
 }
 
+/* Значок «удалено» — только у вида трекера (NF-30.11); у вики заглушка без него. */
+.ambt-rich-text__image-missing-icon {
+  display: none;
+}
+
 .ambt-rich-text__image-caption {
   color: var(--sub);
   font-size: 12.5px;
@@ -1094,5 +1099,55 @@ button.ambt-rich-text__image-picture {
   th,
   td {
     padding: 6px 10px;
+  }
+}
+
+/* Картинка в полях трекера (NF-30.8, NF-30.10, NF-30.11; ADR-090, решение 7):
+ * у левого края колонки, подпись под ней 12.5 --sub, «Меньше» — половина колонки
+ * (на 375 — 60 %). Файла нет — пунктирная рамка, значок «удалено», курсив 13. */
+.ambt-rich-text--tracker {
+  .ambt-rich-text__image {
+    gap: 6px;
+    align-items: flex-start;
+    margin: 0 0 8px;
+  }
+
+  .ambt-rich-text__image-box {
+    justify-content: flex-start;
+  }
+
+  .ambt-rich-text__image--small .ambt-rich-text__image-box {
+    @media (max-width: 767px) {
+      width: 60%;
+    }
+  }
+
+  .ambt-rich-text__image-caption {
+    line-height: 1.45;
+    text-align: start;
+    text-wrap: pretty;
+  }
+
+  .ambt-rich-text__image-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: auto;
+    min-height: 56px;
+    padding: 12px;
+    border-style: dashed;
+    background: none;
+    font-family: var(--fb);
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  .ambt-rich-text__image-missing-icon {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
   }
 }
