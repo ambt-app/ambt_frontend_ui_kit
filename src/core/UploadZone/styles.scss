@@ -65,3 +65,56 @@
   width: 14px;
   height: 14px;
 }
+
+/* Зона броска во всю область (NF-30.7): обёртка содержимого (шторки), над ней
+ * при перетаскивании файлов — рамка пунктиром --accT с подложкой 12 % --accent
+ * и карточка «Отпустите, чтобы прикрепить к задаче» по центру. Накладка не
+ * ловит указатель: бросок в открытое поле правки достаётся полю. */
+.ambt-upload-drop-area {
+  position: relative;
+}
+
+.ambt-upload-drop-area__overlay {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  box-sizing: border-box;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.ambt-upload-drop-area__frame {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border: var(--bw) dashed var(--accT);
+  border-radius: var(--rc);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.ambt-upload-drop-area__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 18px 22px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--sfDD);
+  box-shadow: var(--sh);
+  backdrop-filter: var(--bf);
+  font-family: var(--fb);
+  text-align: center;
+}
+
+.ambt-upload-drop-area__text {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ambt-upload-drop-area__hint {
+  color: var(--sub);
+  font-size: 12.5px;
+}

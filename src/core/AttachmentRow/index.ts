@@ -9,6 +9,7 @@ export type {
   AttachmentKind,
   AttachmentKindInput,
   AttachmentNameParts,
+  AttachmentRowDensity,
   AttachmentRowView,
   AttachmentRowViewInput,
   AttachmentStatus,

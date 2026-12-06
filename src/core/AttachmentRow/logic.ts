@@ -76,12 +76,16 @@ export const splitAttachmentName = (
 
 export const resolveAttachmentRowView = ({
   status = 'ready',
+  density = 'default',
+  sheet = false,
   className,
 }: AttachmentRowViewInput): AttachmentRowView => ({
   rootClassName: [
     attachmentRowClassNames.root,
-    status === 'uploading' && attachmentRowClassNames.uploading,
+    (status === 'uploading' || status === 'queued') && attachmentRowClassNames.uploading,
     status === 'error' && attachmentRowClassNames.error,
+    density === 'compact' && attachmentRowClassNames.compact,
+    sheet && attachmentRowClassNames.sheet,
     className,
   ]
     .filter(Boolean)
@@ -97,7 +101,10 @@ export const resolveAttachmentRowView = ({
   progressTextClassName: attachmentRowClassNames.progressText,
   errorClassName: attachmentRowClassNames.errorText,
   actionsClassName: attachmentRowClassNames.actions,
+  nameLinkClassName: attachmentRowClassNames.nameLink,
+  originClassName: attachmentRowClassNames.origin,
+  moreClassName: attachmentRowClassNames.more,
   showMeta: status === 'ready',
-  showProgress: status === 'uploading',
+  showProgress: status === 'uploading' || status === 'queued',
   showError: status === 'error',
 });

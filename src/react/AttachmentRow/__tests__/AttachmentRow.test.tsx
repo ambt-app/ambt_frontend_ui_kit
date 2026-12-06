@@ -106,3 +106,132 @@ describe('AttachmentRow (react)', () => {
     expect(screen.getByRole('button', { name: 'Отменить' })).toBeInTheDocument();
   });
 });
+
+describe('AttachmentRow — task attachments (NF-30)', () => {
+  const NAME = 'редирект-после-входа.png';
+  const META = '286 КБ · Д. Соколова · сегодня, 14:20';
+
+  it('makes the name the action, links «from a comment» and opens «…»', async () => {
+    const onOpen = vi.fn();
+    const onOrigin = vi.fn();
+    const onMore = vi.fn();
+    inList(
+      <AttachmentRow
+        name={NAME}
+        meta={META}
+        nameAction={{ ariaLabel: `Открыть картинку ${NAME}`, onClick: onOpen }}
+        origin={{
+          label: 'из комментария',
+          ariaLabel: `из комментария — перейти к комментарию с файлом ${NAME}`,
+          href: '?comment=1',
+          onClick: onOrigin,
+        }}
+        onMore={onMore}
+        moreLabel={`Действия с файлом «${NAME}»`}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: `Открыть картинку ${NAME}` }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    const origin = screen.getByRole('link', {
+      name: `из комментария — перейти к комментарию с файлом ${NAME}`,
+    });
+    expect(origin).toHaveAttribute('href', '?comment=1');
+    const more = screen.getByRole('button', { name: `Действия с файлом «${NAME}»` });
+    expect(more).toHaveAttribute('aria-haspopup', 'menu');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    expect(onMore).toHaveBeenCalledWith(more);
+    expect(screen.getByRole('listitem')).toHaveTextContent(META);
+  });
+
+  it('downloads by the name link', () => {
+    inList(
+      <AttachmentRow
+        name="nginx-auth.conf"
+        meta="4 КБ"
+        nameAction={{
+          ariaLabel: 'Скачать nginx-auth.conf',
+          href: '/f/2',
+          download: 'nginx-auth.conf',
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Скачать nginx-auth.conf' });
+    expect(link).toHaveAttribute('download', 'nginx-auth.conf');
+  });
+
+  it('is one 44 target with name, meta and origin as text on 375', () => {
+    inList(
+      <AttachmentRow
+        presentation="sheet"
+        name={NAME}
+        meta={META}
+        nameAction={{ ariaLabel: `Открыть картинку ${NAME}`, onClick: vi.fn() }}
+        origin={{ label: 'из комментария', onClick: vi.fn() }}
+        onMore={vi.fn()}
+        moreLabel="Действия"
+      />,
+    );
+    const row = screen.getByRole('listitem');
+    expect(row).toHaveClass(attachmentRowClassNames.sheet);
+    expect(
+      screen.getByRole('button', { name: `Открыть картинку ${NAME} · ${META} · из комментария` }),
+    ).toBeInTheDocument();
+    expect(within(row).queryByRole('link')).toBeNull();
+    expect(within(row).getAllByRole('button')).toHaveLength(2);
+  });
+
+  it('shows the queue with an empty bar', () => {
+    inList(
+      <AttachmentRow
+        name="логи-стенда-05-10.zip"
+        status="queued"
+        progress={40}
+        progressText="18,2 МБ · в очереди"
+        progressLabel="Загрузка логи-стенда-05-10.zip"
+        onCancel={vi.fn()}
+        cancelLabel="Отменить"
+      />,
+    );
+    expect(
+      screen.getByRole('progressbar', { name: 'Загрузка логи-стенда-05-10.zip' }),
+    ).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText('18,2 МБ · в очереди')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отменить' })).toBeInTheDocument();
+  });
+
+  it('refuses without retry when the storage is full', () => {
+    inList(
+      <AttachmentRow
+        name="логи-стенда-05-10.zip"
+        status="error"
+        errorText="Не загрузился"
+        onCancel={vi.fn()}
+        cancelLabel="Убрать"
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Не загрузился');
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Убрать' })).toBeInTheDocument();
+  });
+
+  it('removes a ready draft under the comment field and is compact', async () => {
+    const onRemove = vi.fn();
+    inList(
+      <AttachmentRow
+        density="compact"
+        name="nginx-auth-fixed.conf"
+        meta="4 КБ"
+        onRemove={onRemove}
+        removeLabel="Убрать"
+        removeAriaLabel="Убрать nginx-auth-fixed.conf"
+      />,
+    );
+    expect(screen.getByRole('listitem')).toHaveClass(attachmentRowClassNames.compact);
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Убрать nginx-auth-fixed.conf' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+});

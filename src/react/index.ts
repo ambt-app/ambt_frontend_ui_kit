@@ -116,6 +116,9 @@ export { ActionSheet, ActionSheetItem } from './ActionSheet';
 export type {
   AttachmentAction,
   AttachmentKind,
+  AttachmentNameAction,
+  AttachmentOrigin,
+  AttachmentRowDensity,
   AttachmentRowProps,
   AttachmentStatus,
 } from './AttachmentRow';
@@ -369,8 +372,8 @@ export type {
   TreeStatus,
 } from './Tree';
 export { Tree } from './Tree';
-export type { UploadZoneProps } from './UploadZone';
-export { UploadZone } from './UploadZone';
+export type { UploadDropAreaProps, UploadZoneProps } from './UploadZone';
+export { UploadDropArea, UploadZone } from './UploadZone';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';
 export { VersionList } from './VersionList';
 export type {

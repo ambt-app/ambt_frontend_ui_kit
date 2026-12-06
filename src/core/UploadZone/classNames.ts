@@ -11,4 +11,10 @@ export const uploadZoneClassNames = {
   action: 'ambt-upload-zone__action',
   hint: 'ambt-upload-zone__hint',
   hintIcon: 'ambt-upload-zone__hint-icon',
+  area: 'ambt-upload-drop-area',
+  areaOverlay: 'ambt-upload-drop-area__overlay',
+  areaFrame: 'ambt-upload-drop-area__frame',
+  areaCard: 'ambt-upload-drop-area__card',
+  areaText: 'ambt-upload-drop-area__text',
+  areaHint: 'ambt-upload-drop-area__hint',
 } as const;
