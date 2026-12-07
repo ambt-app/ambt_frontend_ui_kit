@@ -127,18 +127,24 @@ export const MemberPicker: FC<MemberPickerProps> = ({
     setActive(nextMemberOption(ordered, -1, 1));
   }, [contentKey, open]);
 
-  // Закрыли — набранное сбрасывается, и при управляемом `open` тоже.
+  /** Запрос уже сброшен в `close`: эффект закрытия не зовёт `onQueryChange` второй раз. */
+  const queryReset = useRef(false);
+
+  // Закрыли снаружи (управляемый `open`) — набранное сбрасывается и здесь.
   const wasOpen = useRef(open);
   // biome-ignore lint/correctness/useExhaustiveDependencies: только на смену `open`
   useEffect(() => {
     if (wasOpen.current && !open) {
       setQuery('');
-      onQueryChange?.('');
+      if (!queryReset.current) {
+        onQueryChange?.('');
+      }
       if (restoreFocus.current) {
         addRef.current?.querySelector('button')?.focus();
       }
     }
     restoreFocus.current = false;
+    queryReset.current = false;
     wasOpen.current = open;
   }, [open]);
 
@@ -149,8 +155,14 @@ export const MemberPicker: FC<MemberPickerProps> = ({
     onOpenChange?.(next);
   };
 
+  // Сброс запроса — сразу, вместе с закрытием: если потребитель размонтирует
+  // пикер по `onOpenChange(false)`, эффект закрытия уже не выполнится, а выдача
+  // осталась бы по старому запросу.
   const close = (): void => {
     restoreFocus.current = true;
+    queryReset.current = true;
+    setQuery('');
+    onQueryChange?.('');
     setOpen(false);
   };
 
@@ -228,7 +240,22 @@ export const MemberPicker: FC<MemberPickerProps> = ({
   const activeCandidate = ordered[active];
 
   return (
-    <div {...rest} className={rootClassName}>
+    // Esc из любой части пикера (выбор роли, «Повторить») закрывает только его:
+    // окно вокруг не закрывается. Открытый список роли гасит свой Esc сам
+    // (`preventDefault` в capture) — тогда сворачивается только он.
+    // biome-ignore lint/a11y/noStaticElementInteractions: перехват Esc у составного виджета
+    <div
+      {...rest}
+      className={rootClassName}
+      onKeyDown={(event) => {
+        rest.onKeyDown?.(event);
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
       <div className={cls.bar}>
         <div className={cls.search}>
           <SearchIcon className={cls.searchIcon} aria-hidden />

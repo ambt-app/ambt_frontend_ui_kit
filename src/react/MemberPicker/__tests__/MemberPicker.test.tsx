@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MemberCandidate } from '../../../core';
 import { MemberPicker } from '../MemberPicker';
@@ -266,6 +267,65 @@ describe('MemberPicker — review fixes', () => {
     );
     await userEvent.setup().click(screen.getByRole('option', { name: /Д\. Соколова/ }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }), 'viewer');
+  });
+});
+
+describe('MemberPicker — review kit#153 round 1', () => {
+  it('closes only itself on Escape from the role select and from Retry', async () => {
+    const outer = vi.fn();
+    const user = userEvent.setup();
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: ловим всплытие Esc в тесте
+      <div onKeyDown={outer}>
+        <MemberPicker
+          presentation="panel"
+          roles={ROLES}
+          error
+          onRetry={vi.fn()}
+          candidates={CANDIDATES}
+          onPick={vi.fn()}
+          labels={{ ...LABELS, retry: 'Повторить' }}
+        />
+      </div>,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    screen.getByRole('combobox', { name: 'Роль для добавленных' }).focus();
+    outer.mockClear();
+    await user.keyboard('{Escape}');
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    screen.getByRole('button', { name: 'Повторить' }).focus();
+    outer.mockClear();
+    await user.keyboard('{Escape}');
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+  });
+
+  it('resets the query at once when the consumer unmounts it on close', async () => {
+    const onQueryChange = vi.fn();
+    const user = userEvent.setup();
+    const Host = () => {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <MemberPicker
+          presentation="panel"
+          open
+          onOpenChange={setOpen}
+          candidates={CANDIDATES}
+          onQueryChange={onQueryChange}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />
+      ) : null;
+    };
+    render(<Host />);
+    await user.type(screen.getByRole('combobox', { name: 'Добавить человека или отдел' }), 'ра');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+    expect(onQueryChange.mock.calls.filter(([q]) => q === '')).toHaveLength(1);
   });
 });
 
