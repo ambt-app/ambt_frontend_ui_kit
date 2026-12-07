@@ -41,6 +41,7 @@ export {
   type AttachmentKind,
   type AttachmentKindInput,
   type AttachmentNameParts,
+  type AttachmentRowDensity,
   type AttachmentRowView,
   type AttachmentRowViewInput,
   type AttachmentStatus,

@@ -40,6 +40,22 @@ export const WIKI_PAGE_NUMBER_PATTERN = /^[1-9][0-9]{0,17}$/;
 /** Идентификатор человека и вложения — UUID в нижнем регистре. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/**
+ * Растровые типы картинки в тексте (ADR-068, решения 5 и 8; ADR-090, решение 7):
+ * узлом `image` становятся только они. SVG, HEIC, BMP и прочие `image/*` —
+ * файлы во «Вложениях»: сервер отверг бы такой узел.
+ */
+export const RICH_TEXT_IMAGE_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+] as const;
+
+/** Файл встаёт в текст картинкой: растр из `RICH_TEXT_IMAGE_TYPES`. */
+export const isRichTextImageFile = (file: { type: string }): boolean =>
+  (RICH_TEXT_IMAGE_TYPES as readonly string[]).includes(file.type.toLowerCase());
+
 export const RICH_TEXT_IMAGE_WIDTHS = [
   'full',
   'small',
@@ -78,17 +94,22 @@ const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
 
 type Check = (node: RichTextJSON, path: string, depth: number) => void;
 
-/** Блоки профиля: у трекера нет картинки (ADR-078, решение 2). */
+/**
+ * Блоки профиля. С ADR-090 (решение 7) у трекера тот же список, что у вики, —
+ * с картинкой; профили расходятся только потолками. Таблица остаётся: так же
+ * устроен `allowImage` Go-пакета `ambt_proto/doc`.
+ */
 const PROFILE_BLOCKS: Record<RichTextProfile, ReadonlySet<string>> = {
   wiki: BLOCKS,
-  tracker: new Set([...BLOCKS].filter((type) => type !== 'image')),
+  tracker: BLOCKS,
 };
 
 /**
  * Нарушения белого списка; пустой список — документ проходит. Путь —
  * `content[2].content[0]`, конструкция — имя узла, метки или атрибута.
  * Профиль `tracker` (описание и комментарий задачи, ADR-078, решение 2) — тот же
- * список без `image`: картинка там — чужой узел.
+ * список, с картинкой (ADR-090, решение 7): что `attachmentId` — файл этой
+ * задачи, проверяет сервер, а не схема.
  */
 export const checkRichTextDocument = (
   doc: RichTextJSON,

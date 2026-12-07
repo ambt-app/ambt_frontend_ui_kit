@@ -51,8 +51,10 @@ export {
 export {
   checkRichTextDocument,
   isPrintableRichText,
+  isRichTextImageFile,
   isRichTextLinkHref,
   RICH_TEXT_CAPTION_MAX,
+  RICH_TEXT_IMAGE_TYPES,
   RICH_TEXT_IMAGE_WIDTHS,
   RICH_TEXT_LINK_MAX,
   RICH_TEXT_LIST_START_MAX,

@@ -13,7 +13,7 @@ import { RichTextPageRef } from './pageRef';
 import { createRichTextPageSuggest, type RichTextPageSuggestBridge } from './pageSuggest';
 import { createRichTextPlaceholder } from './placeholder';
 import { createRichTextReadingCode } from './readingCode';
-import { RichTextSanitize } from './sanitize';
+import { createRichTextForeignImages, RichTextSanitize } from './sanitize';
 import { createRichTextSlash, type RichTextSlashBridge } from './slash';
 import {
   createRichTextTableRules,
@@ -46,9 +46,10 @@ export type {
  * упоминание, ключ задачи и страница вики. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
  *
- * Профиль `tracker` (ADR-078, решение 2) — тот же список без картинки: узла
- * `image` нет в схеме, поэтому вставка его срезает (подпись остаётся текстом),
- * а загрузки и броска файлов нет вовсе.
+ * Профиль `tracker` — тот же список, с картинкой (ADR-090, решение 7; раньше её
+ * не было, ADR-078, решение 2). Вставка в трекере срезает чужую картинку — id
+ * не файл этой задачи (`knowsAttachment`) и не узел этого документа: подпись
+ * остаётся абзацем, иначе сервер отверг бы сохранение.
  */
 export interface RichTextExtensionsInput {
   /** Профиль схемы; по умолчанию `wiki`. Задаётся при создании редактора. */
@@ -82,9 +83,10 @@ export interface RichTextExtensionsInput {
    */
   knowsPerson?: (id: string) => boolean;
   /**
-   * Знает ли потребитель вложение этой страницы (`resolveImage`):
+   * Знает ли потребитель вложение этой страницы или задачи (`resolveImage`):
    * `![подпись](attachment:<uuid>)` во вставке Markdown становится картинкой
-   * только тогда. Только профиль `wiki`; читается на каждой вставке.
+   * только тогда; в трекере ещё и HTML-вставка срезает картинку с незнакомым id.
+   * Читается на каждой вставке.
    */
   knowsAttachment?: (id: string) => boolean;
 }
@@ -128,9 +130,9 @@ export const createRichTextExtensions = ({
   RichTextTableHeader,
   RichTextTableCell,
   createRichTextTableRules(tableLock, cellMenu),
-  ...(profile === 'wiki'
-    ? [RichTextImage, createRichTextUploads(uploads), createRichTextFileDrop(canDropFiles)]
-    : []),
+  RichTextImage,
+  createRichTextUploads(uploads),
+  createRichTextFileDrop(canDropFiles),
   createRichTextMention(mention),
   createRichTextPageSuggest(pages, pageSuggest),
   RichTextTaskRef,
@@ -138,6 +140,7 @@ export const createRichTextExtensions = ({
   // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
   createRichTextEntityLinks(entityLinkOrigin),
   RichTextSanitize,
+  ...(profile === 'tracker' ? [createRichTextForeignImages(knowsAttachment)] : []),
   // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
   // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
   createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),

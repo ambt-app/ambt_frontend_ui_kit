@@ -1,8 +1,4 @@
 {
-  "expect": {
-    "path": "content[0].content[0]",
-    "construct": "image"
-  },
   "doc": {
     "type": "doc",
     "content": [
@@ -20,5 +16,11 @@
         ]
       }
     ]
+  },
+  "projection": ">",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
   }
 }

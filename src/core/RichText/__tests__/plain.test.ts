@@ -40,7 +40,7 @@ describe('tracker fixtures (ADR-078)', () => {
   it('has plain-text, projection and refusal cases', () => {
     expect(plain.length).toBeGreaterThanOrEqual(20);
     expect(projections.length).toBeGreaterThanOrEqual(10);
-    expect(invalid.length).toBeGreaterThanOrEqual(5);
+    expect(invalid.length).toBeGreaterThanOrEqual(3);
   });
 
   it.each([...plain, ...projections])('%s: the document is in the tracker profile', (file) => {

@@ -27,6 +27,16 @@ export type RichTextViewPage = Omit<WikiPageChipProps, 'number'>;
  */
 export type RichTextViewTaskItems = 'interactive' | 'readOnly' | 'disabled';
 
+/**
+ * Картинка-вложение для показа: адрес оригинала и имя файла — та же форма, что
+ * `RichTextImage` редактора. `null` от потребителя — файла нет («Картинка
+ * удалена», без запроса за байтами; ADR-090, решение 7).
+ */
+export interface RichTextViewImage {
+  src: string;
+  name: string;
+}
+
 export interface RichTextViewLabels {
   /** Упоминание человека, которого нет: «Бывший участник». */
   formerPerson: string;
@@ -34,6 +44,10 @@ export interface RichTextViewLabels {
   codeBlock: string;
   /** Имя флажка пустого пункта, к нему — номер пункта: «Пустой пункт» → «Пустой пункт 5». */
   emptyTaskItem: string;
+  /** Картинка, файла которой нет: «Картинка удалена». */
+  imageMissing: string;
+  /** Начало имени кнопки картинки, к нему — имя файла: «Открыть картинку вход-502.png». */
+  openImage: string;
 }
 
 export interface RichTextViewProps
@@ -51,6 +65,13 @@ export interface RichTextViewProps
   resolvePerson?: (id: string) => RichTextViewPerson | null;
   resolveTask?: (key: string) => RichTextViewTask | null;
   resolvePage?: (number: string) => RichTextViewPage | null;
+  /**
+   * Картинка по `attachmentId` (ADR-090, решение 7): в трекере — по списку
+   * готовых файлов задачи. Без резолвера и на `null` — «Картинка удалена».
+   */
+  resolveImage?: (attachmentId: string) => RichTextViewImage | null;
+  /** Нажатие по картинке — просмотр K-30 (`ImageViewer`) у потребителя. */
+  onOpenImage?: (attachmentId: string) => void;
   /** Обычный клик по упоминанию — карточка человека; с модификатором — `href`. */
   onOpenPerson?: (id: string) => void;
   /**
