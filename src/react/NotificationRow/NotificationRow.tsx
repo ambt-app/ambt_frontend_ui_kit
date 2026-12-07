@@ -1,5 +1,6 @@
 import {
   BellIcon,
+  LockIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -24,6 +25,21 @@ import type { NotificationRowProps } from './model/types';
 const Pause: FC<{ mark?: string }> = ({ mark = '.' }) => (
   <span className={notificationRowClassNames.pause}>{mark}</span>
 );
+
+/**
+ * Строка без доступа (`masked`) называется только своим видимым текстом: своё
+ * имя или описание потребителя могли бы вынести ключ, автора или отрывок.
+ */
+const withoutOwnName = <T extends Record<string, unknown>>(props: T): T => {
+  const {
+    'aria-label': _label,
+    'aria-labelledby': _labelledBy,
+    'aria-describedby': _describedBy,
+    'aria-description': _description,
+    ...safe
+  } = props;
+  return safe as T;
+};
 
 const TYPE_ICONS: Record<NotificationRowTaskType, typeof TypeTaskIcon> = {
   epic: TypeEpicIcon,
@@ -52,6 +68,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   dateTime,
   unread = false,
   unreadLabel = 'Unread',
+  masked = false,
   className,
   ...rest
 }) => {
@@ -59,8 +76,10 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   const view = resolveNotificationRowView({
     unread,
     type: task?.type,
-    richQuote: hasQuote && typeof quote !== 'string' && typeof quote !== 'number',
-    className,
+    richQuote: !masked && hasQuote && typeof quote !== 'string' && typeof quote !== 'number',
+    className: masked
+      ? [notificationRowClassNames.masked, className].filter(Boolean).join(' ')
+      : className,
   });
   const lead = resolveNotificationRowLead({
     hasAvatar: Boolean(avatar),
@@ -69,8 +88,12 @@ export const NotificationRow: FC<NotificationRowProps> = ({
   const TypeIcon = task?.type ? TYPE_ICONS[task.type] : null;
 
   return (
-    <button {...rest} type="button" className={view.className}>
-      {lead === 'avatar' && avatar ? (
+    <button {...(masked ? withoutOwnName(rest) : rest)} type="button" className={view.className}>
+      {masked ? (
+        <span className={notificationRowClassNames.lock} aria-hidden="true">
+          <LockIcon />
+        </span>
+      ) : lead === 'avatar' && avatar ? (
         <Avatar
           size={32}
           tone={avatar.former ? 'former' : 'primary'}
@@ -86,7 +109,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
       )}
       <span className={notificationRowClassNames.body}>
         <span className={notificationRowClassNames.title}>
-          {who ? (
+          {who && !masked ? (
             <>
               {who} · {event}
             </>
@@ -95,7 +118,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
           )}
           <Pause />
         </span>{' '}
-        {task ? (
+        {task && !masked ? (
           <span className={notificationRowClassNames.task}>
             {TypeIcon ? (
               <span
@@ -118,7 +141,7 @@ export const NotificationRow: FC<NotificationRowProps> = ({
             <Pause />
           </span>
         ) : null}{' '}
-        {hasQuote ? (
+        {hasQuote && !masked ? (
           <span className={view.quoteClassName}>
             {quote}
             <Pause />

@@ -1,0 +1,446 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import type { MemberCandidate } from '../../../core';
+import { MemberPicker } from '../MemberPicker';
+import { MemberRow } from '../MemberRow';
+
+const CANDIDATES: MemberCandidate[] = [
+  { kind: 'user', id: 'u1', name: 'Д. Соколова', note: 'd.sokolova@taiga.team' },
+  { kind: 'department', id: 'd1', name: 'Эксплуатация', note: 'Отдел · 2 чел.', added: true },
+  { kind: 'department', id: 'd2', name: 'Разработка', note: 'Отдел · 3 чел.' },
+  { kind: 'user', id: 'u2', name: 'Е. Васильева', note: 'e.vasilieva@taiga.team', added: true },
+];
+
+const ROLES = [
+  { value: 'viewer', label: 'Читает', hint: 'Видит доску и задачи' },
+  { value: 'editor', label: 'Правит', hint: 'Создаёт и правит задачи' },
+];
+
+const LABELS = {
+  add: '+ Добавить',
+  field: 'Добавить человека или отдел',
+  placeholder: 'Человек или отдел',
+  results: 'Найденные люди и отделы',
+  departments: 'Отделы',
+  people: 'Люди',
+  added: 'уже в списке',
+  empty: 'Никого не нашли',
+  loading: 'Загрузка…',
+  role: 'Роль для добавленных',
+};
+
+describe('MemberPicker (WK-28.5, NF-31.3)', () => {
+  it('opens from the button, searches and picks with arrows and Enter', async () => {
+    const onPick = vi.fn();
+    const onQueryChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MemberPicker
+        presentation="panel"
+        candidates={CANDIDATES}
+        onPick={onPick}
+        onQueryChange={onQueryChange}
+        labels={LABELS}
+        hint="Новый участник получает роль «Читает»"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    const field = screen.getByRole('combobox', { name: 'Добавить человека или отдел' });
+    expect(field).toHaveFocus();
+    await user.type(field, 'ра');
+    expect(onQueryChange).toHaveBeenLastCalledWith('ра');
+    const list = screen.getByRole('listbox', { name: 'Найденные люди и отделы' });
+    const options = within(list).getAllByRole('option');
+    // Отделы первыми; «Эксплуатация» уже в списке — подсветка на «Разработке».
+    expect(options.map((o) => o.querySelector('.ambt-member-picker__name')?.textContent)).toEqual([
+      'Эксплуатация',
+      'Разработка',
+      'Д. Соколова',
+      'Е. Васильева',
+    ]);
+    expect(options[0]).toHaveAttribute('aria-disabled', 'true');
+    expect(options[0]).toHaveTextContent('уже в списке');
+    expect(field).toHaveAttribute('aria-activedescendant', options[1]?.id);
+    await user.keyboard('{ArrowDown}');
+    expect(field).toHaveAttribute('aria-activedescendant', options[2]?.id);
+    await user.keyboard('{ArrowDown}');
+    // Е. Васильева уже в списке — по кругу на «Разработку».
+    expect(field).toHaveAttribute('aria-activedescendant', options[1]?.id);
+    await user.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'd2' }), undefined);
+    // Закрылся и сбросил набранное.
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toBeInTheDocument();
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('groups departments and people and passes the chosen role', async () => {
+    const onPick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MemberPicker
+        presentation="panel"
+        open
+        grouped
+        roles={ROLES}
+        candidates={CANDIDATES}
+        onPick={onPick}
+        labels={LABELS}
+      />,
+    );
+    const list = screen.getByRole('listbox');
+    expect(within(list).getByText('Отделы')).toBeInTheDocument();
+    expect(within(list).getByText('Люди')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Роль для добавленных' })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: /Эксплуатация/ }));
+    expect(onPick).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('option', { name: /Д\. Соколова/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }), 'viewer');
+  });
+
+  it('closes on Escape without letting it out', async () => {
+    const outer = vi.fn();
+    const user = userEvent.setup();
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: ловим всплытие Esc в тесте
+      <div onKeyDown={outer}>
+        <MemberPicker
+          presentation="panel"
+          candidates={CANDIDATES}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />
+      </div>,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    outer.mockClear();
+    await user.keyboard('{Escape}');
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.queryByRole('combobox', { name: 'Добавить человека или отдел' })).toBeNull();
+  });
+
+  it('shows loading, empty and failure states', async () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        loading
+        candidates={[]}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Загрузка…');
+    rerender(
+      <MemberPicker presentation="panel" open candidates={[]} onPick={vi.fn()} labels={LABELS} />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Никого не нашли');
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open
+        error
+        onRetry={onRetry}
+        candidates={CANDIDATES.slice(0, 1)}
+        onPick={vi.fn()}
+        labels={{ ...LABELS, failed: 'Не удалось найти', retry: 'Повторить' }}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Не удалось найти');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(onRetry).toHaveBeenCalled();
+    expect(screen.getByRole('option', { name: /Д\. Соколова/ })).toBeInTheDocument();
+  });
+});
+
+describe('MemberPicker — review fixes', () => {
+  it('returns focus to the add button after Escape and after a pick', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemberPicker
+        presentation="panel"
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+  });
+
+  it('keeps the highlight when the same candidates come in a new array', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Добавить человека или отдел' });
+    await user.click(field);
+    await user.keyboard('{ArrowDown}');
+    const before = field.getAttribute('aria-activedescendant');
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={[...CANDIDATES]}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    expect(field).toHaveAttribute('aria-activedescendant', before ?? '');
+  });
+
+  it('names the groups for screen readers', () => {
+    render(
+      <MemberPicker
+        presentation="panel"
+        open
+        grouped
+        candidates={CANDIDATES}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    const list = screen.getByRole('listbox');
+    expect(within(list).getByRole('group', { name: 'Отделы' })).toBeInTheDocument();
+    expect(within(list).getByRole('group', { name: 'Люди' })).toBeInTheDocument();
+    const groups = within(list).getAllByRole('group');
+    expect(within(groups[0] as HTMLElement).getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('resets the query when the consumer closes a controlled picker', () => {
+    const onQueryChange = vi.fn();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={[]}
+        onQueryChange={onQueryChange}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open={false}
+        candidates={[]}
+        onQueryChange={onQueryChange}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('takes roles that arrive later', async () => {
+    const onPick = vi.fn();
+    const { rerender } = render(
+      <MemberPicker
+        presentation="panel"
+        open
+        candidates={CANDIDATES}
+        onPick={onPick}
+        labels={LABELS}
+      />,
+    );
+    rerender(
+      <MemberPicker
+        presentation="panel"
+        open
+        roles={ROLES}
+        candidates={CANDIDATES}
+        onPick={onPick}
+        labels={LABELS}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('option', { name: /Д\. Соколова/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }), 'viewer');
+  });
+});
+
+describe('MemberPicker — review kit#153 round 1', () => {
+  it('closes only itself on Escape from the role select and from Retry', async () => {
+    const outer = vi.fn();
+    const user = userEvent.setup();
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: ловим всплытие Esc в тесте
+      <div onKeyDown={outer}>
+        <MemberPicker
+          presentation="panel"
+          roles={ROLES}
+          error
+          onRetry={vi.fn()}
+          candidates={CANDIDATES}
+          onPick={vi.fn()}
+          labels={{ ...LABELS, retry: 'Повторить' }}
+        />
+      </div>,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    screen.getByRole('combobox', { name: 'Роль для добавленных' }).focus();
+    outer.mockClear();
+    await user.keyboard('{Escape}');
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '+ Добавить' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+    screen.getByRole('button', { name: 'Повторить' }).focus();
+    outer.mockClear();
+    await user.keyboard('{Escape}');
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+  });
+
+  it('resets the query at once when the consumer unmounts it on close', async () => {
+    const onQueryChange = vi.fn();
+    const user = userEvent.setup();
+    const Host = () => {
+      const [open, setOpen] = useState(true);
+      return open ? (
+        <MemberPicker
+          presentation="panel"
+          open
+          onOpenChange={setOpen}
+          candidates={CANDIDATES}
+          onQueryChange={onQueryChange}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />
+      ) : null;
+    };
+    render(<Host />);
+    await user.type(screen.getByRole('combobox', { name: 'Добавить человека или отдел' }), 'ра');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(onQueryChange).toHaveBeenLastCalledWith('');
+    expect(onQueryChange.mock.calls.filter(([q]) => q === '')).toHaveLength(1);
+  });
+});
+
+describe('MemberPicker — review kit#153 round 2', () => {
+  it('scrolls the active option into view while walking with arrows', async () => {
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const many: MemberCandidate[] = Array.from({ length: 30 }, (_, i) => ({
+        kind: 'user',
+        id: `u${i}`,
+        name: `Человек ${i}`,
+      }));
+      const user = userEvent.setup();
+      render(
+        <MemberPicker
+          presentation="panel"
+          open
+          candidates={many}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />,
+      );
+      const field = screen.getByRole('combobox', { name: 'Добавить человека или отдел' });
+      await user.click(field);
+      scroll.mockClear();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      const active = document.getElementById(field.getAttribute('aria-activedescendant') ?? '');
+      expect(active).toHaveTextContent('Человек 2');
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+      expect(scroll.mock.contexts.at(-1)).toBe(active);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});
+
+describe('MemberRow (WK-28, NF-31.2)', () => {
+  it('changes the role and removes the member', async () => {
+    const onRemove = vi.fn();
+    render(
+      <ul>
+        <MemberRow
+          presentation="panel"
+          kind="user"
+          name="Е. Васильева"
+          note="e.vasilieva@taiga.team"
+          roleValue="editor"
+          roles={ROLES}
+          roleLabel="Роль: Е. Васильева"
+          onRoleChange={vi.fn()}
+          onRemove={onRemove}
+          removeLabel="Убрать «Е. Васильева» из доступа к доске"
+          labels={{ remove: 'Убрать' }}
+        />
+      </ul>,
+    );
+    expect(screen.getByRole('combobox', { name: 'Роль: Е. Васильева' })).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Убрать «Е. Васильева» из доступа к доске' }));
+    expect(onRemove).toHaveBeenCalled();
+  });
+
+  it('offers only removal for a deleted department and a cross on 375', () => {
+    render(
+      <ul>
+        <MemberRow
+          presentation="sheet"
+          kind="department"
+          gone
+          name="Удалённый отдел"
+          note="Отдел удалён — строка ничего не открывает"
+          roles={ROLES}
+          onRemove={vi.fn()}
+          removeLabel="Убрать «Удалённый отдел» из доступа к доске"
+        />
+      </ul>,
+    );
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Убрать «Удалённый отдел» из доступа к доске' }),
+    ).toHaveTextContent('');
+  });
+
+  it('shows the role as a word when read-only and disables removal while resolving', () => {
+    const { rerender } = render(
+      <ul>
+        <MemberRow
+          presentation="panel"
+          kind="user"
+          name="Т. Алиев"
+          roleValue="viewer"
+          roles={ROLES}
+          readOnly
+        />
+      </ul>,
+    );
+    expect(screen.getByText('Читает')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(
+      <ul>
+        <MemberRow
+          presentation="panel"
+          kind="user"
+          name="…"
+          resolving
+          roleValue="viewer"
+          roles={ROLES}
+          onRemove={vi.fn()}
+          labels={{ remove: 'Убрать' }}
+        />
+      </ul>,
+    );
+    expect(screen.getByRole('button', { name: 'Убрать' })).toBeDisabled();
+  });
+});

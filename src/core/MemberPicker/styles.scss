@@ -1,0 +1,321 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Пикер людей и отделов (WK-28.5, NF-31.3; `WikiMembers.dc.html`): поле поиска
+ * 40 (на 375 — 44) с иконкой, справа — роль для добавленных (доска), под ним
+ * выдача в рамке --line на --surface; строка 44 (52), группы — моно-капс 10.5. */
+.ambt-member-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--fb);
+  color: var(--ink);
+}
+
+.ambt-member-picker__add {
+  align-self: flex-start;
+}
+
+.ambt-member-picker__bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Рамку рисует `.ambt-input__field`: размеры и отступ под лупу — на ней (кадр:
+ * высота 40, на 375 — 44, `padding: 0 12px 0 40px`). */
+.ambt-member-picker__search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  .ambt-input__field {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding-block: 0;
+    padding-inline: 40px 12px;
+  }
+}
+
+.ambt-member-picker__search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  color: var(--sub);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* Два класса: корень Select кита — `width: 100%`, одним классом его не перебить. */
+.ambt-member-picker__bar .ambt-member-picker__role {
+  flex: none;
+  width: 132px;
+}
+
+.ambt-member-picker__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: var(--surface);
+  list-style: none;
+}
+
+.ambt-member-picker__group {
+  padding: 8px 8px 4px;
+  color: var(--sub);
+  font-family: var(--fl);
+  font-size: 10.5px;
+  font-weight: var(--flw);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ambt-member-picker__option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--ri);
+  cursor: pointer;
+}
+
+.ambt-member-picker__option--active {
+  background: var(--s2);
+}
+
+.ambt-member-picker__option--added {
+  cursor: default;
+
+  .ambt-member-picker__name {
+    color: var(--sub);
+  }
+}
+
+.ambt-member-picker__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ambt-member-picker__name,
+.ambt-member-picker__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-member-picker__name {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.ambt-member-picker__note {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ambt-member-picker__added {
+  flex: none;
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambt-member-picker__status,
+.ambt-member-picker__hint {
+  margin: 0;
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ambt-member-picker__status {
+  padding: 10px 8px;
+  font-size: 13px;
+}
+
+/* Справочник не ответил: причина и «Повторить» над найденным. */
+.ambt-member-picker__failed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 4px 0;
+  color: var(--err);
+  font-size: 12.5px;
+}
+
+/* 375: поле и роль 44, строки выдачи 52, роль 116. */
+.ambt-member-picker--sheet {
+  .ambt-member-picker__bar .ambt-member-picker__role {
+    width: 116px;
+  }
+
+  .ambt-member-picker__option {
+    min-height: 52px;
+  }
+}
+
+/* Плашка строки: человек — инициалы на --ink; отдел — рамка --line, подложка
+ * --s2, значок организации 16 --sub; удалённый отдел — пунктир без подложки. */
+.ambt-member-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rb);
+  background: var(--ink);
+  color: var(--bgS);
+  font-size: 9.5px;
+  font-weight: 600;
+
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.ambt-member-picker .ambt-member-badge {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+
+  > svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.ambt-member-badge--department {
+  border: var(--bw) solid var(--line);
+  background: var(--s2);
+  color: var(--sub);
+}
+
+.ambt-member-badge--gone {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Строка участника (WK-28, NF-31.2): 52 (на 375 — 60), черта сверху; роль
+ * выбором 132 (116), «Убрать» капсом — на 375 крестик 44. */
+.ambt-member-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 6px 0;
+  border-top: var(--bw) solid var(--line);
+  color: var(--ink);
+  font-family: var(--fb);
+  list-style: none;
+}
+
+.ambt-member-row__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ambt-member-row__name,
+.ambt-member-row__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-member-row__name {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.ambt-member-row__note {
+  color: var(--sub);
+  font-size: 12px;
+}
+
+.ambt-member-row .ambt-member-row__role {
+  flex: none;
+  width: 132px;
+}
+
+.ambt-member-row__spacer {
+  flex: none;
+  width: 132px;
+}
+
+.ambt-member-row__role-text {
+  flex: none;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+/* Удалённый отдел (NF-31.2): имя --sub, пояснение переносится, роли нет. */
+.ambt-member-row--gone {
+  .ambt-member-row__name {
+    color: var(--sub);
+  }
+
+  .ambt-member-row__note {
+    white-space: normal;
+  }
+}
+
+.ambt-member-row--sheet {
+  min-height: 60px;
+
+  .ambt-member-row__role,
+  .ambt-member-row__spacer {
+    width: 116px;
+  }
+}
+
+.ambt-member-picker--sheet .ambt-member-picker__search .ambt-input__field {
+  min-height: 44px;
+}
+
+/* Почта человека — моно 11.5 (WikiMembers `P(...)`). */
+.ambt-member-picker__note--mono,
+.ambt-member-row__note--mono {
+  font-family: var(--fm);
+  font-size: 11.5px;
+}
+
+/* Роль строки на компьютере — 32, кегль 13 (WikiMembers `selH`, `selFs`); на 375 — 44. */
+.ambt-member-row:not(.ambt-member-row--sheet) .ambt-member-row__role .ambt-select__field {
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+
+.ambt-member-picker--sheet .ambt-member-picker__bar .ambt-select__field {
+  min-height: 44px;
+}
+
+/* «Убрать» — капс --sub, ширина 64 вровень вправо, цель от 28; на 375 —
+ * крестик 44 с выносом за край строки (WikiMembers `margin-right:-10px`). */
+.ambt-member-row__remove {
+  flex: none;
+  justify-content: flex-end;
+  min-width: 64px;
+  min-height: 28px;
+}
+
+.ambt-member-row--sheet .ambt-member-row__remove {
+  min-width: 0;
+  margin-right: -10px;
+}

@@ -1,4 +1,5 @@
 import {
+  LockIcon,
   TypeBugIcon,
   TypeEpicIcon,
   TypeStoryIcon,
@@ -840,5 +841,27 @@ export const ValueIcon: Story = {
         />
       </div>
     );
+  },
+};
+
+/**
+ * NF-31.5 (ADR-091, р. 12): выбор доски — замок 13 справа от названия, перед
+ * ключом, у закрытых досок (`renderOptionBadge`). Имя значка — «Закрытая доска».
+ */
+export const BoardWithLock: Story = {
+  args: {
+    label: 'Доска',
+    defaultValue: 'dev',
+    options: [
+      { value: 'dev', label: 'Разработка', meta: 'DEV' },
+      { value: 'ops', label: 'Эксплуатация', meta: 'OPS' },
+      { value: 'fin', label: 'Финансы', meta: 'FIN' },
+    ],
+    renderOptionBadge: (option) =>
+      option.value === 'fin' ? (
+        <span role="img" aria-label="Закрытая доска">
+          <LockIcon aria-hidden />
+        </span>
+      ) : null,
   },
 };

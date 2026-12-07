@@ -71,4 +71,13 @@ export interface NotificationRowProps
   unread?: boolean;
   /** Имя точки для скринридера. Кит без словаря — по умолчанию `Unread`. */
   unreadLabel?: string;
+  /**
+   * Строка о задаче, к которой у читающего нет доступа (NF-31.9; ADR-091, р. 7):
+   * замок в пунктирном квадрате вместо плашки, первая строка — `event`
+   * («Задача недоступна») цветом --sub; `who`, `avatar`, `task` и `quote` не
+   * рисуются. Время, продукт и «не прочитано» остаются. `aria-label`,
+   * `aria-labelledby`, `aria-describedby` и `aria-description` потребителя в
+   * этом режиме не ставятся: имя строки — только её видимый текст.
+   */
+  masked?: boolean;
 }

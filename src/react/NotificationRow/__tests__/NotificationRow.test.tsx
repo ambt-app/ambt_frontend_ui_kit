@@ -142,4 +142,32 @@ describe('NotificationRow', () => {
       '2026-10-05T18:40:00+03:00',
     );
   });
+
+  it('masks a task the reader cannot see (NF-31.9)', () => {
+    const { container } = render(
+      <NotificationRow
+        masked
+        who="Д. Соколова"
+        avatar={{ initials: 'ДС' }}
+        event="Задача недоступна"
+        task={{ taskKey: 'FIN-3', title: 'Счета', type: 'task', typeLabel: 'Задача' }}
+        quote="секрет"
+        time="сегодня, 13:10"
+        unread
+        unreadLabel="Не прочитано"
+        aria-label="FIN-3 · Счета"
+        aria-describedby="leak"
+      />,
+    );
+    const row = screen.getByRole('button');
+    expect(row).toHaveClass(c.masked);
+    expect(row).not.toHaveAttribute('aria-label');
+    expect(row).not.toHaveAttribute('aria-describedby');
+    expect(row).toHaveTextContent('Задача недоступна');
+    expect(row).not.toHaveTextContent('FIN-3');
+    expect(row).not.toHaveTextContent('Д. Соколова');
+    expect(row).not.toHaveTextContent('секрет');
+    expect(container.querySelector(`.${c.lock}`)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Не прочитано' })).toBeInTheDocument();
+  });
 });

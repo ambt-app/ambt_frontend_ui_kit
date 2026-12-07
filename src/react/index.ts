@@ -219,6 +219,16 @@ export { Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { KeyChip } from './KeyChip';
 export type {
+  MemberCandidate,
+  MemberPickerLabels,
+  MemberPickerProps,
+  MemberRoleOption,
+  MemberRowLabels,
+  MemberRowProps,
+  MemberSubjectKind,
+} from './MemberPicker';
+export { MemberBadge, MemberPicker, MemberRow } from './MemberPicker';
+export type {
   MentionAnchorMode,
   MentionFieldRect,
   MentionOption,
