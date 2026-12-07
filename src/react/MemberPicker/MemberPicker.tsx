@@ -127,6 +127,17 @@ export const MemberPicker: FC<MemberPickerProps> = ({
     setActive(nextMemberOption(ordered, -1, 1));
   }, [contentKey, open]);
 
+  // Активная строка — в видимой области: стрелки двигают `aria-activedescendant`,
+  // а длинная выдача иначе уводила бы подсветку за край (ревью kit#153).
+  // `nearest` прокручивает ближайший контейнер (окно, шторку, лист) и не
+  // двигает ничего, если строка и так видна — наведение мышью не дёргает список.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: прокрутка — по смене активной строки
+  useEffect(() => {
+    if (open && active >= 0) {
+      document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [active, open]);
+
   /** Запрос уже сброшен в `close`: эффект закрытия не зовёт `onQueryChange` второй раз. */
   const queryReset = useRef(false);
 

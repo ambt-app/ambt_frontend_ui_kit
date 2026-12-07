@@ -329,6 +329,41 @@ describe('MemberPicker — review kit#153 round 1', () => {
   });
 });
 
+describe('MemberPicker — review kit#153 round 2', () => {
+  it('scrolls the active option into view while walking with arrows', async () => {
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const many: MemberCandidate[] = Array.from({ length: 30 }, (_, i) => ({
+        kind: 'user',
+        id: `u${i}`,
+        name: `Человек ${i}`,
+      }));
+      const user = userEvent.setup();
+      render(
+        <MemberPicker
+          presentation="panel"
+          open
+          candidates={many}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />,
+      );
+      const field = screen.getByRole('combobox', { name: 'Добавить человека или отдел' });
+      await user.click(field);
+      scroll.mockClear();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      const active = document.getElementById(field.getAttribute('aria-activedescendant') ?? '');
+      expect(active).toHaveTextContent('Человек 2');
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+      expect(scroll.mock.contexts.at(-1)).toBe(active);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});
+
 describe('MemberRow (WK-28, NF-31.2)', () => {
   it('changes the role and removes the member', async () => {
     const onRemove = vi.fn();
