@@ -359,11 +359,15 @@ export {
 } from './KeyChip';
 export { LICENSE_EVENT, notifyLicense } from './License';
 export {
+  isLiveTrackerAccessChanged,
   LIVE_EVENT,
+  LIVE_TRACKER_ACCESS_CHANGED,
   LIVE_WIKI_ACCESS_CHANGED,
   type LiveRelated,
   type LiveResyncSignal,
   type LiveSignal,
+  type LiveTrackerAccessChangedSignal,
+  type LiveTrackerEventSignal,
   type LiveTrackerSignal,
   type LiveWikiSignal,
   notifyLive,

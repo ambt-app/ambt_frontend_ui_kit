@@ -64,6 +64,38 @@ peer-зависимости (`peerDependenciesMeta.optional`): в бандл п�
 попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
 React (и наоборот).
 
+## Что нового после 1.45.0
+
+Минор (ADR-091, решение 10; находка 1 ревью tracker#208): кадры трекера без ключей события. Runtime
+не меняется, **типы потребителей — меняются** (см. «Потребителям»).
+
+- **`LIVE_TRACKER_ACCESS_CHANGED`** (React и Vue) — `'access.changed'`, кадр `tracker`, который шлёт сам
+  хаб: изменилось множество досок или ролей соединения, «перечитай всё живое трекера». У кадра только
+  `type` и `kind`. Значение то же, что у `LIVE_WIKI_ACCESS_CHANGED`, различает их `type`.
+- **`LiveTrackerSignal`** — теперь объединение:
+  - `LiveTrackerEventSignal` — событие svc-tracker. `id` и `occurredAt` обязательны, как раньше.
+    **`boardId` — необязательный:** у урезанного кадра решения 10 доски нет, задетое видно через
+    `fromBoardId` или `related`; нет её и у событий уровня пространства (`space.member_role_changed`).
+  - `LiveTrackerAccessChangedSignal` — кадр хаба `{ type: 'tracker', kind: 'access.changed' }`. Ключи
+    события объявлены `undefined`, поэтому `signal.boardId` читается без сужения (`string | undefined`).
+- **`isLiveTrackerAccessChanged(signal)`** (React и Vue) — принимает любой `LiveSignal` и сужает до кадра
+  хаба. Для `LiveTrackerSignal` в другой ветке — событие со строгими `id` и `occurredAt`. Кадр вики и
+  событие с тем же видом и `id` кадром хаба не считаются.
+
+**Потребителям.**
+- **TypeScript:** без сужения `signal.id` и `signal.occurredAt` стали `string | undefined`, а `signal.boardId`
+  стал таким всегда. Сначала `isLiveTrackerAccessChanged`, затем пустой `boardId` — через `fromBoardId`
+  / `related`.
+- **Ремоут трекера** при бампе не соберётся: `liveTaskSignals.ts` кладёт `signal.boardId` в
+  `LiveTaskSignalType.boardId: string` (TS2322). Правка — поле сделать необязательным; сравнения
+  `signal.boardId === boardId` работают и так. Кадр `access.changed` ремоут должен разбирать сам
+  (ADR-091, решение 10: перечитать доски, задачи и избранное) — на main его отбрасывает `KNOWN_KINDS`.
+  Ремоут вики (`collectTracker`) собирается без правок.
+- **Хост** собирается без правок, но кадры по-прежнему отбрасывает: `parseTracker` должен пропускать
+  `access.changed` без `id`, `boardId` и `occurredAt` (как `parseWiki`) и любое событие без `boardId`.
+  До выката хоста новые кадры до ремоутов не доходят.
+- Стилей нет.
+
 ## Что нового после 1.44.0
 
 Минор (AMBT-431; ADR-091, решение 12, ADR-031; кадры NF-31.2, NF-31.3, WK-28): пикер людей и отделов и
