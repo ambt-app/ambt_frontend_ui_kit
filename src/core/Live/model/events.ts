@@ -7,11 +7,19 @@ export interface LiveRelated {
 }
 
 /**
+ * Вид кадра трекера, который шлёт сам хаб, а не svc-tracker: множество досок или ролей
+ * соединения изменилось или кадр был выброшен, пока оно перечитывалось, — перечитать всё живое
+ * трекера (ADR-091, решение 10). У такого кадра только `type` и `kind`. Значение совпадает с
+ * `LIVE_WIKI_ACCESS_CHANGED`, различает их `type`.
+ */
+export const LIVE_TRACKER_ACCESS_CHANGED = 'access.changed';
+
+/**
  * Сигнал об объекте трекера: ключи конверта `TRACKER_EVENTS`, без названий, текстов и имён
  * (ADR-062, решения 3 и 7). Содержимое потребитель перечитывает HTTP-запросом по `boardId` и
  * `taskId` — права проверяет гейт, а не канал событий.
  */
-export interface LiveTrackerSignal {
+export interface LiveTrackerEventSignal {
   type: 'tracker';
   /** Идентификатор события (он же `Nats-Msg-Id`): повтор того же события — тот же `id`. */
   id: string;
@@ -23,7 +31,11 @@ export interface LiveTrackerSignal {
    * потребителя.
    */
   kind: string;
-  boardId: string;
+  /**
+   * Доска события. Нет у урезанного кадра (ADR-091, решение 10): доска соединению не видна, а
+   * задетое видно — через `fromBoardId` или `related`.
+   */
+  boardId?: string;
   taskId?: string;
   /** Доска «откуда» у переноса задачи между досками (`task.moved`). */
   fromBoardId?: string;
@@ -39,6 +51,36 @@ export interface LiveTrackerSignal {
    */
   requestId?: string;
 }
+
+/**
+ * Кадр `access.changed` трекера (`LIVE_TRACKER_ACCESS_CHANGED`): только `type` и `kind`. Ключи
+ * события объявлены как `undefined`, чтобы `signal.boardId` читался и без сужения; сузить до
+ * события — `isLiveTrackerAccessChanged`.
+ */
+export interface LiveTrackerAccessChangedSignal {
+  type: 'tracker';
+  kind: typeof LIVE_TRACKER_ACCESS_CHANGED;
+  id?: undefined;
+  boardId?: undefined;
+  taskId?: undefined;
+  fromBoardId?: undefined;
+  related?: undefined;
+  actorUserId?: undefined;
+  occurredAt?: undefined;
+  requestId?: undefined;
+}
+
+/** Кадр `tracker`: событие svc-tracker или `access.changed` от хаба. */
+export type LiveTrackerSignal = LiveTrackerEventSignal | LiveTrackerAccessChangedSignal;
+
+/**
+ * Кадр трекера от хаба, а не событие. Отсекает и событие с тем же видом, если оно когда-то
+ * появится: у кадра хаба нет `id`.
+ */
+export const isLiveTrackerAccessChanged = (
+  signal: LiveTrackerSignal,
+): signal is LiveTrackerAccessChangedSignal =>
+  signal.kind === LIVE_TRACKER_ACCESS_CHANGED && signal.id === undefined;
 
 /**
  * Вид кадра вики, который шлёт сам хаб, а не svc-wiki: множество пространств соединения

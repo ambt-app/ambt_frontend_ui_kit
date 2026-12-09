@@ -64,6 +64,31 @@ peer-зависимости (`peerDependenciesMeta.optional`): в бандл п�
 попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
 React (и наоборот).
 
+## Что нового после 1.45.0
+
+Минор (ADR-091, решение 10; находка 1 ревью tracker#208): кадры трекера без ключей события.
+
+- **`LIVE_TRACKER_ACCESS_CHANGED`** (React и Vue) — `'access.changed'`, кадр `tracker`, который шлёт сам
+  хаб: изменилось множество досок или ролей соединения, «перечитай всё живое трекера». У кадра только
+  `type` и `kind`. Значение то же, что у `LIVE_WIKI_ACCESS_CHANGED`, различает их `type`.
+- **`LiveTrackerSignal`** — теперь объединение:
+  - `LiveTrackerEventSignal` — событие svc-tracker. `id` и `occurredAt` обязательны, как раньше.
+    **`boardId` — необязательный:** у урезанного кадра решения 10 доски нет, задетое видно через
+    `fromBoardId` или `related`.
+  - `LiveTrackerAccessChangedSignal` — кадр хаба `{ type: 'tracker', kind: 'access.changed' }`. Ключи
+    события объявлены `undefined`, поэтому `signal.boardId` читается без сужения (`string | undefined`).
+- **`isLiveTrackerAccessChanged(signal)`** (React и Vue) — сужает до кадра хаба. В другой ветке — событие
+  со строгими `id` и `occurredAt`. Событие с тем же видом и `id` кадром хаба не считается.
+
+**Потребителям.**
+- **TypeScript:** `signal.id`, `signal.occurredAt` без сужения и `signal.boardId` всегда стали
+  `string | undefined`. Там, где они передавались как `string`, компиляция после обновления
+  укажет места. Сначала `isLiveTrackerAccessChanged`, затем пустой `boardId` — через
+  `fromBoardId` / `related`.
+- **Хост** должен пропускать такие кадры в `parseTracker`: `access.changed` без `id`, `boardId` и
+  `occurredAt`, а событие — без `boardId`. До выката хоста кадры по-прежнему отбрасываются.
+- Стилей нет.
+
 ## Что нового после 1.44.0
 
 Минор (AMBT-431; ADR-091, решение 12, ADR-031; кадры NF-31.2, NF-31.3, WK-28): пикер людей и отделов и
