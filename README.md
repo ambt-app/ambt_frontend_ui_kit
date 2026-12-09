@@ -66,7 +66,8 @@ React (и наоборот).
 
 ## Что нового после 1.45.0
 
-Минор (ADR-091, решение 10; находка 1 ревью tracker#208): кадры трекера без ключей события.
+Минор (ADR-091, решение 10; находка 1 ревью tracker#208): кадры трекера без ключей события. Runtime
+не меняется, **типы потребителей — меняются** (см. «Потребителям»).
 
 - **`LIVE_TRACKER_ACCESS_CHANGED`** (React и Vue) — `'access.changed'`, кадр `tracker`, который шлёт сам
   хаб: изменилось множество досок или ролей соединения, «перечитай всё живое трекера». У кадра только
@@ -74,19 +75,25 @@ React (и наоборот).
 - **`LiveTrackerSignal`** — теперь объединение:
   - `LiveTrackerEventSignal` — событие svc-tracker. `id` и `occurredAt` обязательны, как раньше.
     **`boardId` — необязательный:** у урезанного кадра решения 10 доски нет, задетое видно через
-    `fromBoardId` или `related`.
+    `fromBoardId` или `related`; нет её и у событий уровня пространства (`space.member_role_changed`).
   - `LiveTrackerAccessChangedSignal` — кадр хаба `{ type: 'tracker', kind: 'access.changed' }`. Ключи
     события объявлены `undefined`, поэтому `signal.boardId` читается без сужения (`string | undefined`).
-- **`isLiveTrackerAccessChanged(signal)`** (React и Vue) — сужает до кадра хаба. В другой ветке — событие
-  со строгими `id` и `occurredAt`. Событие с тем же видом и `id` кадром хаба не считается.
+- **`isLiveTrackerAccessChanged(signal)`** (React и Vue) — принимает любой `LiveSignal` и сужает до кадра
+  хаба. Для `LiveTrackerSignal` в другой ветке — событие со строгими `id` и `occurredAt`. Кадр вики и
+  событие с тем же видом и `id` кадром хаба не считаются.
 
 **Потребителям.**
-- **TypeScript:** `signal.id`, `signal.occurredAt` без сужения и `signal.boardId` всегда стали
-  `string | undefined`. Там, где они передавались как `string`, компиляция после обновления
-  укажет места. Сначала `isLiveTrackerAccessChanged`, затем пустой `boardId` — через
-  `fromBoardId` / `related`.
-- **Хост** должен пропускать такие кадры в `parseTracker`: `access.changed` без `id`, `boardId` и
-  `occurredAt`, а событие — без `boardId`. До выката хоста кадры по-прежнему отбрасываются.
+- **TypeScript:** без сужения `signal.id` и `signal.occurredAt` стали `string | undefined`, а `signal.boardId`
+  стал таким всегда. Сначала `isLiveTrackerAccessChanged`, затем пустой `boardId` — через `fromBoardId`
+  / `related`.
+- **Ремоут трекера** при бампе не соберётся: `liveTaskSignals.ts` кладёт `signal.boardId` в
+  `LiveTaskSignalType.boardId: string` (TS2322). Правка — поле сделать необязательным; сравнения
+  `signal.boardId === boardId` работают и так. Кадр `access.changed` ремоут должен разбирать сам
+  (ADR-091, решение 10: перечитать доски, задачи и избранное) — на main его отбрасывает `KNOWN_KINDS`.
+  Ремоут вики (`collectTracker`) собирается без правок.
+- **Хост** собирается без правок, но кадры по-прежнему отбрасывает: `parseTracker` должен пропускать
+  `access.changed` без `id`, `boardId` и `occurredAt` (как `parseWiki`) и любое событие без `boardId`.
+  До выката хоста новые кадры до ремоутов не доходят.
 - Стилей нет.
 
 ## Что нового после 1.44.0

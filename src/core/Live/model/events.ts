@@ -33,7 +33,8 @@ export interface LiveTrackerEventSignal {
   kind: string;
   /**
    * Доска события. Нет у урезанного кадра (ADR-091, решение 10): доска соединению не видна, а
-   * задетое видно — через `fromBoardId` или `related`.
+   * задетое видно — через `fromBoardId` или `related`. Нет и у событий уровня пространства
+   * (`space.member_role_changed`).
    */
   boardId?: string;
   taskId?: string;
@@ -43,7 +44,7 @@ export interface LiveTrackerEventSignal {
   related?: LiveRelated[];
   /** Автор изменения; нет — система (уборка, каскад). */
   actorUserId?: string;
-  /** Время коммита изменения, RFC 3339. */
+  /** Время коммита изменения, RFC 3339: svc-tracker ставит всегда, gateway передаёт как есть. */
   occurredAt: string;
   /**
    * `X-Request-Id` мутации — только в кадрах для соединений самого автора: по нему вкладка
@@ -78,9 +79,11 @@ export type LiveTrackerSignal = LiveTrackerEventSignal | LiveTrackerAccessChange
  * появится: у кадра хаба нет `id`.
  */
 export const isLiveTrackerAccessChanged = (
-  signal: LiveTrackerSignal,
+  signal: LiveSignal,
 ): signal is LiveTrackerAccessChangedSignal =>
-  signal.kind === LIVE_TRACKER_ACCESS_CHANGED && signal.id === undefined;
+  signal.type === 'tracker' &&
+  signal.kind === LIVE_TRACKER_ACCESS_CHANGED &&
+  signal.id === undefined;
 
 /**
  * Вид кадра вики, который шлёт сам хаб, а не svc-wiki: множество пространств соединения

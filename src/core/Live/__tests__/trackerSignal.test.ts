@@ -42,6 +42,11 @@ describe('tracker access.changed', () => {
   it('isLiveTrackerAccessChanged tells the hub frame from events', () => {
     expect(isLiveTrackerAccessChanged(accessChanged)).toBe(true);
     expect(isLiveTrackerAccessChanged(trimmed)).toBe(false);
+    // Принимает любой кадр события: вики с тем же видом — не трекер.
+    expect(isLiveTrackerAccessChanged({ type: 'wiki', kind: LIVE_WIKI_ACCESS_CHANGED })).toBe(
+      false,
+    );
+    expect(isLiveTrackerAccessChanged({ type: 'resync' })).toBe(false);
     // Событие с тем же видом — не кадр хаба: у него есть id.
     expect(
       isLiveTrackerAccessChanged({
