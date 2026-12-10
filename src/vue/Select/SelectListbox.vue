@@ -142,7 +142,12 @@ const OptionLabel: FunctionalComponent<{ option: SelectOption }> = ({ option }) 
           </template>
           <!-- Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
              (9px) — Avatar кита (прототип :1152, :492). -->
-          <Avatar v-if="option.initials" :size="20" aria-hidden="true">
+          <Avatar
+            v-if="option.initials || option.avatarSrc"
+            :size="20"
+            :src="option.avatarSrc"
+            aria-hidden="true"
+          >
             {{ option.initials }}
           </Avatar>
           <span

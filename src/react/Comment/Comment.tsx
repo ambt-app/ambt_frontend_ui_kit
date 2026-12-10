@@ -45,6 +45,7 @@ export const Comment: FC<CommentProps> = ({
   authorBadge,
   authorBadgeLabel,
   initials,
+  avatarSrc,
   former = false,
   time,
   timeTitle,
@@ -252,7 +253,12 @@ export const Comment: FC<CommentProps> = ({
         replyPrefix: reply ? replyPrefix : undefined,
       })}
     >
-      <Avatar size={28} className={view.avatarClassName} aria-hidden="true">
+      <Avatar
+        size={28}
+        src={former ? undefined : avatarSrc}
+        className={view.avatarClassName}
+        aria-hidden="true"
+      >
         {initials}
       </Avatar>
       <div className={view.mainClassName}>

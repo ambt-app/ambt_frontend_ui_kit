@@ -92,6 +92,30 @@ describe('MentionSuggest (react)', () => {
     expect(rows[2]?.querySelector(`.${mentionSuggestClassNames.hint}`)).toBeNull();
   });
 
+  // AMBT-481: фото в плашке 26, инициалы — откат при ошибке загрузки.
+  it('shows a person photo in the plate and falls back to the initials', async () => {
+    const user = userEvent.setup();
+    render(
+      <Composer
+        options={[
+          { ...(PEOPLE[0] as MentionOption), avatarSrc: '/a/ds.webp' },
+          PEOPLE[1] as MentionOption,
+        ]}
+      />,
+    );
+
+    await typeMention(user);
+
+    const [withPhoto, without] = screen.getAllByRole('option');
+    const plate = withPhoto?.querySelector(`.${avatarClassNames.size26}`) as HTMLElement;
+    const image = plate.querySelector('img') as HTMLImageElement;
+    expect(image).toHaveAttribute('src', '/a/ds.webp');
+    fireEvent.error(image);
+    expect(plate.querySelector('img')).toBeNull();
+    expect(plate).toHaveTextContent('ДС');
+    expect(without?.querySelector('img')).toBeNull();
+  });
+
   // APG: фокус в поле, активную строку называет `aria-activedescendant`.
   it('keeps the focus in the field and points it at the active row', async () => {
     const user = userEvent.setup();

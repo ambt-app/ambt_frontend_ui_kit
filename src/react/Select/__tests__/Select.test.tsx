@@ -664,6 +664,36 @@ describe('Select embedded', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Меток пока нет');
   });
 
+  // AMBT-481: фото в той же плашке 20, инициалы — откат при ошибке загрузки.
+  it('renders an option photo in the Avatar and falls back to the initials', () => {
+    render(
+      <Select
+        embedded
+        aria-label="Исполнитель"
+        options={[
+          { value: 'ip', label: 'Иван Петров', initials: 'ИП', avatarSrc: '/a/ip.webp' },
+          { value: 'np', label: 'Нет Фото', avatarSrc: '/a/np.webp' },
+        ]}
+      />,
+    );
+
+    const plate = screen
+      .getByRole('option', { name: /Иван Петров/ })
+      .querySelector(`.${avatarClassNames.root}`) as HTMLElement;
+    const image = plate.querySelector('img') as HTMLImageElement;
+    expect(image).toHaveAttribute('src', '/a/ip.webp');
+    expect(plate).toHaveClass(avatarClassNames.size20);
+    fireEvent.error(image);
+    expect(plate.querySelector('img')).toBeNull();
+    expect(plate).toHaveTextContent('ИП');
+    // Фото без инициалов — плашка всё равно стоит.
+    expect(
+      screen
+        .getByRole('option', { name: /Нет Фото/ })
+        .querySelector(`.${avatarClassNames.root} img`),
+    ).toHaveAttribute('src', '/a/np.webp');
+  });
+
   it('renders initials as a kit Avatar on the left and meta on the right of an option', () => {
     render(<Select embedded aria-label="Исполнитель" options={assignees} />);
 

@@ -7,6 +7,7 @@ import {
   memberInitials,
   nextMemberOption,
 } from '../../core';
+import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Select } from '../Select';
@@ -29,13 +30,24 @@ const DEFAULT_LABELS: MemberPickerLabels = {
   roleSheetTitle: 'Role for the added',
 };
 
-/** Плашка человека (инициалы) или отдела (значок организации). */
+/**
+ * Плашка человека или отдела (значок организации). Человек — кит-`Avatar`
+ * (AMBT-481): фото по `src`, без него или при ошибке загрузки — инициалы,
+ * повторного запроса нет. У ушедшего (`gone`) фото не показывается.
+ */
 export const MemberBadge: FC<{
   kind: MemberCandidate['kind'];
   name: string;
   initials?: string;
+  /** Фотография человека; у отдела не используется. */
+  src?: string;
+  /**
+   * Ступень Avatar: 28 в строке, 24 в выдаче пикера. Сторону и кегль по
+   * месту задаёт и `.ambt-member-badge` — проп держит класс Avatar в согласии.
+   */
+  size?: 24 | 28;
   gone?: boolean;
-}> = ({ kind, name, initials, gone = false }) =>
+}> = ({ kind, name, initials, src, size = 28, gone = false }) =>
   kind === 'department' ? (
     <span
       aria-hidden="true"
@@ -46,9 +58,9 @@ export const MemberBadge: FC<{
       <OrganizationIcon />
     </span>
   ) : (
-    <span aria-hidden="true" className={cls.badge}>
+    <Avatar size={size} src={gone ? undefined : src} aria-hidden="true" className={cls.badge}>
       {initials ?? memberInitials(name)}
-    </span>
+    </Avatar>
   );
 
 /**
@@ -233,7 +245,13 @@ export const MemberPicker: FC<MemberPickerProps> = ({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => pick(candidate)}
       >
-        <MemberBadge kind={candidate.kind} name={candidate.name} initials={candidate.initials} />
+        <MemberBadge
+          kind={candidate.kind}
+          name={candidate.name}
+          initials={candidate.initials}
+          src={candidate.avatarSrc}
+          size={24}
+        />
         <span className={cls.copy}>
           <span className={cls.name}>{candidate.name}</span>
           {candidate.note ? (

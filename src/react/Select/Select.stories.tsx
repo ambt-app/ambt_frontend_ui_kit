@@ -338,6 +338,36 @@ export const Embedded: Story = {
   },
 };
 
+/**
+ * Фото для сторис — рисунок в data-URI, без сети; `/broken-photo.png` не
+ * грузится и показывает откат на инициалы (AMBT-481).
+ */
+const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#8fa89a"/><circle cx="48" cy="38" r="18" fill="#e9dccb"/><path d="M14 96c4-22 18-32 34-32s30 10 34 32z" fill="#3d5a4c"/></svg>',
+)}`;
+const BROKEN_PHOTO = '/broken-photo.png';
+
+/** AMBT-481: фото исполнителя в плашке 20; битая ссылка — инициалы. */
+export const EmbeddedPhotos: Story = {
+  name: 'Embedded Photos',
+  render: () => (
+    <div style={popoverSurface}>
+      <Select
+        embedded
+        aria-label="Исполнитель"
+        placeholder="Найти участника…"
+        options={[
+          { value: 'none', label: 'Не назначен' },
+          { value: 'ip', label: 'Иван Петров', initials: 'ИП', avatarSrc: PHOTO },
+          { value: 'ms', label: 'Мария Смирнова', initials: 'МС', avatarSrc: BROKEN_PHOTO },
+          { value: 'ak', label: 'Алексей Козлов', initials: 'АК' },
+        ]}
+        defaultValue="ip"
+      />
+    </div>
+  ),
+};
+
 /** Встроенный список без совпадений — emptyText (прототип :1157). */
 export const EmbeddedEmpty: Story = {
   name: 'Embedded Empty',

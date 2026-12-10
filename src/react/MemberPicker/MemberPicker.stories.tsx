@@ -21,6 +21,16 @@ const BOARD_CANDIDATES: MemberCandidate[] = [
   { kind: 'user', id: 'u-ta', name: 'Т. Алиев', note: 't.aliev@taiga.team' },
 ];
 
+/**
+ * Фото для сторис — рисунок в data-URI, без сети; `/broken-photo.png` не
+ * грузится и показывает откат на инициалы (AMBT-481).
+ */
+// Портретный кадр 2:3: плашка обязана показать центр (лицо), а не макушку.
+const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96"><rect width="64" height="96" fill="#8fa89a"/><circle cx="32" cy="44" r="14" fill="#e9dccb"/><path d="M6 96c3-20 13-30 26-30s23 10 26 30z" fill="#3d5a4c"/></svg>',
+)}`;
+const BROKEN_PHOTO = '/broken-photo.png';
+
 const BOARD_ROLES = [
   {
     value: 'viewer',
@@ -109,6 +119,22 @@ export const BoardNarrow: Story = {
   args: { open: true, grouped: true, roles: BOARD_ROLES, width: 343, presentation: 'sheet' },
 };
 
+/** AMBT-481: фото людей в выдаче (24); битая ссылка — инициалы; у отделов значок. */
+export const BoardPhotos: Story = {
+  args: {
+    open: true,
+    grouped: true,
+    roles: BOARD_ROLES,
+    candidates: BOARD_CANDIDATES.map((c) =>
+      c.id === 'u-ds'
+        ? { ...c, avatarSrc: PHOTO }
+        : c.id === 'u-pn'
+          ? { ...c, avatarSrc: BROKEN_PHOTO }
+          : c,
+    ),
+  },
+};
+
 /** Справочник отвечает — «Загрузка…». */
 export const Loading: Story = {
   args: { open: true, grouped: true, loading: true, candidates: [] },
@@ -128,7 +154,15 @@ export const Failed: Story = {
   },
 };
 
-const Rows = ({ narrow, readOnly }: { narrow: boolean; readOnly: boolean }) => {
+const Rows = ({
+  narrow,
+  readOnly,
+  photos = false,
+}: {
+  narrow: boolean;
+  readOnly: boolean;
+  photos?: boolean;
+}) => {
   const presentation = narrow ? 'sheet' : 'panel';
   const remove = (name: string) => ({
     onRemove: () => undefined,
@@ -154,6 +188,7 @@ const Rows = ({ narrow, readOnly }: { narrow: boolean; readOnly: boolean }) => {
         readOnly={readOnly}
         kind="user"
         name="Е. Васильева"
+        avatarSrc={photos ? PHOTO : undefined}
         note="e.vasilieva@taiga.team"
         roleValue="editor"
         roles={BOARD_ROLES}
@@ -176,6 +211,7 @@ const Rows = ({ narrow, readOnly }: { narrow: boolean; readOnly: boolean }) => {
         readOnly={readOnly}
         kind="user"
         name="Т. Алиев"
+        avatarSrc={photos ? BROKEN_PHOTO : undefined}
         note="t.aliev@taiga.team"
         roleValue="manager"
         roles={WIKI_ROLES}
@@ -203,4 +239,10 @@ export const MemberRowsNarrow: StoryObj<typeof Rows> = {
 export const MemberRowsReadOnly: StoryObj<typeof Rows> = {
   render: (args) => <Rows {...args} />,
   args: { narrow: false, readOnly: true },
+};
+
+/** AMBT-481: строки с фото (28); битая ссылка — инициалы. */
+export const MemberRowsPhotos: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: false, readOnly: false, photos: true },
 };
