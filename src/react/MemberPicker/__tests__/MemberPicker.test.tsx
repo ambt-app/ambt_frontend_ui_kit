@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { MemberCandidate } from '../../../core';
+import { avatarClassNames, type MemberCandidate, memberPickerClassNames } from '../../../core';
 import { MemberPicker } from '../MemberPicker';
 import { MemberRow } from '../MemberRow';
 
@@ -442,5 +442,59 @@ describe('MemberRow (WK-28, NF-31.2)', () => {
       </ul>,
     );
     expect(screen.getByRole('button', { name: 'Убрать' })).toBeDisabled();
+  });
+});
+
+// AMBT-481: плашка человека — кит-Avatar; фото по avatarSrc, инициалы — откат.
+describe('MemberBadge — Avatar with a photo', () => {
+  it('shows a candidate photo at 24 and keeps the department icon', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemberPicker
+        presentation="panel"
+        candidates={[
+          { ...(CANDIDATES[0] as MemberCandidate), avatarSrc: '/a/ds.webp' },
+          CANDIDATES[2] as MemberCandidate,
+        ]}
+        onPick={vi.fn()}
+        labels={LABELS}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Добавить' }));
+
+    const person = screen.getByRole('option', { name: /Д. Соколова/ });
+    const plate = person.querySelector(`.${memberPickerClassNames.badge}`) as HTMLElement;
+    expect(plate).toHaveClass(avatarClassNames.root, avatarClassNames.size24);
+    expect(plate.querySelector('img')).toHaveAttribute('src', '/a/ds.webp');
+    const department = screen.getByRole('option', { name: /Разработка/ });
+    expect(department.querySelector(`.${avatarClassNames.root}`)).toBeNull();
+    expect(
+      department.querySelector(`.${memberPickerClassNames.badgeDepartment} svg`),
+    ).not.toBeNull();
+  });
+
+  it('falls back to the initials in a row and hides a gone member photo', () => {
+    render(
+      <ul>
+        <MemberRow kind="user" name="Т. Алиев" avatarSrc="/a/ta.webp" />
+        <MemberRow kind="user" name="Бывший участник" initials="БУ" avatarSrc="/a/x.webp" gone />
+        <MemberRow kind="user" name="Е. Васильева" />
+      </ul>,
+    );
+    const [withPhoto, gone, plain] = screen
+      .getAllByRole('listitem')
+      .map((row) => row.querySelector(`.${memberPickerClassNames.badge}`) as HTMLElement);
+
+    expect(withPhoto).toHaveClass(avatarClassNames.size28);
+    const image = withPhoto?.querySelector('img') as HTMLImageElement;
+    expect(image).toHaveAttribute('src', '/a/ta.webp');
+    fireEvent.error(image);
+    expect(withPhoto?.querySelector('img')).toBeNull();
+    expect(withPhoto).toHaveTextContent('ТА');
+
+    expect(gone?.querySelector('img')).toBeNull();
+    expect(gone).toHaveTextContent('БУ');
+    expect(plain?.querySelector('img')).toBeNull();
+    expect(plain).toHaveAttribute('aria-hidden', 'true');
   });
 });

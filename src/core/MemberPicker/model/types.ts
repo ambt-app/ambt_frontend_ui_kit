@@ -12,6 +12,8 @@ export interface MemberCandidate {
   note?: string;
   /** Инициалы плашки человека; нет — по имени. */
   initials?: string;
+  /** Фотография человека (AMBT-481); нет или не загрузилась — инициалы. */
+  avatarSrc?: string;
   /** Уже в списке (NF-31.3): «уже в списке», выбрать нельзя. */
   added?: boolean;
 }

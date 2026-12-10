@@ -741,6 +741,33 @@ describe('Select embedded', () => {
     expect(statusText()).toBe('Меток пока нет');
   });
 
+  // AMBT-481: фото в той же плашке 20, инициалы — откат при ошибке загрузки.
+  it('renders an option photo in the Avatar and falls back to the initials', async () => {
+    mount(Select, {
+      props: {
+        embedded: true,
+        options: [
+          { value: 'ip', label: 'Иван Петров', initials: 'ИП', avatarSrc: '/a/ip.webp' },
+          { value: 'np', label: 'Нет Фото', avatarSrc: '/a/np.webp' },
+        ],
+      },
+      attrs: named,
+      attachTo: document.body,
+    });
+
+    const plate = optionAt(0).querySelector(`.${avatarClassNames.root}`) as HTMLElement;
+    const image = plate.querySelector('img') as HTMLImageElement;
+    expect(image.getAttribute('src')).toBe('/a/ip.webp');
+    expect(plate.classList.contains(avatarClassNames.size20)).toBe(true);
+    image.dispatchEvent(new Event('error'));
+    await nextTick();
+    expect(plate.querySelector('img')).toBeNull();
+    expect(plate.textContent?.trim()).toBe('ИП');
+    expect(optionAt(1).querySelector(`.${avatarClassNames.root} img`)?.getAttribute('src')).toBe(
+      '/a/np.webp',
+    );
+  });
+
   it('renders initials as a kit Avatar on the left and meta on the right of an option', () => {
     mount(Select, {
       props: { embedded: true, options: assignees },

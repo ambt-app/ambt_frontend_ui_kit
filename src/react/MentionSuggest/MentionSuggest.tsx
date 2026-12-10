@@ -457,7 +457,11 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
                       <PageIcon width={14} height={14} />
                     </span>
                   ) : (
-                    <Avatar size={dock === null ? 26 : 28} aria-hidden="true">
+                    <Avatar
+                      size={dock === null ? 26 : 28}
+                      src={option.avatarSrc}
+                      aria-hidden="true"
+                    >
                       {option.initials}
                     </Avatar>
                   )}

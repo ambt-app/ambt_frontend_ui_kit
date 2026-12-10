@@ -13,6 +13,11 @@ export interface MentionOption {
   hint?: string;
   /** Инициалы для плашки 26. */
   initials?: string;
+  /**
+   * Фотография человека в плашке (AMBT-481): без неё или при ошибке загрузки —
+   * `initials`, повторного запроса нет.
+   */
+  avatarSrc?: string;
   /** Справа моно 11 --sub — номер страницы у подсказки «[[» (K-44). */
   meta?: string;
 }

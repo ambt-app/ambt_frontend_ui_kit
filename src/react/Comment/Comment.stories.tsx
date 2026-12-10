@@ -171,6 +171,37 @@ const AuthorBadgeStates = () => (
   </div>
 );
 
+/**
+ * Фото для сторис — рисунок в data-URI, без сети; `/broken-photo.png` не
+ * грузится и показывает откат на инициалы (AMBT-481).
+ */
+const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#8fa89a"/><circle cx="48" cy="38" r="18" fill="#e9dccb"/><path d="M14 96c4-22 18-32 34-32s30 10 34 32z" fill="#3d5a4c"/></svg>',
+)}`;
+const BROKEN_PHOTO = '/broken-photo.png';
+
+/** AMBT-481: фото автора в плашке 28; битая ссылка — инициалы; у бывшего фото нет. */
+const Photos = () => (
+  <div style={{ width: 520, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <Comment {...labels} author="Д. Соколова" initials="ДС" avatarSrc={PHOTO} time="12 мин назад">
+      Фото загрузилось — плашка с картинкой.
+    </Comment>
+    <Comment {...labels} author="Т. Алиев" initials="ТА" avatarSrc={BROKEN_PHOTO} time="час назад">
+      Ссылка битая — инициалы, без повторных запросов.
+    </Comment>
+    <Comment
+      {...labels}
+      author="Бывший участник"
+      initials="БУ"
+      avatarSrc={PHOTO}
+      former
+      time="12 авг 2025"
+    >
+      Ушёл из организации — плашка приглушённая, без фото.
+    </Comment>
+  </div>
+);
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Comment> = {
   title: 'UI/Comment',
@@ -193,6 +224,9 @@ export const Editing: Story = {
     </div>
   ),
 };
+
+/** AMBT-481: фото автора, откат на инициалы, бывший — без фото. */
+export const AuthorPhotos: Story = { render: () => <Photos /> };
 
 /** K-32: метка автора «AI» (`authorBadge`) во всех состояниях комментария. */
 export const AuthorBadge: Story = { render: () => <AuthorBadgeStates /> };

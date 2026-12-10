@@ -246,6 +246,15 @@ const DescriptionDemo = ({ presentation = 'auto' }: DemoProps) => {
   );
 };
 
+/**
+ * Фото для сторис — рисунок в data-URI, без сети; `/broken-photo.png` не
+ * грузится и показывает откат на инициалы (AMBT-481).
+ */
+const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#8fa89a"/><circle cx="48" cy="38" r="18" fill="#e9dccb"/><path d="M14 96c4-22 18-32 34-32s30 10 34 32z" fill="#3d5a4c"/></svg>',
+)}`;
+const BROKEN_PHOTO = '/broken-photo.png';
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof Composer> = {
   title: 'UI/MentionSuggest',
@@ -266,6 +275,29 @@ type Story = StoryObj<typeof Composer>;
 
 /** K-14: наберите «@» — подсказка у каретки, стрелки, Enter и Tab выбирают, Esc закрывает. */
 export const Default: Story = {};
+
+/** AMBT-481: фото в плашке; битая ссылка — инициалы. */
+export const Photos: Story = {
+  args: {
+    people: [
+      {
+        value: 'u1',
+        label: 'Д. Соколова',
+        hint: 'd.sokolova@taiga.team',
+        initials: 'ДС',
+        avatarSrc: PHOTO,
+      },
+      {
+        value: 'u2',
+        label: 'А. Соколов',
+        hint: 'a.sokolov@taiga.team',
+        initials: 'АС',
+        avatarSrc: BROKEN_PHOTO,
+      },
+      { value: 'u3', label: 'К. Кузнецова', hint: 'k.kuznetsova@taiga.team', initials: 'КК' },
+    ],
+  },
+};
 
 /** NF-07.5: на 375 подсказка над полем во всю ширину, строки 44. */
 export const Narrow: Story = { args: { presentation: 'sheet' } };

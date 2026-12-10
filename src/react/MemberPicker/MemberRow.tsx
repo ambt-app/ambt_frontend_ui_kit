@@ -18,6 +18,7 @@ export const MemberRow: FC<MemberRowProps> = ({
   name,
   note,
   initials,
+  avatarSrc,
   gone = false,
   resolving = false,
   roleValue,
@@ -44,7 +45,7 @@ export const MemberRow: FC<MemberRowProps> = ({
         .filter(Boolean)
         .join(' ')}
     >
-      <MemberBadge kind={kind} name={name} initials={initials} gone={gone} />
+      <MemberBadge kind={kind} name={name} initials={initials} src={avatarSrc} gone={gone} />
       <span className={cls.rowCopy}>
         <span className={cls.rowName}>{name}</span>
         {note ? (

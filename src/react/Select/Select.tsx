@@ -856,8 +856,8 @@ export const Select: FC<SelectProps> = ({
               {hasContent(icon) ? <span className={view.optionIconClassName}>{icon}</span> : null}
               {/* Инициалы дублируют подпись — скринридеру хватает её. Плашка 20
                   (9px) — Avatar кита (прототип :1152, :492). */}
-              {option.initials ? (
-                <Avatar size={20} aria-hidden="true">
+              {option.initials || option.avatarSrc ? (
+                <Avatar size={20} src={option.avatarSrc} aria-hidden="true">
                   {option.initials}
                 </Avatar>
               ) : null}

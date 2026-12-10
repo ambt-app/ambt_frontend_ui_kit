@@ -91,6 +91,8 @@ export interface MemberRowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'c
   note?: string;
   /** Инициалы плашки человека; нет — по имени. */
   initials?: string;
+  /** Фотография человека (AMBT-481); нет или не загрузилась — инициалы. */
+  avatarSrc?: string;
   /**
    * Субъекта нет (удалённый отдел, NF-31.2): пунктирная плашка, имя --sub,
    * пояснение переносится, роли нет — только «Убрать».
