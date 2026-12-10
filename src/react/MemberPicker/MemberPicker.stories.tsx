@@ -25,8 +25,9 @@ const BOARD_CANDIDATES: MemberCandidate[] = [
  * Фото для сторис — рисунок в data-URI, без сети; `/broken-photo.png` не
  * грузится и показывает откат на инициалы (AMBT-481).
  */
+// Портретный кадр 2:3: плашка обязана показать центр (лицо), а не макушку.
 const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#8fa89a"/><circle cx="48" cy="38" r="18" fill="#e9dccb"/><path d="M14 96c4-22 18-32 34-32s30 10 34 32z" fill="#3d5a4c"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96"><rect width="64" height="96" fill="#8fa89a"/><circle cx="32" cy="44" r="14" fill="#e9dccb"/><path d="M6 96c3-20 13-30 26-30s23 10 26 30z" fill="#3d5a4c"/></svg>',
 )}`;
 const BROKEN_PHOTO = '/broken-photo.png';
 

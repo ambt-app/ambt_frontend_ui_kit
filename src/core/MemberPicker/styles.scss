@@ -197,6 +197,13 @@
   }
 }
 
+/* Человек — кит-Avatar (AMBT-481): его раскладка, а не grid плашки. В grid-ячейке
+ * `min-height: auto` не даёт фото стать короче пропорции, и портретный кадр
+ * вылезает вниз — видна макушка вместо центра (`object-fit: cover`). */
+.ambt-avatar.ambt-member-badge {
+  display: inline-flex;
+}
+
 .ambt-member-badge--department {
   border: var(--bw) solid var(--line);
   background: var(--s2);
