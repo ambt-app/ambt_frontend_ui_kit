@@ -34,6 +34,25 @@ describe('rich text schema (core)', () => {
     expect(isRichTextLinkHref(null)).toBe(false);
   });
 
+  // Пробел Unicode и символ формата в адресе — отказ, как doc.ValidHrefOnWrite
+  // (ADR-078, решение 6, «Обновлено 2026-12-11»; AMBT-460).
+  it.each([
+    ['RLO', 'https://example.com/\u202Egpj.exe'],
+    ['LRI', 'https://example.com/a\u2066b'],
+    ['NBSP', 'https://example.com/a\u00A0b'],
+    ['ZWSP', 'https://example.com/a\u200Bb'],
+    ['BOM', 'https://example.com/a\uFEFFb'],
+  ])('refuses a link address with %s', (_, href) => {
+    expect(isRichTextLinkHref(href)).toBe(false);
+    const linked = doc(p(text('x', [{ type: 'link', attrs: { href } }])));
+    for (const profile of ['wiki', 'tracker'] as const) {
+      expect(checkRichTextDocument(linked, { profile })).toContainEqual({
+        path: 'content[0].content[0].marks[0].attrs.href',
+        construct: 'link.href',
+      });
+    }
+  });
+
   // Табуляция — везде, перевод строки — только в коде; U+FFFD — нет
   // (правила текста Go и кита, ADR-078, решение 6).
   it('allows a tab anywhere and a new line only in code', () => {

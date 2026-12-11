@@ -49,7 +49,9 @@ export const LinkDialog = ({
       ? labels.linkErrorScheme
       : error === 'length'
         ? labels.linkErrorLength
-        : undefined;
+        : error === 'invisible'
+          ? labels.linkErrorInvisible
+          : undefined;
 
   const close = (): void => {
     onClose();

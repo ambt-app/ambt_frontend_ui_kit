@@ -18,6 +18,17 @@ export const RICH_TEXT_MAX_DEPTH = 16;
 /** Ссылка — только http(s), до 2048 знаков. */
 export const RICH_TEXT_LINK_MAX = 2048;
 const LINK_HREF = /^https?:\/\/\S+$/;
+/**
+ * Пробел Unicode (`Zs`, в том числе NBSP), разделитель строки и абзаца и символ
+ * формата (`Cf`: bidi U+202A–202E и U+2066–2069, нулевой ширины, BOM) — адрес
+ * с ними показывался бы перевёрнутым или с невидимой вставкой. Правило записи
+ * `doc.ValidHrefOnWrite` (ADR-078, решение 6, «Обновлено 2026-12-11»; AMBT-460),
+ * то же, что у внешней ссылки (`externalHref.ts`, `space` и `format`).
+ */
+const LINK_INVISIBLE = /[\p{Zs}\p{Zl}\p{Zp}\p{Cf}]/u;
+
+/** В адресе есть пробел или невидимый символ (`LINK_INVISIBLE`). */
+export const hasRichTextLinkInvisible = (href: string): boolean => LINK_INVISIBLE.test(href);
 
 /** Наибольший `start` нумерованного списка — как у svc-wiki. */
 export const RICH_TEXT_LIST_START_MAX = 999_999_999;
@@ -71,7 +82,10 @@ const NON_PRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\uFEF
 const NON_PRINTABLE_INLINE = /\n/;
 
 export const isRichTextLinkHref = (href: unknown): href is string =>
-  typeof href === 'string' && href.length <= RICH_TEXT_LINK_MAX && LINK_HREF.test(href);
+  typeof href === 'string' &&
+  href.length <= RICH_TEXT_LINK_MAX &&
+  LINK_HREF.test(href) &&
+  !hasRichTextLinkInvisible(href);
 
 /** Текст без управляющих символов; `\n` — только в блоке кода. */
 export const isPrintableRichText = (text: string, inCode = false): boolean =>

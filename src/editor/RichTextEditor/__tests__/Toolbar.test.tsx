@@ -43,6 +43,7 @@ const LABELS: RichTextEditorProps['labels'] = {
   linkApply: 'Применить',
   linkRemove: 'Убрать ссылку',
   linkErrorScheme: 'Адрес должен начинаться с http:// или https://',
+  linkErrorInvisible: 'В адресе пробел или невидимый символ',
   hintLead: 'Быстрее с клавиатуры:',
   hintHide: 'Скрыть',
 };
@@ -470,6 +471,23 @@ describe('RichTextEditor (react) — link window (WK-12.17…12.19)', () => {
     await user.type(address, 'https://docs.taiga.team{Enter}');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(last(onChange)).toContain('{"type":"link","attrs":{"href":"https://docs.taiga.team"}}');
+  });
+
+  // Пробел Unicode и символ формата в адресе — ссылку не ставим (AMBT-460).
+  it.each([
+    ['RLO', 'https://example.com/\u202Egpj.exe'],
+    ['NBSP', 'https://example.com/a\u00A0b'],
+  ])('refuses an address with %s and says why', async (_, href) => {
+    const { user, onChange } = setup();
+    await user.click(field());
+    await user.keyboard('{Control>}a{/Control}');
+    await user.click(screen.getByRole('button', { name: 'Ссылка' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ссылка' });
+    const apply = within(dialog).getByRole('button', { name: 'Применить' });
+    await user.type(within(dialog).getByLabelText('Адрес'), `${href}{Enter}`);
+    expect(within(dialog).getByText('В адресе пробел или невидимый символ')).toBeVisible();
+    expect(apply).toBeDisabled();
+    expect(JSON.stringify(onChange.mock.calls)).not.toContain('"type":"link"');
   });
 
   it('removes a link and keeps the text', async () => {

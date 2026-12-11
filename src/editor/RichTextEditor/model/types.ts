@@ -107,6 +107,8 @@ export interface RichTextLabels {
   linkRemove: string;
   linkErrorScheme: string;
   linkErrorLength: string;
+  /** Пробел или невидимый символ в адресе (AMBT-460). */
+  linkErrorInvisible: string;
   /** Подсказка сокращений: «Быстрее с клавиатуры:», подписи сокращений, «Скрыть». */
   hintLead: string;
   hintHeading: string;
