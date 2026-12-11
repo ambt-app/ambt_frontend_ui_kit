@@ -63,6 +63,7 @@ export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
   linkRemove: 'Remove link',
   linkErrorScheme: 'The address must start with http:// or https://',
   linkErrorLength: 'The address is longer than 2048 characters',
+  linkErrorInvisible: 'The address contains a space or an invisible character',
   hintLead: 'Faster from the keyboard:',
   hintHeading: 'heading',
   hintList: 'list',

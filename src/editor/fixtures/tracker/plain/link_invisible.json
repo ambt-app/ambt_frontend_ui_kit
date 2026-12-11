@@ -1,0 +1,30 @@
+{
+  "text": "см. https://example.com/‮gpj.exe и https://example.com/ok",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "см. https://example.com/‮gpj.exe и "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://example.com/ok"
+                }
+              }
+            ],
+            "text": "https://example.com/ok"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "см. https://example.com/‮gpj.exe и https://example.com/ok"
+}

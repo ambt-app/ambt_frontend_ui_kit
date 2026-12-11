@@ -83,7 +83,9 @@ describe('rich text blocks (core)', () => {
     expect(resolveRichTextLinkError('https://')).toBe('empty');
     expect(resolveRichTextLinkError('docs.taiga.team')).toBe('scheme');
     expect(resolveRichTextLinkError('ftp://x.dev')).toBe('scheme');
-    expect(resolveRichTextLinkError('https://x.dev/a b')).toBe('scheme');
+    expect(resolveRichTextLinkError('https://x.dev/a b')).toBe('invisible');
+    expect(resolveRichTextLinkError('https://example.com/\u202Egpj.exe')).toBe('invisible');
+    expect(resolveRichTextLinkError('https://example.com/a\u00A0b')).toBe('invisible');
     expect(resolveRichTextLinkError(`https://x.dev/${'a'.repeat(2048)}`)).toBe('length');
     expect(resolveRichTextLinkError(' https://docs.taiga.team/gateway ')).toBeNull();
   });

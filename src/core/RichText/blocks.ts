@@ -1,4 +1,4 @@
-import { isRichTextLinkHref, RICH_TEXT_LINK_MAX } from './schema';
+import { hasRichTextLinkInvisible, isRichTextLinkHref, RICH_TEXT_LINK_MAX } from './schema';
 
 /**
  * Панель K-23 и меню «/» K-24 (ADR-067, решение 7; WK-12, WK-13). Состав и
@@ -133,10 +133,11 @@ export const nextRichTextSlashIndex = (
 
 /**
  * Что не так с адресом ссылки (WK-12.19): пусто или начало схемы —
- * «Применить» погашена молча, без http(s) или длиннее 2048 — с текстом под
- * полем. `null` — можно применять.
+ * «Применить» погашена молча, без http(s), длиннее 2048 или с пробелом и
+ * невидимым символом в адресе (AMBT-460) — с текстом под полем. `null` —
+ * можно применять.
  */
-export type RichTextLinkError = 'empty' | 'scheme' | 'length';
+export type RichTextLinkError = 'empty' | 'scheme' | 'length' | 'invisible';
 
 export const resolveRichTextLinkError = (value: string): RichTextLinkError | null => {
   const href = value.trim();
@@ -146,6 +147,9 @@ export const resolveRichTextLinkError = (value: string): RichTextLinkError | nul
   }
   if (href.length > RICH_TEXT_LINK_MAX) {
     return 'length';
+  }
+  if (/^https?:\/\//.test(href) && hasRichTextLinkInvisible(href)) {
+    return 'invisible';
   }
   return isRichTextLinkHref(href) ? null : 'scheme';
 };

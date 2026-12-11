@@ -103,6 +103,7 @@ const consumer: Pick<
     linkRemove: 'Убрать ссылку',
     linkErrorScheme: 'Адрес должен начинаться с http:// или https://',
     linkErrorLength: 'Адрес длиннее 2048 знаков',
+    linkErrorInvisible: 'В адресе пробел или невидимый символ',
     hintLead: 'Быстрее с клавиатуры:',
     hintHeading: 'заголовок',
     hintList: 'список',
