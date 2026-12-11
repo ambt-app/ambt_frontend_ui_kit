@@ -85,6 +85,25 @@
   font-weight: 500;
 }
 
+/* Имя и бейдж «Гость» одной строкой (NF-33.4): многоточие ест имя. */
+.ambt-mention__line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+
+  > .ambt-mention__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > .ambt-badge {
+    flex: none;
+  }
+}
+
 /* Почта — моно 11.5, --sub, одной строкой с многоточием: длинный адрес не
  * должен раздвигать панель шире 340. */
 .ambt-mention__hint {

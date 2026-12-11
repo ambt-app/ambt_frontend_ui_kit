@@ -8,6 +8,7 @@ import {
   type SelectView,
 } from '../../core';
 import Avatar from '../Avatar/Avatar.vue';
+import Badge from '../Badge/Badge.vue';
 import { isRenderable } from './lib/slotContent';
 
 /**
@@ -157,7 +158,14 @@ const OptionLabel: FunctionalComponent<{ option: SelectOption }> = ({ option }) 
             aria-hidden="true"
           />
           <span :class="view.optionTextClassName">
-            <span :class="resolveSelectOptionLabelClassName(option)">
+            <!-- Бейдж «Гость» сразу за подписью (NF-33.4); без него разметка прежняя. -->
+            <span v-if="option.badge" :class="view.optionLineClassName">
+              <span :class="resolveSelectOptionLabelClassName(option)">
+                <OptionLabel :option="option" />
+              </span>
+              <Badge status="neutral">{{ option.badge }}</Badge>
+            </span>
+            <span v-else :class="resolveSelectOptionLabelClassName(option)">
               <OptionLabel :option="option" />
             </span>
             <!-- У строки пикера пояснение — описание пункта (`aria-describedby`). -->

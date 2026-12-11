@@ -46,6 +46,7 @@ import {
   trackSheetKeyboardInset,
 } from '../../core';
 import { Avatar } from '../Avatar';
+import { Badge } from '../Badge';
 import { PopoverPresentationContext } from '../Popover/lib/PopoverPresentationContext';
 import { useSheetControl } from '../shared/useSheetControl';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
@@ -869,15 +870,28 @@ export const Select: FC<SelectProps> = ({
                 />
               ) : null}
               <span className={view.optionTextClassName}>
-                <span className={resolveSelectOptionLabelClassName(option)}>
-                  {view.isPicker && option.keyLabel ? (
-                    <span className={view.optionKeyClassName}>
-                      {option.keyLabel}
-                      <span className={view.optionKeyGapClassName}> </span>
+                {(() => {
+                  const label = (
+                    <span className={resolveSelectOptionLabelClassName(option)}>
+                      {view.isPicker && option.keyLabel ? (
+                        <span className={view.optionKeyClassName}>
+                          {option.keyLabel}
+                          <span className={view.optionKeyGapClassName}> </span>
+                        </span>
+                      ) : null}
+                      {option.label}
                     </span>
-                  ) : null}
-                  {option.label}
-                </span>
+                  );
+                  // Бейдж «Гость» сразу за подписью (NF-33.4); без него разметка прежняя.
+                  return option.badge ? (
+                    <span className={view.optionLineClassName}>
+                      {label}
+                      <Badge status="neutral">{option.badge}</Badge>
+                    </span>
+                  ) : (
+                    label
+                  );
+                })()}
                 {option.hint ? (
                   <span
                     id={view.isPicker ? `${optionId}-hint` : undefined}

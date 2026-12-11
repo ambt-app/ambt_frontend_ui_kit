@@ -18,6 +18,8 @@ export const mentionSuggestClassNames = {
   optionActive: 'ambt-mention__option--active',
   text: 'ambt-mention__text',
   label: 'ambt-mention__label',
+  /** Имя и бейдж одной строкой (`MentionOption.badge`). */
+  line: 'ambt-mention__line',
   hint: 'ambt-mention__hint',
   /** «Никого не нашли…», «Список участников не загрузился…», загрузка. */
   status: 'ambt-mention__status',

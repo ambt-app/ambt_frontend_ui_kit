@@ -18,6 +18,8 @@ export const memberPickerClassNames = {
   optionAdded: 'ambt-member-picker__option--added',
   copy: 'ambt-member-picker__copy',
   name: 'ambt-member-picker__name',
+  /** Имя и бейдж одной строкой (`MemberCandidate.badge`). */
+  nameLine: 'ambt-member-picker__name-line',
   note: 'ambt-member-picker__note',
   noteMono: 'ambt-member-picker__note--mono',
   added: 'ambt-member-picker__added',
@@ -32,6 +34,10 @@ export const memberPickerClassNames = {
   rowGone: 'ambt-member-row--gone',
   rowCopy: 'ambt-member-row__copy',
   rowName: 'ambt-member-row__name',
+  rowNameLine: 'ambt-member-row__name-line',
+  /** Плашка со значком бейджа в углу — на 375 (`badgeMark`). */
+  rowAvatar: 'ambt-member-row__avatar',
+  rowMark: 'ambt-member-row__mark',
   rowNote: 'ambt-member-row__note',
   rowNoteMono: 'ambt-member-row__note--mono',
   rowRemove: 'ambt-member-row__remove',

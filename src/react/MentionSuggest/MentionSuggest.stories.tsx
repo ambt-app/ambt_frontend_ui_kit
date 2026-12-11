@@ -299,6 +299,22 @@ export const Photos: Story = {
   },
 };
 
+/** NF-33.4 (ADR-093, р. 7): гость с меткой «Гость» после имени; на 375 — тоже словом. */
+const GUEST_PEOPLE: MentionOption[] = [
+  {
+    value: 'g1',
+    label: 'А. Морозов',
+    hint: 'a.morozov@severstroy.ru',
+    initials: 'АМ',
+    badge: 'Гость',
+  },
+  { value: 'u4', label: 'М. Орлов', hint: 'm.orlov@taiga.team', initials: 'МО' },
+];
+
+export const Guest: Story = { args: { people: GUEST_PEOPLE } };
+
+export const GuestNarrow: Story = { args: { people: GUEST_PEOPLE, presentation: 'sheet' } };
+
 /** NF-07.5: на 375 подсказка над полем во всю ширину, строки 44. */
 export const Narrow: Story = { args: { presentation: 'sheet' } };
 

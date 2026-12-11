@@ -237,3 +237,30 @@ describe('Select picker rows in a sheet (vue)', () => {
     );
   });
 });
+
+// NF-33.4 (ADR-093, р. 7): метка «Гость» — Badge neutral сразу за подписью, как в React.
+describe('Select option badge (vue)', () => {
+  it('puts a neutral badge right after the label and leaves other rows as they were', () => {
+    mount(Select, {
+      props: {
+        embedded: true,
+        'aria-label': 'Исполнитель',
+        optionStyle: 'picker',
+        options: [
+          { value: 'am', label: 'А. Морозов', initials: 'АМ', badge: 'Гость', meta: 'текущий' },
+          { value: 'kk', label: 'К. Кузнецова', initials: 'КК' },
+        ],
+      },
+      attachTo: document.body,
+    });
+
+    const guest = optionOf('am');
+    const line = guest.querySelector(`.${selectClassNames.optionLine}`) as HTMLElement;
+    expect(line.firstElementChild?.classList).toContain(selectClassNames.optionLabel);
+    expect(line.lastElementChild?.className).toContain('ambt-badge--neutral');
+    expect(line.lastElementChild?.textContent?.trim()).toBe('Гость');
+    expect(guest.querySelector(`.${selectClassNames.optionMeta}`)?.parentElement).toBe(guest);
+    expect(optionOf('kk').querySelector(`.${selectClassNames.optionLine}`)).toBeNull();
+    expect(optionOf('kk').querySelector('.ambt-badge')).toBeNull();
+  });
+});

@@ -135,6 +135,37 @@ export const BoardPhotos: Story = {
   },
 };
 
+/** NF-33.4 (ADR-093, р. 7): гости с меткой «Гость» после имени — словом и на 375. */
+const GUEST_CANDIDATES: MemberCandidate[] = [
+  ...BOARD_CANDIDATES.slice(0, 3),
+  {
+    kind: 'user',
+    id: 'g-am',
+    name: 'А. Морозов',
+    note: 'a.morozov@severstroy.ru',
+    added: true,
+    badge: 'Гость',
+  },
+  ...BOARD_CANDIDATES.slice(3, 5),
+  { kind: 'user', id: 'g-iz', name: 'И. Зайцев', note: 'i.zaitsev@severstroy.ru', badge: 'Гость' },
+  ...BOARD_CANDIDATES.slice(5),
+];
+
+export const BoardGuests: Story = {
+  args: { open: true, grouped: true, roles: BOARD_ROLES, candidates: GUEST_CANDIDATES },
+};
+
+export const BoardGuestsNarrow: Story = {
+  args: {
+    open: true,
+    grouped: true,
+    roles: BOARD_ROLES,
+    candidates: GUEST_CANDIDATES,
+    width: 343,
+    presentation: 'sheet',
+  },
+};
+
 /** Справочник отвечает — «Загрузка…». */
 export const Loading: Story = {
   args: { open: true, grouped: true, loading: true, candidates: [] },
@@ -158,10 +189,12 @@ const Rows = ({
   narrow,
   readOnly,
   photos = false,
+  guest = false,
 }: {
   narrow: boolean;
   readOnly: boolean;
   photos?: boolean;
+  guest?: boolean;
 }) => {
   const presentation = narrow ? 'sheet' : 'panel';
   const remove = (name: string) => ({
@@ -196,6 +229,22 @@ const Rows = ({
         onRoleChange={() => undefined}
         {...remove('Е. Васильева')}
       />
+      {guest ? (
+        <MemberRow
+          presentation={presentation}
+          readOnly={readOnly}
+          kind="user"
+          name="А. Морозов"
+          badge="Гость"
+          badgeMark="Г"
+          note="a.morozov@severstroy.ru"
+          roleValue="editor"
+          roles={BOARD_ROLES}
+          roleLabel="Роль: А. Морозов"
+          onRoleChange={() => undefined}
+          {...remove('А. Морозов')}
+        />
+      ) : null}
       <MemberRow
         presentation={presentation}
         readOnly={readOnly}
@@ -239,6 +288,18 @@ export const MemberRowsNarrow: StoryObj<typeof Rows> = {
 export const MemberRowsReadOnly: StoryObj<typeof Rows> = {
   render: (args) => <Rows {...args} />,
   args: { narrow: false, readOnly: true },
+};
+
+/** NF-33.4 (ADR-093, р. 7): строка гостя — метка «Гость» после имени. */
+export const MemberRowsGuest: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: false, readOnly: false, guest: true },
+};
+
+/** NF-33.4 · 375 (р. 12): метка свёрнута до значка «Г» у плашки, имя не переносится. */
+export const MemberRowsGuestNarrow: StoryObj<typeof Rows> = {
+  render: (args) => <Rows {...args} />,
+  args: { narrow: true, readOnly: false, guest: true },
 };
 
 /** AMBT-481: строки с фото (28); битая ссылка — инициалы. */

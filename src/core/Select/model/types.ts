@@ -100,6 +100,14 @@ export interface SelectOption {
    * Инициалы, пояснение и мета остаются своей гарнитурой.
    */
   mono?: boolean;
+  /**
+   * Бейдж сразу после подписи — Badge neutral кита: метка «Гость» у человека
+   * (ADR-093 р. 7, NF-33.4). Текст даёт потребитель из i18n; он входит в имя
+   * пункта. Подпись с бейджем — одной строкой, многоточие ест подпись, а не
+   * бейдж. В закрытом поле не рисуется. Не путать с `renderOptionBadge`: тот —
+   * значок справа, перед метой.
+   */
+  badge?: string;
 }
 
 /** Прямоугольник поля-якоря в координатах вьюпорта (`getBoundingClientRect`). */
@@ -281,6 +289,8 @@ export interface SelectView {
   optionMarkClassName: string;
   optionMetaClassName: string;
   optionBadgeClassName: string;
+  /** Строка «подпись + бейдж» (`SelectOption.badge`). */
+  optionLineClassName: string;
   /** Слот иконки 16 строки пикера. */
   optionIconClassName: string;
   /** Ключ задачи строки пикера. */
