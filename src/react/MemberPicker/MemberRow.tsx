@@ -1,6 +1,7 @@
 import { CloseIcon } from '@ambt-app/icons/react';
 import type { FC } from 'react';
 import { memberPickerClassNames as cls } from '../../core';
+import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Select } from '../Select';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
@@ -19,6 +20,8 @@ export const MemberRow: FC<MemberRowProps> = ({
   note,
   initials,
   avatarSrc,
+  badge,
+  badgeMark,
   gone = false,
   resolving = false,
   roleValue,
@@ -37,6 +40,12 @@ export const MemberRow: FC<MemberRowProps> = ({
   const sheet = useSheetPresentation(presentation) === 'sheet';
   const removeText = labels?.remove ?? 'Remove';
   const roleText = roles?.find((option) => option.value === roleValue)?.label ?? '';
+  // На 375 бейдж сворачивается до значка у плашки (ADR-093 р. 12, NF-33.4):
+  // словом он перенёс бы имя — рядом роль и крестик.
+  const showMark = Boolean(badge && badgeMark && sheet);
+  const avatar = (
+    <MemberBadge kind={kind} name={name} initials={initials} src={avatarSrc} gone={gone} />
+  );
 
   return (
     <li
@@ -45,9 +54,26 @@ export const MemberRow: FC<MemberRowProps> = ({
         .filter(Boolean)
         .join(' ')}
     >
-      <MemberBadge kind={kind} name={name} initials={initials} src={avatarSrc} gone={gone} />
+      {showMark ? (
+        <span className={cls.rowAvatar}>
+          {avatar}
+          {/* Значок несёт полное слово именем и подсказкой: буква одна ничего не скажет. */}
+          <span role="img" aria-label={badge} title={badge} className={cls.rowMark}>
+            {badgeMark}
+          </span>
+        </span>
+      ) : (
+        avatar
+      )}
       <span className={cls.rowCopy}>
-        <span className={cls.rowName}>{name}</span>
+        {badge && !showMark ? (
+          <span className={cls.rowNameLine}>
+            <span className={cls.rowName}>{name}</span>
+            <Badge status="neutral">{badge}</Badge>
+          </span>
+        ) : (
+          <span className={cls.rowName}>{name}</span>
+        )}
         {note ? (
           <span
             className={kind === 'user' && !gone ? `${cls.rowNote} ${cls.rowNoteMono}` : cls.rowNote}

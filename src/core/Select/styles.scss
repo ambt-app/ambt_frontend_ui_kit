@@ -292,6 +292,23 @@
   font-family: var(--fm);
 }
 
+/* Подпись и бейдж «Гость» одной строкой (SelectOption.badge, NF-33.4):
+ * многоточие ест подпись, Badge neutral кита остаётся целым. */
+.ambt-select__option-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+
+  > .ambt-select__option-label {
+    min-width: 0;
+  }
+
+  > .ambt-badge {
+    flex: none;
+  }
+}
+
 .ambt-select__option-hint {
   display: block;
   margin-top: 1px;

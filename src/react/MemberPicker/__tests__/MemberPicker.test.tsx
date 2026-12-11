@@ -445,6 +445,86 @@ describe('MemberRow (WK-28, NF-31.2)', () => {
   });
 });
 
+// NF-33.4 (ADR-093, р. 7, 12): метка «Гость» — Badge neutral после имени; в строке
+// на 375 — значок «Г» у плашки, в выдаче пикера — словом и на 375.
+describe('MemberPicker and MemberRow — guest badge', () => {
+  const GUEST: MemberCandidate = {
+    kind: 'user',
+    id: 'g1',
+    name: 'А. Морозов',
+    note: 'a.morozov@severstroy.ru',
+    badge: 'Гость',
+  };
+
+  it.each(['panel', 'sheet'] as const)(
+    'shows the badge after a candidate name (%s)',
+    async (presentation) => {
+      render(
+        <MemberPicker
+          open
+          presentation={presentation}
+          candidates={[GUEST, CANDIDATES[0] as MemberCandidate]}
+          onPick={vi.fn()}
+          labels={LABELS}
+        />,
+      );
+      const guest = screen.getByRole('option', { name: /А. Морозов/ });
+      expect(guest).toHaveAccessibleName(expect.stringContaining('Гость'));
+      const line = guest.querySelector(`.${memberPickerClassNames.nameLine}`) as HTMLElement;
+      expect(line.firstElementChild).toHaveClass(memberPickerClassNames.name);
+      expect(line.lastElementChild).toHaveClass('ambt-badge', 'ambt-badge--neutral');
+      expect(line.lastElementChild).toHaveTextContent('Гость');
+      expect(
+        screen.getByRole('option', { name: /Д. Соколова/ }).querySelector('.ambt-badge'),
+      ).toBeNull();
+    },
+  );
+
+  it('shows the badge as a word in a row on the desktop', () => {
+    render(
+      <ul>
+        <MemberRow presentation="panel" kind="user" name="А. Морозов" badge="Гость" badgeMark="Г" />
+      </ul>,
+    );
+    const row = screen.getByRole('listitem');
+    const line = row.querySelector(`.${memberPickerClassNames.rowNameLine}`) as HTMLElement;
+    expect(line.firstElementChild).toHaveClass(memberPickerClassNames.rowName);
+    expect(line.lastElementChild).toHaveClass('ambt-badge', 'ambt-badge--neutral');
+    expect(row.querySelector(`.${memberPickerClassNames.rowMark}`)).toBeNull();
+  });
+
+  it('folds the badge into a mark at the plate on 375', () => {
+    render(
+      <ul>
+        <MemberRow presentation="sheet" kind="user" name="А. Морозов" badge="Гость" badgeMark="Г" />
+      </ul>,
+    );
+    const row = screen.getByRole('listitem');
+    expect(row.querySelector('.ambt-badge')).toBeNull();
+    const mark = screen.getByRole('img', { name: 'Гость' });
+    expect(mark).toHaveClass(memberPickerClassNames.rowMark);
+    expect(mark).toHaveTextContent('Г');
+    expect(mark).toHaveAttribute('title', 'Гость');
+    expect(mark.parentElement).toHaveClass(memberPickerClassNames.rowAvatar);
+    expect(mark.previousElementSibling).toHaveClass(memberPickerClassNames.badge);
+  });
+
+  it('keeps the word on 375 without a mark letter and draws nothing without a badge', () => {
+    render(
+      <ul>
+        <MemberRow presentation="sheet" kind="user" name="А. Морозов" badge="Гость" />
+        <MemberRow presentation="sheet" kind="user" name="Т. Алиев" badgeMark="Г" />
+      </ul>,
+    );
+    const [guest, member] = screen.getAllByRole('listitem');
+    expect(guest?.querySelector('.ambt-badge--neutral')).toHaveTextContent('Гость');
+    expect(screen.queryByRole('img', { name: 'Гость' })).toBeNull();
+    expect(member?.querySelector('.ambt-badge')).toBeNull();
+    expect(member?.querySelector(`.${memberPickerClassNames.rowAvatar}`)).toBeNull();
+    expect(member?.querySelector(`.${memberPickerClassNames.rowNameLine}`)).toBeNull();
+  });
+});
+
 // AMBT-481: плашка человека — кит-Avatar; фото по avatarSrc, инициалы — откат.
 describe('MemberBadge — Avatar with a photo', () => {
   it('shows a candidate photo at 24 and keeps the department icon', async () => {

@@ -246,6 +246,7 @@ export const resolveSelectView = ({
     optionMarkClassName: selectClassNames.optionMark,
     optionMetaClassName: selectClassNames.optionMeta,
     optionBadgeClassName: selectClassNames.optionBadge,
+    optionLineClassName: selectClassNames.optionLine,
     optionIconClassName: selectClassNames.optionIcon,
     optionKeyClassName: selectClassNames.optionKey,
     optionKeyGapClassName: selectClassNames.optionKeyGap,

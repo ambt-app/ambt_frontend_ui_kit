@@ -368,6 +368,35 @@ export const EmbeddedPhotos: Story = {
   ),
 };
 
+/** NF-33.4 (ADR-093, р. 7): пикер исполнителя — метка «Гость» сразу за именем. */
+export const EmbeddedGuest: Story = {
+  name: 'Embedded Guest',
+  render: () => (
+    <div style={popoverSurface}>
+      <Select
+        embedded
+        aria-label="Исполнитель"
+        placeholder="Поиск участника"
+        optionStyle="picker"
+        options={[
+          { value: 'none', label: 'Не назначен', tone: 'muted' },
+          {
+            value: 'am',
+            label: 'А. Морозов',
+            initials: 'АМ',
+            avatarSrc: PHOTO,
+            badge: 'Гость',
+            meta: 'текущий',
+          },
+          { value: 'kk', label: 'К. Кузнецова', initials: 'КК' },
+          { value: 'mo', label: 'М. Орлов', initials: 'МО' },
+        ]}
+        defaultValue="am"
+      />
+    </div>
+  ),
+};
+
 /** Встроенный список без совпадений — emptyText (прототип :1157). */
 export const EmbeddedEmpty: Story = {
   name: 'Embedded Empty',
