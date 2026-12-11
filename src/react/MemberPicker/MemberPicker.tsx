@@ -8,6 +8,7 @@ import {
   nextMemberOption,
 } from '../../core';
 import { Avatar } from '../Avatar';
+import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Select } from '../Select';
@@ -253,7 +254,15 @@ export const MemberPicker: FC<MemberPickerProps> = ({
           size={24}
         />
         <span className={cls.copy}>
-          <span className={cls.name}>{candidate.name}</span>
+          {candidate.badge ? (
+            // Бейдж «Гость» после имени (NF-33.4): в выдаче — словом и на 375.
+            <span className={cls.nameLine}>
+              <span className={cls.name}>{candidate.name}</span>
+              <Badge status="neutral">{candidate.badge}</Badge>
+            </span>
+          ) : (
+            <span className={cls.name}>{candidate.name}</span>
+          )}
           {candidate.note ? (
             <span className={candidate.kind === 'user' ? `${cls.note} ${cls.noteMono}` : cls.note}>
               {candidate.note}

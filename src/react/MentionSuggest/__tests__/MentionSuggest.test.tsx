@@ -116,6 +116,31 @@ describe('MentionSuggest (react)', () => {
     expect(without?.querySelector('img')).toBeNull();
   });
 
+  // NF-33.4 (ADR-093, р. 7): метка «Гость» — Badge neutral сразу за именем, словом и на 375.
+  it('puts a guest badge right after the name', async () => {
+    const user = userEvent.setup();
+    render(
+      <Composer
+        options={[
+          { value: 'am', label: 'А. Морозов', hint: 'a.morozov@severstroy.ru', badge: 'Гость' },
+          PEOPLE[0] as MentionOption,
+        ]}
+      />,
+    );
+
+    await typeMention(user);
+
+    const [guest, member] = screen.getAllByRole('option');
+    expect(guest).toHaveAccessibleName(expect.stringContaining('Гость'));
+    const line = guest?.querySelector(`.${mentionSuggestClassNames.line}`) as HTMLElement;
+    expect(line.firstElementChild).toHaveClass(mentionSuggestClassNames.label);
+    expect(line.firstElementChild).toHaveTextContent('А. Морозов');
+    expect(line.lastElementChild).toHaveClass('ambt-badge', 'ambt-badge--neutral');
+    expect(line.nextElementSibling).toHaveClass(mentionSuggestClassNames.hint);
+    expect(member?.querySelector(`.${mentionSuggestClassNames.line}`)).toBeNull();
+    expect(member?.querySelector('.ambt-badge')).toBeNull();
+  });
+
   // APG: фокус в поле, активную строку называет `aria-activedescendant`.
   it('keeps the focus in the field and points it at the active row', async () => {
     const user = userEvent.setup();

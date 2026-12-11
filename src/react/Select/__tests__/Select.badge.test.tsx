@@ -34,3 +34,37 @@ describe('Select — renderOptionBadge', () => {
     ).toBeNull();
   });
 });
+
+// NF-33.4 (ADR-093, р. 7): метка «Гость» — Badge neutral сразу за подписью.
+describe('Select — option.badge', () => {
+  const PEOPLE = [
+    { value: 'none', label: 'Не назначен', tone: 'muted' as const },
+    { value: 'am', label: 'А. Морозов', initials: 'АМ', badge: 'Гость', meta: 'текущий' },
+    { value: 'kk', label: 'К. Кузнецова', initials: 'КК' },
+  ];
+
+  it('puts a neutral badge right after the label, inside the option name', async () => {
+    render(
+      <Select label="Исполнитель" presentation="panel" optionStyle="picker" options={PEOPLE} />,
+    );
+    await userEvent.setup().click(screen.getByRole('combobox', { name: 'Исполнитель' }));
+    const guest = screen.getByRole('option', { name: /А. Морозов/ });
+    expect(guest).toHaveAccessibleName(expect.stringContaining('Гость'));
+    const line = guest.querySelector(`.${selectClassNames.optionLine}`) as HTMLElement;
+    expect(line.firstElementChild).toHaveClass(selectClassNames.optionLabel);
+    expect(line.lastElementChild).toHaveClass('ambt-badge', 'ambt-badge--neutral');
+    expect(line.lastElementChild).toHaveTextContent('Гость');
+    // Мета «текущий» — по-прежнему справа, вне строки подписи.
+    expect(guest.querySelector(`.${selectClassNames.optionMeta}`)?.parentElement).toBe(guest);
+    const plain = screen.getByRole('option', { name: 'К. Кузнецова' });
+    expect(plain.querySelector(`.${selectClassNames.optionLine}`)).toBeNull();
+    expect(plain.querySelector('.ambt-badge')).toBeNull();
+  });
+
+  it('keeps the badge in the 375 sheet', async () => {
+    render(<Select label="Исполнитель" presentation="sheet" options={PEOPLE} />);
+    await userEvent.setup().click(screen.getByRole('combobox', { name: 'Исполнитель' }));
+    const guest = screen.getByRole('option', { name: /А. Морозов/ });
+    expect(guest.querySelector('.ambt-badge--neutral')).toHaveTextContent('Гость');
+  });
+});

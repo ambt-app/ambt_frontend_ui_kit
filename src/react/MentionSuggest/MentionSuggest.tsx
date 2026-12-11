@@ -35,6 +35,7 @@ import {
   splitMentionMatch,
 } from '../../core';
 import { Avatar } from '../Avatar';
+import { Badge } from '../Badge';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import type { MentionSuggestProps, MentionVirtualAnchor } from './model/types';
 
@@ -466,19 +467,32 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
                     </Avatar>
                   )}
                   <span className={optionView.textClassName}>
-                    <span className={optionView.labelClassName}>
-                      {parts ? (
-                        <>
-                          {parts.before}
-                          {parts.match ? (
-                            <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
-                          ) : null}
-                          {parts.after}
-                        </>
+                    {(() => {
+                      const label = (
+                        <span className={optionView.labelClassName}>
+                          {parts ? (
+                            <>
+                              {parts.before}
+                              {parts.match ? (
+                                <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
+                              ) : null}
+                              {parts.after}
+                            </>
+                          ) : (
+                            option.label
+                          )}
+                        </span>
+                      );
+                      // Бейдж «Гость» сразу за именем (NF-33.4); без него разметка прежняя.
+                      return option.badge ? (
+                        <span className={mentionSuggestClassNames.line}>
+                          {label}
+                          <Badge status="neutral">{option.badge}</Badge>
+                        </span>
                       ) : (
-                        option.label
-                      )}
-                    </span>
+                        label
+                      );
+                    })()}
                     {optionView.showHint ? (
                       <span className={optionView.hintClassName}>{option.hint}</span>
                     ) : null}

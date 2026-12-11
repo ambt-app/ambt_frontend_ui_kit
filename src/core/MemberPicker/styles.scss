@@ -118,6 +118,25 @@
   font-weight: 500;
 }
 
+/* Имя и бейдж «Гость» одной строкой (NF-33.4): многоточие ест имя, бейдж
+ * Badge neutral кита остаётся целым. */
+.ambt-member-picker__name-line,
+.ambt-member-row__name-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+
+  > .ambt-badge {
+    flex: none;
+  }
+}
+
+.ambt-member-picker__name-line > .ambt-member-picker__name,
+.ambt-member-row__name-line > .ambt-member-row__name {
+  min-width: 0;
+}
+
 .ambt-member-picker__note {
   color: var(--sub);
   font-size: 12px;
@@ -280,6 +299,34 @@
   .ambt-member-row__note {
     white-space: normal;
   }
+}
+
+/* На 375 бейдж сворачивается до значка в углу плашки (ADR-093 р. 12,
+ * NF-33.4): 14, круг --s2 с рамкой и обводкой фона, буква моно 8 --sub. */
+.ambt-member-row__avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.ambt-member-row__mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rr);
+  background: var(--s2);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .ambt-member-row--sheet {
