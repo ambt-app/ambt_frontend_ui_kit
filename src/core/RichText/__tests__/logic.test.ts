@@ -19,4 +19,18 @@ describe('rich text logic', () => {
     });
     expect(resolveRichTextView({ editable: false, invalid: false }).editable).toBe(false);
   });
+
+  // K-64: строка набора чата — те же стили текста, что у трекера, плюс свой рост поля.
+  it('gives the chat profile the tracker text and its own field class', () => {
+    const { rootClassName } = resolveRichTextView({
+      editable: true,
+      invalid: false,
+      profile: 'chat',
+    });
+
+    expect(rootClassName).toBe('ambt-rich-text ambt-rich-text--tracker ambt-rich-text--chat');
+    expect(
+      resolveRichTextView({ editable: true, invalid: false, profile: 'tracker' }).rootClassName,
+    ).not.toContain('--chat');
+  });
 });

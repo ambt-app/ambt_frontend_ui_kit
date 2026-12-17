@@ -1,4 +1,5 @@
 import { Banner, MentionSuggest, type MentionSuggestHandle } from '@ambt-app/ui-kit/react';
+import type { EditorState } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import {
   type ChangeEvent,
@@ -51,6 +52,7 @@ import { LinkDialog } from './link/LinkDialog';
 import type { RichTextEditorProps } from './model/types';
 import { SlashMenu } from './slash/SlashMenu';
 import { CellMenu } from './table/CellMenu';
+import { SelectionToolbar } from './toolbar/SelectionToolbar';
 import { ShortcutsHint } from './toolbar/ShortcutsHint';
 import { Toolbar } from './toolbar/Toolbar';
 import { useKeyboardInset } from './useKeyboardInset';
@@ -76,6 +78,19 @@ const splitDroppedFiles = (
     (canUpload && isRichTextImageFile(file) ? images : others).push(file);
   }
   return { images, others };
+};
+
+/** Блоки, где ↵ остаётся переносом даже в чате: пункт списка и блок кода (отправка — ⌘/Ctrl+↵). */
+const KEEPS_ENTER = new Set(['listItem', 'taskItem', 'codeBlock']);
+
+const enterBelongsToBlock = (state: EditorState): boolean => {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if (KEEPS_ENTER.has($from.node(depth).type.name)) {
+      return true;
+    }
+  }
+  return false;
 };
 
 type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command'>;
@@ -105,6 +120,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   profile: profileProp = 'wiki',
   textStyleMenu = true,
   onSubmit,
+  helpOpen = false,
+  onHelp,
   onTextLength,
   onChange,
   errorTitle = 'Could not open the document',
@@ -165,7 +182,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
    * окна раскладки, с выехавшей клавиатурой уходит под неё, и панель над
    * клавиатурой его не задевает.
    */
-  const docked = view.editable && compact && focused && keyboard > 0;
+  // Чат (K-64): панель 375 стоит в нижнем блоке потребителя всегда (CH-4.10.9), над
+  // клавиатурой её не стыкуют.
+  const chat = profile === 'chat';
+  const docked = view.editable && compact && !chat && focused && keyboard > 0;
   /** Высота сокращённой панели над клавиатурой; без стыковки — 0. */
   const dockBottom = docked ? COMPACT_TOOLBAR : 0;
   const fileInput = useRef<HTMLInputElement>(null);
@@ -174,9 +194,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const uploadControllers = useRef(new Map<string, AbortController>());
   // Картинки грузятся только с компьютера (WK-12.10): на 375 выбора нет — и в
   // вики, и в полях трекера (ADR-090, решение 7).
-  const canUpload = uploadImage !== undefined && !compact;
-  const attachFile = onAttachFile;
-  const dropFiles = onDropFiles;
+  // В чате картинок и файлов в тексте нет: вложения — скрепкой потребителя.
+  const canUpload = uploadImage !== undefined && !compact && !chat;
+  const attachFile = chat ? undefined : onAttachFile;
+  const dropFiles = chat ? undefined : onDropFiles;
   const onInsertImage = canUpload ? () => fileInput.current?.click() : undefined;
   const uploadSeq = useRef(0);
   /** Узел места загрузки: декорация ProseMirror, React рисует в него порталом. */
@@ -203,6 +224,10 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onMentionQuery,
     onPageQuery,
     onSubmit,
+    onHelp,
+    helpOpen,
+    chat,
+    suggestOpen: false,
     onTextLength,
     invalid,
     slash,
@@ -224,6 +249,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     onMentionQuery,
     onPageQuery,
     onSubmit,
+    onHelp,
+    helpOpen,
+    chat,
+    // Открытая подсказка забирает ↵ и Esc себе: плагины TipTap идут после свойств редактора.
+    suggestOpen: mention !== null || page !== null || slash !== null,
     onTextLength,
     invalid,
     slash,
@@ -418,11 +448,52 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         }
         return true;
       },
-      handleKeyDown: (_view, event) => {
+      handleKeyDown: (view, event) => {
+        const {
+          onSubmit: submit,
+          onHelp: help,
+          helpOpen: helpShown,
+          chat: isChat,
+        } = latest.current;
+        if (isChat) {
+          // ⌘/ · Ctrl+/ — справка по форматированию; Esc закрывает открытую (CH-4.10.17).
+          if (
+            help &&
+            (event.metaKey || event.ctrlKey) &&
+            !event.altKey &&
+            (event.key === '/' || event.code === 'Slash')
+          ) {
+            event.preventDefault();
+            help(!helpShown);
+            return true;
+          }
+          if (help && helpShown && event.key === 'Escape' && !latest.current.suggestOpen) {
+            event.preventDefault();
+            help(false);
+            return true;
+          }
+          // ↵ отправляет, ⇧↵ — новая строка (CH-4.10.5). Выбор в открытой подсказке, ввод
+          // через IME, список и блок кода остаются за собой.
+          if (
+            submit &&
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.isComposing &&
+            event.keyCode !== 229 &&
+            !latest.current.suggestOpen &&
+            !enterBelongsToBlock(view.state)
+          ) {
+            event.preventDefault();
+            submit();
+            return true;
+          }
+        }
         // ⌘/Ctrl+↵ — отправка у потребителя, а не перенос строки (TipTap
         // ставит `hardBreak` на Mod-Enter). Свойства редактора идут раньше
         // плагинов, поэтому и при открытой подсказке.
-        const { onSubmit: submit } = latest.current;
         if (submit && (event.metaKey || event.ctrlKey) && event.key === 'Enter') {
           event.preventDefault();
           submit();
@@ -690,8 +761,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         onInsertImage={onInsertImage}
         onAttachFile={attachFile}
         textStyleMenu={textStyleMenu}
+        chat={chat}
+        help={chat && onHelp ? { open: helpOpen, onToggle: () => onHelp(!helpOpen) } : undefined}
       />
     ) : null;
+  // Чат от 768: панель всплывает над выделением, а не стоит над полем (CH-4.10.6).
+  const bubble = chat && !compact;
 
   return (
     <RichTextContext.Provider value={context}>
@@ -720,7 +795,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         ) : null}
         {/* Одна обёртка на оба места сокращённой панели: при стыковке меняется
             только класс, панель не перемонтируется и не теряет свои меню. */}
-        {toolbar ? (
+        {toolbar && editor && bubble ? (
+          <SelectionToolbar editor={editor} focused={focused}>
+            {toolbar}
+          </SelectionToolbar>
+        ) : null}
+        {toolbar && !bubble ? (
           <div
             className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
             style={docked ? { bottom: keyboard } : undefined}
@@ -728,7 +808,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             {toolbar}
           </div>
         ) : null}
-        {toolbar && !compact && shortcutsHint ? (
+        {toolbar && !compact && !chat && shortcutsHint ? (
           <ShortcutsHint labels={labels} onHide={onHideShortcutsHint} />
         ) : null}
         <EditorContent editor={editor} />

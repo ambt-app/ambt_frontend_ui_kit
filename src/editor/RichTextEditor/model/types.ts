@@ -102,6 +102,8 @@ export interface RichTextLabels {
   /** Панель K-23: имя `toolbar`, стиль текста, кнопки. */
   toolbar: string;
   textStyle: string;
+  /** «?» в конце панели chat (K-64): справка по форматированию и её сочетание. */
+  formattingHelp: string;
   textStyles: Record<RichTextTextStyle, string>;
   actions: Record<RichTextToolbarAction, string>;
   /** Меню «/» K-24: заголовок, блоки, пустая выдача. */
@@ -171,12 +173,14 @@ export interface RichTextEditorProps
   /**
    * Селект «Стиль текста» в панели. `false` — без него (поле «Описание» в «Новой
    * задаче», ширина 486, TW-13.39…13.43): заголовки — через «/» и `#`. По
-   * умолчанию `true`; на 375 селекта нет и так.
+   * умолчанию `true`; на 375 селекта нет и так; в профиле `chat` его нет вовсе.
    */
   textStyleMenu?: boolean;
   /**
    * ⌘/Ctrl+↵ — «Сохранить» или «Отправить» у потребителя (TW-14.90…14.97,
-   * NF-07.45). Без него ⌘/Ctrl+↵ — перенос строки, как прежде.
+   * NF-07.45). Без него ⌘/Ctrl+↵ — перенос строки, как прежде. В профиле `chat`
+   * (K-64, CH-4.10.5) отправляет и простой ↵; ⇧↵ — новая строка. В списке и блоке кода
+   * ↵ остаётся переносом, отправка — ⌘/Ctrl+↵; при открытой подсказке ↵ выбирает пункт.
    */
   onSubmit?: () => void;
   /**
@@ -200,6 +204,14 @@ export interface RichTextEditorProps
   resolveTask?: (key: string) => RichTextTask | null;
   /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */
   resolvePage?: (number: string) => RichTextPage | null;
+  /**
+   * Справка по форматированию, профиль `chat` (K-64): «?» в конце панели и ⌘/ · Ctrl+/ из
+   * поля просят её открыть или закрыть — `onHelp(!helpOpen)`, Esc при открытой — `onHelp(false)`.
+   * Саму справку (`ChatFmtHelp`) рисует потребитель: что набрать и что получится. Без `onHelp`
+   * «?» и сочетания нет.
+   */
+  helpOpen?: boolean;
+  onHelp?: (open: boolean) => void;
   /** Сводка сообщения чата по id (узел `messageRef`, K-63); `null` — токен текстом. */
   resolveMessage?: (id: string) => RichTextMessage | null;
   /**

@@ -20,6 +20,7 @@ export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
   placeholder: 'Type “/” to choose a block',
   toolbar: 'Text formatting',
   textStyle: 'Text style',
+  formattingHelp: 'Formatting help · ⌘/',
   textStyles: {
     paragraph: 'Paragraph',
     heading1: 'Heading 1',

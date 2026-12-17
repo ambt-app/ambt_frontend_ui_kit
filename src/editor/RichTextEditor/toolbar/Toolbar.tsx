@@ -20,6 +20,8 @@ import { type ComponentType, Fragment, type KeyboardEvent, useRef, useState } fr
 import {
   RICH_TEXT_TEXT_STYLES,
   RICH_TEXT_TOOLBAR_GROUPS,
+  RICH_TEXT_TOOLBAR_GROUPS_CHAT,
+  RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT,
   RICH_TEXT_TOOLBAR_GROUPS_COMPACT,
   type RichTextToolbarAction,
   richTextClassNames,
@@ -65,6 +67,13 @@ export interface ToolbarProps {
   onAttachFile?: () => void;
   /** Селект «Стиль текста»; `false` — без него (узкое поле «Новой задачи», TW-13.39). */
   textStyleMenu?: boolean;
+  /**
+   * Профиль `chat` (K-64, `WikiToolbar chat="1"`): Ж, К, З, код | ссылка | цитата, списки,
+   * без стиля текста, чек-листа, таблицы, картинки и файла.
+   */
+  chat?: boolean;
+  /** «?» в конце панели chat: справка по форматированию (CH-4.10.17); нет — нет и кнопки. */
+  help?: { open: boolean; onToggle: () => void };
 }
 
 /**
@@ -82,9 +91,11 @@ export const Toolbar = ({
   onInsertImage,
   onAttachFile,
   textStyleMenu = true,
+  chat = false,
+  help,
 }: ToolbarProps) => {
-  // На 375 селекта нет и так: заголовки — через «/» и `#`.
-  const styleMenu = textStyleMenu && !compact;
+  // На 375 селекта нет и так: заголовки — через «/» и `#`; в чате его нет вовсе.
+  const styleMenu = textStyleMenu && !compact && !chat;
   const [styleAnchor, setStyleAnchor] = useState<HTMLElement | null>(null);
   const [stop, setStop] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -111,9 +122,17 @@ export const Toolbar = ({
   const available = (action: RichTextToolbarAction): boolean =>
     (action !== 'image' || onInsertImage !== undefined) &&
     (action !== 'file' || onAttachFile !== undefined);
-  const groups = (compact ? RICH_TEXT_TOOLBAR_GROUPS_COMPACT : RICH_TEXT_TOOLBAR_GROUPS)
-    .map((group) => group.filter(available))
-    .filter((group) => group.length > 0);
+  const source: readonly (readonly RichTextToolbarAction[])[] = chat
+    ? compact
+      ? RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT
+      : RICH_TEXT_TOOLBAR_GROUPS_CHAT
+    : compact
+      ? RICH_TEXT_TOOLBAR_GROUPS_COMPACT
+      : RICH_TEXT_TOOLBAR_GROUPS;
+  const groups = source.map((group) => group.filter(available)).filter((group) => group.length > 0);
+  // 375 с «?»: без разделителей — восемь целей по 44 как раз влезают (CH-4.10.20).
+  const separators = !(chat && compact && help);
+  const helpTool = chat && help !== undefined;
 
   const enabled = (action: RichTextToolbarAction): boolean => {
     if (action === 'link') {
@@ -175,7 +194,8 @@ export const Toolbar = ({
   let index = styleMenu ? 1 : 0;
   // Остановка Tab — всегда на одной из кнопок: панель могла сократиться (375),
   // а запомненная кнопка — пропасть.
-  const count = (styleMenu ? 1 : 0) + groups.reduce((sum, group) => sum + group.length, 0);
+  const count =
+    (styleMenu ? 1 : 0) + groups.reduce((sum, group) => sum + group.length, 0) + (helpTool ? 1 : 0);
   const current = Math.min(stop, count - 1);
   const tabIndex = (at: number): 0 | -1 => (at === current ? 0 : -1);
 
@@ -212,7 +232,7 @@ export const Toolbar = ({
       ) : null}
       {groups.map((group, groupIndex) => (
         <Fragment key={group.join()}>
-          {groupIndex > 0 ? (
+          {groupIndex > 0 && separators ? (
             <span aria-hidden="true" className={richTextClassNames.toolSeparator} />
           ) : null}
           {group.map((action) => {
@@ -252,6 +272,27 @@ export const Toolbar = ({
           })}
         </Fragment>
       ))}
+      {helpTool && help ? (
+        <>
+          {separators ? (
+            <span aria-hidden="true" className={richTextClassNames.toolSeparator} />
+          ) : null}
+          <button
+            type="button"
+            data-tool=""
+            className={[richTextClassNames.tool, richTextClassNames.toolHelp].join(' ')}
+            aria-label={labels.formattingHelp}
+            aria-pressed={help.open}
+            aria-keyshortcuts="Meta+/ Control+/"
+            tabIndex={tabIndex(index)}
+            onFocus={() => setStop(index)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={help.onToggle}
+          >
+            <span aria-hidden="true">?</span>
+          </button>
+        </>
+      ) : null}
       <Menu
         open={styleAnchor !== null}
         anchor={styleAnchor}

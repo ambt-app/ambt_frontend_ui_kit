@@ -373,6 +373,92 @@ export const TrackerNarrow: StoryObj<typeof TrackerField> = {
   args: { width: 343, content: trackerBlocks.doc as RichTextDocument },
 };
 
+interface ChatFieldProps {
+  width: number;
+  content: RichTextDocument;
+  helpOpen?: boolean;
+}
+
+/** Фрагмент строки набора для кадров ниже: длинный текст ложится в 8 строк и прокручивается. */
+const CHAT_LONG: RichTextDocument = {
+  type: 'doc',
+  content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Итоги выкладки 1.6' }] },
+    {
+      type: 'bulletList',
+      content: ['доски', 'вики', 'уведомления', 'чат', 'токены'].map((text) => ({
+        type: 'listItem',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      })),
+    },
+    {
+      type: 'blockquote',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'откат — по рунбуку' }] }],
+    },
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Код в строке — ' },
+        { type: 'text', text: 'rollback.md', marks: [{ type: 'code' }] },
+      ],
+    },
+  ],
+};
+
+/**
+ * Строка набора чата (K-64; CH-4.10.5…4.10.23): профиль `chat`, ↵ отправляет, ⇧↵ — строка,
+ * над выделением всплывает панелька с «?», на 375 панель стоит над полем всегда. Справку
+ * (`ChatFmtHelp`) рисует потребитель — здесь вместо неё строка с состоянием.
+ */
+const ChatField = ({ width, content, helpOpen: initialHelp = false }: ChatFieldProps) => {
+  const [help, setHelp] = useState(initialHelp);
+  const [sent, setSent] = useState(0);
+  return (
+    <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <RichTextEditor
+        content={content}
+        label="Сообщение"
+        profile="chat"
+        presentation={width <= 375 ? 'sheet' : 'panel'}
+        onSubmit={() => setSent((count) => count + 1)}
+        helpOpen={help}
+        onHelp={setHelp}
+        {...consumer}
+        labels={{
+          ...consumer.labels,
+          toolbar: 'Форматирование',
+          formattingHelp: 'Справка по форматированию · ⌘/',
+          actions: {
+            bold: 'Жирный',
+            italic: 'Курсив',
+            strike: 'Зачёркнутый',
+            code: 'Код в строке',
+            link: 'Ссылка',
+            blockquote: 'Цитата',
+            bulletList: 'Маркированный список',
+            orderedList: 'Нумерованный список',
+          },
+        }}
+      />
+      <span style={{ font: '12px var(--fm)', color: 'var(--sub)' }}>
+        Отправлено: {sent} · справка: {help ? 'открыта' : 'закрыта'}
+      </span>
+    </div>
+  );
+};
+
+/** K-64 · CH-4.10.5: длинный текст — поле растёт до 8 строк (184) и прокручивается. */
+export const ChatComposer: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 640, content: CHAT_LONG },
+};
+
+/** K-64 · CH-4.10.9…4.10.22: 375 — панель с «?» видна всегда, без нумерованного списка. */
+export const ChatComposerNarrow: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 375, content: CHAT_LONG, helpOpen: true },
+};
+
 interface TrackerFooterProps {
   /** Шторка задачи («Сохранить»/«Отмена») или «Новая задача» («Отмена»/«Создать»). */
   container: 'drawer' | 'modal';

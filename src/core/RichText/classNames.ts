@@ -9,6 +9,12 @@ export const richTextClassNames = {
   rootCompact: 'ambt-rich-text--compact',
   /** 375: сокращённая панель стоит над клавиатурой (поле в фокусе, клавиатура выехала). */
   rootDocked: 'ambt-rich-text--docked',
+  /** Строка набора чата: поле растёт до 8 строк и прокручивается (CH-4.10.5, K-64). */
+  rootChat: 'ambt-rich-text--chat',
+  /** Панелька над выделением (1440): всплывает, а не стоит над полем (CH-4.10.6, K-64). */
+  toolbarBubble: 'ambt-rich-text__toolbar-bubble',
+  /** «?» в конце панели chat — глиф вместо значка (K-64). */
+  toolHelp: 'ambt-rich-text__tool-help',
   /** Плотный текст полей трекера 13.5 (K-55, K-57; ADR-078). */
   rootTracker: 'ambt-rich-text--tracker',
   toolbarBar: 'ambt-rich-text__toolbar-bar',

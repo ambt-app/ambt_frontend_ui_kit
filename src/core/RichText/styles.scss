@@ -646,6 +646,40 @@ button.ambt-rich-text__image-picture {
   }
 }
 
+/* Строка набора чата (CH-4.10.5): поле растёт до 8 строк — 1440: 184 px, 375: 196 px, —
+ * дальше прокручивается; ProseMirror докручивает каретку к ближайшему прокручиваемому
+ * предку, то есть к самому полю. */
+.ambt-rich-text--chat .ambt-rich-text__content {
+  max-height: 184px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @media (max-width: 767px) {
+    max-height: 196px;
+  }
+}
+
+/* 375: восемь целей по 44 — без промежутков они занимают 352 и с полями 8 влезают в 375
+ * без прокрутки (CH-4.10.20; с зазором 2 вышло бы 382). */
+.ambt-rich-text--chat .ambt-rich-text__toolbar--compact {
+  gap: 0;
+}
+
+/* Панелька над выделением (CH-4.10.6, K-64): та же панель K-23, но всплывает над
+ * выделением, как поповеры кита, — место ставит компонент по координатам. */
+.ambt-rich-text__toolbar-bubble {
+  position: fixed;
+  z-index: 120;
+}
+
+/* «?» в конце панели chat (CH-4.10.17): глиф 15, моно, на месте значка. */
+.ambt-rich-text__tool-help {
+  font-family: var(--fm);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 /* Подсказка сокращений под панелью (WikiPage, hasHint): 12 --sub, сокращения
  * моно, «Скрыть» — капс --accT. */
 .ambt-rich-text__hint {

@@ -33,6 +33,7 @@ export const resolveRichTextView = ({
       canEdit ? undefined : richTextClassNames.rootReadOnly,
       // У чата стили те же, что у текста задачи и комментария (CH-4.10, «Стили — как TaskText»).
       profile === 'tracker' || profile === 'chat' ? richTextClassNames.rootTracker : undefined,
+      profile === 'chat' ? richTextClassNames.rootChat : undefined,
       className,
     ]
       .filter(Boolean)

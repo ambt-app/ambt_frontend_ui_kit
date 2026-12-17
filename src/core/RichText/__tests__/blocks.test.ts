@@ -3,6 +3,8 @@ import {
   filterRichTextSlashBlocks,
   nextRichTextSlashIndex,
   RICH_TEXT_SLASH_BLOCKS,
+  RICH_TEXT_TOOLBAR_GROUPS_CHAT,
+  RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT,
   resolveRichTextLinkError,
 } from '../blocks';
 
@@ -88,5 +90,30 @@ describe('rich text blocks (core)', () => {
     expect(resolveRichTextLinkError('https://example.com/a\u00A0b')).toBe('invisible');
     expect(resolveRichTextLinkError(`https://x.dev/${'a'.repeat(2048)}`)).toBe('length');
     expect(resolveRichTextLinkError(' https://docs.taiga.team/gateway ')).toBeNull();
+  });
+});
+
+// K-64, `WikiToolbar chat="1"`: Ж, К, З, код | ссылка | цитата, списки; на 375 без нумерованного.
+describe('chat toolbar groups', () => {
+  it('has no text style, checklist, table, image or file', () => {
+    const all = [
+      ...RICH_TEXT_TOOLBAR_GROUPS_CHAT.flat(),
+      ...RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT.flat(),
+    ];
+
+    for (const absent of ['taskList', 'table', 'image', 'file', 'codeBlock']) {
+      expect(all).not.toContain(absent);
+    }
+    expect(RICH_TEXT_TOOLBAR_GROUPS_CHAT).toEqual([
+      ['bold', 'italic', 'strike', 'code'],
+      ['link'],
+      ['blockquote', 'bulletList', 'orderedList'],
+    ]);
+  });
+
+  it('drops the ordered list on 375 and keeps everything else', () => {
+    expect(RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT.flat()).toEqual(
+      RICH_TEXT_TOOLBAR_GROUPS_CHAT.flat().filter((action) => action !== 'orderedList'),
+    );
   });
 });
