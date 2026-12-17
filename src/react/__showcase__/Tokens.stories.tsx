@@ -28,6 +28,7 @@ const COLOR_TOKENS = [
   'line',
   'accent',
   'accT',
+  'accSoft',
   'accInk',
   'ok',
   'warn',

@@ -24,8 +24,8 @@ const SHADOW_TOKENS = 3;
 // Три ховер-токена, которым мало стилистики: тень, заливка и цвет рамки зависят
 // ещё и от режима. Едут в блоке теней, своих селекторов не заводят.
 const HOVER_TOKENS = 3;
-/** Производные: --warnBg и --warnLine (ADR-079). */
-const DERIVED_TOKENS = 2;
+/** Производные: --warnBg и --warnLine (ADR-079), --accSoft (K-58). */
+const DERIVED_TOKENS = 3;
 const MODES = ['light', 'dark'] as const;
 
 /** Тела правил по селектору: `:root[…] { … }`. */
@@ -65,6 +65,15 @@ describe('tokens.css', () => {
     expect(ruleBody(':root[data-mode="dark"]')).toContain(
       '--warnBg: color-mix(in srgb, var(--warn) 6%, var(--surface));',
     );
+  });
+
+  it('подложка своего сообщения — одна формула от --accent и --surface на все сочетания', () => {
+    expect(ruleBody(':root')).toContain(
+      '--accSoft: color-mix(in srgb, var(--accent) 10%, var(--surface));',
+    );
+    // Не перекрывается ни режимом, ни стилистикой: считается на том же `:root`,
+    // где перекрыты `--accent` и `--surface`.
+    expect(css.match(/--accSoft:/g)).toHaveLength(1);
   });
 
   it('каждая стилистика объявляет все токены формы', () => {
