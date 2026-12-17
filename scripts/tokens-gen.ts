@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
+  ACC_SOFT_PERCENT,
   APPEARANCE_STYLE_ORDER,
   APPEARANCE_STYLES,
   WARN_BG_PERCENT,
@@ -142,6 +143,10 @@ const hoverOf = (style: AppearanceStyle, mode: AppearanceMode) =>
  *
  * `warnBg` и `warnLine` — подложка и рамка помехи (ADR-079, NF-18): карточка
  * доски, строка шторки.
+ *
+ * `accSoft` — лёгкая подложка из акцента (K-58, AMBT-557): фон своего сообщения в
+ * ленте чата. Непрозрачной подложки из акцента в ките не было: `--s2` нейтральный,
+ * а прозрачная смесь не держит контраст подписи.
  */
 const warnBg = (mode: AppearanceMode): string =>
   `color-mix(in srgb, var(--warn) ${WARN_BG_PERCENT[mode]}%, var(--surface))`;
@@ -149,6 +154,7 @@ const warnBg = (mode: AppearanceMode): string =>
 const DERIVED: Record<string, string> = {
   warnBg: warnBg('light'),
   warnLine: 'color-mix(in srgb, var(--warn) 50%, var(--line))',
+  accSoft: `color-mix(in srgb, var(--accent) ${ACC_SOFT_PERCENT}%, var(--surface))`,
 };
 
 const blocks: string[] = [];

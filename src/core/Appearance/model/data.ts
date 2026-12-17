@@ -688,3 +688,11 @@ export const APPEARANCE_STYLES: Record<AppearanceStyle, AppearanceStyleDefinitio
  * тёмные сочетания (тест контраста).
  */
 export const WARN_BG_PERCENT: Record<AppearanceMode, number> = { light: 10, dark: 6 };
+
+/**
+ * Доля --accent в лёгкой подложке из акцента --accSoft (K-58, AMBT-557), проценты:
+ * свои сообщения чата. 10, а не 12 как у прозрачных подсветок: при 12 мелкий --sub
+ * в тёмном режиме падает до 4.4:1 по замеру снимка, запаса над порогом ADR-034 нет.
+ * Один процент на оба режима — тест контраста держит порог во всех сочетаниях.
+ */
+export const ACC_SOFT_PERCENT = 10;

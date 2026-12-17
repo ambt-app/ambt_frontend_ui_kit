@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { backdropStops, contrastRatio, over, type Rgb, tint } from '../../../../test/contrast';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import {
+  ACC_SOFT_PERCENT,
   APPEARANCE_SCHEME_COUNT,
   APPEARANCE_STYLE_ORDER,
   APPEARANCE_STYLES,
@@ -101,6 +102,18 @@ const planesOf = (c: AppearanceColors, hover: string, warnBg: number): Plane[] =
     ];
   });
 
+/**
+ * Свой пузырь чата (--accSoft, K-58): доля --accent над --surface. У стекла
+ * поверхность полупрозрачна, и смесь `color-mix` сводится к тому же: акцент в доле
+ * ACC_SOFT_PERCENT плюс «поверхность над страницей» в остальной.
+ * На нём — основной текст, время и пометки тоном --sub.
+ */
+const accSoftOf = (c: AppearanceColors): Plane[] =>
+  backdropStops(c.bg).map((page, index) => ({
+    name: `accSoft#${index}`,
+    color: over(tint(c.accent, ACC_SOFT_PERCENT / 100), over(c.surface, page)),
+  }));
+
 /** Тонированная подложка 12% — на странице, на поверхности и в модалке. */
 const tintsOf = (c: AppearanceColors, tone: 'accent' | 'warn' | 'err' | 'ok'): Plane[] =>
   backdropStops(c.bg).flatMap((page, index) => [
@@ -135,6 +148,7 @@ const pairsOf = (
     ...tintsOf(c, 'accent'),
     ...tintsOf(c, 'warn'),
     ...tintsOf(c, 'err'),
+    ...accSoftOf(c),
   ];
   return [
     ['ink', onBanners],
