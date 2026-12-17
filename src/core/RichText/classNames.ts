@@ -60,6 +60,8 @@ export const richTextClassNames = {
   taskRef: 'ambt-rich-text__task',
   /** Узел страницы вики (`pageRef`) — чип K-38. */
   pageRef: 'ambt-rich-text__page',
+  /** Узел сообщения чата (`messageRef`) — чип K-63. */
+  messageRef: 'ambt-rich-text__message',
   image: 'ambt-rich-text__image',
   imageSmall: 'ambt-rich-text__image--small',
   imageSelected: 'ambt-rich-text__image--selected',

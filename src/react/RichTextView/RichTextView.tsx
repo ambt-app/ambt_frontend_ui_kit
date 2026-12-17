@@ -10,6 +10,7 @@ import {
   richTextClassNames,
   richTextTaskItems,
 } from '../../core/RichText';
+import { MessageChip } from '../MessageChip';
 import { TaskChip } from '../TaskChip';
 import { WikiPageChip } from '../WikiPageChip';
 import type { RichTextViewLabels, RichTextViewProps } from './model/types';
@@ -121,6 +122,15 @@ const inlineNode = (node: RichTextJSON, key: number, ctx: Context, inLink: boole
       return (
         <span key={key} className={richTextClassNames.pageRef} data-page-number={number}>
           {page === null ? `[[wiki:${number}]]` : <WikiPageChip {...page} number={number} />}
+        </span>
+      );
+    }
+    case 'messageRef': {
+      const id = String(node.attrs?.id ?? '');
+      const message = inLink || hasMark(node, 'code') ? null : (ctx.resolveMessage?.(id) ?? null);
+      return (
+        <span key={key} className={richTextClassNames.messageRef} data-message-id={id}>
+          {message === null ? `[[chat:${id}]]` : <MessageChip {...message} />}
         </span>
       );
     }
@@ -353,6 +363,7 @@ export const RichTextView: FC<RichTextViewProps> = ({
   resolvePerson,
   resolveTask,
   resolvePage,
+  resolveMessage,
   resolveImage,
   onOpenImage,
   onOpenPerson,
@@ -385,6 +396,7 @@ export const RichTextView: FC<RichTextViewProps> = ({
     resolvePerson,
     resolveTask,
     resolvePage,
+    resolveMessage,
     resolveImage,
     onOpenImage,
     onOpenPerson,

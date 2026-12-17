@@ -6,6 +6,7 @@ export type {
   RichTextImage,
   RichTextImageWidth,
   RichTextLabels,
+  RichTextMessage,
   RichTextPage,
   RichTextPerson,
   RichTextTask,

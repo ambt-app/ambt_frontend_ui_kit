@@ -48,6 +48,19 @@ export const TASK_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}-[1-9]\d{0,17}$/;
  */
 export const WIKI_PAGE_NUMBER_PATTERN = /^[1-9][0-9]{0,17}$/;
 
+/**
+ * Идентификатор сообщения чата в `messageRef` и `[[chat:<uuid>]]` (ADR-099, решение 7) — UUID в
+ * нижнем регистре, как id человека и вложения.
+ */
+export const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Предел разных сообщений в одном тексте (`doc.MaxMessageRefsPerText`, ambt_proto#64): с запасом в
+ * одну пачку `message-briefs` (до 100). Профиль его не проверяет — держат сервисы, которые сохраняют
+ * текст, и ремоуты до отправки.
+ */
+export const MAX_MESSAGE_REFS_PER_TEXT = 50;
+
 /** Идентификатор человека и вложения — UUID в нижнем регистре. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -103,7 +116,7 @@ const BLOCKS = new Set([
   'table',
   'image',
 ]);
-const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef', 'pageRef']);
+const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef', 'pageRef', 'messageRef']);
 const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
 
 type Check = (node: RichTextJSON, path: string, depth: number) => void;
@@ -113,9 +126,22 @@ type Check = (node: RichTextJSON, path: string, depth: number) => void;
  * с картинкой; профили расходятся только потолками. Таблица остаётся: так же
  * устроен `allowImage` Go-пакета `ambt_proto/doc`.
  */
+/**
+ * Блоки профиля `chat` (ADR-099, решение 2): абзацы, списки, цитата и блок кода — без заголовков,
+ * чек-листов, таблиц, картинок и линии. Строчный набор тот же, что у остальных профилей.
+ */
+const CHAT_BLOCKS: ReadonlySet<string> = new Set([
+  'paragraph',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+  'codeBlock',
+]);
+
 const PROFILE_BLOCKS: Record<RichTextProfile, ReadonlySet<string>> = {
   wiki: BLOCKS,
   tracker: BLOCKS,
+  chat: CHAT_BLOCKS,
 };
 
 /**
@@ -248,6 +274,14 @@ export const checkRichTextDocument = (
           const { number } = attrsOnly(node, path, ['number']);
           if (typeof number !== 'string' || !WIKI_PAGE_NUMBER_PATTERN.test(number)) {
             fail(`${path}.attrs.number`, 'pageRef.number');
+          }
+          noContent(node, path);
+          return;
+        }
+        case 'messageRef': {
+          const { id } = attrsOnly(node, path, ['id']);
+          if (typeof id !== 'string' || !MESSAGE_ID_PATTERN.test(id)) {
+            fail(`${path}.attrs.id`, 'messageRef.id');
           }
           noContent(node, path);
           return;

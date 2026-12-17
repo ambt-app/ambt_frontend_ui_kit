@@ -1,0 +1,87 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Чип сообщения чата (K-63, MessageChip; ADR-099, решение 7): анатомия чипа
+ * страницы вики (K-38) — `display:inline-flex;align-items:center;gap:6px;
+ * max-width:100%;padding:3px 8px 3px 6px;border:var(--bw) solid var(--line);
+ * border-radius:var(--rb);background:var(--s2);font-size:13px;line-height:1`.
+ * В строке текста кадр опускает его на 5 к базовой, как K-38. */
+.ambt-message-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 8px 3px 6px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--s2);
+  color: var(--ink);
+  font-family: var(--fb);
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: -5px;
+  margin: 1px 2px;
+}
+
+/* Наведение и нажатие — рамка --ink у ссылки, в том числе у «удалено»: переход
+ * остаётся. «Недоступно» и «нет гранта» — не ссылки, им наведение не нужно. */
+a.ambt-message-chip:hover,
+a.ambt-message-chip:active {
+  border-color: var(--ink);
+}
+
+.ambt-message-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Удалено, недоступно, нет гранта: пунктир без подложки, текст --sub. */
+.ambt-message-chip--off {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Иконка 13 --sub во всех состояниях: чат, замок, «удалено». */
+.ambt-message-chip__icon {
+  display: inline-flex;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--sub);
+}
+
+/* «Автор:» — полужирный, не режется. */
+.ambt-message-chip__author {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Начало текста — до 220 (1440, 768) и 120 (375) с многоточием. */
+.ambt-message-chip__text {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambt-message-chip--off .ambt-message-chip__text {
+  color: var(--sub);
+}
+
+/* «· беседа», «· удалено», «· недоступно» — 12 --sub, не режется. */
+.ambt-message-chip__note {
+  flex: none;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .ambt-message-chip__text {
+    max-width: 120px;
+  }
+}

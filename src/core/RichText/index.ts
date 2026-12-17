@@ -53,6 +53,8 @@ export {
   isPrintableRichText,
   isRichTextImageFile,
   isRichTextLinkHref,
+  MAX_MESSAGE_REFS_PER_TEXT,
+  MESSAGE_ID_PATTERN,
   RICH_TEXT_CAPTION_MAX,
   RICH_TEXT_IMAGE_TYPES,
   RICH_TEXT_IMAGE_WIDTHS,

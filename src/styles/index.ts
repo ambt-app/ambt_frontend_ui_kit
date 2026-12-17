@@ -66,3 +66,4 @@ import '../core/Tree/styles.scss';
 import '../core/UploadZone/styles.scss';
 import '../core/VersionList/styles.scss';
 import '../core/WikiPageChip/styles.scss';
+import '../core/MessageChip/styles.scss';

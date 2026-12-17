@@ -322,3 +322,24 @@ describe('parseRichTextMarkdown — вне диалекта упрощается
     expect(parse('см. https://a.example')).toEqual(doc(p(text('см. https://a.example'))));
   });
 });
+
+// ADR-099, решение 7: `[[chat:<uuid>]]` — узел `messageRef`; неверный id и подпись ссылки — текст.
+describe('parseRichTextMarkdown — message token', () => {
+  const ID = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+
+  it('turns [[chat:uuid]] into a messageRef and keeps a wrong id as text', () => {
+    expect(parse(`см. [[chat:${ID}]]`)).toEqual(
+      doc(p(text('см. '), { type: 'messageRef', attrs: { id: ID } })),
+    );
+    expect(parse('[[chat:42]]')).toEqual(doc(p(text('[[chat:42]]'))));
+    expect(parse(`[[chat:${ID.toUpperCase()}]]`)).toEqual(
+      doc(p(text(`[[chat:${ID.toUpperCase()}]]`))),
+    );
+  });
+
+  it('keeps an escaped token and a token inside a link caption as text', () => {
+    expect(parse(`\\[[chat:${ID}]]`)).toEqual(doc(p(text(`[[chat:${ID}]]`))));
+    const caption = parse(`[[[chat:${ID}]]](https://ambt.dev)`);
+    expect(JSON.stringify(caption)).not.toContain('messageRef');
+  });
+});

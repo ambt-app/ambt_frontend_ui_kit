@@ -1,6 +1,7 @@
 import type {
   MentionOption,
   MentionSuggestStatus,
+  MessageChipProps,
   SheetPresentation,
   TaskChipProps,
   WikiPageChipProps,
@@ -51,6 +52,13 @@ export type RichTextTask = Omit<TaskChipProps, 'taskKey'>;
  * нет — `null`: токен `[[wiki:N]]` текстом.
  */
 export type RichTextPage = Omit<WikiPageChipProps, 'number'>;
+
+/**
+ * Сводка сообщения для чипа K-63 (`MessageChip`): всё, что рисует чип, — ссылка (`href`), автор,
+ * начало текста и беседа (`note`) или состояние (`unavailable`, ADR-099, решение 7). Сводки ещё
+ * нет — `null`: токен `[[chat:<uuid>]]` текстом.
+ */
+export type RichTextMessage = MessageChipProps;
 
 /** Картинка-вложение: адрес и имя файла. Вложения нет — `null`. */
 export interface RichTextImage {
@@ -192,6 +200,8 @@ export interface RichTextEditorProps
   resolveTask?: (key: string) => RichTextTask | null;
   /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */
   resolvePage?: (number: string) => RichTextPage | null;
+  /** Сводка сообщения чата по id (узел `messageRef`, K-63); `null` — токен текстом. */
+  resolveMessage?: (id: string) => RichTextMessage | null;
   /**
    * Адрес картинки по `attachmentId`; `null` — вложение удалено («Картинка
    * удалена»). В трекере — по списку готовых файлов задачи, в поле комментария —

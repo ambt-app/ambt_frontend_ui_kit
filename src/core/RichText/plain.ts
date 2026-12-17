@@ -13,9 +13,9 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const KEY = '[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,17}';
 const NUMBER = '[1-9][0-9]{0,17}';
 
-/** Токены простого текста: человек, страница, задача (ADR-064, р. 3; ADR-074, р. 6 и 12). */
+/** Токены простого текста: человек, страница, задача, сообщение (ADR-064, р. 3; ADR-074, р. 6 и 12; ADR-099, р. 7). */
 const TOKEN = new RegExp(
-  `@\\[(${UUID})\\]|\\[\\[wiki:(${NUMBER})\\]\\]|\\[\\[task:(${KEY})\\]\\]`,
+  `@\\[(${UUID})\\]|\\[\\[wiki:(${NUMBER})\\]\\]|\\[\\[task:(${KEY})\\]\\]|\\[\\[chat:(${UUID})\\]\\]`,
   'g',
 );
 
@@ -27,6 +27,8 @@ const TOKEN = new RegExp(
 const NEUTRALIZE = [
   { find: new RegExp(`\\[\\[wiki:(?=${NUMBER}\\]\\])`, 'g'), at: 6, to: '\uFF1A' },
   { find: new RegExp(`\\[\\[task:(?=${KEY}\\]\\])`, 'g'), at: 6, to: '\uFF1A' },
+  // ADR-099, решение 7: набранный `[[chat:<uuid>]]` не отличить от чипа сообщения.
+  { find: new RegExp(`\\[\\[chat:(?=${UUID}\\]\\])`, 'g'), at: 6, to: '\uFF1A' },
   { find: new RegExp(`@\\[(?=${UUID}\\])`, 'g'), at: 1, to: '\uFF3B' },
 ] as const;
 
@@ -142,9 +144,11 @@ const lineNodes = (line: string): RichTextJSON[] => {
   let from = 0;
   for (const match of line.matchAll(TOKEN)) {
     nodes.push(...withLinks(line.slice(from, match.index)));
-    const [, id, number, key] = match;
+    const [, id, number, key, messageId] = match;
     if (id) {
       nodes.push({ type: 'mention', attrs: { id } });
+    } else if (messageId) {
+      nodes.push({ type: 'messageRef', attrs: { id: messageId } });
     } else if (number) {
       nodes.push({ type: 'pageRef', attrs: { number } });
     } else if (key) {
@@ -169,7 +173,7 @@ const lineNodes = (line: string): RichTextJSON[] => {
  * Документ из старого простого текста (ADR-078, решение 3), близнец
  * `doc.FromPlainText`. Пустая строка или несколько подряд — граница абзаца
  * (пустых абзацев нет), одиночный `\n` — `hardBreak`; токены `@[uuid]`,
- * `[[wiki:N]]`, `[[task:KEY]]` — узлы, обезвреженные полноширинным знаком —
+ * `[[wiki:N]]`, `[[task:KEY]]`, `[[chat:<uuid>]]` — узлы, обезвреженные полноширинным знаком —
  * текст; адрес http(s) — текст с меткой `link`; ключ задачи в тексте — `taskRef`
  * (канонизация, решение 4). Прочее — текст как есть: `*`, `#`, `- [ ]` и `1.`
  * разметкой не становятся. `\r\n`, `\r`, U+2028 и U+2029 — перевод строки;
@@ -247,6 +251,8 @@ const inlinePiece = (node: RichTextJSON): Piece => {
       return { text: `@[${String(node.attrs?.id ?? '')}]`, plain: false };
     case 'pageRef':
       return { text: `[[wiki:${String(node.attrs?.number ?? '')}]]`, plain: false };
+    case 'messageRef':
+      return { text: `[[chat:${String(node.attrs?.id ?? '')}]]`, plain: false };
     case 'taskRef':
       return { text: String(node.attrs?.key ?? ''), plain: false };
     default:
@@ -368,7 +374,7 @@ const finalize = (text: string): string => text.replace(/\n{3,}/g, '\n\n').trim(
  *   `---`; строка таблицы — ячейки через ` | `;
  * - метки не печатаются; ссылка с подписью, равной адресу, — адрес, иначе
  *   `подпись (адрес)`;
- * - `mention` — `@[<uuid>]`, `pageRef` — `[[wiki:<номер>]]`, `taskRef` — голый ключ;
+ * - `mention` — `@[<uuid>]`, `pageRef` — `[[wiki:<номер>]]`, `messageRef` — `[[chat:<uuid>]]`, `taskRef` — голый ключ;
  * - текст, совпадающий с токеном, обезврежен полноширинным знаком — и в коде;
  * - три и больше переводов строки подряд — два, края текста без пробелов.
  */

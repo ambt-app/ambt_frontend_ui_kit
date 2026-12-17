@@ -1,9 +1,10 @@
 import { combineTransactionSteps, Extension, getMarkRange } from '@tiptap/core';
 import { closeHistory, isHistoryTransaction } from '@tiptap/pm/history';
-import type { Node as PMNode } from '@tiptap/pm/model';
+import type { NodeType, Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { AddMarkStep, ReplaceStep } from '@tiptap/pm/transform';
 import { readEntityLinkTarget } from '../../../core/EntityDrawer';
+import { readMessageLinkTarget } from '../../../core/MessageChip';
 
 const entityLinksKey = new PluginKey('richTextEntityLinks');
 
@@ -47,8 +48,8 @@ const inputRanges = (transactions: readonly Transaction[], doc: PMNode): Range[]
 };
 
 /**
- * Ссылка своего стенда на задачу или страницу при вводе становится узлом
- * `taskRef` или `pageRef` (ADR-074, решение 11): метка `link` снимается — иначе
+ * Ссылка своего стенда на задачу, страницу или сообщение чата при вводе становится узлом
+ * `taskRef`, `pageRef` или `messageRef` (ADR-074, решение 11; ADR-099, решение 7): метка `link` снимается — иначе
  * канонизация svc-wiki вернула бы узел текстом. Только ссылка без подписи
  * (текст — ровно адрес), вне кода. Превращение — отдельный шаг истории:
  * ⌘/Ctrl+Z сразу после него возвращает ссылку, как её вставили.
@@ -73,7 +74,7 @@ export const createRichTextEntityLinks = (origin: () => string | undefined) =>
               return null;
             }
             const { link } = newState.schema.marks;
-            const { taskRef, pageRef } = newState.schema.nodes;
+            const { taskRef, pageRef, messageRef } = newState.schema.nodes;
             if (!link || !taskRef || !pageRef) {
               return null;
             }
@@ -111,16 +112,18 @@ export const createRichTextEntityLinks = (origin: () => string | undefined) =>
                   return false;
                 }
                 const target = readEntityLinkTarget(href, own);
-                if (!target) {
+                const message = target || !messageRef ? null : readMessageLinkTarget(href, own);
+                if (!target && !message) {
                   return false;
                 }
                 const marks = link.removeFromSet(node.marks);
                 found.set(run.from, {
                   to: run.to,
-                  node:
-                    target.kind === 'task'
+                  node: target
+                    ? target.kind === 'task'
                       ? taskRef.create({ key: target.ref }, null, marks)
-                      : pageRef.create({ number: target.ref }, null, marks),
+                      : pageRef.create({ number: target.ref }, null, marks)
+                    : (messageRef as NodeType).create({ id: message?.messageId }, null, marks),
                 });
                 return false;
               });

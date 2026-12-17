@@ -225,3 +225,55 @@ describe('rich text — pageRef node', () => {
     expect(editor.getText()).toBe('[[wiki:128]]');
   });
 });
+
+// ADR-099, решение 7: адрес сообщения своего стенда при вставке становится чипом `messageRef`.
+describe('rich text — own-stand message links become messageRef', () => {
+  const MESSAGE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+  const ADDRESS = `${ORIGIN}/chat/c/0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c10/m/${MESSAGE}`;
+
+  it('turns a pasted message address into a messageRef without the link mark', () => {
+    const editor = create(ORIGIN);
+    editor.view.pasteHTML(`<p>См. <a href="${ADDRESS}">${ADDRESS}</a></p>`);
+
+    expect(inline(editor)).toEqual([
+      { type: 'text', text: 'См. ' },
+      { type: 'messageRef', attrs: { id: MESSAGE } },
+    ]);
+    expect(checkRichTextDocument(editor.getJSON() as RichTextJSON)).toEqual([]);
+  });
+
+  it('turns a pasted plain address into a messageRef', () => {
+    const editor = create(ORIGIN);
+    editor.view.pasteText(ADDRESS);
+
+    expect(inline(editor)).toEqual([{ type: 'messageRef', attrs: { id: MESSAGE } }]);
+  });
+
+  it('leaves a link of another stand or with a query as a link', () => {
+    for (const href of [
+      `https://evil.dev/chat/c/0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c10/m/${MESSAGE}`,
+      `${ADDRESS}?around=1`,
+    ]) {
+      const editor = create(ORIGIN);
+      editor.view.pasteText(href);
+      expect(JSON.stringify(editor.getJSON())).not.toContain('messageRef');
+    }
+  });
+
+  it('does nothing without the origin of the stand', () => {
+    const editor = create(undefined);
+    editor.view.pasteText(ADDRESS);
+
+    expect(JSON.stringify(editor.getJSON())).not.toContain('messageRef');
+  });
+
+  it('prints the node as the token and keeps the typed token as text', () => {
+    const editor = create(ORIGIN);
+    editor.view.pasteText(ADDRESS);
+    expect(editor.getText()).toBe(`[[chat:${MESSAGE}]]`);
+
+    const typed = create(ORIGIN);
+    type(typed, `[[chat:${MESSAGE}]] `);
+    expect(JSON.stringify(typed.getJSON())).not.toContain('messageRef');
+  });
+});

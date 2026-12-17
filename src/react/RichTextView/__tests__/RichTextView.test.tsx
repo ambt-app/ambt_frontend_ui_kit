@@ -303,4 +303,54 @@ describe('RichTextView — image (ADR-090, decision 7)', () => {
     render(<RichTextView content={doc(img(ID))} />);
     expect(screen.getByRole('img', { name: 'Image deleted' })).toBeInTheDocument();
   });
+
+  // ADR-099, решение 7: узел `messageRef` — чип K-63, сводки нет — токен текстом.
+  it('draws message chips, the state of an unavailable one and the token for the rest', () => {
+    const ID = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+    const OTHER = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+    const GONE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c33';
+    const ref = (id: string, marks?: RichTextJSON['marks']): RichTextJSON =>
+      marks ? { type: 'messageRef', attrs: { id }, marks } : { type: 'messageRef', attrs: { id } };
+    const { container } = render(
+      <RichTextView
+        profile="chat"
+        content={doc(
+          p(
+            ref(ID),
+            { type: 'text', text: ' ' },
+            ref(GONE),
+            { type: 'text', text: ' ' },
+            ref(OTHER),
+            { type: 'text', text: ' ' },
+            ref(ID, [{ type: 'code' }]),
+          ),
+        )}
+        resolveMessage={(id) =>
+          id === ID
+            ? { href: `/chat/c/c-7/m/${id}`, author: 'Т. Алиев', text: 'Беру', note: '#Релиз 1.6' }
+            : id === GONE
+              ? { unavailable: 'notFound', messageLabel: 'Сообщение', notFoundLabel: 'недоступно' }
+              : null
+        }
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: /Беру/ })).toHaveAttribute(
+      'href',
+      `/chat/c/c-7/m/${ID}`,
+    );
+    expect(container).toHaveTextContent('Сообщение· недоступно');
+    // Сводки нет и узел в коде — токен текстом.
+    expect(container).toHaveTextContent(`[[chat:${OTHER}]]`);
+    expect(container).toHaveTextContent(`[[chat:${ID}]]`);
+    expect(container.querySelectorAll('a')).toHaveLength(1);
+  });
+
+  it('gives the chat profile the compact text of the tracker', () => {
+    const { container } = render(
+      <RichTextView profile="chat" content={doc(p({ type: 'text', text: 'привет' }))} />,
+    );
+
+    expect(container.firstElementChild).toHaveClass('ambt-rich-text--tracker');
+  });
 });

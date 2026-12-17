@@ -141,6 +141,55 @@ describe('richTextProjection', () => {
   });
 });
 
+// ADR-099, решение 7 (ambt_proto#64): токен чипа сообщения ведёт себя как `[[wiki:N]]`.
+describe('chat message token', () => {
+  const ID = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+  const paragraphOf = (...content: RichTextJSON[]): RichTextJSON => ({
+    type: 'doc',
+    content: [{ type: 'paragraph', content }],
+  });
+
+  it('prints the node as [[chat:id]] and neutralizes the same text typed by a person', () => {
+    expect(richTextProjection(paragraphOf({ type: 'messageRef', attrs: { id: ID } }))).toBe(
+      `[[chat:${ID}]]`,
+    );
+    expect(richTextProjection(paragraphOf({ type: 'text', text: `[[chat:${ID}]] текстом` }))).toBe(
+      `[[chat\uFF1A${ID}]] текстом`,
+    );
+  });
+
+  it('neutralizes the token typed in code and leaves a malformed one alone', () => {
+    expect(
+      richTextProjection({
+        type: 'doc',
+        content: [{ type: 'codeBlock', content: [{ type: 'text', text: `[[chat:${ID}]]` }] }],
+      }),
+    ).toBe(`[[chat\uFF1A${ID}]]`);
+    expect(richTextProjection(paragraphOf({ type: 'text', text: '[[chat:7]]' }))).toBe(
+      '[[chat:7]]',
+    );
+    expect(
+      richTextProjection(paragraphOf({ type: 'text', text: `[[chat:${ID.toUpperCase()}]]` })),
+    ).toBe(`[[chat:${ID.toUpperCase()}]]`);
+  });
+
+  it('turns the token of a plain text into a node and keeps the round trip', () => {
+    const doc = richTextFromPlainText(`см. [[chat:${ID}]] и ещё`);
+    expect(doc.content?.[0]?.content).toEqual([
+      { type: 'text', text: 'см. ' },
+      { type: 'messageRef', attrs: { id: ID } },
+      { type: 'text', text: ' и ещё' },
+    ]);
+    expect(richTextProjection(doc)).toBe(`см. [[chat:${ID}]] и ещё`);
+  });
+
+  it('does not turn a neutralized token back into a node', () => {
+    const typed = richTextProjection(paragraphOf({ type: 'text', text: `[[chat:${ID}]]` }));
+    const doc = richTextFromPlainText(typed);
+    expect(doc.content?.[0]?.content).toEqual([{ type: 'text', text: `[[chat\uFF1A${ID}]]` }]);
+  });
+});
+
 describe('richTextLength', () => {
   it('counts code points, as the server does', () => {
     expect(richTextLength('я😀')).toBe(2);

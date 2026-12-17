@@ -4,7 +4,11 @@ import MarkdownIt, {
   type Token,
 } from 'markdown-it';
 import { isRichTextLinkHref, type RichTextJSON } from '../../../core/RichText';
-import { TASK_KEY_PATTERN, WIKI_PAGE_NUMBER_PATTERN } from '../../../core/RichText/schema';
+import {
+  MESSAGE_ID_PATTERN,
+  TASK_KEY_PATTERN,
+  WIKI_PAGE_NUMBER_PATTERN,
+} from '../../../core/RichText/schema';
 
 /**
  * Markdown из буфера → документ схемы (ADR-067, решение 6, «Обновлено
@@ -14,7 +18,7 @@ import { TASK_KEY_PATTERN, WIKI_PAGE_NUMBER_PATTERN } from '../../../core/RichTe
  * (markdown-it, как goldmark, держит спецификацию), из GFM — таблицы и
  * зачёркнутый, чек-лист — маркированный список, все пункты которого начинаются
  * с `[ ]` / `[x]`; linkify выключен. Свои записи: `@[<uuid>]`, `[[task:KEY]]`,
- * `[[wiki:N]]`; экранированные `\[[task:` и `\[[wiki:` — текст. Голый ключ
+ * `[[wiki:N]]`, `[[chat:<uuid>]]`; экранированные `\[[task:`, `\[[wiki:` и `\[[chat:` — текст. Голый ключ
  * задачи остаётся текстом: чипом его делает правило вставки редактора, как у
  * простого текста.
  *
@@ -24,7 +28,7 @@ import { TASK_KEY_PATTERN, WIKI_PAGE_NUMBER_PATTERN } from '../../../core/RichTe
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const REF = /^\[\[(task|wiki):([^\]\s]{1,40})\]\]/;
+const REF = /^\[\[(task|wiki|chat):([^\]\s]{1,40})\]\]/;
 const MENTION = /^@\[([0-9a-f-]{36})\]/;
 const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 const TASK_PREFIX = /^\[([ xX])\](?:[ \t]+|$)/;
@@ -52,7 +56,7 @@ export interface RichTextMarkdownOptions {
 type Mark = NonNullable<RichTextJSON['marks']>[number];
 
 /**
- * Строчные записи кита: `[[task:KEY]]`, `[[wiki:N]]`, `@[uuid]`. Правило стоит до
+ * Строчные записи кита: `[[task:KEY]]`, `[[wiki:N]]`, `[[chat:<uuid>]]`, `@[uuid]`. Правило стоит до
  * ссылок — иначе `[[` разобрала бы ссылка-сноска. Неверный ключ или номер — не
  * наша запись, дальше идут обычные правила.
  */
@@ -68,11 +72,19 @@ const refRule = (state: StateInline, silent: boolean): boolean => {
   if (ref) {
     const [whole, kind, value = ''] = ref;
     const valid =
-      kind === 'task' ? TASK_KEY_PATTERN.test(value) : WIKI_PAGE_NUMBER_PATTERN.test(value);
+      kind === 'task'
+        ? TASK_KEY_PATTERN.test(value)
+        : kind === 'chat'
+          ? MESSAGE_ID_PATTERN.test(value)
+          : WIKI_PAGE_NUMBER_PATTERN.test(value);
     if (!valid) {
       return false;
     }
-    const token = state.push(kind === 'task' ? 'ambt_task' : 'ambt_page', '', 0);
+    const token = state.push(
+      kind === 'task' ? 'ambt_task' : kind === 'chat' ? 'ambt_message' : 'ambt_page',
+      '',
+      0,
+    );
     token.content = value;
     token.markup = whole;
     state.pos += whole.length;
@@ -238,6 +250,13 @@ const convertInline = (
           inLink()
             ? text(token.markup, marks)
             : withAtomMarks({ type: 'pageRef', attrs: { number: token.content } }, marks),
+        );
+        break;
+      case 'ambt_message':
+        out.push(
+          inLink()
+            ? text(token.markup, marks)
+            : withAtomMarks({ type: 'messageRef', attrs: { id: token.content } }, marks),
         );
         break;
       case 'ambt_mention':

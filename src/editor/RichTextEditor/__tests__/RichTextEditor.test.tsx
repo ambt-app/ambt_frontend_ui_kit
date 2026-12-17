@@ -821,4 +821,89 @@ describe('RichTextEditor (react) — page references', () => {
       '/wiki/p/21?wiki=21',
     );
   });
+
+  // ADR-099, решение 7: чип сообщения K-63 в тексте страницы и задачи.
+  describe('message chips', () => {
+    const ID = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
+    const GONE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c33';
+    const OTHER = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+    const MESSAGES: RichTextDocument = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'messageRef', attrs: { id: ID } },
+            { type: 'text', text: ' ' },
+            { type: 'messageRef', attrs: { id: GONE } },
+            { type: 'text', text: ' ' },
+            { type: 'messageRef', attrs: { id: OTHER } },
+            { type: 'text', text: ' ' },
+            {
+              type: 'messageRef',
+              attrs: { id: ID },
+              marks: [{ type: 'link', attrs: { href: 'https://ambt.app' } }],
+            },
+          ],
+        },
+      ],
+    };
+    const resolveMessage = (id: string) =>
+      id === ID
+        ? { author: 'Т. Алиев', text: 'Беру', note: '#Релиз 1.6', href: `/chat/c/c-7/m/${id}` }
+        : id === GONE
+          ? {
+              unavailable: 'notFound' as const,
+              messageLabel: 'Сообщение',
+              notFoundLabel: 'недоступно',
+            }
+          : null;
+
+    it('draws a chip, an unavailable message and the token for the rest', async () => {
+      render(
+        <RichTextEditor
+          content={MESSAGES}
+          label="Текст страницы"
+          editable={false}
+          resolveMessage={resolveMessage}
+        />,
+      );
+
+      const chip = await screen.findByRole('link', { name: /Беру/ });
+      expect(chip).toHaveAttribute('href', `/chat/c/c-7/m/${ID}`);
+      expect(field()).toHaveTextContent('Сообщение· недоступно');
+      // Сводки нет — токен текстом; узел под ссылкой — тоже токен, без второй ссылки.
+      expect(field()).toHaveTextContent(`[[chat:${OTHER}]]`);
+      expect(screen.getByRole('link', { name: `[[chat:${ID}]]` })).toHaveAttribute(
+        'href',
+        'https://ambt.app',
+      );
+    });
+
+    it('keeps the chip as text while editing unless links are on', async () => {
+      const { unmount } = render(
+        <RichTextEditor
+          content={MESSAGES}
+          label="Текст страницы"
+          resolveMessage={resolveMessage}
+        />,
+      );
+      expect(await screen.findByText('Беру')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Беру/ })).toBeNull();
+      unmount();
+
+      render(
+        <RichTextEditor
+          content={MESSAGES}
+          label="Текст страницы"
+          resolveMessage={resolveMessage}
+          linksWhileEditing
+        />,
+      );
+      expect(await screen.findByRole('link', { name: /Беру/ })).toHaveAttribute(
+        'href',
+        `/chat/c/c-7/m/${ID}`,
+      );
+    });
+  });
 });
