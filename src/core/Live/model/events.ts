@@ -138,6 +138,20 @@ export interface LiveWikiSignal {
 export const LIVE_CHAT_ACCESS_CHANGED = 'access.changed';
 
 /**
+ * Виды кадров сообщений (ADR-099, решение 4): сообщение беседы создано, изменено или удалено.
+ * У кадра нет текста — только `messageId` и `version`; ленту доливают запросом `changedSince`.
+ */
+export const LIVE_CHAT_MESSAGE_CREATED = 'message.created';
+export const LIVE_CHAT_MESSAGE_UPDATED = 'message.updated';
+export const LIVE_CHAT_MESSAGE_DELETED = 'message.deleted';
+
+/**
+ * Вид кадра «печатает…» (ADR-099, решение 8): шлёт gateway по клиентскому `chat.typing` всем
+ * соединениям беседы, кроме соединений самого печатающего. Несёт `channelId` и `userId`.
+ */
+export const LIVE_CHAT_TYPING = 'typing';
+
+/**
  * Сигнал об объекте чата: ключи конверта `CHAT_EVENTS`, без названий, текстов, состава и ролей
  * (ADR-097, решение 10; ADR-111, решение 13). Хаб раздаёт его только соединениям, которым
  * беседа или пространство видны, — фильтр по множеству стоит на шлюзе, а не в браузере:
@@ -174,6 +188,15 @@ export interface LiveChatSignal {
    * вкладка не перечитывает дважды (ADR-062, решение 11).
    */
   requestId?: string;
+  /** Сообщение кадра `message.created|updated|deleted` (ADR-099, решение 4); у остальных видов нет. */
+  messageId?: string;
+  /**
+   * `version` сообщения после изменения у кадров `message.*`: клиент открытой беседы зовёт
+   * `changedSince`, только если она больше известной ему (ADR-099, решение 4).
+   */
+  version?: number;
+  /** Кто печатает — только у кадра `typing` (`LIVE_CHAT_TYPING`, ADR-099, решение 8). */
+  userId?: string;
 }
 
 /** Что-то пропущено (переполнение очереди, переподключение) — перечитать всё живое. */
