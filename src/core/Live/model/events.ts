@@ -130,19 +130,65 @@ export interface LiveWikiSignal {
   requestId?: string;
 }
 
+/**
+ * Вид кадра чата, который шлёт сам хаб, а не svc-chat: множество пространств и бесед
+ * соединения изменилось (или сменился отдел, и список надо перечитать), — перечитать всё живое
+ * чата (ADR-097, решение 10; ADR-111, решение 13). У такого кадра только `type` и `kind`.
+ */
+export const LIVE_CHAT_ACCESS_CHANGED = 'access.changed';
+
+/**
+ * Сигнал об объекте чата: ключи конверта `CHAT_EVENTS`, без названий, текстов, состава и ролей
+ * (ADR-097, решение 10; ADR-111, решение 13). Хаб раздаёт его только соединениям, которым
+ * беседа или пространство видны, — фильтр по множеству стоит на шлюзе, а не в браузере:
+ * кадр о пространстве `invite` до посторонних не доходит. Содержимое потребитель перечитывает
+ * HTTP-запросом: права проверяет гейт, а не канал событий.
+ *
+ * Кадр `access.changed` (`LIVE_CHAT_ACCESS_CHANGED`) несёт только `type` и `kind`.
+ */
+export interface LiveChatSignal {
+  type: 'chat';
+  /**
+   * Вид — токены subject `<сущность>.<действие>`: `channel.created`, `channel.members_changed`,
+   * `channel.deleted`, `channel.moved`, `space.created`, `space.updated`, `space.members_changed`,
+   * `space.archived`, `space.restored`, `space.deleted`; сообщения, треды и ЛС добавляют свои
+   * ADR (`message.created`, `thread.created`, `dm.*`, `typing`); от хаба — `access.changed`.
+   * Незнакомый вид слушатель пропускает — новый вид не ждёт выката потребителя.
+   */
+  kind: string;
+  /** Беседа события: канал, ЛС или группа. У событий пространства её нет. */
+  channelId?: string;
+  /** Пространство события; у переноса канала (`channel.moved`) — пространство назначения. */
+  spaceId?: string;
+  /**
+   * Родительская беседа у кадра треда: тред в множество соединения не входит, кадр уходит, если
+   * в множестве родитель (ADR-102, решение 7).
+   */
+  parentChannelId?: string;
+  /** Время коммита изменения, RFC 3339. */
+  occurredAt?: string;
+  /** Автор изменения; нет — система. */
+  actorUserId?: string;
+  /**
+   * `X-Request-Id` мутации — только в кадрах для соединений самого автора: эхо своей правки
+   * вкладка не перечитывает дважды (ADR-062, решение 11).
+   */
+  requestId?: string;
+}
+
 /** Что-то пропущено (переполнение очереди, переподключение) — перечитать всё живое. */
 export interface LiveResyncSignal {
   type: 'resync';
 }
 
-export type LiveSignal = LiveTrackerSignal | LiveWikiSignal | LiveResyncSignal;
+export type LiveSignal = LiveTrackerSignal | LiveWikiSignal | LiveChatSignal | LiveResyncSignal;
 
 declare global {
   interface WindowEventMap {
     /**
      * Живой сигнал от соединения `ambt.live.v1`, которым владеет host (ADR-062, решение 10).
      *
-     * В отличие от `ambt:grants:v1`, в `detail` есть данные — кадр `tracker`, `wiki` или `resync`
+     * В отличие от `ambt:grants:v1`, в `detail` есть данные — кадр `tracker`, `wiki`, `chat` или `resync`
      * как он пришёл. Но это сигнал, а не снапшот: по нему перечитывают, а не обновляют стор из `detail`
      * (ADR-006, решение 3; ADR-011). Остальные кадры (`hello`, `ping`, `notify`, `degraded`)
      * host обрабатывает сам и наружу не отдаёт.
