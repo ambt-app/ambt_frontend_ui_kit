@@ -67,8 +67,9 @@ React (и наоборот).
 ## Что нового после 1.50.0
 
 Минор (AMBT-579, часть K2; ADR-099, решения 4 и 8): ключи кадров сообщений и «печатает…» в `LiveChatSignal`.
-Runtime не меняется, тип `LiveSignal` не шире — поля необязательные. Стилей нет. Профиль `chat` редактора и
-`MessageChip` — отдельным PR после кадров-кандидатов.
+Runtime `notifyLive` не меняется, тип `LiveSignal` не шире — поля необязательные. Новый вызов `sendLive` —
+обратное направление живого слоя (ремоут → host). Стилей нет. Профиль `chat` редактора и `MessageChip` —
+отдельным PR после кадров-кандидатов.
 
 - **`LiveChatSignal`** — новые необязательные ключи:
   - `messageId` и `version` (число) у `message.created|updated|deleted`: текста в кадре нет, ленту доливают
@@ -78,6 +79,11 @@ Runtime не меняется, тип `LiveSignal` не шире — поля н
 - **Константы видов:** `LIVE_CHAT_MESSAGE_CREATED`, `LIVE_CHAT_MESSAGE_UPDATED`, `LIVE_CHAT_MESSAGE_DELETED`
   (`message.*`) и `LIVE_CHAT_TYPING` (`typing`).
 - Незнакомый `kind` слушатель по-прежнему пропускает.
+- **`sendLive(frame)`** и событие `ambt:live:send:v1` (`LIVE_SEND_EVENT`) — ремоут просит host отправить кадр
+  клиента по соединению `ambt.live.v1`: сокетом владеет host. Сейчас один кадр — `LiveClientFrame`
+  `{ type: 'chat.typing', channelId, parentChannelId? }` («печатает…», ADR-099, решение 8; в треде
+  добавьте `parentChannelId`, ADR-102). Слать не чаще раза в 4 с на беседу; host лишнее отбрасывает, а кадр
+  без открытого соединения теряется — ответа нет. Слушает событие только host.
 
 ## Что нового после 1.49.0
 

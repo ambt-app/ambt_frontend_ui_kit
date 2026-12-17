@@ -1,5 +1,26 @@
 export const LIVE_EVENT = 'ambt:live:v1';
 
+/**
+ * Событие «отправь кадр клиента» — ремоут просит хост отправить его по соединению `ambt.live.v1`.
+ * Обратное направление к `LIVE_EVENT`: сокетом владеет host, ремоут своего не открывает
+ * (ADR-062, решение 10; ADR-099, решение 8).
+ */
+export const LIVE_SEND_EVENT = 'ambt:live:send:v1';
+
+/**
+ * Кадр клиента. Сейчас один вид — «печатает…» (ADR-099, решение 8): `chat.typing` с беседой, в
+ * которой человек набирает текст. В треде добавьте `parentChannelId` — gateway проверяет родителя
+ * (ADR-102, решение 7). Не чаще раза в 4 секунды на беседу: хост лишнее отбрасывает, а gateway
+ * держит предел 30 кадров в минуту вместе с `pong`.
+ */
+export interface LiveClientTypingFrame {
+  type: 'chat.typing';
+  channelId: string;
+  parentChannelId?: string;
+}
+
+export type LiveClientFrame = LiveClientTypingFrame;
+
 /** Пара «доска + задача», которую событие задевает помимо своей задачи (ADR-062, решение 3). */
 export interface LiveRelated {
   boardId: string;
@@ -217,5 +238,10 @@ declare global {
      * host обрабатывает сам и наружу не отдаёт.
      */
     'ambt:live:v1': CustomEvent<LiveSignal>;
+    /**
+     * Просьба ремоута отправить кадр клиента по живому соединению; слушает только host.
+     * Нет соединения или оно не открыто — кадр теряется: «печатает…» живёт секунды.
+     */
+    'ambt:live:send:v1': CustomEvent<LiveClientFrame>;
   }
 }
