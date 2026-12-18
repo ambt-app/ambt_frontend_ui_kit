@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useRef, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { imageViewerClassNames } from '../../../core';
 import { ImageViewer } from '../ImageViewer';
@@ -103,7 +103,15 @@ const PICTURES = [
 ];
 
 /** Просмотр с листанием: индекс ведёт страница, как `open`. */
-const Gallery = ({ start = 0, onIndex }: { start?: number; onIndex?: (index: number) => void }) => {
+const Gallery = ({
+  start = 0,
+  onIndex,
+  onKeyDown,
+}: {
+  start?: number;
+  onIndex?: (index: number) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
+}) => {
   const [index, setIndex] = useState(start);
   return (
     <ImageViewer
@@ -115,6 +123,7 @@ const Gallery = ({ start = 0, onIndex }: { start?: number; onIndex?: (index: num
         setIndex(next);
       }}
       label="Просмотр картинки"
+      onKeyDown={onKeyDown}
       downloadLabel="Скачать"
       closeLabel="Закрыть"
       prevLabel="Предыдущая картинка"
@@ -189,6 +198,61 @@ describe('ImageViewer (react), листание', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('status')).toHaveTextContent('2 из 3');
     await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('status')).toHaveTextContent('1 из 3');
+  });
+
+  it('does not page on a shortcut with a modifier (Alt+← is «Back» in the browser)', async () => {
+    const user = userEvent.setup();
+    const onIndex = vi.fn();
+    render(<Gallery start={1} onIndex={onIndex} />);
+
+    for (const modifier of ['Alt', 'Control', 'Meta', 'Shift']) {
+      await user.keyboard(`{${modifier}>}{ArrowRight}{ArrowLeft}{/${modifier}}`);
+    }
+    expect(onIndex).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('2 из 3');
+  });
+
+  it('does not page when the consumer already handled the key', async () => {
+    const user = userEvent.setup();
+    const onIndex = vi.fn();
+    render(<Gallery onIndex={onIndex} onKeyDown={(event) => event.preventDefault()} />);
+
+    await user.keyboard('{ArrowRight}');
+    expect(onIndex).not.toHaveBeenCalled();
+  });
+
+  it('draws a new <img> for every step, so the old frame does not stay under the new caption', async () => {
+    const user = userEvent.setup();
+    render(<Gallery />);
+    const first = screen.getByRole('img');
+
+    await user.click(screen.getByRole('button', { name: 'Следующая картинка' }));
+
+    const second = screen.getByRole('img', { name: 'Вторая' });
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+  });
+
+  it('does not take a second finger or a foreign pointer for a swipe', () => {
+    render(<Gallery />);
+    const area = screen.getByRole('img').parentElement as HTMLElement;
+    const touch = { pointerType: 'touch', clientY: 300 };
+
+    // Щипок: к первому пальцу пришёл второй — жест сброшен, первый ушёл вбок.
+    fireEvent.pointerDown(area, { ...touch, pointerId: 1, isPrimary: true, clientX: 200 });
+    fireEvent.pointerDown(area, { ...touch, pointerId: 2, isPrimary: false, clientX: 260 });
+    fireEvent.pointerUp(area, { ...touch, pointerId: 1, isPrimary: true, clientX: 100 });
+    expect(screen.getByRole('status')).toHaveTextContent('1 из 3');
+
+    // Второй палец сам по себе жеста не начинает.
+    fireEvent.pointerDown(area, { ...touch, pointerId: 2, isPrimary: false, clientX: 200 });
+    fireEvent.pointerUp(area, { ...touch, pointerId: 2, isPrimary: false, clientX: 100 });
+    expect(screen.getByRole('status')).toHaveTextContent('1 из 3');
+
+    // Отпускание чужого указателя не заканчивает чужой жест.
+    fireEvent.pointerDown(area, { ...touch, pointerId: 1, isPrimary: true, clientX: 200 });
+    fireEvent.pointerUp(area, { ...touch, pointerId: 3, isPrimary: true, clientX: 100 });
     expect(screen.getByRole('status')).toHaveTextContent('1 из 3');
   });
 

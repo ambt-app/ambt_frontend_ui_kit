@@ -162,7 +162,12 @@ export const ImageViewer: FC<ImageViewerProps> = (props) => {
   };
 
   const onSwipeStart = (event: PointerEvent<HTMLDivElement>): void => {
-    if (!paging || event.pointerType === 'mouse' || !event.isPrimary) {
+    if (!paging || event.pointerType === 'mouse') {
+      return;
+    }
+    // Второй палец — щипок масштаба, а не свайп: начатый жест сбрасываем.
+    if (!event.isPrimary) {
+      swipeStart.current = null;
       return;
     }
     swipeStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -250,6 +255,9 @@ export const ImageViewer: FC<ImageViewerProps> = (props) => {
             <div className={view.stateClassName}>{item.state}</div>
           ) : open && item ? (
             <img
+              // Новый элемент на каждый шаг: пока следующая грузится, прежняя не рисуется
+              // под чужими именем, счётчиком и подписью.
+              key={current}
               className={view.imageClassName}
               src={item.src}
               alt={item.alt}
