@@ -327,6 +327,36 @@ describe('RichTextEditor — chat profile: toolbar', () => {
     expect(onHelp).toHaveBeenCalledWith(true);
   });
 
+  it('keeps the floating toolbar at the visible part of a scrolled field', async () => {
+    setup({ content: TEXT });
+    // Поле видно с 400 до 584, а выделение (RECT: 300…320) прокручено выше него.
+    vi.spyOn(field(), 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 400, 560, 184));
+
+    await selectAll();
+    const bar = await screen.findByRole('toolbar', { name: 'Оформление текста' });
+
+    // Над верхним краем поля, а не над невидимым началом текста (300 − 8 = 292).
+    await waitFor(() => expect(bar.parentElement?.style.top).toBe('392px'));
+  });
+
+  it('keeps the link window anchor inside a scrolled field', async () => {
+    setup({ content: TEXT });
+    const box = new DOMRect(40, 400, 560, 184);
+    vi.spyOn(field(), 'getBoundingClientRect').mockReturnValue(box);
+    vi.spyOn(
+      field().closest('.ambt-rich-text') as HTMLElement,
+      'getBoundingClientRect',
+    ).mockReturnValue(box);
+
+    await selectAll();
+    const bar = await screen.findByRole('toolbar', { name: 'Оформление текста' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Ссылка' }));
+
+    // Выделение выше поля (300…320) прижато к его верху: якорь у верхней границы, а не на −100.
+    const anchor = document.querySelector('.ambt-rich-text__link-anchor') as HTMLElement;
+    expect(anchor.style.top).toBe('0px');
+  });
+
   it('marks "?" pressed while the help is open and closes it on a second press', async () => {
     const { onHelp } = setup({ content: TEXT, helpOpen: true });
     await selectAll();

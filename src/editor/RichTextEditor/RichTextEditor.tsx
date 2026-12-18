@@ -54,6 +54,7 @@ import { SlashMenu } from './slash/SlashMenu';
 import { CellMenu } from './table/CellMenu';
 import { SelectionToolbar } from './toolbar/SelectionToolbar';
 import { ShortcutsHint } from './toolbar/ShortcutsHint';
+import { readVisibleSelectionRect } from './toolbar/selectionRect';
 import { Toolbar } from './toolbar/Toolbar';
 import { useKeyboardInset } from './useKeyboardInset';
 import { type RichTextUpload, UploadView } from './views/UploadView';
@@ -692,14 +693,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     if (empty && current === null) {
       return;
     }
-    const start = editor.view.coordsAtPos(from);
-    const end = editor.view.coordsAtPos(to);
+    // Видимая часть выделения: у прокрученного поля чата начало текста лежит выше поля.
+    const rect = readVisibleSelectionRect(editor, from, to);
     const box = root.current.getBoundingClientRect();
     setLinkStyle({
-      left: start.left - box.left,
-      top: start.top - box.top,
-      width: Math.max(1, end.right - start.left),
-      height: Math.max(1, end.bottom - start.top),
+      left: rect.left - box.left,
+      top: rect.top - box.top,
+      width: Math.max(1, rect.right - rect.left),
+      height: Math.max(1, rect.bottom - rect.top),
     });
     setLink({ current });
   };

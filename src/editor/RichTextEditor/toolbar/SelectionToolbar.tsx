@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { richTextClassNames } from '../../../core/RichText';
+import { readVisibleSelectionRect } from './selectionRect';
 
 /** Зазор панельки от выделения и от края окна — как у поповеров кита. */
 const GAP = 8;
@@ -63,16 +64,15 @@ export const SelectionToolbar = ({ editor, focused, children }: SelectionToolbar
     let next: CSSProperties = { visibility: 'hidden' };
     if (shown && !editor.isDestroyed) {
       try {
-        const start = editor.view.coordsAtPos(from);
-        const end = editor.view.coordsAtPos(to);
+        const rect = readVisibleSelectionRect(editor, from, to);
         const width = panel.current?.offsetWidth ?? 0;
         const height = panel.current?.offsetHeight ?? 0;
-        const top = Math.min(start.top, end.top);
-        const center = (start.left + end.right) / 2;
+        const { top } = rect;
+        const center = (rect.left + rect.right) / 2;
         const above = top - GAP - height >= MARGIN;
         next = {
           left: Math.max(MARGIN, Math.min(center - width / 2, window.innerWidth - MARGIN - width)),
-          top: above ? top - GAP - height : Math.max(start.bottom, end.bottom) + GAP,
+          top: above ? top - GAP - height : rect.bottom + GAP,
         };
       } catch {
         // Координат нет (позиция вне документа) — панелька скрыта до следующей отрисовки.
