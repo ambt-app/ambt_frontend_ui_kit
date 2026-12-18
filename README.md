@@ -66,6 +66,24 @@ React (и наоборот).
 
 ## Что нового после 1.51.0
 
+Минор (AMBT-607, K4; ADR-100, р. 6; CH-5.6): `ImageViewer` листает по картинкам одного сообщения. Старая форма
+(`src`, `alt`, `name`, `meta`, `downloadHref`) не меняется.
+
+- **`items` + `index` + `onIndexChange`** — вместо `src`/`alt`/`name`. Элемент — `ImageViewerItem`: `src`, `alt`, `name`,
+  `meta`, `caption`, `downloadHref`, `downloadName`. Индекс ведёт потребитель, как `open`; вне `[0, items.length)`
+  кит берёт ближайший. Имя окна `label` при листании меняет потребитель.
+- **Листание:** стрелки 44 × 44 по краям области, ← и →, свайп пальцем (мышью не листается; вертикальный сдвиг —
+  прокрутка). На краях стрелка получает `aria-disabled` и не действует, по кругу не идём. Из двух и больше картинок
+  в шапке появляется счётчик (`role="status"`), `formatCounter(position, total)` — «3 из 7», по умолчанию `3 of 7`;
+  имена стрелок — `prevLabel` / `nextLabel` (`Previous image` / `Next image`).
+- **`caption`** у картинки (и у одиночной формы) — описание автора полосой под картинкой (CH-5.6.2). Без него полосы
+  нет; имя файла вместо отсутствующего описания подставлять не нужно.
+- **`onDownload(item)`** получает показанную картинку; `downloadHref` берётся у неё же.
+- Ядро: `resolveImageViewerSwipe({ dx, dy })` (шаг `-1 | 0 | 1`, порог `IMAGE_VIEWER_SWIPE_MIN_PX`),
+  `clampImageViewerIndex`. Типы `ImageViewerItem`, `ImageViewerSingleProps`, `ImageViewerGalleryProps`.
+- **Недоступный файл (CH-5.6.3):** у картинки `state` — `ReactNode` вместо неё (панель `StatePanel` потребителя; «Скачать» и
+  описание скрыты), `onImageError(item)` сообщает, что картинка не загрузилась.
+
 Минор (AMBT-596, K3; ADR-098, решение 11): виды кадров личных и групповых сообщений в `LiveChatSignal`. Runtime
 `notifyLive` не меняется, тип `LiveSignal` не шире, стилей нет.
 

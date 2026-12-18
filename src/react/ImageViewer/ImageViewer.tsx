@@ -1,13 +1,32 @@
-import { type FC, type MouseEvent, type SyntheticEvent, useEffect, useRef } from 'react';
+import { ArrowIcon } from '@ambt-app/icons/react';
 import {
+  type FC,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+} from 'react';
+import {
+  clampImageViewerIndex,
   focusModalOnOpen,
+  type ImageViewerStep,
   resolveButtonView,
+  resolveImageViewerSwipe,
   resolveImageViewerView,
   returnModalFocus,
   syncModalDialog,
 } from '../../core';
 import { Button } from '../Button';
-import type { ImageViewerProps } from './model/types';
+import type { ImageViewerGalleryProps, ImageViewerItem, ImageViewerProps } from './model/types';
+
+/** Все поля обоих видов разом: разбираем один раз, а различаем по `items`. */
+type AnyImageViewerProps = Omit<ImageViewerProps, 'items' | keyof ImageViewerItem> &
+  Partial<ImageViewerItem> &
+  Partial<Omit<ImageViewerGalleryProps, keyof ImageViewerItem>>;
+
+const defaultCounter = (position: number, total: number): string => `${position} of ${total}`;
 
 /** «Скачать» — ссылка-капс кита акцентом (`Button` link). */
 const downloadClassName = resolveButtonView({ variant: 'link', tone: 'accent' }).className;
@@ -16,26 +35,58 @@ const downloadClassName = resolveButtonView({ variant: 'link', tone: 'accent' })
  * Просмотр картинки (K-30). Логика — в ядре (`core/ImageViewer`), здесь —
  * жизнь модального `<dialog>`: платформа делает фон инертным и закрывает по
  * Esc, фокус при открытии встаёт на окно, после закрытия возвращается.
+ *
+ * С `items` — листание по картинкам одного сообщения (ADR-100, р. 6; CH-5.6):
+ * стрелки, ← и →, свайп, счётчик в шапке. Индекс ведёт потребитель (`index`,
+ * `onIndexChange`), как и `open`; на краях стрелка не действует, по кругу не идём.
  */
-export const ImageViewer: FC<ImageViewerProps> = ({
-  open,
-  src,
-  alt,
-  name,
-  meta,
-  label,
-  downloadLabel = 'Download',
-  downloadHref,
-  downloadName,
-  onDownload,
-  closeLabel = 'Close',
-  returnFocus,
-  onClose,
-  onExited,
-  className,
-  ...rest
-}) => {
+export const ImageViewer: FC<ImageViewerProps> = (props) => {
+  const {
+    open,
+    src,
+    alt,
+    name,
+    meta,
+    caption,
+    state,
+    label,
+    downloadLabel = 'Download',
+    downloadHref,
+    downloadName,
+    onDownload,
+    onImageError,
+    closeLabel = 'Close',
+    returnFocus,
+    onClose,
+    onExited,
+    items,
+    index = 0,
+    onIndexChange,
+    prevLabel = 'Previous image',
+    nextLabel = 'Next image',
+    formatCounter = defaultCounter,
+    className,
+    onKeyDown,
+    ...rest
+  } = props as AnyImageViewerProps & {
+    onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
+  };
   const view = resolveImageViewerView({ className });
+  const total = items ? items.length : 1;
+  const current = clampImageViewerIndex(index, total);
+  const item: ImageViewerItem | undefined = items
+    ? items[current]
+    : ({ src, alt, name, meta, caption, downloadHref, downloadName, state } as ImageViewerItem);
+  const paging = total > 1;
+  const stepRef = useRef<(step: ImageViewerStep) => void>(() => undefined);
+  stepRef.current = (step) => {
+    const next = clampImageViewerIndex(current + step, total);
+    if (step !== 0 && next !== current) {
+      onIndexChange?.(next);
+    }
+  };
+  /** Начало касания: от него считаем свайп; мышь листает стрелками, а не рывком. */
+  const swipeStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
   /** Нажатие пришло на затемнение, а не в окно — см. `onMouseDown`. */
@@ -91,6 +142,43 @@ export const ImageViewer: FC<ImageViewerProps> = ({
     }
   };
 
+  /** ← и → листают, когда есть куда; остальные клавиши — платформе и потребителю. */
+  const onDialogKeyDown = (event: KeyboardEvent<HTMLDialogElement>): void => {
+    onKeyDown?.(event);
+    if (
+      !paging ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepRef.current(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  };
+
+  const onSwipeStart = (event: PointerEvent<HTMLDivElement>): void => {
+    if (!paging || event.pointerType === 'mouse' || !event.isPrimary) {
+      return;
+    }
+    swipeStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  const onSwipeEnd = (event: PointerEvent<HTMLDivElement>): void => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.id !== event.pointerId) {
+      return;
+    }
+    stepRef.current(
+      resolveImageViewerSwipe({ dx: event.clientX - start.x, dy: event.clientY - start.y }),
+    );
+  };
+
   /**
    * Нажатие мимо окна: диалог — слой во весь экран, и нажатие на затемнение
    * приходит в него самого. Закрываем, только если и нажатие, и отпускание —
@@ -109,7 +197,6 @@ export const ImageViewer: FC<ImageViewerProps> = ({
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: нажатие на затемнение закрывает, клавиатурный путь — Esc, его отдаёт платформа событием cancel
     <dialog
       {...rest}
       ref={dialogRef}
@@ -117,21 +204,31 @@ export const ImageViewer: FC<ImageViewerProps> = ({
       aria-label={label}
       onCancel={onCancel}
       onClose={onDialogClose}
+      onKeyDown={onDialogKeyDown}
       onMouseDown={onMouseDown}
       onClick={onClick}
     >
       <div ref={windowRef} className={view.windowClassName} tabIndex={-1}>
         <div className={view.headerClassName}>
           <div className={view.infoClassName}>
-            <span className={view.nameClassName}>{name}</span>
-            {meta ? <span className={view.metaClassName}>{meta}</span> : null}
+            <span className={view.nameClassName}>{item?.name}</span>
+            {item?.meta ? <span className={view.metaClassName}>{item.meta}</span> : null}
           </div>
-          {downloadHref ? (
-            <a className={downloadClassName} href={downloadHref} download={downloadName ?? name}>
+          {paging ? (
+            <span className={view.counterClassName} role="status">
+              {formatCounter(current + 1, total)}
+            </span>
+          ) : null}
+          {item?.state ? null : item?.downloadHref ? (
+            <a
+              className={downloadClassName}
+              href={item.downloadHref}
+              download={item.downloadName ?? item.name}
+            >
               {downloadLabel}
             </a>
-          ) : onDownload ? (
-            <Button variant="link" tone="accent" onClick={onDownload}>
+          ) : onDownload && item ? (
+            <Button variant="link" tone="accent" onClick={() => onDownload(item)}>
               {downloadLabel}
             </Button>
           ) : null}
@@ -139,10 +236,72 @@ export const ImageViewer: FC<ImageViewerProps> = ({
             {closeLabel} <span aria-hidden="true">✕</span>
           </Button>
         </div>
-        <div className={view.areaClassName}>
-          {open ? <img className={view.imageClassName} src={src} alt={alt} /> : null}
+        <div
+          className={
+            paging ? `${view.areaClassName} ${view.areaGalleryClassName}` : view.areaClassName
+          }
+          onPointerDown={onSwipeStart}
+          onPointerUp={onSwipeEnd}
+          onPointerCancel={() => {
+            swipeStart.current = null;
+          }}
+        >
+          {item?.state ? (
+            <div className={view.stateClassName}>{item.state}</div>
+          ) : open && item ? (
+            <img
+              className={view.imageClassName}
+              src={item.src}
+              alt={item.alt}
+              onError={() => onImageError?.(item)}
+            />
+          ) : null}
+          {paging ? (
+            <>
+              <NavButton
+                className={`${view.navClassName} ${view.navPrevClassName}`}
+                label={prevLabel}
+                disabled={current === 0}
+                onStep={() => stepRef.current(-1)}
+              />
+              <NavButton
+                className={`${view.navClassName} ${view.navNextClassName}`}
+                label={nextLabel}
+                disabled={current === total - 1}
+                onStep={() => stepRef.current(1)}
+              />
+            </>
+          ) : null}
         </div>
+        {item?.caption && !item.state ? (
+          <div className={view.captionClassName}>{item.caption}</div>
+        ) : null}
       </div>
     </dialog>
   );
 };
+
+/**
+ * Стрелка листания. На краю — `aria-disabled`, а не `disabled`: фокус не должен
+ * падать с нажатой стрелки на фон, пока окно открыто.
+ */
+const NavButton: FC<{
+  className: string;
+  label: string;
+  disabled: boolean;
+  onStep: () => void;
+}> = ({ className, label, disabled, onStep }) => (
+  <button
+    type="button"
+    className={className}
+    aria-label={label}
+    aria-disabled={disabled || undefined}
+    onClick={() => {
+      if (!disabled) {
+        onStep();
+      }
+    }}
+  >
+    <ArrowIcon width={18} height={18} aria-hidden="true" />
+  </button>
+);
