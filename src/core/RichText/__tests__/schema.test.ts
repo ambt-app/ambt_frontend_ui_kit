@@ -4,6 +4,8 @@ import {
   checkRichTextDocument,
   isPrintableRichText,
   isRichTextLinkHref,
+  MAX_MESSAGE_REFS_PER_TEXT,
+  MESSAGE_ID_PATTERN,
   RICH_TEXT_MAX_DEPTH,
 } from '../schema';
 
@@ -254,5 +256,85 @@ describe('rich text schema (core)', () => {
       node = { type: 'blockquote', content: [node] };
     }
     expect(constructs(doc(node))).toContain('depth');
+  });
+
+  // ADR-099, решение 7: чип сообщения — узел `messageRef` с id-UUID во всех профилях.
+  it('checks the messageRef node in every profile', () => {
+    const ref = (id: unknown): RichTextJSON => ({ type: 'messageRef', attrs: { id } });
+    for (const profile of ['wiki', 'tracker', 'chat'] as const) {
+      expect(checkRichTextDocument(doc(p(ref(UUID))), { profile })).toEqual([]);
+    }
+    expect(constructs(doc(p(ref('7'))))).toEqual(['messageRef.id']);
+    expect(constructs(doc(p(ref(UUID.toUpperCase()))))).toEqual(['messageRef.id']);
+    expect(constructs(doc(p({ type: 'messageRef' })))).toEqual(['messageRef.id']);
+    expect(constructs(doc(p({ type: 'messageRef', attrs: { id: UUID, number: '1' } })))).toEqual([
+      'messageRef.number',
+    ]);
+    expect(
+      constructs(doc(p({ type: 'messageRef', attrs: { id: UUID }, content: [text('x')] }))),
+    ).toEqual(['messageRef.content']);
+  });
+
+  it('allows marks on a messageRef like on the other inline atoms', () => {
+    const bold = { type: 'messageRef', attrs: { id: UUID }, marks: [{ type: 'bold' }] };
+    expect(constructs(doc(p(bold)))).toEqual([]);
+    expect(
+      constructs(
+        doc(
+          p({
+            type: 'messageRef',
+            attrs: { id: UUID },
+            marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+          }),
+        ),
+      ),
+    ).toEqual(['link.href']);
+  });
+
+  // ADR-099, решение 2: у `chat` нет заголовков, чек-листов, таблиц, картинок и линии.
+  it('lets the chat profile keep paragraphs, lists, a quote and code, and nothing else', () => {
+    const chat = (value: RichTextJSON) =>
+      checkRichTextDocument(value, { profile: 'chat' }).map((issue) => issue.construct);
+    const item = (content: RichTextJSON): RichTextJSON => ({
+      type: 'listItem',
+      content: [content],
+    });
+    expect(
+      chat(
+        doc(
+          p(
+            text('привет '),
+            { type: 'mention', attrs: { id: UUID } },
+            { type: 'taskRef', attrs: { key: 'DEV-1' } },
+          ),
+          { type: 'bulletList', content: [item(p(text('a')))] },
+          { type: 'orderedList', attrs: { start: 3 }, content: [item(p(text('b')))] },
+          { type: 'blockquote', content: [p(text('q'))] },
+          { type: 'codeBlock', content: [text('x = 1')] },
+        ),
+      ),
+    ).toEqual([]);
+    expect(chat(doc({ type: 'heading', attrs: { level: 1 }, content: [text('H')] }))).toEqual([
+      'heading',
+    ]);
+    expect(chat(doc({ type: 'horizontalRule' }))).toEqual(['horizontalRule']);
+    expect(
+      chat(
+        doc({
+          type: 'taskList',
+          content: [{ type: 'taskItem', attrs: { checked: false }, content: [p(text('x'))] }],
+        }),
+      ),
+    ).toEqual(['taskList']);
+    expect(chat(doc({ type: 'image', attrs: { attachmentId: UUID, width: 'full' } }))).toEqual([
+      'image',
+    ]);
+    expect(chat(doc({ type: 'table', content: [row(cell('tableHeader'))] }))).toEqual(['table']);
+  });
+
+  it('exposes the message id pattern and the limit of refs per text', () => {
+    expect(MESSAGE_ID_PATTERN.test(UUID)).toBe(true);
+    expect(MESSAGE_ID_PATTERN.test('0192F1C4-7A1E-7C3E-9D2B-5B1F0E3A9C11')).toBe(false);
+    expect(MAX_MESSAGE_REFS_PER_TEXT).toBe(50);
   });
 });

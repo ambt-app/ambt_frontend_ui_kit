@@ -110,6 +110,7 @@ export interface RichTextContextValue
     | 'resolvePerson'
     | 'resolveTask'
     | 'resolvePage'
+    | 'resolveMessage'
     | 'resolveImage'
     | 'onOpenImage'
     | 'onOpenPerson'

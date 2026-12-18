@@ -483,6 +483,17 @@ export {
   resolveMenuView,
   shouldMenuCloseOnClick,
 } from './Menu';
+export {
+  type MessageChipNoteInput,
+  type MessageChipUnavailable,
+  type MessageChipView,
+  type MessageChipViewInput,
+  type MessageLinkTarget,
+  messageChipClassNames,
+  readMessageLinkTarget,
+  resolveMessageChipNote,
+  resolveMessageChipView,
+} from './MessageChip';
 export type {
   ModalFocusOnOpenInput,
   ModalInitialFocus,

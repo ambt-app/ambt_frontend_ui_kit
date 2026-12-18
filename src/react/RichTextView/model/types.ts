@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import type { RichTextJSON, RichTextProfile } from '../../../core/RichText';
+import type { MessageChipProps } from '../../MessageChip';
 import type { TaskChipProps } from '../../TaskChip';
 import type { WikiPageChipProps } from '../../WikiPageChip';
 
@@ -19,6 +20,9 @@ export type RichTextViewTask = Omit<TaskChipProps, 'taskKey'>;
 
 /** Сводка страницы для чипа K-38; `null` от потребителя — токен текстом. */
 export type RichTextViewPage = Omit<WikiPageChipProps, 'number'>;
+
+/** Сводка сообщения для чипа K-63; `null` от потребителя — токен `[[chat:<uuid>]]` текстом. */
+export type RichTextViewMessage = MessageChipProps;
 
 /**
  * Флажки чек-листа (K-55): `interactive` — отмечаются (`onToggleTaskItem`);
@@ -59,12 +63,14 @@ export interface RichTextViewProps
   content: RichTextJSON | null;
   /**
    * Профиль: `wiki` (по умолчанию) — размеры страницы вики; `tracker` — плотный
-   * текст шторки и комментария 13.5 (TW-14.81…14.89, NF-07.44).
+   * текст шторки и комментария 13.5 (TW-14.81…14.89, NF-07.44); `chat` — сообщение
+   * чата, оформление то же, что у `tracker` (ADR-099, решение 2).
    */
   profile?: RichTextProfile;
   resolvePerson?: (id: string) => RichTextViewPerson | null;
   resolveTask?: (key: string) => RichTextViewTask | null;
   resolvePage?: (number: string) => RichTextViewPage | null;
+  resolveMessage?: (id: string) => RichTextViewMessage | null;
   /**
    * Картинка по `attachmentId` (ADR-090, решение 7): в трекере — по списку
    * готовых файлов задачи. Без резолвера и на `null` — «Картинка удалена».

@@ -9,6 +9,7 @@ import { RichTextLink } from './link';
 import { RichTextOrderedList, RichTextTaskItem, RichTextTaskList } from './lists';
 import { createRichTextMarkdownPaste } from './markdownPaste';
 import { createRichTextMention, type RichTextMentionBridge } from './mention';
+import { RichTextMessageRef } from './messageRef';
 import { RichTextPageRef } from './pageRef';
 import { createRichTextPageSuggest, type RichTextPageSuggestBridge } from './pageSuggest';
 import { createRichTextPlaceholder } from './placeholder';
@@ -43,7 +44,7 @@ export type {
  * Узлы и метки редактора — белый список ADR-067 (решение 6), и только он:
  * StarterKit без подчёркивания, без своей ссылки и заголовка и без
  * нумерованного списка с `type`; сверх него — чек-лист, таблица, картинка,
- * упоминание, ключ задачи и страница вики. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
+ * упоминание, ключ задачи, страница вики и сообщение чата. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
  *
  * Профиль `tracker` — тот же список, с картинкой (ADR-090, решение 7; раньше её
@@ -137,6 +138,7 @@ export const createRichTextExtensions = ({
   createRichTextPageSuggest(pages, pageSuggest),
   RichTextTaskRef,
   RichTextPageRef,
+  RichTextMessageRef,
   // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
   createRichTextEntityLinks(entityLinkOrigin),
   RichTextSanitize,

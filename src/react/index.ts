@@ -30,6 +30,7 @@ export type {
   LiveTrackerEventSignal,
   LiveTrackerSignal,
   LiveWikiSignal,
+  MessageLinkTarget,
   TopbarCrumb,
   TopbarCrumbsOptions,
   TopbarEventDetail,
@@ -88,6 +89,7 @@ export {
   readAppearance,
   readEntityDrawerTarget,
   readEntityLinkTarget,
+  readMessageLinkTarget,
   resolveAppearanceMode,
   resolveSchemeColors,
   sendLive,
@@ -113,6 +115,8 @@ export {
   EXTERNAL_HREF_MAX,
   findRichTextTaskKeys,
   isExternalHref,
+  MAX_MESSAGE_REFS_PER_TEXT,
+  MESSAGE_ID_PATTERN,
   RICH_TEXT_TRACKER_MAX_LENGTH,
   resolveExternalHrefError,
   richTextFromPlainText,
@@ -267,6 +271,8 @@ export type {
   MenuVariant,
 } from './Menu';
 export { Menu, MenuGroup, MenuItem, useContextMenuPoint } from './Menu';
+export type { MessageChipProps, MessageChipUnavailable } from './MessageChip';
+export { MessageChip } from './MessageChip';
 export type {
   ModalInitialFocus,
   ModalMetaTone,
@@ -306,6 +312,7 @@ export { Radio } from './Radio';
 export type {
   RichTextViewImage,
   RichTextViewLabels,
+  RichTextViewMessage,
   RichTextViewPage,
   RichTextViewPerson,
   RichTextViewProps,

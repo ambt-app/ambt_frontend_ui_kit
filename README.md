@@ -66,10 +66,10 @@ React (и наоборот).
 
 ## Что нового после 1.50.0
 
-Минор (AMBT-579, часть K2; ADR-099, решения 4 и 8): ключи кадров сообщений и «печатает…» в `LiveChatSignal`.
-Runtime `notifyLive` не меняется, тип `LiveSignal` не шире — поля необязательные. Новый вызов `sendLive` —
-обратное направление живого слоя (ремоут → host). Стилей нет. Профиль `chat` редактора и `MessageChip` —
-отдельным PR после кадров-кандидатов.
+Минор (AMBT-579, K2; ADR-099, решения 2, 4, 7 и 8): ключи кадров сообщений и «печатает…» в `LiveChatSignal`, обратное
+направление живого слоя `sendLive`, чип сообщения `MessageChip` (K-63), узел `messageRef` и профиль `chat` схемы. Тип
+`LiveSignal` не шире — новые поля кадра необязательные. Стили — только у `MessageChip`. Строка набора чата
+(`RichTextEditor profile="chat"`, панель K-64) — отдельным PR.
 
 - **`LiveChatSignal`** — новые необязательные ключи:
   - `messageId` и `version` (число) у `message.created|updated|deleted`: текста в кадре нет, ленту доливают
@@ -84,6 +84,25 @@ Runtime `notifyLive` не меняется, тип `LiveSignal` не шире �
   `{ type: 'chat.typing', channelId, parentChannelId? }` («печатает…», ADR-099, решение 8; в треде
   добавьте `parentChannelId`, ADR-102). Слать не чаще раза в 4 с на беседу; host лишнее отбрасывает, а кадр
   без открытого соединения теряется — ответа нет. Слушает событие только host.
+- **`MessageChip`** (React; K-63) — чип ссылки на сообщение чата: значок, «Автор:», начало текста до 220 (375 — 120)
+  и «· беседа». Входы: `href` (`/chat/c/<беседа>/m/<сообщение>`), `author`, `text`, `note`, `unavailable`
+  (`deleted` — пунктир, ссылка остаётся; `notFound` — замок, не ссылка; `noGrant` — 402 / 403, «Сообщение» без
+  беседы), подписи `messageLabel`, `deletedLabel`, `notFoundLabel` (умолчания английские). Сведения приносит
+  потребитель, кит в API не ходит. Ядро — `resolveMessageChipView`, `resolveMessageChipNote`, `messageChipClassNames`.
+- **Узел `messageRef`** — чип сообщения в документе: `{ "type": "messageRef", "attrs": { "id": "<uuid>" } }`, Markdown
+  `[[chat:<uuid>]]` (ADR-099, решение 7; контракт — `ambt_proto/doc`, ambt_proto#64). Есть во всех профилях.
+  - `RichTextView` и `RichTextEditor` получили `resolveMessage(id)`; `null` — токен текстом. Узел под ссылкой или кодом —
+    тоже текст токена.
+  - Адрес `/chat/c/<беседа>/m/<сообщение>` своего стенда при вставке становится чипом (`readMessageLinkTarget`, как адрес
+    задачи); `[[chat:<uuid>]]` в Markdown-вставке — узлом; набранный текстом токен узлом не становится.
+  - `richTextProjection` печатает узел как `[[chat:<uuid>]]` и обезвреживает такой текст, набранный человеком
+    (`[[chat：…]]`, U+FF1A); `richTextFromPlainText` превращает токен в узел — близнецы `doc.Projection` и
+    `doc.FromPlainText`.
+  - `MESSAGE_ID_PATTERN` и `MAX_MESSAGE_REFS_PER_TEXT = 50` (разных сообщений в тексте; профиль предел не проверяет —
+    держат сервисы и ремоуты до отправки).
+- **Профиль `chat`** (`RichTextProfile`): абзацы, списки, цитата, блок кода и строчные узлы, без заголовков, чек-листов,
+  таблиц, картинок и линии (`checkRichTextDocument(doc, { profile: 'chat' })`). Показ `RichTextView profile="chat"` оформлен
+  как текст трекера. Поведение редактора с `profile="chat"` — строка набора, ↵ / ⇧↵, панель — отдельным PR.
 
 ## Что нового после 1.49.0
 

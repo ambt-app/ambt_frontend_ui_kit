@@ -1,6 +1,7 @@
 export type {
   RichTextViewImage,
   RichTextViewLabels,
+  RichTextViewMessage,
   RichTextViewPage,
   RichTextViewPerson,
   RichTextViewProps,
