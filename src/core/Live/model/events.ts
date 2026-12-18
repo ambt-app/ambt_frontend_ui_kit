@@ -1,5 +1,26 @@
 export const LIVE_EVENT = 'ambt:live:v1';
 
+/**
+ * Событие «отправь кадр клиента» — ремоут просит хост отправить его по соединению `ambt.live.v1`.
+ * Обратное направление к `LIVE_EVENT`: сокетом владеет host, ремоут своего не открывает
+ * (ADR-062, решение 10; ADR-099, решение 8).
+ */
+export const LIVE_SEND_EVENT = 'ambt:live:send:v1';
+
+/**
+ * Кадр клиента. Сейчас один вид — «печатает…» (ADR-099, решение 8): `chat.typing` с беседой, в
+ * которой человек набирает текст. В треде добавьте `parentChannelId` — gateway проверяет родителя
+ * (ADR-102, решение 7). Не чаще раза в 4 секунды на беседу: хост лишнее отбрасывает, а gateway
+ * держит предел 30 кадров в минуту вместе с `pong`.
+ */
+export interface LiveClientTypingFrame {
+  type: 'chat.typing';
+  channelId: string;
+  parentChannelId?: string;
+}
+
+export type LiveClientFrame = LiveClientTypingFrame;
+
 /** Пара «доска + задача», которую событие задевает помимо своей задачи (ADR-062, решение 3). */
 export interface LiveRelated {
   boardId: string;
@@ -138,6 +159,20 @@ export interface LiveWikiSignal {
 export const LIVE_CHAT_ACCESS_CHANGED = 'access.changed';
 
 /**
+ * Виды кадров сообщений (ADR-099, решение 4): сообщение беседы создано, изменено или удалено.
+ * У кадра нет текста — только `messageId` и `version`; ленту доливают запросом `changedSince`.
+ */
+export const LIVE_CHAT_MESSAGE_CREATED = 'message.created';
+export const LIVE_CHAT_MESSAGE_UPDATED = 'message.updated';
+export const LIVE_CHAT_MESSAGE_DELETED = 'message.deleted';
+
+/**
+ * Вид кадра «печатает…» (ADR-099, решение 8): шлёт gateway по клиентскому `chat.typing` всем
+ * соединениям беседы, кроме соединений самого печатающего. Несёт `channelId` и `userId`.
+ */
+export const LIVE_CHAT_TYPING = 'typing';
+
+/**
  * Сигнал об объекте чата: ключи конверта `CHAT_EVENTS`, без названий, текстов, состава и ролей
  * (ADR-097, решение 10; ADR-111, решение 13). Хаб раздаёт его только соединениям, которым
  * беседа или пространство видны, — фильтр по множеству стоит на шлюзе, а не в браузере:
@@ -174,6 +209,15 @@ export interface LiveChatSignal {
    * вкладка не перечитывает дважды (ADR-062, решение 11).
    */
   requestId?: string;
+  /** Сообщение кадра `message.created|updated|deleted` (ADR-099, решение 4); у остальных видов нет. */
+  messageId?: string;
+  /**
+   * `version` сообщения после изменения у кадров `message.*`: клиент открытой беседы зовёт
+   * `changedSince`, только если она больше известной ему (ADR-099, решение 4).
+   */
+  version?: number;
+  /** Кто печатает — только у кадра `typing` (`LIVE_CHAT_TYPING`, ADR-099, решение 8). */
+  userId?: string;
 }
 
 /** Что-то пропущено (переполнение очереди, переподключение) — перечитать всё живое. */
@@ -194,5 +238,10 @@ declare global {
      * host обрабатывает сам и наружу не отдаёт.
      */
     'ambt:live:v1': CustomEvent<LiveSignal>;
+    /**
+     * Просьба ремоута отправить кадр клиента по живому соединению; слушает только host.
+     * Нет соединения или оно не открыто — кадр теряется: «печатает…» живёт секунды.
+     */
+    'ambt:live:send:v1': CustomEvent<LiveClientFrame>;
   }
 }

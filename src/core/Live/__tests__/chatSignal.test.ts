@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   LIVE_CHAT_ACCESS_CHANGED,
+  LIVE_CHAT_MESSAGE_CREATED,
+  LIVE_CHAT_MESSAGE_DELETED,
+  LIVE_CHAT_MESSAGE_UPDATED,
+  LIVE_CHAT_TYPING,
   LIVE_EVENT,
   LIVE_WIKI_ACCESS_CHANGED,
   type LiveChatSignal,
@@ -75,5 +79,46 @@ describe('chat live signal', () => {
     }
 
     expect(signal.type).toBe('chat');
+  });
+
+  // ADR-099, решение 4: кадр сообщения — сигнал без текста, ленту доливают по `changedSince`.
+  it('dispatches message frames with messageId, version and requestId', () => {
+    window.addEventListener(LIVE_EVENT, listener);
+    const signal: LiveSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_MESSAGE_UPDATED,
+      channelId: 'c-7',
+      messageId: 'm-31',
+      version: 12,
+      actorUserId: 'u-1',
+      occurredAt: '2026-12-17T09:15:00Z',
+      requestId: 'req-42',
+    };
+
+    notifyLive(signal);
+
+    expect(detailOf(0)).toEqual(signal);
+  });
+
+  // ADR-099, решение 8: «печатает…» несёт только беседу и печатающего.
+  it('dispatches a typing frame with the typing user', () => {
+    window.addEventListener(LIVE_EVENT, listener);
+
+    notifyLive({ type: 'chat', kind: LIVE_CHAT_TYPING, channelId: 'c-7', userId: 'u-5' });
+
+    expect(detailOf(0)).toEqual({ type: 'chat', kind: 'typing', channelId: 'c-7', userId: 'u-5' });
+  });
+
+  it('keeps the kind tokens of the message and typing frames', () => {
+    expect(LIVE_CHAT_MESSAGE_CREATED).toBe('message.created');
+    expect(LIVE_CHAT_MESSAGE_UPDATED).toBe('message.updated');
+    expect(LIVE_CHAT_MESSAGE_DELETED).toBe('message.deleted');
+    expect(LIVE_CHAT_TYPING).toBe('typing');
+  });
+
+  it('types the message keys of the chat frame', () => {
+    expectTypeOf<LiveChatSignal['messageId']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<LiveChatSignal['version']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<LiveChatSignal['userId']>().toEqualTypeOf<string | undefined>();
   });
 });
