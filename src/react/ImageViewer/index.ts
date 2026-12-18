@@ -1,2 +1,7 @@
 export { ImageViewer } from './ImageViewer';
-export type { ImageViewerProps } from './model/types';
+export type {
+  ImageViewerGalleryProps,
+  ImageViewerItem,
+  ImageViewerProps,
+  ImageViewerSingleProps,
+} from './model/types';

@@ -1,3 +1,13 @@
 export { imageViewerClassNames } from './classNames';
-export { resolveImageViewerView } from './logic';
-export type { ImageViewerView, ImageViewerViewInput } from './model/types';
+export {
+  clampImageViewerIndex,
+  IMAGE_VIEWER_SWIPE_MIN_PX,
+  resolveImageViewerSwipe,
+  resolveImageViewerView,
+} from './logic';
+export type {
+  ImageViewerStep,
+  ImageViewerSwipeInput,
+  ImageViewerView,
+  ImageViewerViewInput,
+} from './model/types';

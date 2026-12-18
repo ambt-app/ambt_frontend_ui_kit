@@ -320,9 +320,14 @@ export {
   resolveGroupToggleView,
 } from './GroupToggle';
 export {
+  clampImageViewerIndex,
+  IMAGE_VIEWER_SWIPE_MIN_PX,
+  type ImageViewerStep,
+  type ImageViewerSwipeInput,
   type ImageViewerView,
   type ImageViewerViewInput,
   imageViewerClassNames,
+  resolveImageViewerSwipe,
   resolveImageViewerView,
 } from './ImageViewer';
 export {

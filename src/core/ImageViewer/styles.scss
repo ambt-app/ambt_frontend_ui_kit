@@ -85,10 +85,20 @@
   padding-left: 8px;
 }
 
+/* Счётчик «3 из 7» (CH-5.6.1): моно 12 --sub, между именем и «Скачать». */
+.ambt-image-viewer__counter {
+  flex: none;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* Картинка целиком по центру, поле 24 (`WikiScreen` :68). Картинка занимает всю
  * область, а `scale-down` вписывает большую и оставляет маленькую своего размера:
  * `max-height: 100%` у ячейки без явной высоты не держал бы высоту окна. */
 .ambt-image-viewer__area {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -102,11 +112,100 @@
   object-fit: scale-down;
 }
 
+/* «Файл недоступен» (CH-5.6.3): панель потребителя по центру вместо картинки. */
+.ambt-image-viewer__state {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  place-items: center;
+}
+
+/* Стрелки листания (CH-5.6.1): 44 × 44 по краям области, на --sfDD с рамкой и
+ * тенью. Горизонтальный жест — листание, вертикальный остаётся прокруткой, щипок
+ * двумя пальцами — масштабом (как у одиночной картинки). */
+.ambt-image-viewer__area--gallery {
+  touch-action: pan-y pinch-zoom;
+}
+
+.ambt-image-viewer__nav {
+  position: absolute;
+  top: calc(50% - 22px);
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  box-sizing: border-box;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rb);
+  background: var(--sfDD);
+  box-shadow: var(--shS);
+  backdrop-filter: var(--bfDD);
+  color: var(--ink);
+  cursor: pointer;
+
+  svg {
+    flex: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Край списка: стрелка остаётся в потоке фокуса (не `disabled`), но не действует. */
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.ambt-image-viewer__nav--prev {
+  left: 28px;
+
+  /* Иконка «стрелка» смотрит вниз: назад — поворот на 90°, вперёд — на −90°. */
+  svg {
+    transform: rotate(90deg);
+  }
+}
+
+.ambt-image-viewer__nav--next {
+  right: 28px;
+
+  svg {
+    transform: rotate(-90deg);
+  }
+}
+
+/* Подпись — описание (alt), которое задал автор; без него полосы нет (CH-5.6.2). */
+.ambt-image-viewer__caption {
+  flex: none;
+  padding: 10px 16px 14px;
+  border-top: var(--bw) solid var(--line);
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 /* 375 (WK-11.2): во весь экран, без рамки и скругления. */
 @media (max-width: 767px) {
   .ambt-image-viewer__window {
     inset: 0;
     border: 0;
     border-radius: 0;
+  }
+
+  .ambt-image-viewer__nav--prev {
+    left: 20px;
+  }
+
+  .ambt-image-viewer__nav--next {
+    right: 20px;
+  }
+
+  .ambt-image-viewer__caption {
+    padding-bottom: 16px;
   }
 }

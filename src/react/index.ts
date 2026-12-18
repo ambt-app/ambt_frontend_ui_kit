@@ -232,7 +232,12 @@ export type {
   GroupToggleVariant,
 } from './GroupToggle';
 export { GroupMoreButton, GroupToggle } from './GroupToggle';
-export type { ImageViewerProps } from './ImageViewer';
+export type {
+  ImageViewerGalleryProps,
+  ImageViewerItem,
+  ImageViewerProps,
+  ImageViewerSingleProps,
+} from './ImageViewer';
 export { ImageViewer } from './ImageViewer';
 export type { InlineEditProps, InlineEditVariant } from './InlineEdit';
 export { InlineEdit } from './InlineEdit';
