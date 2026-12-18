@@ -19,4 +19,30 @@ describe('rich text logic', () => {
     });
     expect(resolveRichTextView({ editable: false, invalid: false }).editable).toBe(false);
   });
+
+  // K-64: строка набора чата — те же стили текста, что у трекера, плюс свой рост поля.
+  it('gives the chat profile the tracker text and its own field class', () => {
+    const { rootClassName } = resolveRichTextView({
+      editable: true,
+      invalid: false,
+      profile: 'chat',
+    });
+
+    expect(rootClassName).toBe('ambt-rich-text ambt-rich-text--tracker ambt-rich-text--chat');
+    expect(
+      resolveRichTextView({ editable: true, invalid: false, profile: 'tracker' }).rootClassName,
+    ).not.toContain('--chat');
+  });
+
+  // Рост и прокрутка поля — только у правки: сообщение в ленте показывается целиком.
+  it('does not put the field class on a read-only or invalid chat view', () => {
+    for (const input of [
+      { editable: false, invalid: false },
+      { editable: true, invalid: true },
+    ]) {
+      expect(resolveRichTextView({ ...input, profile: 'chat' }).rootClassName).toBe(
+        'ambt-rich-text ambt-rich-text--read-only ambt-rich-text--tracker',
+      );
+    }
+  });
 });

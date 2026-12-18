@@ -46,6 +46,26 @@ export const RICH_TEXT_TOOLBAR_GROUPS_COMPACT = [
   ['link'],
 ] as const satisfies readonly (readonly RichTextToolbarAction[])[];
 
+/**
+ * Панель профиля `chat` (K-64, CH-4.10.6; `WikiToolbar chat="1"`): Ж, К, З, код | ссылка |
+ * цитата, списки. Без стиля текста, чек-листа, таблицы, картинки и файла.
+ */
+export const RICH_TEXT_TOOLBAR_GROUPS_CHAT = [
+  ['bold', 'italic', 'strike', 'code'],
+  ['link'],
+  ['blockquote', 'bulletList', 'orderedList'],
+] as const satisfies readonly (readonly RichTextToolbarAction[])[];
+
+/**
+ * 375: нумерованного списка нет — он шорткатом «1.», иначе кнопки ушли бы за край (CH-4.10.9).
+ * Группы остаются: разделители снимает сама панель, когда в конце стоит «?» (CH-4.10.20).
+ */
+export const RICH_TEXT_TOOLBAR_GROUPS_CHAT_COMPACT = [
+  ['bold', 'italic', 'strike', 'code'],
+  ['link'],
+  ['blockquote', 'bulletList'],
+] as const satisfies readonly (readonly RichTextToolbarAction[])[];
+
 /** Блок меню «/» (WikiEditBits :72): двенадцать блоков, сокращение справа. */
 export type RichTextSlashBlock =
   | 'heading1'

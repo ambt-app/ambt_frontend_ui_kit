@@ -352,5 +352,7 @@ describe('RichTextView — image (ADR-090, decision 7)', () => {
     );
 
     expect(container.firstElementChild).toHaveClass('ambt-rich-text--tracker');
+    // Лента: сообщение целиком, без роста и прокрутки поля набора.
+    expect(container.firstElementChild).not.toHaveClass('ambt-rich-text--chat');
   });
 });

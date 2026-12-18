@@ -58,4 +58,26 @@ describe('RichText styles', () => {
       'text-underline-offset': '3px',
     });
   });
+
+  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается — 184, на 375 — 196.
+  it('limits the chat field to eight lines and scrolls it', () => {
+    expect(scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__content')).toMatchObject(
+      { 'max-height': '184px', 'overflow-y': 'auto' },
+    );
+  });
+
+  // CH-4.10.6: панелька над выделением поверх всего, как поповеры кита.
+  it('floats the selection toolbar over the page', () => {
+    expect(scssDeclarations(rules, '.ambt-rich-text__toolbar-bubble')).toMatchObject({
+      position: 'fixed',
+      'z-index': '120',
+    });
+  });
+
+  // CH-4.10.20: на 375 восемь кнопок по 44 с зазором 2 дали бы 382 — шире экрана.
+  it('packs the eight chat tools of 375 without gaps', () => {
+    expect(
+      scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__toolbar--compact'),
+    ).toStrictEqual({ gap: '0' });
+  });
 });

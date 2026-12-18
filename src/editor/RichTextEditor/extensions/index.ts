@@ -108,47 +108,59 @@ export const createRichTextExtensions = ({
   entityLinkOrigin = () => undefined,
   knowsPerson = () => false,
   knowsAttachment = () => false,
-}: RichTextExtensionsInput): Extensions => [
-  StarterKit.configure({
-    underline: false,
-    link: false,
-    heading: false,
-    orderedList: false,
-    // Линия места вставки при перетаскивании — --accent (WK-15, `img-drop`).
-    dropcursor: { color: 'var(--accent)', width: 2, class: richTextClassNames.dropCursor },
-    // Без TrailingNode: он дописывает пустой абзац при первом же щелчке по
-    // документу, который кончается заголовком, картинкой или таблицей, и это
-    // уходило бы в onChange как правка. Встать после последнего блока даёт
-    // Gapcursor.
-    trailingNode: false,
-  }),
-  RichTextHeading,
-  RichTextOrderedList,
-  RichTextTaskList,
-  RichTextTaskItem,
-  RichTextLink,
-  RichTextTable,
-  RichTextTableHeader,
-  RichTextTableCell,
-  createRichTextTableRules(tableLock, cellMenu),
-  RichTextImage,
-  createRichTextUploads(uploads),
-  createRichTextFileDrop(canDropFiles),
-  createRichTextMention(mention),
-  createRichTextPageSuggest(pages, pageSuggest),
-  RichTextTaskRef,
-  RichTextPageRef,
-  RichTextMessageRef,
-  // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
-  createRichTextEntityLinks(entityLinkOrigin),
-  RichTextSanitize,
-  ...(profile === 'tracker' ? [createRichTextForeignImages(knowsAttachment)] : []),
-  // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
-  // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
-  createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),
-  createRichTextSlash(slash),
-  // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
-  // подсказка узла — и без неё (WK-21.5); только в правке.
-  createRichTextPlaceholder({ placeholder, emptyHints }),
-  createRichTextReadingCode(codeBlockLabel),
-];
+}: RichTextExtensionsInput): Extensions => {
+  const chat = profile === 'chat';
+  return [
+    StarterKit.configure({
+      underline: false,
+      link: false,
+      heading: false,
+      orderedList: false,
+      // В чате линии нет: профиль её не знает (`{{ ---}}` остаётся текстом).
+      horizontalRule: chat ? false : undefined,
+      // Линия места вставки при перетаскивании — --accent (WK-15, `img-drop`).
+      dropcursor: { color: 'var(--accent)', width: 2, class: richTextClassNames.dropCursor },
+      // Без TrailingNode: он дописывает пустой абзац при первом же щелчке по
+      // документу, который кончается заголовком, картинкой или таблицей, и это
+      // уходило бы в onChange как правка. Встать после последнего блока даёт
+      // Gapcursor.
+      trailingNode: false,
+    }),
+    // Профиль `chat` (ADR-099, решение 2): абзацы, списки, цитата, блок кода и
+    // строчные узлы. Заголовка, чек-листа, таблицы, картинки и меню «/» нет — их
+    // сокращения (`#`, `[]`, `|`) остаются обычным текстом. У прочих профилей порядок
+    // прежний: Heading, OrderedList, TaskList, TaskItem, Link, таблица, картинка.
+    ...(chat ? [] : [RichTextHeading]),
+    RichTextOrderedList,
+    ...(chat ? [] : [RichTextTaskList, RichTextTaskItem]),
+    RichTextLink,
+    ...(chat
+      ? []
+      : [
+          RichTextTable,
+          RichTextTableHeader,
+          RichTextTableCell,
+          createRichTextTableRules(tableLock, cellMenu),
+          RichTextImage,
+          createRichTextUploads(uploads),
+          createRichTextFileDrop(canDropFiles),
+        ]),
+    createRichTextMention(mention),
+    createRichTextPageSuggest(pages, pageSuggest),
+    RichTextTaskRef,
+    RichTextPageRef,
+    RichTextMessageRef,
+    // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
+    createRichTextEntityLinks(entityLinkOrigin),
+    RichTextSanitize,
+    ...(profile === 'tracker' ? [createRichTextForeignImages(knowsAttachment)] : []),
+    // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
+    // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
+    createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),
+    ...(chat ? [] : [createRichTextSlash(slash)]),
+    // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
+    // подсказка узла — и без неё (WK-21.5); только в правке.
+    createRichTextPlaceholder({ placeholder, emptyHints }),
+    createRichTextReadingCode(codeBlockLabel),
+  ];
+};

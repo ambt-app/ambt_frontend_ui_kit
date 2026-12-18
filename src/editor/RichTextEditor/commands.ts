@@ -73,6 +73,10 @@ export const canRunRichTextToggle = (
   editor: Editor,
   action: Exclude<RichTextToggle, 'link'>,
 ): boolean => {
+  // Профиль `chat` (K-64): чек-листа в схеме нет, и команды `toggleTaskList` тоже.
+  if (action === 'taskList' && !editor.schema.nodes.taskList) {
+    return false;
+  }
   const can = editor.can().chain().focus();
   const check = {
     bold: () => can.toggleBold(),
