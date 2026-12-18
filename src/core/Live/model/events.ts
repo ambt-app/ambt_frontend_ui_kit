@@ -159,6 +159,19 @@ export interface LiveWikiSignal {
 export const LIVE_CHAT_ACCESS_CHANGED = 'access.changed';
 
 /**
+ * Виды кадров личных и групповых сообщений (ADR-098, решение 11): ЛС или группа появилась у человека
+ * (`dm.created`), сменилось имя группы (`dm.updated`), кто-то вышел (`dm.members_changed`), вышел
+ * последний и беседы нет (`dm.deleted`). Названий и состава в кадре нет (`channelId` и общие
+ * ключи конверта), содержимое перечитывают запросом `/dms`. Хаб шлёт кадр только соединениям, у
+ * которых `channelId` уже в множестве; новая беседа доходит через `access.changed` (список `/channels`
+ * и список `/dms` перечитывают оба).
+ */
+export const LIVE_CHAT_DM_CREATED = 'dm.created';
+export const LIVE_CHAT_DM_UPDATED = 'dm.updated';
+export const LIVE_CHAT_DM_MEMBERS_CHANGED = 'dm.members_changed';
+export const LIVE_CHAT_DM_DELETED = 'dm.deleted';
+
+/**
  * Виды кадров сообщений (ADR-099, решение 4): сообщение беседы создано, изменено или удалено.
  * У кадра нет текста — только `messageId` и `version`; ленту доливают запросом `changedSince`.
  */

@@ -64,6 +64,19 @@ peer-зависимости (`peerDependenciesMeta.optional`): в бандл п�
 попадают, приложение отдаёт свои копии, и Vue-приложение не обязано ставить
 React (и наоборот).
 
+## Что нового после 1.51.0
+
+Минор (AMBT-596, K3; ADR-098, решение 11): виды кадров личных и групповых сообщений в `LiveChatSignal`. Runtime
+`notifyLive` не меняется, тип `LiveSignal` не шире, стилей нет.
+
+- **Константы видов:** `LIVE_CHAT_DM_CREATED` (`dm.created`), `LIVE_CHAT_DM_UPDATED` (`dm.updated`, имя группы),
+  `LIVE_CHAT_DM_MEMBERS_CHANGED` (`dm.members_changed`, выход), `LIVE_CHAT_DM_DELETED` (`dm.deleted`, вышел последний).
+  Они экспортируются из `@ambt-app/ui-kit/react` и `/vue`, рядом с `LIVE_CHAT_ACCESS_CHANGED`.
+- Кадр несёт `channelId` и общие ключи, названий и состава в нём нет: содержимое перечитывают запросом `/dms`. Хаб шлёт кадр
+  только соединениям, у которых `channelId` уже в множестве; новая беседа доходит через `access.changed`, и на него
+  перечитывают и `/channels`, и `/dms`.
+- Незнакомый `kind` слушатель по-прежнему пропускает.
+
 ## Что нового после 1.50.0
 
 Минор (AMBT-579, K2; ADR-099, решения 2, 4, 7 и 8): ключи кадров сообщений и «печатает…» в `LiveChatSignal`, обратное

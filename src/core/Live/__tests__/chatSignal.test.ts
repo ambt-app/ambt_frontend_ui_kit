@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   LIVE_CHAT_ACCESS_CHANGED,
+  LIVE_CHAT_DM_CREATED,
+  LIVE_CHAT_DM_DELETED,
+  LIVE_CHAT_DM_MEMBERS_CHANGED,
+  LIVE_CHAT_DM_UPDATED,
   LIVE_CHAT_MESSAGE_CREATED,
   LIVE_CHAT_MESSAGE_DELETED,
   LIVE_CHAT_MESSAGE_UPDATED,
@@ -107,6 +111,47 @@ describe('chat live signal', () => {
     notifyLive({ type: 'chat', kind: LIVE_CHAT_TYPING, channelId: 'c-7', userId: 'u-5' });
 
     expect(detailOf(0)).toEqual({ type: 'chat', kind: 'typing', channelId: 'c-7', userId: 'u-5' });
+  });
+
+  // ADR-098, решение 11: ЛС и группы — свои виды, кадр несёт только беседу.
+  it('dispatches a dm frame as is', () => {
+    window.addEventListener(LIVE_EVENT, listener);
+    const signal: LiveChatSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_DM_MEMBERS_CHANGED,
+      channelId: 'd-3',
+      occurredAt: '2026-12-18T10:00:00Z',
+      actorUserId: 'u-5',
+    };
+
+    notifyLive(signal);
+
+    expect(detailOf(0)).toEqual(signal);
+  });
+
+  // Потребитель выбирает подпуть /react или /vue: виды должны быть в обоих и в ядре.
+  it('exports the dm kinds from the core, react and vue entries', async () => {
+    const entries = [
+      await import('../../index'),
+      await import('../../../react'),
+      await import('../../../vue'),
+    ];
+
+    for (const entry of entries) {
+      expect([
+        entry.LIVE_CHAT_DM_CREATED,
+        entry.LIVE_CHAT_DM_UPDATED,
+        entry.LIVE_CHAT_DM_MEMBERS_CHANGED,
+        entry.LIVE_CHAT_DM_DELETED,
+      ]).toEqual(['dm.created', 'dm.updated', 'dm.members_changed', 'dm.deleted']);
+    }
+  });
+
+  it('keeps the kind tokens of the dm frames', () => {
+    expect(LIVE_CHAT_DM_CREATED).toBe('dm.created');
+    expect(LIVE_CHAT_DM_UPDATED).toBe('dm.updated');
+    expect(LIVE_CHAT_DM_MEMBERS_CHANGED).toBe('dm.members_changed');
+    expect(LIVE_CHAT_DM_DELETED).toBe('dm.deleted');
   });
 
   it('keeps the kind tokens of the message and typing frames', () => {
