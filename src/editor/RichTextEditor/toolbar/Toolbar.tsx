@@ -37,6 +37,7 @@ import {
   runRichTextToggle,
   setRichTextTextStyle,
 } from '../commands';
+import { RICH_TEXT_DEFAULT_LABELS } from '../context';
 import type { RichTextLabels } from '../model/types';
 
 const ICONS: Record<RichTextToolbarAction, ComponentType<{ 'aria-hidden'?: boolean }>> = {
@@ -281,7 +282,7 @@ export const Toolbar = ({
             type="button"
             data-tool=""
             className={[richTextClassNames.tool, richTextClassNames.toolHelp].join(' ')}
-            aria-label={labels.formattingHelp}
+            aria-label={labels.formattingHelp ?? RICH_TEXT_DEFAULT_LABELS.formattingHelp}
             aria-pressed={help.open}
             aria-keyshortcuts="Meta+/ Control+/"
             tabIndex={tabIndex(index)}

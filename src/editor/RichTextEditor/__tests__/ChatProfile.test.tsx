@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/core';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { checkRichTextDocument, type RichTextJSON } from '../../../core/RichText';
 import { createRichTextExtensions } from '../extensions';
-import type { RichTextDocument, RichTextEditorProps } from '../model/types';
+import type { RichTextDocument, RichTextEditorProps, RichTextLabels } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
 
 /**
@@ -113,6 +113,19 @@ describe('RichTextEditor — chat profile: schema', () => {
   afterEach(() => {
     for (const editor of editors.splice(0)) {
       editor.destroy();
+    }
+  });
+
+  it('keeps the extension order of wiki and tracker as it was before the chat profile', () => {
+    for (const profile of ['wiki', 'tracker'] as const) {
+      const names = createRichTextExtensions({ profile, mention: { current: null } }).map(
+        (extension) => extension.name,
+      );
+      const order = ['heading', 'orderedList', 'taskList', 'taskItem', 'link', 'tableKit'].map(
+        (name) => names.indexOf(name),
+      );
+      expect(order.every((index) => index >= 0)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
     }
   });
 
@@ -406,10 +419,26 @@ describe('RichTextEditor — chat profile: toolbar', () => {
     expect(container.querySelector('.ambt-rich-text__toolbar-dock')).toBeNull();
   });
 
-  it('puts the chat class on the field and leaves read-only without a toolbar', () => {
-    const { container } = setup({ content: TEXT, editable: false });
+  it('puts the chat class on the field, but not on a read-only one, which has no toolbar', () => {
+    const edit = setup({ content: TEXT });
+    expect(edit.container.querySelector('.ambt-rich-text--chat')).not.toBeNull();
+    edit.unmount();
 
-    expect(container.querySelector('.ambt-rich-text--chat')).not.toBeNull();
+    const { container } = setup({ content: TEXT, editable: false });
+    // Показ не прокручивается и не режется по высоте (CH-4.10: лента показывает сообщение целиком).
+    expect(container.querySelector('.ambt-rich-text--chat')).toBeNull();
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('falls back to the default help label when the dictionary has none', async () => {
+    setup({ content: TEXT, labels: { formattingHelp: undefined } });
+    await selectAll();
+
+    expect(await screen.findByRole('button', { name: 'Formatting help · ⌘/' })).toBeInTheDocument();
+  });
+
+  it('keeps the label dictionary assignable without the help label', () => {
+    // Миноры кита не ломают потребителя, который аннотирует свой словарь типом RichTextLabels.
+    expectTypeOf<Omit<RichTextLabels, 'formattingHelp'>>().toExtend<RichTextLabels>();
   });
 });

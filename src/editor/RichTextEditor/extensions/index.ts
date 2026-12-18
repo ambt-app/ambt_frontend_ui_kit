@@ -126,17 +126,17 @@ export const createRichTextExtensions = ({
       // Gapcursor.
       trailingNode: false,
     }),
-    RichTextOrderedList,
-    RichTextLink,
     // Профиль `chat` (ADR-099, решение 2): абзацы, списки, цитата, блок кода и
     // строчные узлы. Заголовка, чек-листа, таблицы, картинки и меню «/» нет — их
-    // сокращения (`#`, `[]`, `|`) остаются обычным текстом.
+    // сокращения (`#`, `[]`, `|`) остаются обычным текстом. У прочих профилей порядок
+    // прежний: Heading, OrderedList, TaskList, TaskItem, Link, таблица, картинка.
+    ...(chat ? [] : [RichTextHeading]),
+    RichTextOrderedList,
+    ...(chat ? [] : [RichTextTaskList, RichTextTaskItem]),
+    RichTextLink,
     ...(chat
       ? []
       : [
-          RichTextHeading,
-          RichTextTaskList,
-          RichTextTaskItem,
           RichTextTable,
           RichTextTableHeader,
           RichTextTableCell,

@@ -102,8 +102,12 @@ export interface RichTextLabels {
   /** Панель K-23: имя `toolbar`, стиль текста, кнопки. */
   toolbar: string;
   textStyle: string;
-  /** «?» в конце панели chat (K-64): справка по форматированию и её сочетание. */
-  formattingHelp: string;
+  /**
+   * «?» в конце панели chat (K-64): справка по форматированию и её сочетание. Необязательна,
+   * чтобы словарь потребителя с аннотацией `RichTextLabels` не ломался на миноре; без неё —
+   * `RICH_TEXT_DEFAULT_LABELS.formattingHelp`.
+   */
+  formattingHelp?: string;
   textStyles: Record<RichTextTextStyle, string>;
   actions: Record<RichTextToolbarAction, string>;
   /** Меню «/» K-24: заголовок, блоки, пустая выдача. */

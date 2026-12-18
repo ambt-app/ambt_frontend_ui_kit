@@ -69,7 +69,7 @@ React (и наоборот).
 Минор (AMBT-579, K2; ADR-099, решения 2, 4, 7 и 8): ключи кадров сообщений и «печатает…» в `LiveChatSignal`, обратное
 направление живого слоя `sendLive`, чип сообщения `MessageChip` (K-63), узел `messageRef` и профиль `chat` схемы. Тип
 `LiveSignal` не шире — новые поля кадра необязательные. Стили — у `MessageChip` и строки набора чата
-(`RichTextEditor profile="chat"`, панель K-64). Новое поле подписей редактора — `labels.formattingHelp`.
+(`RichTextEditor profile="chat"`, панель K-64). Новая необязательная подпись редактора — `labels.formattingHelp` (умолчание английское).
 
 - **`LiveChatSignal`** — новые необязательные ключи:
   - `messageId` и `version` (число) у `message.created|updated|deleted`: текста в кадре нет, ленту доливают

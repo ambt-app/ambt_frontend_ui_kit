@@ -33,4 +33,16 @@ describe('rich text logic', () => {
       resolveRichTextView({ editable: true, invalid: false, profile: 'tracker' }).rootClassName,
     ).not.toContain('--chat');
   });
+
+  // Рост и прокрутка поля — только у правки: сообщение в ленте показывается целиком.
+  it('does not put the field class on a read-only or invalid chat view', () => {
+    for (const input of [
+      { editable: false, invalid: false },
+      { editable: true, invalid: true },
+    ]) {
+      expect(resolveRichTextView({ ...input, profile: 'chat' }).rootClassName).toBe(
+        'ambt-rich-text ambt-rich-text--read-only ambt-rich-text--tracker',
+      );
+    }
+  });
 });
