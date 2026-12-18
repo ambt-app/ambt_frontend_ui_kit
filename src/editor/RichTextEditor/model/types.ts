@@ -204,6 +204,8 @@ export interface RichTextEditorProps
   resolveTask?: (key: string) => RichTextTask | null;
   /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */
   resolvePage?: (number: string) => RichTextPage | null;
+  /** Сводка сообщения чата по id (узел `messageRef`, K-63); `null` — токен текстом. */
+  resolveMessage?: (id: string) => RichTextMessage | null;
   /**
    * Справка по форматированию, профиль `chat` (K-64): «?» в конце панели и ⌘/ · Ctrl+/ из
    * поля просят её открыть или закрыть — `onHelp(!helpOpen)`, Esc при открытой — `onHelp(false)`.
@@ -212,8 +214,6 @@ export interface RichTextEditorProps
    */
   helpOpen?: boolean;
   onHelp?: (open: boolean) => void;
-  /** Сводка сообщения чата по id (узел `messageRef`, K-63); `null` — токен текстом. */
-  resolveMessage?: (id: string) => RichTextMessage | null;
   /**
    * Адрес картинки по `attachmentId`; `null` — вложение удалено («Картинка
    * удалена»). В трекере — по списку готовых файлов задачи, в поле комментария —
