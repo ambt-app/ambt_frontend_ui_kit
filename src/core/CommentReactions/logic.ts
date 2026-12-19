@@ -2,6 +2,7 @@ import {
   COMMENT_REACTION_CODES,
   COMMENT_REACTION_EMOJI,
   COMMENT_REACTION_LABELS_EN,
+  COMMENT_REACTION_PEOPLE_MAX,
 } from './consts';
 import type {
   CommentReactionChip,
@@ -35,6 +36,17 @@ export const resolveCommentReactionChips = (
 export const hasCommentReactionChips = (reactions: readonly CommentReactionSummary[]): boolean =>
   resolveCommentReactionChips(reactions).length > 0;
 
+/**
+ * Нужны ли чипу имена: показанных меньше, чем должно быть (все, но не больше
+ * `COMMENT_REACTION_PEOPLE_MAX`), и запрос ещё не идёт. Чат отдаёт в выдаче три
+ * идентификатора, остальных подгружают по требованию — на этом и держится запрос.
+ */
+export const needsCommentReactionPeople = (
+  reaction: Pick<CommentReactionSummary, 'count' | 'people' | 'peopleLoading'>,
+): boolean =>
+  !reaction.peopleLoading &&
+  (reaction.people?.length ?? 0) < Math.min(reaction.count, COMMENT_REACTION_PEOPLE_MAX);
+
 /** «A, B and 3 more»: два первых имени по времени реакции, остальные — числом. */
 const whoEn = (people: readonly string[], count: number): string => {
   const shown = people.slice(0, 2);
@@ -56,6 +68,8 @@ export const COMMENT_REACTIONS_LABELS_EN: CommentReactionsLabels = {
   chip: (label, count, mine) => `${label}: ${count}${mine ? ', including you' : ''}`,
   who: whoEn,
   whoAll: whoAllEn,
+  whoDialog: 'Reactions to the message',
+  loading: 'Loading…',
   close: 'Close',
   expand: 'Expand',
   collapse: 'Collapse',
@@ -69,6 +83,8 @@ export const resolveCommentReactionsLabels = (
 ): CommentReactionsLabels => ({
   ...COMMENT_REACTIONS_LABELS_EN,
   ...labels,
+  // Своя подпись листа «кто» — иначе имя ряда потребителя, а не английское по умолчанию.
+  whoDialog: labels.whoDialog ?? labels.group ?? COMMENT_REACTIONS_LABELS_EN.whoDialog,
   reactions: { ...COMMENT_REACTIONS_LABELS_EN.reactions, ...labels.reactions },
 });
 

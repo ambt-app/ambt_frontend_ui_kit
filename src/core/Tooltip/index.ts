@@ -9,3 +9,4 @@ export {
 } from './logic';
 export type { TooltipControlInput, TooltipPlan, TooltipPlanInput } from './model/types';
 export { controlTooltip } from './utils/controlTooltip';
+export { isKeyboardFocus } from './utils/isKeyboardFocus';

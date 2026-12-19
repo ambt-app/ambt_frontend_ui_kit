@@ -16,6 +16,8 @@ import {
   type CommentReactionChip,
   type CommentReactionCode,
   commentReactionsClassNames as cn,
+  isKeyboardFocus,
+  needsCommentReactionPeople,
   resolveCommentReactionChips,
   resolveCommentReactionsLabels,
   resolveReactionGridTarget,
@@ -24,7 +26,7 @@ import { Popover } from '../Popover';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { Tooltip } from '../Tooltip';
 import { requestReactionRefocus, takeReactionRefocus } from './lib/reactionRefocus';
-import type { CommentReactionsProps } from './model/types';
+import type { CommentReactionPeopleSource, CommentReactionsProps } from './model/types';
 
 /** Свёрнутый лист — первый смысловой ряд и «+N» (NF-22.3). */
 const SHEET_FIRST_ROW = COMMENT_REACTION_CODES.slice(0, COMMENT_REACTIONS_COLUMNS);
@@ -43,6 +45,11 @@ const PANEL_WIDTH = 202;
  * Чип — кнопка с `aria-pressed` (своя реакция нажата); щелчок ставит или снимает
  * свою. Подсказка «кто» — при наведении и фокусе (`Tooltip`), на таче её нет.
  *
+ * «Кто» может подгружаться по требованию (`onPeopleRequest`): запрос уходит при
+ * наведении и фокусе с клавиатуры на чип и при открытии листа (и пока он открыт, при
+ * новом неполном чипе), пока имён меньше, чем людей. Только чтение с `whoOnTap` на
+ * узкой ширине открывает чипом лист «кто» без сетки (CH-6.6.2).
+ *
  * Меню — восемнадцать эмодзи сеткой 6×3 без видимых подписей (имя и `title`),
  * ряд — смысловая группа; клетки — `menuitemcheckbox`, выбранные нажаты, стрелки
  * ходят по сетке, выбор закрывает меню. Уже 768 — лист снизу (ADR-058): первый
@@ -53,6 +60,9 @@ const PANEL_WIDTH = 202;
 export const CommentReactions: FC<CommentReactionsProps> = ({
   reactions,
   onToggle,
+  onPeopleRequest,
+  onSheetOpenChange,
+  whoOnTap = false,
   labels: labelsInput,
   presentation = 'auto',
   className,
@@ -62,9 +72,13 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const chips = resolveCommentReactionChips(reactions);
   const readOnly = onToggle === undefined;
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const open = anchor !== null;
+  /** Лист открыт чипом только чтения: одни «кто», без сетки меню. */
+  const [whoOnly, setWhoOnly] = useState(false);
   const resolved = useSheetPresentation(presentation);
   const isSheet = resolved === 'sheet';
+  const open = anchor !== null;
+  /** Только чтение: чип на узкой ширине открывает лист «кто» (CH-6.6.2). */
+  const whoTap = readOnly && whoOnTap && isSheet;
   const [expanded, setExpanded] = useState(false);
   const cellsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const firstCellRef = useRef<HTMLButtonElement | null>(null);
@@ -98,10 +112,78 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     cellsRef.current[COMMENT_REACTIONS_COLUMNS]?.focus();
   });
 
+  /** Просьба об именах: нужны чипу и запрос ещё не идёт (повторы гасит `peopleLoading`). */
+  const requestPeople = (chip: CommentReactionChip, source: CommentReactionPeopleSource): void => {
+    if (onPeopleRequest && needsCommentReactionPeople(chip)) {
+      onPeopleRequest(chip.code, source);
+    }
+  };
+  const requestPeopleRef = useRef(requestPeople);
+  requestPeopleRef.current = requestPeople;
+  /** Чипы, о чьих именах лист уже просил: «код:число». Новая реакция меняет число — запрос уйдёт снова. */
+  const sheetAsked = useRef(new Set<string>());
+  // Пока лист открыт, «кто» под сеткой нужен всем чипам сразу, а наведения на таче нет.
+  // Эффект идёт и при смене `reactions` (новый чип, новое число); ответ без имён
+  // тот же запрос не повторяет — иначе сбой гнал бы цикл «запрос → ответ → запрос».
+  useEffect(() => {
+    if (!open || !isSheet) {
+      sheetAsked.current.clear();
+      return;
+    }
+    for (const chip of resolveCommentReactionChips(reactions)) {
+      const key = `${chip.code}:${chip.count}`;
+      if (!sheetAsked.current.has(key) && needsCommentReactionPeople(chip)) {
+        sheetAsked.current.add(key);
+        requestPeopleRef.current(chip, 'sheet');
+      }
+    }
+  }, [open, isSheet, reactions]);
+
   const close = (): void => {
     setAnchor(null);
     setExpanded(false);
+    setWhoOnly(false);
     setActive(0);
+  };
+
+  // Лист «кто», открытый чипом, не переживает широкую ширину (поворот, окно): закрываем
+  // по-настоящему, иначе он открылся бы сам, когда ширина вернулась.
+  useEffect(() => {
+    if (whoOnly && !isSheet) {
+      // Фокус на чип возвращает `Popover`, когда `anchor` снят.
+      setAnchor(null);
+      setWhoOnly(false);
+    }
+  }, [whoOnly, isSheet]);
+
+  // Лист с «кто» виден: открыт и узкая ширина. Сообщаем о смене, в том числе о сбросе по ширине.
+  const whoVisible = open && isSheet;
+  const sheetOpenRef = useRef(onSheetOpenChange);
+  sheetOpenRef.current = onSheetOpenChange;
+  const sheetWasOpen = useRef(false);
+  useEffect(() => {
+    if (sheetWasOpen.current !== whoVisible) {
+      sheetWasOpen.current = whoVisible;
+      sheetOpenRef.current?.(whoVisible);
+    }
+  }, [whoVisible]);
+  useEffect(
+    () => () => {
+      if (sheetWasOpen.current) {
+        sheetWasOpen.current = false;
+        sheetOpenRef.current?.(false);
+      }
+    },
+    [],
+  );
+
+  const openWho = (event: MouseEvent<HTMLButtonElement>): void => {
+    if (open) {
+      close();
+      return;
+    }
+    setWhoOnly(true);
+    setAnchor(event.currentTarget);
   };
 
   const openPicker = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -159,6 +241,8 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const renderChip = (chip: CommentReactionChip) => {
     const label = labels.reactions[chip.code];
     const people = chip.people ?? [];
+    const whoText = people.length > 0 ? labels.who(people, chip.count) : '';
+    const tip = chip.peopleLoading && people.length === 0 ? labels.loading : whoText;
     const button = (
       <button
         key={chip.code}
@@ -166,10 +250,35 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         className={[cn.chip, chip.reactedByMe && cn.chipPressed, readOnly && cn.chipDisabled]
           .filter(Boolean)
           .join(' ')}
-        aria-pressed={chip.reactedByMe}
-        aria-disabled={readOnly || undefined}
+        // Чип-кнопка диалога не переключатель: «своя» уже в имени, а нажатый вид — класс.
+        aria-pressed={whoTap ? undefined : chip.reactedByMe}
+        aria-disabled={(readOnly && !whoTap) || undefined}
+        aria-haspopup={whoTap ? 'dialog' : undefined}
+        aria-expanded={whoTap ? open && whoOnly : undefined}
         aria-label={labels.chip(label, chip.count, chip.reactedByMe)}
-        onClick={readOnly ? undefined : () => toggle(chip.code, !chip.reactedByMe)}
+        onClick={
+          whoTap ? openWho : readOnly ? undefined : () => toggle(chip.code, !chip.reactedByMe)
+        }
+        onPointerEnter={
+          onPeopleRequest
+            ? (event) => {
+                if (event.pointerType !== 'touch') {
+                  requestPeople(chip, 'tooltip');
+                }
+              }
+            : undefined
+        }
+        onFocus={
+          onPeopleRequest
+            ? (event) => {
+                // Касание тоже даёт кнопке фокус (Chrome на Android, Windows с тачем),
+                // а подсказки на таче нет: просим имена, только если фокус с клавиатуры.
+                if (isKeyboardFocus(event.currentTarget)) {
+                  requestPeople(chip, 'tooltip');
+                }
+              }
+            : undefined
+        }
       >
         <span className={cn.emoji} aria-hidden="true">
           {chip.emoji}
@@ -179,8 +288,11 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         </span>
       </button>
     );
-    return people.length > 0 ? (
-      <Tooltip key={chip.code} content={labels.who(people, chip.count)}>
+    // С подгрузкой обёртка стоит всегда: иначе чип пересоздался бы, когда имена
+    // пришли, и фокус, с которого их запросили, потерялся бы. Пустую подсказку
+    // стили не рисуют.
+    return people.length > 0 || onPeopleRequest ? (
+      <Tooltip key={chip.code} content={tip}>
         {button}
       </Tooltip>
     ) : (
@@ -188,99 +300,111 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     );
   };
 
-  const picker = readOnly ? null : (
-    <Popover
-      open={open}
-      anchor={anchor}
-      width={PANEL_WIDTH}
-      label={labels.add}
-      presentation={resolved}
-      closeLabel={labels.close}
-      expandLabel={labels.expand}
-      collapseLabel={labels.collapse}
-      initialFocus={firstCellRef}
-      className={[cn.picker, isSheet && cn.pickerSheet].filter(Boolean).join(' ')}
-      onClose={close}
-    >
-      <div
-        role="menu"
-        aria-label={labels.add}
-        className={[cn.grid, showMore && cn.gridCollapsed].filter(Boolean).join(' ')}
-        onKeyDown={onGridKeyDown}
+  const picker =
+    readOnly && !whoTap ? null : (
+      <Popover
+        open={open}
+        anchor={anchor}
+        width={PANEL_WIDTH}
+        label={whoOnly ? labels.whoDialog : labels.add}
+        presentation={resolved}
+        closeLabel={labels.close}
+        expandLabel={labels.expand}
+        collapseLabel={labels.collapse}
+        initialFocus={firstCellRef}
+        className={[cn.picker, isSheet && cn.pickerSheet].filter(Boolean).join(' ')}
+        onClose={close}
       >
-        {codes.map((code, index) => (
-          <button
-            key={code}
-            ref={(node) => {
-              cellsRef.current[index] = node;
-              if (index === 0) {
-                firstCellRef.current = node;
-              }
-            }}
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={mine.has(code)}
-            aria-label={labels.reactions[code]}
-            title={isSheet ? undefined : labels.reactions[code]}
-            tabIndex={index === active ? 0 : -1}
-            className={cn.cell}
-            onFocus={() => setActive(index)}
-            onClick={() => pick(code)}
+        {whoOnly ? null : (
+          <div
+            role="menu"
+            aria-label={labels.add}
+            className={[cn.grid, showMore && cn.gridCollapsed].filter(Boolean).join(' ')}
+            onKeyDown={onGridKeyDown}
           >
-            {COMMENT_REACTION_EMOJI[code]}
-          </button>
-        ))}
-        {showMore ? (
-          <button
-            ref={(node) => {
-              cellsRef.current[codes.length] = node;
-            }}
-            type="button"
-            role="menuitem"
-            aria-expanded={false}
-            aria-label={labels.more(SHEET_HIDDEN)}
-            tabIndex={active === codes.length ? 0 : -1}
-            className={[cn.cell, cn.cellMore].join(' ')}
-            onFocus={() => setActive(codes.length)}
-            onClick={() => {
-              focusAfterExpand.current = true;
-              setActive(COMMENT_REACTIONS_COLUMNS);
-              setExpanded(true);
-            }}
-          >
-            +{SHEET_HIDDEN}
-          </button>
-        ) : null}
-      </div>
-      {isSheet && chips.length > 0 ? (
-        <div className={cn.who}>
-          {chips.map((chip) => {
-            const label = labels.reactions[chip.code];
-            const people = chip.people ?? [];
-            const names = people.length > 0 ? labels.whoAll(people, chip.count) : '';
-            return (
-              <section
-                key={chip.code}
-                className={cn.whoGroup}
-                aria-label={`${label}, ${chip.count}${names ? `: ${names}` : ''}`}
+            {codes.map((code, index) => (
+              <button
+                key={code}
+                ref={(node) => {
+                  cellsRef.current[index] = node;
+                  if (index === 0) {
+                    firstCellRef.current = node;
+                  }
+                }}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={mine.has(code)}
+                aria-label={labels.reactions[code]}
+                title={isSheet ? undefined : labels.reactions[code]}
+                tabIndex={index === active ? 0 : -1}
+                className={cn.cell}
+                onFocus={() => setActive(index)}
+                onClick={() => pick(code)}
               >
-                <div className={cn.whoHead} aria-hidden="true">
-                  <span className={cn.whoEmoji}>{chip.emoji}</span>
-                  <span className={cn.whoLabel}>{label}</span>
-                  <span className={cn.whoCount}>{chip.count}</span>
-                </div>
-                {names ? (
-                  <span className={cn.whoNames} aria-hidden="true">
-                    {names}
-                  </span>
-                ) : null}
-              </section>
-            );
-          })}
-        </div>
-      ) : null}
-    </Popover>
-  );
+                {COMMENT_REACTION_EMOJI[code]}
+              </button>
+            ))}
+            {showMore ? (
+              <button
+                ref={(node) => {
+                  cellsRef.current[codes.length] = node;
+                }}
+                type="button"
+                role="menuitem"
+                aria-expanded={false}
+                aria-label={labels.more(SHEET_HIDDEN)}
+                tabIndex={active === codes.length ? 0 : -1}
+                className={[cn.cell, cn.cellMore].join(' ')}
+                onFocus={() => setActive(codes.length)}
+                onClick={() => {
+                  focusAfterExpand.current = true;
+                  setActive(COMMENT_REACTIONS_COLUMNS);
+                  setExpanded(true);
+                }}
+              >
+                +{SHEET_HIDDEN}
+              </button>
+            ) : null}
+          </div>
+        )}
+        {isSheet && chips.length > 0 ? (
+          <div className={[cn.who, whoOnly && cn.whoOnly].filter(Boolean).join(' ')}>
+            {chips.map((chip) => {
+              const label = labels.reactions[chip.code];
+              const people = chip.people ?? [];
+              const names = people.length > 0 ? labels.whoAll(people, chip.count) : '';
+              const waiting = chip.peopleLoading === true && people.length < chip.count;
+              return (
+                <section
+                  key={chip.code}
+                  className={cn.whoGroup}
+                  aria-busy={waiting || undefined}
+                  aria-label={`${label}, ${chip.count}${names ? `: ${names}` : ''}${
+                    waiting ? `, ${labels.loading}` : ''
+                  }`}
+                >
+                  <div className={cn.whoHead} aria-hidden="true">
+                    <span className={cn.whoEmoji}>{chip.emoji}</span>
+                    <span className={cn.whoLabel}>{label}</span>
+                    <span className={cn.whoCount}>{chip.count}</span>
+                  </div>
+                  {names ? (
+                    <span className={cn.whoNames} aria-hidden="true">
+                      {names}
+                      {waiting ? ` ${labels.loading}` : ''}
+                    </span>
+                  ) : waiting ? (
+                    <span className={cn.whoNames} aria-hidden="true">
+                      {labels.loading}
+                    </span>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+        ) : null}
+      </Popover>
+    );
 
   if (chips.length === 0) {
     // Реакций нет: ряда нет — только кнопка (её место — строка действий).

@@ -232,6 +232,7 @@ export {
   COMMENT_REACTION_CODES,
   COMMENT_REACTION_EMOJI,
   COMMENT_REACTION_LABELS_EN,
+  COMMENT_REACTION_PEOPLE_MAX,
   COMMENT_REACTIONS_COLUMNS,
   COMMENT_REACTIONS_LABELS_EN,
   type CommentReactionChip,
@@ -241,6 +242,7 @@ export {
   commentReactionsClassNames,
   hasCommentReactionChips,
   isCommentReactionCode,
+  needsCommentReactionPeople,
   resolveCommentReactionChips,
   resolveCommentReactionsLabels,
   resolveReactionGridTarget,
@@ -859,6 +861,7 @@ export {
 } from './Toast';
 export {
   controlTooltip,
+  isKeyboardFocus,
   planTooltipPosition,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_GAP,

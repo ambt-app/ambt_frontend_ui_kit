@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -352,5 +352,448 @@ describe('CommentReactions — фокус после своего щелчка',
 
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull());
     expect(document.activeElement).toHaveTextContent('снаружи');
+  });
+});
+
+// AMBT-497 (ADR-101, решение 6): чат отдаёт в выдаче три идентификатора, остальных
+// кит просит по требованию (`onPeopleRequest`), пока потребитель грузит.
+describe('CommentReactions — «кто» по требованию', () => {
+  afterEach(cleanup);
+
+  /** Семь реакций 👍, известны трое; 🎉 — двое из двух, все на месте. */
+  const partial: CommentReactionSummary[] = [
+    { code: 'thumbs_up', count: 7, reactedByMe: false, people: ['А', 'Б', 'В'] },
+    { code: 'tada', count: 2, reactedByMe: false, people: ['Г', 'Д'] },
+  ];
+  const chipOf = (name: string) => screen.getByRole('button', { name });
+  /** jsdom по-своему считает `:focus-visible`: ставим то, что в сценарии (клавиатура или касание). */
+  const focusVisible = (value: boolean) => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':focus-visible' ? value : matches.call(this, selector);
+    });
+  };
+
+  it('asks for the missing names when the pointer comes to a chip', async () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    await userEvent.hover(chipOf('Нравится: 7'));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+    expect(onPeopleRequest).toHaveBeenCalledWith('thumbs_up', 'tooltip');
+  });
+
+  it('asks on keyboard focus too, and not for a chip that has all its names', async () => {
+    const onPeopleRequest = vi.fn();
+    focusVisible(true);
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    await userEvent.hover(chipOf('Ура: 2'));
+    act(() => chipOf('Ура: 2').focus());
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+
+    act(() => chipOf('Нравится: 7').focus());
+    expect(onPeopleRequest).toHaveBeenCalledWith('thumbs_up', 'tooltip');
+  });
+
+  it('does not ask on a touch, which has no tooltip', () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    fireEvent.pointerEnter(chipOf('Нравится: 7'), { pointerType: 'touch' });
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+  });
+
+  it('does not ask while the names are loading, and says so in the tooltip', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 7, reactedByMe: false, peopleLoading: true }]}
+        labels={{ ...ru, loading: 'Загрузка…' }}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+
+    await userEvent.hover(chipOf('Нравится: 7'));
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Загрузка…');
+  });
+
+  it('keeps the same chip when the names arrive, so the focus stays', () => {
+    const onPeopleRequest = vi.fn();
+    focusVisible(true);
+    const none: CommentReactionSummary[] = [{ code: 'thumbs_up', count: 3, reactedByMe: false }];
+    const { rerender } = render(
+      <CommentReactions reactions={none} labels={ru} onPeopleRequest={onPeopleRequest} />,
+    );
+    const chip = chipOf('Нравится: 3');
+    act(() => chip.focus());
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CommentReactions
+        reactions={[
+          {
+            code: 'thumbs_up',
+            count: 3,
+            reactedByMe: false,
+            people: ['А', 'Б', 'В'],
+            peopleLoading: false,
+          },
+        ]}
+        labels={ru}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+    expect(chipOf('Нравится: 3')).toBe(chip);
+    expect(document.activeElement).toBe(chip);
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('А, Б');
+  });
+
+  it('draws no empty tooltip bubble before the first names come', () => {
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 3, reactedByMe: false }]}
+        labels={ru}
+        onPeopleRequest={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole('tooltip', { hidden: true })).toBeEmptyDOMElement();
+  });
+
+  it('asks once per chip when the sheet opens and shows the loading in «кто»', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[
+          { code: 'thumbs_up', count: 7, reactedByMe: false, people: ['А'], peopleLoading: true },
+          { code: 'tada', count: 2, reactedByMe: false, people: ['Г'] },
+          { code: 'rocket', count: 1, reactedByMe: false, people: ['Д'] },
+        ]}
+        labels={{ ...ru, loading: 'Загрузка…' }}
+        presentation="sheet"
+        onToggle={() => {}}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    // 👍 уже грузится, 🚀 полон — просят только 🎉.
+    expect(onPeopleRequest.mock.calls).toEqual([['tada', 'sheet']]);
+
+    // В имени группы для скринридера — и «Загрузка…», не только в скрытом тексте.
+    const loading = screen.getByRole('region', { name: /^Нравится, 7: А and 6 more, Загрузка…$/ });
+    expect(loading).toHaveAttribute('aria-busy', 'true');
+    expect(loading).toHaveTextContent('А and 6 more Загрузка…');
+  });
+
+  it('asks again while the sheet is open: a new chip and a changed count', async () => {
+    const onPeopleRequest = vi.fn();
+    const tada: CommentReactionSummary = {
+      code: 'tada',
+      count: 7,
+      reactedByMe: false,
+      people: ['А', 'Б', 'В'],
+    };
+    const props = { labels: ru, presentation: 'sheet' as const, onToggle: () => {} };
+    const { rerender } = render(
+      <CommentReactions reactions={[tada]} onPeopleRequest={onPeopleRequest} {...props} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest.mock.calls).toEqual([['tada', 'sheet']]);
+
+    // Ответ пришёл без имён (сбой): тот же чип с тем же числом повторно не просят.
+    rerender(
+      <CommentReactions
+        reactions={[{ ...tada, peopleLoading: false }]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    // Появился новый чип, которому не хватает имён.
+    rerender(
+      <CommentReactions
+        reactions={[tada, { code: 'rocket', count: 4, reactedByMe: false, people: ['Г'] }]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest.mock.calls).toEqual([
+      ['tada', 'sheet'],
+      ['rocket', 'sheet'],
+    ]);
+
+    // Число изменилось — список устарел, просят снова.
+    rerender(
+      <CommentReactions
+        reactions={[
+          { ...tada, count: 8 },
+          { code: 'rocket', count: 4, reactedByMe: false, people: ['Г'] },
+        ]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest.mock.calls).toEqual([
+      ['tada', 'sheet'],
+      ['rocket', 'sheet'],
+      ['tada', 'sheet'],
+    ]);
+  });
+
+  it('does not ask on a focus that a touch gave to the chip', () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    // Касание в Chrome на Android даёт кнопке фокус, но не `:focus-visible`.
+    focusVisible(false);
+    act(() => chipOf('Нравится: 7').focus());
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when a wide popover opens: there is no «кто» in it', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={partial}
+        labels={ru}
+        presentation="panel"
+        onToggle={() => {}}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(screen.getByRole('menu', { name: 'Добавить реакцию' })).toBeTruthy();
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the sheet is opened anew after a failed load', async () => {
+    const onPeopleRequest = vi.fn();
+    const props = { labels: ru, presentation: 'sheet' as const, onToggle: () => {} };
+    const failed: CommentReactionSummary[] = [
+      { code: 'tada', count: 7, reactedByMe: false, people: ['А'], peopleLoading: false },
+    ];
+    render(<CommentReactions reactions={failed} onPeopleRequest={onPeopleRequest} {...props} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    // Закрыли и открыли — это новый показ: чип с тем же числом просят снова.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the old behaviour without a handler: no wrapper for a chip without names', () => {
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 3, reactedByMe: false }]}
+        labels={ru}
+      />,
+    );
+
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
+});
+
+// CH-6.6.2 (ChatRxSheet who): «Читает» и архив не ставят реакции, но на 375 нажатие на
+// чип открывает лист «кто» без сетки. Только по `whoOnTap`: трекер (NF-21.14) прежний.
+describe('CommentReactions — лист «кто» у чипа только чтения', () => {
+  afterEach(cleanup);
+
+  const props = { labels: { ...ru, loading: 'Загрузка…' }, presentation: 'sheet' as const };
+
+  it('opens the sheet with «кто» and without the grid by a tap on a chip', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[
+          { code: 'thumbs_up', count: 7, reactedByMe: false, people: ['А', 'Б', 'В'] },
+          { code: 'tada', count: 2, reactedByMe: false, people: ['Г', 'Д'] },
+        ]}
+        whoOnTap
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 7' });
+    expect(chip).not.toHaveAttribute('aria-disabled');
+    expect(chip).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Добавить реакцию' })).toBeNull();
+
+    await userEvent.click(chip);
+    const dialog = screen.getByRole('dialog', { name: 'Реакции' });
+    expect(within(dialog).queryByRole('menu')).toBeNull();
+    expect(within(dialog).getAllByRole('region')).toHaveLength(2);
+    expect(chip).toHaveAttribute('aria-expanded', 'true');
+    // Имена просит лист, и тут тоже — только недостающим чипам (🎉 полон).
+    expect(onPeopleRequest.mock.calls.filter(([, source]) => source === 'sheet')).toEqual([
+      ['thumbs_up', 'sheet'],
+    ]);
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not reopen by itself when the width goes wide and back', async () => {
+    const view = (presentation: 'sheet' | 'panel') => (
+      <CommentReactions reactions={reactions} whoOnTap {...props} presentation={presentation} />
+    );
+    const { rerender } = render(view('sheet'));
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    await userEvent.click(chip);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    // Поворот телефона: за 768 листа нет, обратно — никто не нажимал.
+    rerender(view('panel'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(view('sheet'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('reports the sheet opening and every kind of closing', async () => {
+    const onSheetOpenChange = vi.fn();
+    const view = (presentation: 'sheet' | 'panel') => (
+      <CommentReactions
+        reactions={reactions}
+        whoOnTap
+        {...props}
+        presentation={presentation}
+        onSheetOpenChange={onSheetOpenChange}
+      />
+    );
+    const { rerender, unmount } = render(view('sheet'));
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(onSheetOpenChange).not.toHaveBeenCalled();
+
+    await userEvent.click(chip);
+    expect(onSheetOpenChange.mock.calls).toEqual([[true]]);
+    await userEvent.keyboard('{Escape}');
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false]]);
+
+    // Сброс по ширине — тоже закрытие, и фокус возвращается на чип.
+    await userEvent.click(chip);
+    rerender(view('panel'));
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(document.activeElement).toBe(chip);
+    rerender(view('sheet'));
+    expect(onSheetOpenChange).toHaveBeenCalledTimes(4);
+
+    // Размонтирование с открытым листом.
+    await userEvent.click(chip);
+    unmount();
+    expect(onSheetOpenChange.mock.calls.slice(4)).toEqual([[true], [false]]);
+  });
+
+  it('reports the menu sheet too and stays silent in the wide panel', async () => {
+    const onSheetOpenChange = vi.fn();
+    const { unmount } = render(
+      <CommentReactions
+        reactions={reactions}
+        labels={ru}
+        presentation="sheet"
+        onToggle={() => {}}
+        onSheetOpenChange={onSheetOpenChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Нравится' }));
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false]]);
+    unmount();
+
+    const wide = vi.fn();
+    render(
+      <CommentReactions
+        reactions={reactions}
+        labels={ru}
+        presentation="panel"
+        onToggle={() => {}}
+        onSheetOpenChange={wide}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(wide).not.toHaveBeenCalled();
+  });
+
+  it('is a dialog button, not a toggle: no aria-pressed, the own one is in the name', () => {
+    render(<CommentReactions reactions={reactions} whoOnTap {...props} />);
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(chip).not.toHaveAttribute('aria-pressed');
+    expect(chip).toHaveClass(commentReactionsClassNames.chipPressed);
+  });
+
+  it('names the dialog by its own label, else by the row label, else in English', async () => {
+    const open = async () =>
+      userEvent.click(screen.getByRole('button', { name: 'Нравится: 5, вы среди них' }));
+    const { unmount } = render(
+      <CommentReactions
+        reactions={reactions}
+        whoOnTap
+        {...props}
+        labels={{ ...props.labels, whoDialog: 'Реакции на сообщение' }}
+      />,
+    );
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Реакции на сообщение' })).toBeTruthy();
+    unmount();
+
+    // Без своей подписи — имя ряда потребителя («Реакции»).
+    const second = render(<CommentReactions reactions={reactions} whoOnTap {...props} />);
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Реакции' })).toBeTruthy();
+    second.unmount();
+
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 1, reactedByMe: false }]}
+        whoOnTap
+        presentation="sheet"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Like: 1' }));
+    expect(screen.getByRole('dialog', { name: 'Reactions to the message' })).toBeTruthy();
+  });
+
+  it('keeps the chips inert without the flag, as in an archived task', async () => {
+    render(<CommentReactions reactions={reactions} {...props} />);
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    expect(chip).not.toHaveAttribute('aria-haspopup');
+    await userEvent.click(chip);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('stays inert on a wide screen: there the tooltip names who reacted', async () => {
+    render(<CommentReactions reactions={reactions} whoOnTap {...props} presentation="panel" />);
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(chip);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not change a chip that toggles: «кто» stays under the menu grid', async () => {
+    const onToggle = vi.fn();
+    render(<CommentReactions reactions={reactions} whoOnTap onToggle={onToggle} {...props} />);
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(chip).not.toHaveAttribute('aria-haspopup');
+    await userEvent.click(chip);
+    expect(onToggle).toHaveBeenCalledWith('thumbs_up', false);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

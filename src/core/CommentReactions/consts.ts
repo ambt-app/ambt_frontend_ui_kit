@@ -47,6 +47,9 @@ export const COMMENT_REACTION_EMOJI = {
   hourglass: '⏳',
 } as const satisfies Record<(typeof COMMENT_REACTION_CODES)[number], string>;
 
+/** Сколько имён «кто» держит чип: остальные — «и ещё N» по числу (ADR-083, решение 6). */
+export const COMMENT_REACTION_PEOPLE_MAX = 20;
+
 /** Клеток в ряду сетки: ряд — смысловая группа (6×3). */
 export const COMMENT_REACTIONS_COLUMNS = 6;
 

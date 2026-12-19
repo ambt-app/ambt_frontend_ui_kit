@@ -213,6 +213,15 @@
   margin-top: 16px;
 }
 
+/* Лист «кто» без сетки (CH-6.6.2, ChatRxSheet who): первая группа — без разделителя. */
+.ambt-comment-reactions__who--only {
+  margin-top: 4px;
+
+  .ambt-comment-reactions__who-group:first-child {
+    border-top: 0;
+  }
+}
+
 .ambt-comment-reactions__who-group {
   display: flex;
   flex-direction: column;

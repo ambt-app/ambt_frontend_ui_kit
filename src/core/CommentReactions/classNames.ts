@@ -30,6 +30,7 @@ export const commentReactionsClassNames = {
   cellMore: 'ambt-comment-reactions__cell--more',
   /** «Кто» под каждой стоящей реакцией в листе. */
   who: 'ambt-comment-reactions__who',
+  whoOnly: 'ambt-comment-reactions__who--only',
   whoGroup: 'ambt-comment-reactions__who-group',
   whoHead: 'ambt-comment-reactions__who-head',
   whoEmoji: 'ambt-comment-reactions__who-emoji',

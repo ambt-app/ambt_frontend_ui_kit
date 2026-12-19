@@ -2,16 +2,8 @@ import { hasModalDialogOpen } from '../../Drawer/logic';
 import { raiseSelectDropdown } from '../../Select/utils/selectDropdownLayer';
 import { planTooltipPosition, TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY } from '../logic';
 import type { TooltipControlInput } from '../model/types';
+import { isKeyboardFocus } from './isKeyboardFocus';
 import { swallowGesture } from './swallowGesture';
-
-/** Фокус с клавиатуры. Движок без `:focus-visible` считает таким любой. */
-const isKeyboardFocus = (node: Element): boolean => {
-  try {
-    return node.matches(':focus-visible');
-  } catch {
-    return true;
-  }
-};
 
 /** Из верхнего слоя — чтобы следующий показ лёг поверх открытого за это время. */
 const lowerPanel = (panel: HTMLElement): void => {
@@ -210,6 +202,17 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
   const children = new MutationObserver(retarget);
   children.observe(root, { childList: true });
 
+  /**
+   * Текст панели сменили, пока она показана: пустая панель меряется 0×0 (стили её
+   * прячут), и придя, текст встал бы по тем координатам, а не по своим размерам.
+   */
+  const content = new MutationObserver(() => {
+    if (!panel.hidden) {
+      place();
+    }
+  });
+  content.observe(panel, { childList: true, characterData: true, subtree: true });
+
   // Без `focusTarget` слушает обёртка: события ребёнка всплывают к ней, какой бы
   // он ни был.
   const focusHost = focusTarget ?? root;
@@ -222,6 +225,7 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
 
   return () => {
     children.disconnect();
+    content.disconnect();
     hide();
     undescribe();
     root.removeEventListener('pointerenter', onEnter);
