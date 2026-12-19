@@ -312,6 +312,8 @@ describe('controlTooltip', () => {
     panel.textContent = 'Loading…';
     card.focus();
     expect(panel.style.left).toBe(`${window.innerWidth - 8 - 80}px`);
+    // Запись о первом тексте (childList) разбираем сейчас, чтобы ниже сработал только characterData.
+    await Promise.resolve();
 
     // Как у React: единственный текстовый узел меняют по месту (`nodeValue`).
     (panel.firstChild as Text).nodeValue = 'Д. Соколова, К. Кузнецова';
