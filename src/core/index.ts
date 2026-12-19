@@ -861,6 +861,7 @@ export {
 } from './Toast';
 export {
   controlTooltip,
+  isKeyboardFocus,
   planTooltipPosition,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_GAP,

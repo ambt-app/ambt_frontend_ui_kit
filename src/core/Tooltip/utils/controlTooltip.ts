@@ -2,16 +2,8 @@ import { hasModalDialogOpen } from '../../Drawer/logic';
 import { raiseSelectDropdown } from '../../Select/utils/selectDropdownLayer';
 import { planTooltipPosition, TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY } from '../logic';
 import type { TooltipControlInput } from '../model/types';
+import { isKeyboardFocus } from './isKeyboardFocus';
 import { swallowGesture } from './swallowGesture';
-
-/** Фокус с клавиатуры. Движок без `:focus-visible` считает таким любой. */
-const isKeyboardFocus = (node: Element): boolean => {
-  try {
-    return node.matches(':focus-visible');
-  } catch {
-    return true;
-  }
-};
 
 /** Из верхнего слоя — чтобы следующий показ лёг поверх открытого за это время. */
 const lowerPanel = (panel: HTMLElement): void => {

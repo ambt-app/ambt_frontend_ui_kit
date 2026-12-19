@@ -203,6 +203,7 @@ export type {
 export { Comment, CommentLink, CommentMention } from './Comment';
 export type {
   CommentReactionCode,
+  CommentReactionPeopleSource,
   CommentReactionSummary,
   CommentReactionsLabels,
   CommentReactionsLabelsInput,

@@ -8,6 +8,12 @@ import type {
 
 export type { CommentReactionCode, CommentReactionSummary, CommentReactionsLabels };
 
+/**
+ * Откуда просят имена: `tooltip` — наведение и фокус с клавиатуры на чип (подсказка
+ * «кто»: два имени и «и ещё N»), `sheet` — лист снизу на узкой ширине (все имена).
+ */
+export type CommentReactionPeopleSource = 'tooltip' | 'sheet';
+
 /** Подписи потребителя поверх английских; подписи кодов — по одной. */
 export type CommentReactionsLabelsInput = Partial<Omit<CommentReactionsLabels, 'reactions'>> & {
   reactions?: Partial<Record<CommentReactionCode, string>>;
@@ -35,12 +41,23 @@ export interface CommentReactionsProps
    * Имена «кто» по требованию (AMBT-497, ADR-101, решение 6): чат отдаёт в выдаче
    * несколько идентификаторов, а полный список — отдельным запросом. Кит зовёт, когда
    * чипу не хватает имён (`people` короче `min(count, 20)`) и запрос не идёт
-   * (`peopleLoading`): при наведении мыши и фокусе на чип (касание не в счёт) и при
-   * открытии листа. Потребитель ставит `peopleLoading: true`, грузит и кладёт имена в
-   * `people` сводки; сам кит ничего не кеширует. Без обработчика поведение прежнее —
+   * (`peopleLoading`): при наведении мыши и фокусе с клавиатуры на чип (касание не в
+   * счёт) — `source: 'tooltip'`; при открытии листа и пока он открыт, если появился
+   * неполный чип или у чипа сменилось число, — `source: 'sheet'`. Подсказке хватает
+   * двух имён, листу нужны все: потребитель, у которого первые имена уже есть, на
+   * `tooltip` может не грузить. Он ставит `peopleLoading: true`, грузит и кладёт имена
+   * в `people` сводки; сам кит ничего не кеширует. Без обработчика поведение прежнее —
    * имена берутся из `people` как есть (трекер).
    */
-  onPeopleRequest?: (code: CommentReactionCode) => void;
+  onPeopleRequest?: (code: CommentReactionCode, source: CommentReactionPeopleSource) => void;
+  /**
+   * Только чтение (нет `onToggle`; «Читает», архив беседы — CH-6.6.2): на узкой
+   * ширине нажатие на чип открывает лист «кто» без сетки, а чип получает
+   * `aria-haspopup="dialog"` вместо `aria-disabled`. Вне листа и без этого флага
+   * чипы неактивны, как в архиве задачи трекера (NF-21.14). С `onToggle` флаг не
+   * действует: чип ставит или снимает свою реакцию, «кто» — под сеткой меню.
+   */
+  whoOnTap?: boolean;
   /** Подписи: кит без i18n, умолчания английские (ADR-083, решение 9). */
   labels?: CommentReactionsLabelsInput;
   /**

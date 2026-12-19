@@ -138,7 +138,7 @@ const OnDemand = ({ layout }: { layout?: 'wide' | 'narrow' }) => {
     { code: 'thumbs_up', count: 7, reactedByMe: false, people: ROSTER.slice(0, 3) },
     { code: 'tada', count: 2, reactedByMe: false, people: ROSTER.slice(0, 2) },
   ]);
-  const request = (code: string) => {
+  const request = (code: string, _source: 'tooltip' | 'sheet') => {
     const patch = (change: Partial<CommentReactionSummary>) =>
       setReactions((list) =>
         list.map((item) => (item.code === code ? { ...item, ...change } : item)),
@@ -227,6 +227,25 @@ export const PeopleOnDemandNarrow: Story = {
   render: () => (
     <div style={{ width: 343, padding: '0 16px' }}>
       <OnDemand layout="narrow" />
+    </div>
+  ),
+};
+
+/** CH-6.6.2: «Читает» — чипы неактивны, на 375 нажатие открывает лист «кто» без сетки. */
+export const ReadOnlyWho: Story = {
+  render: () => (
+    <div style={{ width: 343, padding: '0 16px' }}>
+      <Comment
+        author="Т. Алиев"
+        initials="ТА"
+        time="вчера, 09:10"
+        timeTitle="4 октября 2026, 09:10"
+        replyLabel="Ответить"
+        layout="narrow"
+        reactions={<CommentReactions reactions={START} labels={ru} presentation="sheet" whoOnTap />}
+      >
+        Канал только для чтения: нажмите на чип, чтобы увидеть, кто поставил.
+      </Comment>
     </div>
   ),
 };
