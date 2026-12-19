@@ -150,12 +150,11 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   // по-настоящему, иначе он открылся бы сам, когда ширина вернулась.
   useEffect(() => {
     if (whoOnly && !isSheet) {
-      // Фокус — на чип, с которого лист открывали: панель ушла, и он остался бы на теле.
-      anchor?.focus();
+      // Фокус на чип возвращает `Popover`, когда `anchor` снят.
       setAnchor(null);
       setWhoOnly(false);
     }
-  }, [whoOnly, isSheet, anchor]);
+  }, [whoOnly, isSheet]);
 
   // Лист с «кто» виден: открыт и узкая ширина. Сообщаем о смене, в том числе о сбросе по ширине.
   const whoVisible = open && isSheet;
