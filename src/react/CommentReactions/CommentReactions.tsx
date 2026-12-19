@@ -111,16 +111,24 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   };
   const requestPeopleRef = useRef(requestPeople);
   requestPeopleRef.current = requestPeople;
-  const chipsRef = useRef(chips);
-  chipsRef.current = chips;
-  // Лист открыли — «кто» под сеткой нужен всем чипам сразу, а наведения на таче нет.
+  /** Чипы, о чьих именах лист уже просил: «код:число». Новая реакция меняет число — запрос уйдёт снова. */
+  const sheetAsked = useRef(new Set<string>());
+  // Пока лист открыт, «кто» под сеткой нужен всем чипам сразу, а наведения на таче нет.
+  // Эффект идёт и при смене `reactions` (новый чип, новое число); ответ без имён
+  // тот же запрос не повторяет — иначе сбой гнал бы цикл «запрос → ответ → запрос».
   useEffect(() => {
-    if (open && isSheet) {
-      for (const chip of chipsRef.current) {
+    if (!open || !isSheet) {
+      sheetAsked.current.clear();
+      return;
+    }
+    for (const chip of resolveCommentReactionChips(reactions)) {
+      const key = `${chip.code}:${chip.count}`;
+      if (!sheetAsked.current.has(key) && needsCommentReactionPeople(chip)) {
+        sheetAsked.current.add(key);
         requestPeopleRef.current(chip);
       }
     }
-  }, [open, isSheet]);
+  }, [open, isSheet, reactions]);
 
   const close = (): void => {
     setAnchor(null);

@@ -283,6 +283,32 @@ describe('controlTooltip', () => {
     expect(hide).toHaveBeenCalledTimes(1);
   });
 
+  it('places the panel again when its text arrives after the show', async () => {
+    start(card);
+    const icon = document.getElementById('icon') as HTMLElement;
+    vi.spyOn(icon, 'getBoundingClientRect').mockReturnValue(new DOMRect(900, 100, 16, 16));
+    // Пустая панель — 0×0 (стили прячут её), с текстом — 180×30.
+    vi.spyOn(panel, 'getBoundingClientRect').mockImplementation(() =>
+      panel.textContent ? new DOMRect(0, 0, 180, 30) : new DOMRect(0, 0, 0, 0),
+    );
+    card.focus();
+    expect(panel.style.left).toBe('892px');
+
+    panel.textContent = 'Д. Соколова';
+    // Наблюдатель — микрозадача.
+    await Promise.resolve();
+    // Окно jsdom 1024 в ширину: панель 180 прижата к краю, а не торчит за него.
+    expect(panel.style.left).toBe(`${window.innerWidth - 8 - 180}px`);
+  });
+
+  it('does not place a hidden panel when its text changes', async () => {
+    start(card);
+    const place = vi.spyOn(panel, 'getBoundingClientRect');
+    panel.textContent = 'Д. Соколова';
+    await Promise.resolve();
+    expect(place).not.toHaveBeenCalled();
+  });
+
   it('follows the anchor on scroll', () => {
     start(card);
     card.focus();

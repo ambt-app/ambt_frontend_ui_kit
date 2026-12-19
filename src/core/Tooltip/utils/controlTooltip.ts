@@ -210,6 +210,17 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
   const children = new MutationObserver(retarget);
   children.observe(root, { childList: true });
 
+  /**
+   * Текст панели сменили, пока она показана: пустая панель меряется 0×0 (стили её
+   * прячут), и придя, текст встал бы по тем координатам, а не по своим размерам.
+   */
+  const content = new MutationObserver(() => {
+    if (!panel.hidden) {
+      place();
+    }
+  });
+  content.observe(panel, { childList: true, characterData: true, subtree: true });
+
   // Без `focusTarget` слушает обёртка: события ребёнка всплывают к ней, какой бы
   // он ни был.
   const focusHost = focusTarget ?? root;
@@ -222,6 +233,7 @@ export const controlTooltip = ({ root, panel, focusTarget }: TooltipControlInput
 
   return () => {
     children.disconnect();
+    content.disconnect();
     hide();
     undescribe();
     root.removeEventListener('pointerenter', onEnter);

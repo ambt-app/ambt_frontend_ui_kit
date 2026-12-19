@@ -479,6 +479,55 @@ describe('CommentReactions — «кто» по требованию', () => {
     expect(loading).toHaveTextContent('А and 6 more Загрузка…');
   });
 
+  it('asks again while the sheet is open: a new chip and a changed count', async () => {
+    const onPeopleRequest = vi.fn();
+    const tada: CommentReactionSummary = {
+      code: 'tada',
+      count: 7,
+      reactedByMe: false,
+      people: ['А', 'Б', 'В'],
+    };
+    const props = { labels: ru, presentation: 'sheet' as const, onToggle: () => {} };
+    const { rerender } = render(
+      <CommentReactions reactions={[tada]} onPeopleRequest={onPeopleRequest} {...props} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest.mock.calls).toEqual([['tada']]);
+
+    // Ответ пришёл без имён (сбой): тот же чип с тем же числом повторно не просят.
+    rerender(
+      <CommentReactions
+        reactions={[{ ...tada, peopleLoading: false }]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    // Появился новый чип, которому не хватает имён.
+    rerender(
+      <CommentReactions
+        reactions={[tada, { code: 'rocket', count: 4, reactedByMe: false, people: ['Г'] }]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest.mock.calls).toEqual([['tada'], ['rocket']]);
+
+    // Число изменилось — список устарел, просят снова.
+    rerender(
+      <CommentReactions
+        reactions={[
+          { ...tada, count: 8 },
+          { code: 'rocket', count: 4, reactedByMe: false, people: ['Г'] },
+        ]}
+        onPeopleRequest={onPeopleRequest}
+        {...props}
+      />,
+    );
+    expect(onPeopleRequest.mock.calls).toEqual([['tada'], ['rocket'], ['tada']]);
+  });
+
   it('keeps the old behaviour without a handler: no wrapper for a chip without names', () => {
     render(
       <CommentReactions
