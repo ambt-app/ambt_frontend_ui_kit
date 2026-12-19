@@ -61,6 +61,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   reactions,
   onToggle,
   onPeopleRequest,
+  onSheetOpenChange,
   whoOnTap = false,
   labels: labelsInput,
   presentation = 'auto',
@@ -149,10 +150,33 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   // по-настоящему, иначе он открылся бы сам, когда ширина вернулась.
   useEffect(() => {
     if (whoOnly && !isSheet) {
+      // Фокус — на чип, с которого лист открывали: панель ушла, и он остался бы на теле.
+      anchor?.focus();
       setAnchor(null);
       setWhoOnly(false);
     }
-  }, [whoOnly, isSheet]);
+  }, [whoOnly, isSheet, anchor]);
+
+  // Лист с «кто» виден: открыт и узкая ширина. Сообщаем о смене, в том числе о сбросе по ширине.
+  const whoVisible = open && isSheet;
+  const sheetOpenRef = useRef(onSheetOpenChange);
+  sheetOpenRef.current = onSheetOpenChange;
+  const sheetWasOpen = useRef(false);
+  useEffect(() => {
+    if (sheetWasOpen.current !== whoVisible) {
+      sheetWasOpen.current = whoVisible;
+      sheetOpenRef.current?.(whoVisible);
+    }
+  }, [whoVisible]);
+  useEffect(
+    () => () => {
+      if (sheetWasOpen.current) {
+        sheetWasOpen.current = false;
+        sheetOpenRef.current?.(false);
+      }
+    },
+    [],
+  );
 
   const openWho = (event: MouseEvent<HTMLButtonElement>): void => {
     if (open) {

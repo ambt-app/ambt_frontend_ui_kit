@@ -663,6 +663,70 @@ describe('CommentReactions — лист «кто» у чипа только чт
     expect(chip).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('reports the sheet opening and every kind of closing', async () => {
+    const onSheetOpenChange = vi.fn();
+    const view = (presentation: 'sheet' | 'panel') => (
+      <CommentReactions
+        reactions={reactions}
+        whoOnTap
+        {...props}
+        presentation={presentation}
+        onSheetOpenChange={onSheetOpenChange}
+      />
+    );
+    const { rerender, unmount } = render(view('sheet'));
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(onSheetOpenChange).not.toHaveBeenCalled();
+
+    await userEvent.click(chip);
+    expect(onSheetOpenChange.mock.calls).toEqual([[true]]);
+    await userEvent.keyboard('{Escape}');
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false]]);
+
+    // Сброс по ширине — тоже закрытие, и фокус возвращается на чип.
+    await userEvent.click(chip);
+    rerender(view('panel'));
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(document.activeElement).toBe(chip);
+    rerender(view('sheet'));
+    expect(onSheetOpenChange).toHaveBeenCalledTimes(4);
+
+    // Размонтирование с открытым листом.
+    await userEvent.click(chip);
+    unmount();
+    expect(onSheetOpenChange.mock.calls.slice(4)).toEqual([[true], [false]]);
+  });
+
+  it('reports the menu sheet too and stays silent in the wide panel', async () => {
+    const onSheetOpenChange = vi.fn();
+    const { unmount } = render(
+      <CommentReactions
+        reactions={reactions}
+        labels={ru}
+        presentation="sheet"
+        onToggle={() => {}}
+        onSheetOpenChange={onSheetOpenChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Нравится' }));
+    expect(onSheetOpenChange.mock.calls).toEqual([[true], [false]]);
+    unmount();
+
+    const wide = vi.fn();
+    render(
+      <CommentReactions
+        reactions={reactions}
+        labels={ru}
+        presentation="panel"
+        onToggle={() => {}}
+        onSheetOpenChange={wide}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(wide).not.toHaveBeenCalled();
+  });
+
   it('is a dialog button, not a toggle: no aria-pressed, the own one is in the name', () => {
     render(<CommentReactions reactions={reactions} whoOnTap {...props} />);
 

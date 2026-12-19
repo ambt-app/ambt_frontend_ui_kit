@@ -51,6 +51,13 @@ export interface CommentReactionsProps
    */
   onPeopleRequest?: (code: CommentReactionCode, source: CommentReactionPeopleSource) => void;
   /**
+   * Лист с «кто» открылся (`true`) или закрылся (`false`): меню на узкой ширине и лист
+   * чипа только чтения (`whoOnTap`). Сообщает о любом закрытии — выборе, Escape, нажатии
+   * мимо, переходе за 768 (поворот, окно), размонтировании. Потребителю с подгрузкой
+   * имён это `open` для запроса и сброса. Без обработчика ничего не меняется (трекер).
+   */
+  onSheetOpenChange?: (open: boolean) => void;
+  /**
    * Только чтение (нет `onToggle`; «Читает», архив беседы — CH-6.6.2): на узкой
    * ширине нажатие на чип открывает лист «кто» без сетки, а чип получает
    * `aria-haspopup="dialog"` вместо `aria-disabled`. Вне листа и без этого флага
