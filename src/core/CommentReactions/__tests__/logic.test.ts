@@ -5,6 +5,7 @@ import { COMMENT_REACTION_CODES, COMMENT_REACTION_EMOJI } from '../consts';
 import {
   hasCommentReactionChips,
   isCommentReactionCode,
+  needsCommentReactionPeople,
   resolveCommentReactionChips,
   resolveCommentReactionsLabels,
   resolveReactionGridTarget,
@@ -130,5 +131,32 @@ describe('CommentReactions styles', () => {
       height: '30px',
       'font-size': '17px',
     });
+  });
+});
+
+// AMBT-497 (ADR-101, решение 6): «кто» по требованию.
+describe('needsCommentReactionPeople', () => {
+  it('asks for the names while fewer than all of them are known', () => {
+    // Чат отдаёт в выдаче три идентификатора из семи.
+    expect(needsCommentReactionPeople({ count: 7, people: ['A', 'B', 'C'] })).toBe(true);
+    expect(needsCommentReactionPeople({ count: 2 })).toBe(true);
+    expect(needsCommentReactionPeople({ count: 2, people: ['A', 'B'] })).toBe(false);
+  });
+
+  it('stops at the twenty names a chip keeps', () => {
+    const twenty = Array.from({ length: 20 }, (_, index) => `P${index}`);
+    expect(needsCommentReactionPeople({ count: 35, people: twenty.slice(0, 19) })).toBe(true);
+    expect(needsCommentReactionPeople({ count: 35, people: twenty })).toBe(false);
+  });
+
+  it('does not ask again while a request is under way', () => {
+    expect(needsCommentReactionPeople({ count: 7, people: ['A'], peopleLoading: true })).toBe(
+      false,
+    );
+  });
+
+  it('keeps the loading text in the default labels', () => {
+    expect(resolveCommentReactionsLabels().loading).toBe('Loading…');
+    expect(resolveCommentReactionsLabels({ loading: 'Загрузка…' }).loading).toBe('Загрузка…');
   });
 });

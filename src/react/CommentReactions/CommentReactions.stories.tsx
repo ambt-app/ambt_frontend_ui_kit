@@ -12,6 +12,7 @@ const ru: CommentReactionsLabelsInput = {
   close: 'Закрыть',
   expand: 'Развернуть',
   collapse: 'Свернуть',
+  loading: 'Загрузка…',
   reactions: {
     thumbs_up: 'Нравится',
     thumbs_down: 'Не нравится',
@@ -50,6 +51,17 @@ const START: CommentReactionSummary[] = [
   },
   { code: 'tada', count: 2, reactedByMe: false, people: ['М. Орлов', 'Бывший участник'] },
   { code: 'rocket', count: 1, reactedByMe: false, people: ['Д. Соколова'] },
+];
+
+/** Имена, которые «чат» отдаёт по требованию: в выдаче — трое, остальные — отдельным запросом. */
+const ROSTER = [
+  'Д. Соколова',
+  'К. Кузнецова',
+  'М. Орлов',
+  'Е. Васильева',
+  'П. Никитин',
+  'Т. Алиев',
+  'Бывший участник',
 ];
 
 /** Оптимистичная постановка, как у трекера: чип меняется сразу. */
@@ -120,6 +132,43 @@ const Live = ({
   );
 };
 
+/** AMBT-497: семь реакций 👍, в сводке — трое; полный список приходит «запросом» через секунду. */
+const OnDemand = ({ layout }: { layout?: 'wide' | 'narrow' }) => {
+  const [reactions, setReactions] = useState<CommentReactionSummary[]>([
+    { code: 'thumbs_up', count: 7, reactedByMe: false, people: ROSTER.slice(0, 3) },
+    { code: 'tada', count: 2, reactedByMe: false, people: ROSTER.slice(0, 2) },
+  ]);
+  const request = (code: string) => {
+    const patch = (change: Partial<CommentReactionSummary>) =>
+      setReactions((list) =>
+        list.map((item) => (item.code === code ? { ...item, ...change } : item)),
+      );
+    patch({ peopleLoading: true });
+    setTimeout(() => patch({ people: ROSTER, peopleLoading: false }), 1000);
+  };
+  return (
+    <Comment
+      author="Т. Алиев"
+      initials="ТА"
+      time="вчера, 09:10"
+      timeTitle="4 октября 2026, 09:10"
+      replyLabel="Ответить"
+      layout={layout}
+      onReply={() => undefined}
+      reactions={
+        <CommentReactions
+          reactions={reactions}
+          labels={ru}
+          onToggle={() => undefined}
+          onPeopleRequest={request}
+        />
+      }
+    >
+      Наведите на 👍: имена догружаются по требованию.
+    </Comment>
+  );
+};
+
 // Тип аннотирован явно: с `satisfies` tsc не может назвать выводимый тип (TS2742).
 const meta: Meta<typeof CommentReactions> = {
   title: 'UI/CommentReactions',
@@ -161,6 +210,23 @@ export const Narrow: Story = {
     >
       <Live initial={START} layout="narrow" />
       <Live initial={[]} layout="narrow" />
+    </div>
+  ),
+};
+
+/** AMBT-497: «кто» по требованию — наведение и фокус на чип, на 375 — открытие листа. */
+export const PeopleOnDemand: Story = {
+  render: () => (
+    <div style={{ width: 700, padding: '0 30px' }}>
+      <OnDemand />
+    </div>
+  ),
+};
+
+export const PeopleOnDemandNarrow: Story = {
+  render: () => (
+    <div style={{ width: 343, padding: '0 16px' }}>
+      <OnDemand layout="narrow" />
     </div>
   ),
 };

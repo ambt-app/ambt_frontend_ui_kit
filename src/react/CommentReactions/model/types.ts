@@ -31,6 +31,16 @@ export interface CommentReactionsProps
    * кнопки «Добавить реакцию» нет.
    */
   onToggle?: (code: CommentReactionCode, reacted: boolean) => void;
+  /**
+   * Имена «кто» по требованию (AMBT-497, ADR-101, решение 6): чат отдаёт в выдаче
+   * несколько идентификаторов, а полный список — отдельным запросом. Кит зовёт, когда
+   * чипу не хватает имён (`people` короче `min(count, 20)`) и запрос не идёт
+   * (`peopleLoading`): при наведении мыши и фокусе на чип (касание не в счёт) и при
+   * открытии листа. Потребитель ставит `peopleLoading: true`, грузит и кладёт имена в
+   * `people` сводки; сам кит ничего не кеширует. Без обработчика поведение прежнее —
+   * имена берутся из `people` как есть (трекер).
+   */
+  onPeopleRequest?: (code: CommentReactionCode) => void;
   /** Подписи: кит без i18n, умолчания английские (ADR-083, решение 9). */
   labels?: CommentReactionsLabelsInput;
   /**

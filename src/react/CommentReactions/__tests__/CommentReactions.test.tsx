@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -352,5 +352,141 @@ describe('CommentReactions — фокус после своего щелчка',
 
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull());
     expect(document.activeElement).toHaveTextContent('снаружи');
+  });
+});
+
+// AMBT-497 (ADR-101, решение 6): чат отдаёт в выдаче три идентификатора, остальных
+// кит просит по требованию (`onPeopleRequest`), пока потребитель грузит.
+describe('CommentReactions — «кто» по требованию', () => {
+  afterEach(cleanup);
+
+  /** Семь реакций 👍, известны трое; 🎉 — двое из двух, все на месте. */
+  const partial: CommentReactionSummary[] = [
+    { code: 'thumbs_up', count: 7, reactedByMe: false, people: ['А', 'Б', 'В'] },
+    { code: 'tada', count: 2, reactedByMe: false, people: ['Г', 'Д'] },
+  ];
+  const chipOf = (name: string) => screen.getByRole('button', { name });
+
+  it('asks for the missing names when the pointer comes to a chip', async () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    await userEvent.hover(chipOf('Нравится: 7'));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+    expect(onPeopleRequest).toHaveBeenCalledWith('thumbs_up');
+  });
+
+  it('asks on keyboard focus too, and not for a chip that has all its names', async () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    await userEvent.hover(chipOf('Ура: 2'));
+    act(() => chipOf('Ура: 2').focus());
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+
+    act(() => chipOf('Нравится: 7').focus());
+    expect(onPeopleRequest).toHaveBeenCalledWith('thumbs_up');
+  });
+
+  it('does not ask on a touch, which has no tooltip', () => {
+    const onPeopleRequest = vi.fn();
+    render(<CommentReactions reactions={partial} labels={ru} onPeopleRequest={onPeopleRequest} />);
+
+    fireEvent.pointerEnter(chipOf('Нравится: 7'), { pointerType: 'touch' });
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+  });
+
+  it('does not ask while the names are loading, and says so in the tooltip', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 7, reactedByMe: false, peopleLoading: true }]}
+        labels={{ ...ru, loading: 'Загрузка…' }}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+
+    await userEvent.hover(chipOf('Нравится: 7'));
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Загрузка…');
+  });
+
+  it('keeps the same chip when the names arrive, so the focus stays', () => {
+    const onPeopleRequest = vi.fn();
+    const none: CommentReactionSummary[] = [{ code: 'thumbs_up', count: 3, reactedByMe: false }];
+    const { rerender } = render(
+      <CommentReactions reactions={none} labels={ru} onPeopleRequest={onPeopleRequest} />,
+    );
+    const chip = chipOf('Нравится: 3');
+    act(() => chip.focus());
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CommentReactions
+        reactions={[
+          {
+            code: 'thumbs_up',
+            count: 3,
+            reactedByMe: false,
+            people: ['А', 'Б', 'В'],
+            peopleLoading: false,
+          },
+        ]}
+        labels={ru}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+    expect(chipOf('Нравится: 3')).toBe(chip);
+    expect(document.activeElement).toBe(chip);
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('А, Б');
+  });
+
+  it('draws no empty tooltip bubble before the first names come', () => {
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 3, reactedByMe: false }]}
+        labels={ru}
+        onPeopleRequest={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole('tooltip', { hidden: true })).toBeEmptyDOMElement();
+  });
+
+  it('asks once per chip when the sheet opens and shows the loading in «кто»', async () => {
+    const onPeopleRequest = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[
+          { code: 'thumbs_up', count: 7, reactedByMe: false, people: ['А'], peopleLoading: true },
+          { code: 'tada', count: 2, reactedByMe: false, people: ['Г'] },
+          { code: 'rocket', count: 1, reactedByMe: false, people: ['Д'] },
+        ]}
+        labels={{ ...ru, loading: 'Загрузка…' }}
+        presentation="sheet"
+        onToggle={() => {}}
+        onPeopleRequest={onPeopleRequest}
+      />,
+    );
+    expect(onPeopleRequest).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    // 👍 уже грузится, 🚀 полон — просят только 🎉.
+    expect(onPeopleRequest.mock.calls).toEqual([['tada']]);
+
+    const loading = screen.getByRole('region', { name: /Нравится, 7/ });
+    expect(loading).toHaveAttribute('aria-busy', 'true');
+    expect(loading).toHaveTextContent('А and 6 more Загрузка…');
+  });
+
+  it('keeps the old behaviour without a handler: no wrapper for a chip without names', () => {
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 3, reactedByMe: false }]}
+        labels={ru}
+      />,
+    );
+
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
   });
 });

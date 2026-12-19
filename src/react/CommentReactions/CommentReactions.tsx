@@ -16,6 +16,7 @@ import {
   type CommentReactionChip,
   type CommentReactionCode,
   commentReactionsClassNames as cn,
+  needsCommentReactionPeople,
   resolveCommentReactionChips,
   resolveCommentReactionsLabels,
   resolveReactionGridTarget,
@@ -43,6 +44,9 @@ const PANEL_WIDTH = 202;
  * Чип — кнопка с `aria-pressed` (своя реакция нажата); щелчок ставит или снимает
  * свою. Подсказка «кто» — при наведении и фокусе (`Tooltip`), на таче её нет.
  *
+ * «Кто» может подгружаться по требованию (`onPeopleRequest`): запрос уходит при
+ * наведении и фокусе на чип и при открытии листа, пока имён меньше, чем людей.
+ *
  * Меню — восемнадцать эмодзи сеткой 6×3 без видимых подписей (имя и `title`),
  * ряд — смысловая группа; клетки — `menuitemcheckbox`, выбранные нажаты, стрелки
  * ходят по сетке, выбор закрывает меню. Уже 768 — лист снизу (ADR-058): первый
@@ -53,6 +57,7 @@ const PANEL_WIDTH = 202;
 export const CommentReactions: FC<CommentReactionsProps> = ({
   reactions,
   onToggle,
+  onPeopleRequest,
   labels: labelsInput,
   presentation = 'auto',
   className,
@@ -97,6 +102,25 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     focusAfterExpand.current = false;
     cellsRef.current[COMMENT_REACTIONS_COLUMNS]?.focus();
   });
+
+  /** Просьба об именах: нужны чипу и запрос ещё не идёт (повторы гасит `peopleLoading`). */
+  const requestPeople = (chip: CommentReactionChip): void => {
+    if (onPeopleRequest && needsCommentReactionPeople(chip)) {
+      onPeopleRequest(chip.code);
+    }
+  };
+  const requestPeopleRef = useRef(requestPeople);
+  requestPeopleRef.current = requestPeople;
+  const chipsRef = useRef(chips);
+  chipsRef.current = chips;
+  // Лист открыли — «кто» под сеткой нужен всем чипам сразу, а наведения на таче нет.
+  useEffect(() => {
+    if (open && isSheet) {
+      for (const chip of chipsRef.current) {
+        requestPeopleRef.current(chip);
+      }
+    }
+  }, [open, isSheet]);
 
   const close = (): void => {
     setAnchor(null);
@@ -159,6 +183,8 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const renderChip = (chip: CommentReactionChip) => {
     const label = labels.reactions[chip.code];
     const people = chip.people ?? [];
+    const whoText = people.length > 0 ? labels.who(people, chip.count) : '';
+    const tip = chip.peopleLoading && people.length === 0 ? labels.loading : whoText;
     const button = (
       <button
         key={chip.code}
@@ -170,6 +196,16 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         aria-disabled={readOnly || undefined}
         aria-label={labels.chip(label, chip.count, chip.reactedByMe)}
         onClick={readOnly ? undefined : () => toggle(chip.code, !chip.reactedByMe)}
+        onPointerEnter={
+          onPeopleRequest
+            ? (event) => {
+                if (event.pointerType !== 'touch') {
+                  requestPeople(chip);
+                }
+              }
+            : undefined
+        }
+        onFocus={onPeopleRequest ? () => requestPeople(chip) : undefined}
       >
         <span className={cn.emoji} aria-hidden="true">
           {chip.emoji}
@@ -179,8 +215,11 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         </span>
       </button>
     );
-    return people.length > 0 ? (
-      <Tooltip key={chip.code} content={labels.who(people, chip.count)}>
+    // С подгрузкой обёртка стоит всегда: иначе чип пересоздался бы, когда имена
+    // пришли, и фокус, с которого их запросили, потерялся бы. Пустую подсказку
+    // стили не рисуют.
+    return people.length > 0 || onPeopleRequest ? (
+      <Tooltip key={chip.code} content={tip}>
         {button}
       </Tooltip>
     ) : (
@@ -258,11 +297,15 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
             const label = labels.reactions[chip.code];
             const people = chip.people ?? [];
             const names = people.length > 0 ? labels.whoAll(people, chip.count) : '';
+            const waiting = chip.peopleLoading === true && people.length < chip.count;
             return (
               <section
                 key={chip.code}
                 className={cn.whoGroup}
-                aria-label={`${label}, ${chip.count}${names ? `: ${names}` : ''}`}
+                aria-busy={waiting || undefined}
+                aria-label={`${label}, ${chip.count}${names ? `: ${names}` : ''}${
+                  waiting ? `, ${labels.loading}` : ''
+                }`}
               >
                 <div className={cn.whoHead} aria-hidden="true">
                   <span className={cn.whoEmoji}>{chip.emoji}</span>
@@ -272,6 +315,11 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
                 {names ? (
                   <span className={cn.whoNames} aria-hidden="true">
                     {names}
+                    {waiting ? ` ${labels.loading}` : ''}
+                  </span>
+                ) : waiting ? (
+                  <span className={cn.whoNames} aria-hidden="true">
+                    {labels.loading}
                   </span>
                 ) : null}
               </section>

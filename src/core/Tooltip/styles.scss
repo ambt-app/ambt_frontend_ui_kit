@@ -37,7 +37,8 @@
   animation: omFade 0.12s ease-out;
 }
 
-.ambt-tooltip__panel[hidden] {
+.ambt-tooltip__panel[hidden],
+.ambt-tooltip__panel:empty {
   display: none;
 }
 
