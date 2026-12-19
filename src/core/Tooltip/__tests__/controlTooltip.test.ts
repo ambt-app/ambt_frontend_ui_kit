@@ -301,6 +301,24 @@ describe('controlTooltip', () => {
     expect(panel.style.left).toBe(`${window.innerWidth - 8 - 180}px`);
   });
 
+  it('places the panel again when React changes the text node in place', async () => {
+    start(card);
+    const icon = document.getElementById('icon') as HTMLElement;
+    vi.spyOn(icon, 'getBoundingClientRect').mockReturnValue(new DOMRect(990, 100, 16, 16));
+    // Ширина панели по тексту: «Loading…» уже имён.
+    vi.spyOn(panel, 'getBoundingClientRect').mockImplementation(() =>
+      panel.textContent ? new DOMRect(0, 0, panel.textContent.length * 10, 30) : new DOMRect(),
+    );
+    panel.textContent = 'Loading…';
+    card.focus();
+    expect(panel.style.left).toBe(`${window.innerWidth - 8 - 80}px`);
+
+    // Как у React: единственный текстовый узел меняют по месту (`nodeValue`).
+    (panel.firstChild as Text).nodeValue = 'Д. Соколова, К. Кузнецова';
+    await Promise.resolve();
+    expect(panel.style.left).toBe(`${window.innerWidth - 8 - 250}px`);
+  });
+
   it('does not place a hidden panel when its text changes', async () => {
     start(card);
     const place = vi.spyOn(panel, 'getBoundingClientRect');

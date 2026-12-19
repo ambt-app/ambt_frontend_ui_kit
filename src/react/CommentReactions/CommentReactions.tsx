@@ -75,8 +75,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   const [whoOnly, setWhoOnly] = useState(false);
   const resolved = useSheetPresentation(presentation);
   const isSheet = resolved === 'sheet';
-  // Лист «кто», открытый чипом, не переживает возврат к панели (окно расширили).
-  const open = anchor !== null && (!whoOnly || isSheet);
+  const open = anchor !== null;
   /** Только чтение: чип на узкой ширине открывает лист «кто» (CH-6.6.2). */
   const whoTap = readOnly && whoOnTap && isSheet;
   const [expanded, setExpanded] = useState(false);
@@ -145,6 +144,15 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     setWhoOnly(false);
     setActive(0);
   };
+
+  // Лист «кто», открытый чипом, не переживает широкую ширину (поворот, окно): закрываем
+  // по-настоящему, иначе он открылся бы сам, когда ширина вернулась.
+  useEffect(() => {
+    if (whoOnly && !isSheet) {
+      setAnchor(null);
+      setWhoOnly(false);
+    }
+  }, [whoOnly, isSheet]);
 
   const openWho = (event: MouseEvent<HTMLButtonElement>): void => {
     if (open) {
@@ -219,7 +227,8 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         className={[cn.chip, chip.reactedByMe && cn.chipPressed, readOnly && cn.chipDisabled]
           .filter(Boolean)
           .join(' ')}
-        aria-pressed={chip.reactedByMe}
+        // Чип-кнопка диалога не переключатель: «своя» уже в имени, а нажатый вид — класс.
+        aria-pressed={whoTap ? undefined : chip.reactedByMe}
         aria-disabled={(readOnly && !whoTap) || undefined}
         aria-haspopup={whoTap ? 'dialog' : undefined}
         aria-expanded={whoTap ? open && whoOnly : undefined}
@@ -274,7 +283,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
         open={open}
         anchor={anchor}
         width={PANEL_WIDTH}
-        label={whoOnly ? labels.group : labels.add}
+        label={whoOnly ? labels.whoDialog : labels.add}
         presentation={resolved}
         closeLabel={labels.close}
         expandLabel={labels.expand}

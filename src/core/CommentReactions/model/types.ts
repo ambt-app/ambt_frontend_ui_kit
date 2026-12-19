@@ -48,6 +48,11 @@ export interface CommentReactionsLabels {
   who: (people: readonly string[], count: number) => string;
   /** «Кто» в листе — все имена: «Д. Соколова, …, П. Никитин» (и «и ещё N» сверх 20). */
   whoAll: (people: readonly string[], count: number) => string;
+  /**
+   * Имя листа «кто» без сетки (`whoOnTap`, CH-6.6.2): «Реакции на сообщение». Без
+   * своей подписи берётся `group`. По умолчанию: `Reactions to the message`.
+   */
+  whoDialog: string;
   /** Имена ещё грузятся (`peopleLoading`): в подсказке и листе «кто». По умолчанию: `Loading…`. */
   loading: string;
   /** Выход из листа для скринридера. По умолчанию: `Close`. */

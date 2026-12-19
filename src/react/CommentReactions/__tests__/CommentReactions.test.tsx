@@ -575,6 +575,23 @@ describe('CommentReactions — «кто» по требованию', () => {
     expect(onPeopleRequest).not.toHaveBeenCalled();
   });
 
+  it('asks again when the sheet is opened anew after a failed load', async () => {
+    const onPeopleRequest = vi.fn();
+    const props = { labels: ru, presentation: 'sheet' as const, onToggle: () => {} };
+    const failed: CommentReactionSummary[] = [
+      { code: 'tada', count: 7, reactedByMe: false, people: ['А'], peopleLoading: false },
+    ];
+    render(<CommentReactions reactions={failed} onPeopleRequest={onPeopleRequest} {...props} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(1);
+
+    // Закрыли и открыли — это новый показ: чип с тем же числом просят снова.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    expect(onPeopleRequest).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the old behaviour without a handler: no wrapper for a chip without names', () => {
     render(
       <CommentReactions
@@ -627,6 +644,63 @@ describe('CommentReactions — лист «кто» у чипа только чт
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(chip).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not reopen by itself when the width goes wide and back', async () => {
+    const view = (presentation: 'sheet' | 'panel') => (
+      <CommentReactions reactions={reactions} whoOnTap {...props} presentation={presentation} />
+    );
+    const { rerender } = render(view('sheet'));
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    await userEvent.click(chip);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    // Поворот телефона: за 768 листа нет, обратно — никто не нажимал.
+    rerender(view('panel'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(view('sheet'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is a dialog button, not a toggle: no aria-pressed, the own one is in the name', () => {
+    render(<CommentReactions reactions={reactions} whoOnTap {...props} />);
+
+    const chip = screen.getByRole('button', { name: 'Нравится: 5, вы среди них' });
+    expect(chip).not.toHaveAttribute('aria-pressed');
+    expect(chip).toHaveClass(commentReactionsClassNames.chipPressed);
+  });
+
+  it('names the dialog by its own label, else by the row label, else in English', async () => {
+    const open = async () =>
+      userEvent.click(screen.getByRole('button', { name: 'Нравится: 5, вы среди них' }));
+    const { unmount } = render(
+      <CommentReactions
+        reactions={reactions}
+        whoOnTap
+        {...props}
+        labels={{ ...props.labels, whoDialog: 'Реакции на сообщение' }}
+      />,
+    );
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Реакции на сообщение' })).toBeTruthy();
+    unmount();
+
+    // Без своей подписи — имя ряда потребителя («Реакции»).
+    const second = render(<CommentReactions reactions={reactions} whoOnTap {...props} />);
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Реакции' })).toBeTruthy();
+    second.unmount();
+
+    render(
+      <CommentReactions
+        reactions={[{ code: 'thumbs_up', count: 1, reactedByMe: false }]}
+        whoOnTap
+        presentation="sheet"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Like: 1' }));
+    expect(screen.getByRole('dialog', { name: 'Reactions to the message' })).toBeTruthy();
   });
 
   it('keeps the chips inert without the flag, as in an archived task', async () => {

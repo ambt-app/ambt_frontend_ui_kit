@@ -68,6 +68,7 @@ export const COMMENT_REACTIONS_LABELS_EN: CommentReactionsLabels = {
   chip: (label, count, mine) => `${label}: ${count}${mine ? ', including you' : ''}`,
   who: whoEn,
   whoAll: whoAllEn,
+  whoDialog: 'Reactions to the message',
   loading: 'Loading…',
   close: 'Close',
   expand: 'Expand',
@@ -82,6 +83,8 @@ export const resolveCommentReactionsLabels = (
 ): CommentReactionsLabels => ({
   ...COMMENT_REACTIONS_LABELS_EN,
   ...labels,
+  // Своя подпись листа «кто» — иначе имя ряда потребителя, а не английское по умолчанию.
+  whoDialog: labels.whoDialog ?? labels.group ?? COMMENT_REACTIONS_LABELS_EN.whoDialog,
   reactions: { ...COMMENT_REACTIONS_LABELS_EN.reactions, ...labels.reactions },
 });
 
