@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import { planTooltipPosition } from '../logic';
 
 const viewport = { width: 1000, height: 600 };
@@ -47,5 +48,16 @@ describe('planTooltipPosition', () => {
       }).left;
     expect(at(2)).toBe(8);
     expect(at(990)).toBe(812);
+  });
+});
+
+// AMBT-497: подсказка без текста (имена «кто» ещё не пришли) не рисуется пустым пузырём.
+describe('стили подсказки', () => {
+  it('hides an empty panel', () => {
+    const rules = readScssRules('src/core/Tooltip/styles.scss');
+
+    expect(scssDeclarations(rules, '.ambt-tooltip__panel:empty')).toMatchObject({
+      display: 'none',
+    });
   });
 });
