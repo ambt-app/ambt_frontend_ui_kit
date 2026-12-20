@@ -25,6 +25,8 @@ export const resolveRichTextView = ({
   invalid,
   className,
   profile = 'wiki',
+  overLimit = false,
+  counterShown = false,
 }: RichTextViewInput): RichTextView => {
   const canEdit = editable && !invalid;
   return {
@@ -35,6 +37,11 @@ export const resolveRichTextView = ({
       profile === 'tracker' || profile === 'chat' ? richTextClassNames.rootTracker : undefined,
       // Рост и прокрутка поля — только в правке: показ сообщения в ленте не обрезается.
       profile === 'chat' && canEdit ? richTextClassNames.rootChat : undefined,
+      profile === 'chat' && canEdit && overLimit ? richTextClassNames.rootOverLimit : undefined,
+      // Счётчик виден и у предела: поле ужато в обоих случаях (кадры CH-4.5.1…4.5.3).
+      profile === 'chat' && canEdit && (counterShown || overLimit)
+        ? richTextClassNames.rootCounter
+        : undefined,
       className,
     ]
       .filter(Boolean)

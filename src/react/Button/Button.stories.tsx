@@ -36,7 +36,7 @@ const meta: Meta<typeof Button> = {
     dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
-      options: ['small', 'compact', 'normal', 'large', 'touch'],
+      options: ['small', 'compact', 'normal', 'large', 'touch', 'composer'],
     },
     iconPosition: {
       control: 'inline-radio',
@@ -108,6 +108,35 @@ export const Sizes: Story = {
       <Button size="normal" icon={<HomeIcon />} iconOnly aria-label="Home" />
       <Button size="large" icon={<HomeIcon />} iconOnly aria-label="Home" />
     </Row>
+  ),
+};
+
+/**
+ * Строка набора чата (AMBT-635, CH-4.5.x, 4.6.x): скрепка 40×40, «Отправить» высотой 40, «Отмена»
+ * правки; ниже 768 всё по 44. Сужай окно до 375: высота меняется без смены размера в потребителе.
+ */
+export const Composer: Story = {
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+      <Button size="composer" variant="ghost" icon={<HomeIcon />} iconOnly aria-label="Attach" />
+      <div
+        style={{
+          flex: 1,
+          minHeight: 40,
+          border: '1px solid var(--line)',
+          borderRadius: 'var(--ri)',
+          padding: '8px 12px',
+          background: 'var(--s2)',
+        }}
+      >
+        Message
+      </div>
+      <Button size="composer" variant="secondary">
+        Cancel
+      </Button>
+      <Button size="composer">Send</Button>
+      <Button size="composer" icon={<HomeIcon />} iconOnly aria-label="Send" />
+    </div>
   ),
 };
 

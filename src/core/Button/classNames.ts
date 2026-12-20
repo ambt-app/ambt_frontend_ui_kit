@@ -21,6 +21,7 @@ export const buttonClassNames = {
   normal: 'ambt-button--normal',
   large: 'ambt-button--large',
   touch: 'ambt-button--touch',
+  composer: 'ambt-button--composer',
   iconOnly: 'ambt-button--icon-only',
   iconSize13: 'ambt-button--icon-13',
   iconSize15: 'ambt-button--icon-15',

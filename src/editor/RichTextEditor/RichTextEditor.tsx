@@ -119,6 +119,9 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   label,
   editable = true,
   profile: profileProp = 'wiki',
+  overLimit = false,
+  counterShown = false,
+  toolbarContainer,
   textStyleMenu = true,
   onSubmit,
   helpOpen = false,
@@ -169,7 +172,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const openLinkRef = useRef<() => void>(() => undefined);
   const root = useRef<HTMLDivElement>(null);
   const slashId = useId();
-  const view = resolveRichTextView({ editable, invalid, className, profile });
+  const view = resolveRichTextView({
+    editable,
+    invalid,
+    className,
+    profile,
+    overLimit,
+    counterShown,
+  });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
   /** Фокус внутри поля: в тексте, на панели или в его окнах (порталы — по дереву React). */
@@ -397,6 +407,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
+        // Как класс: только поле набора чата в правке — не просмотр и не документ вне схемы.
+        ...(overLimit && profile === 'chat' && view.editable ? { 'aria-invalid': 'true' } : {}),
       },
       // 375: низ видимой части — над панелью, а не над клавиатурой. ProseMirror
       // докручивает каретку, только когда она вышла за край (запас 5px), и
@@ -766,6 +778,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         help={chat && onHelp ? { open: helpOpen, onToggle: () => onHelp(!helpOpen) } : undefined}
       />
     ) : null;
+  const toolbarBar = toolbar ? (
+    <div
+      className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
+      style={docked ? { bottom: keyboard } : undefined}
+    >
+      {toolbar}
+    </div>
+  ) : null;
   // Чат от 768: панель всплывает над выделением, а не стоит над полем (CH-4.10.6).
   const bubble = chat && !compact;
 
@@ -801,14 +821,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             {toolbar}
           </SelectionToolbar>
         ) : null}
-        {toolbar && !bubble ? (
-          <div
-            className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
-            style={docked ? { bottom: keyboard } : undefined}
-          >
-            {toolbar}
-          </div>
-        ) : null}
+        {toolbar && !bubble && toolbarContainer !== null
+          ? toolbarContainer
+            ? createPortal(toolbarBar, toolbarContainer)
+            : toolbarBar
+          : null}
         {toolbar && !compact && !chat && shortcutsHint ? (
           <ShortcutsHint labels={labels} onHide={onHideShortcutsHint} />
         ) : null}

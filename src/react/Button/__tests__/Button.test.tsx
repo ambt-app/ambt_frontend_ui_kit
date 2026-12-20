@@ -30,6 +30,21 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Large' })).toHaveClass(buttonClassNames.large);
   });
 
+  it('applies the composer size class, icon-only included', () => {
+    renderAt(
+      <>
+        <Button size="composer">Send</Button>
+        <Button size="composer" icon={<span>+</span>} iconOnly aria-label="Attach" />
+      </>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveClass(buttonClassNames.composer);
+    expect(screen.getByRole('button', { name: 'Attach' })).toHaveClass(
+      buttonClassNames.composer,
+      buttonClassNames.iconOnly,
+    );
+  });
+
   it('renders as a link when `to` is set', () => {
     renderAt(<Button to="/lobby">Lobby</Button>);
 

@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { readScssRules, scssDeclarations, scssRuleIndex } from '../../../../test/scssRules';
 import { messageChipClassNames } from '../../MessageChip';
 import { taskChipClassNames } from '../../TaskChip';
 import { wikiPageChipClassNames } from '../../WikiPageChip';
+import { richTextClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/RichText/styles.scss');
+
+const narrow = '@media (max-width: 767px)';
+
+/** Значение длины из исходника: `calc(…)` из чисел, px и `var(--bw)` (1 px) → число px. */
+const px = (value = ''): number => {
+  const expression = value.replace(/var\(--bw\)/g, '1').replace(/calc|px/g, '');
+  if (!/^[\d.\s+\-*/()]+$/.test(expression)) {
+    throw new Error(`unsupported length: ${value}`);
+  }
+  return Function(`return (${expression})`)() as number;
+};
+
+/** Строка абзаца поля чата: кегль × межстрочный из исходника, px. */
+const lineHeightPx = (selector: string): number => {
+  const own = scssDeclarations(rules, selector);
+  const base = scssDeclarations(rules, `${chatContent} p`);
+  return px(own['font-size']) * Number.parseFloat(own['line-height'] ?? base['line-height'] ?? '');
+};
+const chatContent = '.ambt-rich-text--chat .ambt-rich-text__content';
 
 /**
  * jsdom стилей не применяет и CSS TipTap в документ не дописывает, поэтому
@@ -72,11 +92,120 @@ describe('RichText styles', () => {
     });
   });
 
-  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается — 184, на 375 — 196.
-  it('limits the chat field to eight lines and scrolls it', () => {
-    expect(scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__content')).toMatchObject(
-      { 'max-height': '184px', 'overflow-y': 'auto' },
+  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается — на восьмой строке полосы
+  // ещё нет, на девятой есть (в кадре 184 / 196 считались без рамки и срезали восьмую).
+  it('grows the chat field to exactly eight lines and scrolls from the ninth', () => {
+    const wide = scssDeclarations(rules, chatContent);
+    const narrowBox = scssDeclarations(rules, `${narrow} ${chatContent}`);
+    const wideLine = lineHeightPx(`${chatContent} p`);
+    const narrowLine = lineHeightPx(`${narrow} ${chatContent} p`);
+
+    expect(wide['overflow-y']).toBe('auto');
+    for (const [box, line, padding] of [
+      [wide, wideLine, 8 * 2],
+      [{ ...wide, ...narrowBox }, narrowLine, 44 - narrowLine - 2],
+    ] as const) {
+      const max = px(box['max-height']);
+      const height = (lines: number) => lines * line + padding + 2;
+      expect(height(8)).toBeLessThanOrEqual(max);
+      expect(height(9)).toBeGreaterThan(max);
+    }
+    expect(px(wide['max-height'])).toBe(186);
+    expect(px(narrowBox['max-height'])).toBe(201.5);
+  });
+
+  // CH-4.5.1…4.5.3: счётчик виден — поле ужато до 72, на 375 — до 96.
+  it('narrows the chat field while the counter is shown: 72, 96 on 375, after the base rules', () => {
+    const counter = `.${richTextClassNames.rootChat}.${richTextClassNames.rootCounter} .${richTextClassNames.content}`;
+    expect(scssDeclarations(rules, counter)).toStrictEqual({ 'max-height': '72px' });
+    expect(scssDeclarations(rules, `${narrow} ${counter}`)).toStrictEqual({ 'max-height': '96px' });
+    // Равная специфичность 0-3-0: узкое 96 обязано стоять после широкого 72.
+    expect(scssRuleIndex(rules, `${narrow} ${counter}`)).toBeGreaterThan(
+      scssRuleIndex(rules, counter),
     );
+    expect(scssRuleIndex(rules, counter)).toBeGreaterThan(scssRuleIndex(rules, chatContent));
+  });
+
+  // AMBT-635, CH-4.5.x: поле — коробка от 40 (375 — от 44) на --s2 с рамкой --line, как Textarea.
+  it('draws the chat field as a box from 40, 44 on 375', () => {
+    expect(scssDeclarations(rules, chatContent)).toMatchObject({
+      'box-sizing': 'border-box',
+      'min-height': '40px',
+      padding: '8px 12px',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--ri)',
+      background: 'var(--s2)',
+      'box-shadow': 'var(--shI)',
+    });
+    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
+      'min-height': '44px',
+      padding: 'calc((44px - 22.5px - 2 * var(--bw)) / 2) 12px',
+    });
+  });
+
+  // Жалоба «разной высоты»: поле в одну строку и кнопки ряда (`Button size="composer"`) — одно число.
+  // 1440: 14/1.5 = 21 + поля 2 × 8 + рамка 2 = 39, `min-height` 40 добирает до кнопки;
+  // 375: 15/1.5 = 22.5 + поля до 44 − 22.5 − рамка — ровно 44, а не 44,5 (поля 10).
+  it('keeps the one-line chat field as tall as the composer buttons on both widths', () => {
+    const button = readScssRules('src/core/Button/styles.scss');
+    const buttonWide = scssDeclarations(button, '.ambt-button--composer')['min-height'];
+    const buttonNarrow = scssDeclarations(button, `${narrow} .ambt-button--composer`)['min-height'];
+    const line = (size = '', height = '') => Number.parseFloat(size) * Number.parseFloat(height);
+    const wide = scssDeclarations(rules, `${chatContent} p`);
+    const narrowLine = line(
+      scssDeclarations(rules, `${narrow} ${chatContent} p`)['font-size'],
+      wide['line-height'],
+    );
+
+    // 1440: строка + поля 8 + 8 + рамка 1 + 1 не выше кнопки, `min-height` совпадает с ней.
+    expect(line(wide['font-size'], wide['line-height']) + 16 + 2).toBeLessThanOrEqual(40);
+    expect(scssDeclarations(rules, chatContent)['min-height']).toBe(buttonWide);
+    // 375: поля считаются так, чтобы строка + поля + рамка дали ровно высоту кнопки.
+    expect(buttonNarrow).toBe('44px');
+    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
+      'min-height': buttonNarrow,
+      padding: `calc((${buttonNarrow} - ${narrowLine}px - 2 * var(--bw)) / 2) 12px`,
+    });
+  });
+
+  it('highlights the focused chat field with --accT and the over-limit one with --err', () => {
+    expect(scssDeclarations(rules, `${chatContent}:focus`)).toStrictEqual({
+      'border-color': 'var(--accT)',
+    });
+    const over = `.${richTextClassNames.rootChat}.${richTextClassNames.rootOverLimit} .${richTextClassNames.content}`;
+    expect(scssDeclarations(rules, over)).toStrictEqual({ 'border-color': 'var(--err)' });
+    expect(scssDeclarations(rules, `${over}:focus`)).toStrictEqual({
+      'border-color': 'var(--err)',
+    });
+  });
+
+  it('sets the chat paragraph 14/1.5, 15 on 375, after the tracker block', () => {
+    for (const tag of ['p', 'li']) {
+      expect(scssDeclarations(rules, `${chatContent} ${tag}`)).toMatchObject({
+        'font-size': '14px',
+        'line-height': '1.5',
+      });
+      expect(scssDeclarations(rules, `${narrow} ${chatContent} ${tag}`)).toStrictEqual({
+        'font-size': '15px',
+      });
+    }
+    // Селекторы равны (0-2-1), у чата оба класса: абзац побеждает порядком — после трекера.
+    expect(scssRuleIndex(rules, `${chatContent} p`)).toBeGreaterThan(
+      scssRuleIndex(rules, '.ambt-rich-text--tracker .ambt-rich-text__content p'),
+    );
+  });
+
+  // «Существующие профили не задевать»: рамка, фон и высота — только у чата.
+  it('leaves wiki and tracker fields without a box', () => {
+    for (const selector of [
+      '.ambt-rich-text__content',
+      '.ambt-rich-text--tracker .ambt-rich-text__content',
+    ]) {
+      const declarations = scssDeclarations(rules, selector);
+      for (const property of ['border', 'background', 'min-height', 'max-height', 'padding']) {
+        expect(declarations).not.toHaveProperty(property);
+      }
+    }
   });
 
   // CH-4.10.6: панелька над выделением поверх всего, как поповеры кита.
@@ -90,7 +219,7 @@ describe('RichText styles', () => {
   // CH-4.10.20: на 375 восемь кнопок по 44 с зазором 2 дали бы 382 — шире экрана.
   it('packs the eight chat tools of 375 without gaps', () => {
     expect(
-      scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__toolbar--compact'),
+      scssDeclarations(rules, '.ambt-rich-text__toolbar--chat.ambt-rich-text__toolbar--compact'),
     ).toStrictEqual({ gap: '0' });
   });
 });

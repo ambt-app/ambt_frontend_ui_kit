@@ -13,8 +13,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'error' | 'link'
  * `touch` — `normal` с тач-целью 44 на узком экране (<768): кнопки
  * администратора на главной вики, WK-01.2 («цель 44»). На 768 и шире — ровно
  * `normal`; литерал 44 живёт в ките, а не в продукте (ADR-031).
+ *
+ * `composer` — строка набора чата (кадры CH-4.5.x, 4.6.x): высота 40, а ниже 768 — 44. Кегль 13 и
+ * вес 600 — как у `normal`, поля `0 14`; кнопка-иконка — квадрат 40, ниже 768 — 44. Скрепка,
+ * «Отправить» и «Отмена» правки встают в ряд с полем от 40; литералы 40 и 44 живут в ките (ADR-031).
  */
-export type ButtonSize = 'small' | 'compact' | 'normal' | 'large' | 'touch';
+export type ButtonSize = 'small' | 'compact' | 'normal' | 'large' | 'touch' | 'composer';
 
 export type ButtonIconPosition = 'left' | 'right';
 

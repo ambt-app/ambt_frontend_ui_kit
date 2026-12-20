@@ -91,6 +91,7 @@ describe('resolveButtonView', () => {
     expect(resolveButtonView({ size: 'small' }).className).toContain(buttonClassNames.small);
     expect(resolveButtonView({ size: 'compact' }).className).toContain(buttonClassNames.compact);
     expect(resolveButtonView({ size: 'touch' }).className).toContain(buttonClassNames.touch);
+    expect(resolveButtonView({ size: 'composer' }).className).toContain(buttonClassNames.composer);
     expect(resolveButtonView({ size: 'large' }).className).toContain(buttonClassNames.large);
   });
 

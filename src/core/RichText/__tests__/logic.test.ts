@@ -34,6 +34,41 @@ describe('rich text logic', () => {
     ).not.toContain('--chat');
   });
 
+  // AMBT-635: рамка --err у предела — только у поля набора чата в правке.
+  it('puts the over-limit class on the editable chat field only', () => {
+    const chat = { editable: true, invalid: false, profile: 'chat', overLimit: true } as const;
+
+    expect(resolveRichTextView(chat).rootClassName).toContain('ambt-rich-text--over-limit');
+    expect(resolveRichTextView({ ...chat, overLimit: false }).rootClassName).not.toContain(
+      'over-limit',
+    );
+    expect(resolveRichTextView({ ...chat, profile: 'tracker' }).rootClassName).not.toContain(
+      'over-limit',
+    );
+    expect(resolveRichTextView({ ...chat, editable: false }).rootClassName).not.toContain(
+      'over-limit',
+    );
+  });
+
+  // CH-4.5.1…4.5.3: счётчик виден или предел превышен — поле ужато; только чат в правке.
+  it('puts the counter class on the editable chat field while the counter is shown or over', () => {
+    const chat = { editable: true, invalid: false, profile: 'chat' } as const;
+
+    expect(resolveRichTextView({ ...chat, counterShown: true }).rootClassName).toContain(
+      'ambt-rich-text--counter',
+    );
+    expect(resolveRichTextView({ ...chat, overLimit: true }).rootClassName).toContain(
+      'ambt-rich-text--counter',
+    );
+    expect(resolveRichTextView(chat).rootClassName).not.toContain('--counter');
+    expect(
+      resolveRichTextView({ ...chat, profile: 'tracker', counterShown: true }).rootClassName,
+    ).not.toContain('--counter');
+    expect(
+      resolveRichTextView({ ...chat, editable: false, counterShown: true }).rootClassName,
+    ).not.toContain('--counter');
+  });
+
   // Рост и прокрутка поля — только у правки: сообщение в ленте показывается целиком.
   it('does not put the field class on a read-only or invalid chat view', () => {
     for (const input of [

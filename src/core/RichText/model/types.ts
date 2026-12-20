@@ -11,6 +11,10 @@ export interface RichTextViewInput {
   className?: string;
   /** Профиль: у `tracker` — плотный текст полей трекера. По умолчанию `wiki`. */
   profile?: RichTextProfile;
+  /** Только `chat` в правке: текст длиннее предела потребителя — рамка поля `--err`. */
+  overLimit?: boolean;
+  /** Только `chat` в правке: потребитель показывает счётчик — поле ужато (с `overLimit` — тоже). */
+  counterShown?: boolean;
 }
 
 export interface RichTextView {
