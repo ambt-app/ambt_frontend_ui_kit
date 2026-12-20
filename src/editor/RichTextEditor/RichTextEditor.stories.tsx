@@ -488,6 +488,8 @@ export const ChatComposerOverLimit: StoryObj<typeof ChatField> = {
  * отправить» во всю ширину (`toolbarContainer`), все восемь целей по 44 и «?» на виду.
  */
 export const ChatComposerBarAbove: StoryObj<typeof ChatField> = {
+  // Без полей макета Storybook: с ними панель режется до 343 и «?» вылезает на 1 px.
+  parameters: { layout: 'fullscreen' },
   render: (args) => <ChatField {...args} />,
   args: { width: 375, content: CHAT_LONG, barAbove: true },
 };

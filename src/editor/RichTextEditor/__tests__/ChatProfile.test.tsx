@@ -517,10 +517,12 @@ describe('RichTextEditor — chat profile: toolbar', () => {
       document.body.append(bar);
       setup({ content: TEXT, presentation: 'sheet', toolbarContainer: bar });
 
-      act(() => field().focus());
+      await selectAll();
       await userEvent.click(within(bar).getByRole('button', { name: 'Жирный' }));
 
-      expect(field()).toBeInTheDocument();
+      // Кнопка вынесенной панели не уводит фокус и действует на выделение поля.
+      await waitFor(() => expect(field().querySelector('strong')).not.toBeNull());
+      expect(document.activeElement).toBe(field());
       bar.remove();
     });
   });
