@@ -79,12 +79,24 @@ describe('RichText styles', () => {
   // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается.
   it('limits the chat field to eight lines and scrolls it', () => {
     expect(scssDeclarations(rules, chatContent)).toMatchObject({
-      'max-height': 'calc(184px + 2 * var(--bw))',
+      'max-height': '184px',
       'overflow-y': 'auto',
     });
     expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
-      'max-height': 'calc(200px + 2 * var(--bw))',
+      'max-height': '196px',
     });
+  });
+
+  // CH-4.5.1…4.5.3: счётчик виден — поле ужато до 72, на 375 — до 96.
+  it('narrows the chat field while the counter is shown: 72, 96 on 375, after the base rules', () => {
+    const counter = `.${richTextClassNames.rootChat}.${richTextClassNames.rootCounter} .${richTextClassNames.content}`;
+    expect(scssDeclarations(rules, counter)).toStrictEqual({ 'max-height': '72px' });
+    expect(scssDeclarations(rules, `${narrow} ${counter}`)).toStrictEqual({ 'max-height': '96px' });
+    // Равная специфичность 0-3-0: узкое 96 обязано стоять после широкого 72.
+    expect(scssRuleIndex(rules, `${narrow} ${counter}`)).toBeGreaterThan(
+      scssRuleIndex(rules, counter),
+    );
+    expect(scssRuleIndex(rules, counter)).toBeGreaterThan(scssRuleIndex(rules, chatContent));
   });
 
   // AMBT-635, CH-4.5.x: поле — коробка от 40 (375 — от 44) на --s2 с рамкой --line, как Textarea.
@@ -100,7 +112,32 @@ describe('RichText styles', () => {
     });
     expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
       'min-height': '44px',
-      padding: '10px 12px',
+      padding: 'calc((44px - 22.5px - 2 * var(--bw)) / 2) 12px',
+    });
+  });
+
+  // Жалоба «разной высоты»: поле в одну строку и кнопки ряда (`Button size="composer"`) — одно число.
+  // 1440: 14/1.5 = 21 + поля 2 × 8 + рамка 2 = 39, `min-height` 40 добирает до кнопки;
+  // 375: 15/1.5 = 22.5 + поля до 44 − 22.5 − рамка — ровно 44, а не 44,5 (поля 10).
+  it('keeps the one-line chat field as tall as the composer buttons on both widths', () => {
+    const button = readScssRules('src/core/Button/styles.scss');
+    const buttonWide = scssDeclarations(button, '.ambt-button--composer')['min-height'];
+    const buttonNarrow = scssDeclarations(button, `${narrow} .ambt-button--composer`)['min-height'];
+    const line = (size = '', height = '') => Number.parseFloat(size) * Number.parseFloat(height);
+    const wide = scssDeclarations(rules, `${chatContent} p`);
+    const narrowLine = line(
+      scssDeclarations(rules, `${narrow} ${chatContent} p`)['font-size'],
+      wide['line-height'],
+    );
+
+    // 1440: строка + поля 8 + 8 + рамка 1 + 1 не выше кнопки, `min-height` совпадает с ней.
+    expect(line(wide['font-size'], wide['line-height']) + 16 + 2).toBeLessThanOrEqual(40);
+    expect(scssDeclarations(rules, chatContent)['min-height']).toBe(buttonWide);
+    // 375: поля считаются так, чтобы строка + поля + рамка дали ровно высоту кнопки.
+    expect(buttonNarrow).toBe('44px');
+    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
+      'min-height': buttonNarrow,
+      padding: `calc((${buttonNarrow} - ${narrowLine}px - 2 * var(--bw)) / 2) 12px`,
     });
   });
 

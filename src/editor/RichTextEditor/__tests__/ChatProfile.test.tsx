@@ -449,6 +449,21 @@ describe('RichTextEditor — chat profile: toolbar', () => {
 
     const readOnly = setup({ content: TEXT, editable: false, overLimit: true });
     expect(readOnly.container.querySelector('.ambt-rich-text--over-limit')).toBeNull();
+    // Просмотр не помечается как неверный: атрибут — как класс, только у правки (ревью m5).
+    expect(field()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('narrows the chat field only while the counter is shown, and only the editable chat one', () => {
+    const plain = setup({ content: TEXT });
+    expect(plain.container.querySelector('.ambt-rich-text--counter')).toBeNull();
+    plain.unmount();
+
+    const counter = setup({ content: TEXT, counterShown: true });
+    expect(counter.container.querySelector('.ambt-rich-text--counter')).not.toBeNull();
+    counter.unmount();
+
+    const tracker = setup({ content: TEXT, profile: 'tracker', counterShown: true });
+    expect(tracker.container.querySelector('.ambt-rich-text--counter')).toBeNull();
   });
 
   it('falls back to the default help label when the dictionary has none', async () => {

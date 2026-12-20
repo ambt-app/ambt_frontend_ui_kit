@@ -379,6 +379,8 @@ interface ChatFieldProps {
   helpOpen?: boolean;
   /** Выше предела длины потребителя: рамка `--err` (CH-4.5.2). */
   overLimit?: boolean;
+  /** Счётчик виден (с 3500 знаков): поле ужато до 72, на 375 — до 96. */
+  counterShown?: boolean;
 }
 
 /** Фрагмент строки набора для кадров ниже: длинный текст ложится в 8 строк и прокручивается. */
@@ -417,6 +419,7 @@ const ChatField = ({
   content,
   helpOpen: initialHelp = false,
   overLimit = false,
+  counterShown = false,
 }: ChatFieldProps) => {
   const [help, setHelp] = useState(initialHelp);
   const [sent, setSent] = useState(0);
@@ -427,6 +430,7 @@ const ChatField = ({
         label="Сообщение"
         profile="chat"
         overLimit={overLimit}
+        counterShown={counterShown}
         presentation={width <= 375 ? 'sheet' : 'panel'}
         onSubmit={() => setSent((count) => count + 1)}
         helpOpen={help}
@@ -459,6 +463,12 @@ const ChatField = ({
 export const ChatComposer: StoryObj<typeof ChatField> = {
   render: (args) => <ChatField {...args} />,
   args: { width: 640, content: CHAT_LONG },
+};
+
+/** AMBT-635 · CH-4.5.1: счётчик с 3500 знаков — поле ужато до 72 (на 375 — 96). */
+export const ChatComposerCounter: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 640, content: CHAT_LONG, counterShown: true },
 };
 
 /** AMBT-635 · CH-4.5.2: больше 4000 знаков — рамка поля `--err`, в фокусе тоже. */

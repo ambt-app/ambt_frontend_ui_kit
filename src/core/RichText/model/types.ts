@@ -13,6 +13,8 @@ export interface RichTextViewInput {
   profile?: RichTextProfile;
   /** Только `chat` в правке: текст длиннее предела потребителя — рамка поля `--err`. */
   overLimit?: boolean;
+  /** Только `chat` в правке: потребитель показывает счётчик — поле ужато (с `overLimit` — тоже). */
+  counterShown?: boolean;
 }
 
 export interface RichTextView {

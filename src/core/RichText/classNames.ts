@@ -13,6 +13,8 @@ export const richTextClassNames = {
   rootChat: 'ambt-rich-text--chat',
   /** Поле набора чата выше предела длины: рамка `--err` (CH-4.5.2; AMBT-635). */
   rootOverLimit: 'ambt-rich-text--over-limit',
+  /** Под полем набора виден счётчик: поле ужато до 72 (375 — 96), CH-4.5.1…4.5.3. */
+  rootCounter: 'ambt-rich-text--counter',
   /** Панелька над выделением (1440): всплывает, а не стоит над полем (CH-4.10.6, K-64). */
   toolbarBubble: 'ambt-rich-text__toolbar-bubble',
   /** «?» в конце панели chat — глиф вместо значка (K-64). */
