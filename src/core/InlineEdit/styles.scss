@@ -231,7 +231,7 @@
   white-space: pre-wrap;
 }
 
-.ambt-inline-edit__rich:has(.ambt-wiki-page-chip, .ambt-task-chip) {
+.ambt-inline-edit__rich:has(.ambt-wiki-page-chip, .ambt-task-chip, .ambt-message-chip) {
   line-height: 1.7;
 }
 
