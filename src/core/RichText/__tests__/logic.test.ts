@@ -34,6 +34,22 @@ describe('rich text logic', () => {
     ).not.toContain('--chat');
   });
 
+  // AMBT-635: рамка --err у предела — только у поля набора чата в правке.
+  it('puts the over-limit class on the editable chat field only', () => {
+    const chat = { editable: true, invalid: false, profile: 'chat', overLimit: true } as const;
+
+    expect(resolveRichTextView(chat).rootClassName).toContain('ambt-rich-text--over-limit');
+    expect(resolveRichTextView({ ...chat, overLimit: false }).rootClassName).not.toContain(
+      'over-limit',
+    );
+    expect(resolveRichTextView({ ...chat, profile: 'tracker' }).rootClassName).not.toContain(
+      'over-limit',
+    );
+    expect(resolveRichTextView({ ...chat, editable: false }).rootClassName).not.toContain(
+      'over-limit',
+    );
+  });
+
   // Рост и прокрутка поля — только у правки: сообщение в ленте показывается целиком.
   it('does not put the field class on a read-only or invalid chat view', () => {
     for (const input of [

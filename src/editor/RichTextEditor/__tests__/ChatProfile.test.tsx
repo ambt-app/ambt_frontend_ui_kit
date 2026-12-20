@@ -430,6 +430,27 @@ describe('RichTextEditor — chat profile: toolbar', () => {
     expect(screen.queryByRole('toolbar')).toBeNull();
   });
 
+  // AMBT-635, CH-4.5.2: больше предела потребителя — рамка --err и aria-invalid; только чат в правке.
+  it('marks the chat field over the limit, and only that one', () => {
+    const normal = setup({ content: TEXT });
+    expect(normal.container.querySelector('.ambt-rich-text--over-limit')).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    normal.unmount();
+
+    const over = setup({ content: TEXT, overLimit: true });
+    expect(over.container.querySelector('.ambt-rich-text--over-limit')).not.toBeNull();
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    over.unmount();
+
+    const tracker = setup({ content: TEXT, profile: 'tracker', overLimit: true });
+    expect(tracker.container.querySelector('.ambt-rich-text--over-limit')).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    tracker.unmount();
+
+    const readOnly = setup({ content: TEXT, editable: false, overLimit: true });
+    expect(readOnly.container.querySelector('.ambt-rich-text--over-limit')).toBeNull();
+  });
+
   it('falls back to the default help label when the dictionary has none', async () => {
     setup({ content: TEXT, labels: { formattingHelp: undefined } });
     await selectAll();

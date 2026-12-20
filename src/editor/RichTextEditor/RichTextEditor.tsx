@@ -119,6 +119,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   label,
   editable = true,
   profile: profileProp = 'wiki',
+  overLimit = false,
   textStyleMenu = true,
   onSubmit,
   helpOpen = false,
@@ -169,7 +170,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const openLinkRef = useRef<() => void>(() => undefined);
   const root = useRef<HTMLDivElement>(null);
   const slashId = useId();
-  const view = resolveRichTextView({ editable, invalid, className, profile });
+  const view = resolveRichTextView({ editable, invalid, className, profile, overLimit });
   const compact = useSheetPresentation(presentation) === 'sheet';
   const keyboard = useKeyboardInset(view.editable && compact);
   /** Фокус внутри поля: в тексте, на панели или в его окнах (порталы — по дереву React). */
@@ -397,6 +398,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
+        ...(overLimit && profile === 'chat' ? { 'aria-invalid': 'true' } : {}),
       },
       // 375: низ видимой части — над панелью, а не над клавиатурой. ProseMirror
       // докручивает каретку, только когда она вышла за край (запас 5px), и

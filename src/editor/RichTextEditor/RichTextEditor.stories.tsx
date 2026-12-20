@@ -377,6 +377,8 @@ interface ChatFieldProps {
   width: number;
   content: RichTextDocument;
   helpOpen?: boolean;
+  /** Выше предела длины потребителя: рамка `--err` (CH-4.5.2). */
+  overLimit?: boolean;
 }
 
 /** Фрагмент строки набора для кадров ниже: длинный текст ложится в 8 строк и прокручивается. */
@@ -410,7 +412,12 @@ const CHAT_LONG: RichTextDocument = {
  * над выделением всплывает панелька с «?», на 375 панель стоит над полем всегда. Справку
  * (`ChatFmtHelp`) рисует потребитель — здесь вместо неё строка с состоянием.
  */
-const ChatField = ({ width, content, helpOpen: initialHelp = false }: ChatFieldProps) => {
+const ChatField = ({
+  width,
+  content,
+  helpOpen: initialHelp = false,
+  overLimit = false,
+}: ChatFieldProps) => {
   const [help, setHelp] = useState(initialHelp);
   const [sent, setSent] = useState(0);
   return (
@@ -419,6 +426,7 @@ const ChatField = ({ width, content, helpOpen: initialHelp = false }: ChatFieldP
         content={content}
         label="Сообщение"
         profile="chat"
+        overLimit={overLimit}
         presentation={width <= 375 ? 'sheet' : 'panel'}
         onSubmit={() => setSent((count) => count + 1)}
         helpOpen={help}
@@ -451,6 +459,12 @@ const ChatField = ({ width, content, helpOpen: initialHelp = false }: ChatFieldP
 export const ChatComposer: StoryObj<typeof ChatField> = {
   render: (args) => <ChatField {...args} />,
   args: { width: 640, content: CHAT_LONG },
+};
+
+/** AMBT-635 · CH-4.5.2: больше 4000 знаков — рамка поля `--err`, в фокусе тоже. */
+export const ChatComposerOverLimit: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 640, content: CHAT_LONG, overLimit: true },
 };
 
 /** K-64 · CH-4.10.9…4.10.22: 375 — панель с «?» видна всегда, без нумерованного списка. */

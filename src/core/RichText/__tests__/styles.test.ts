@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { readScssRules, scssDeclarations, scssRuleIndex } from '../../../../test/scssRules';
 import { messageChipClassNames } from '../../MessageChip';
 import { taskChipClassNames } from '../../TaskChip';
 import { wikiPageChipClassNames } from '../../WikiPageChip';
+import { richTextClassNames } from '../classNames';
 
 const rules = readScssRules('src/core/RichText/styles.scss');
+
+const narrow = '@media (max-width: 767px)';
+const chatContent = '.ambt-rich-text--chat .ambt-rich-text__content';
 
 /**
  * jsdom стилей не применяет и CSS TipTap в документ не дописывает, поэтому
@@ -72,11 +76,72 @@ describe('RichText styles', () => {
     });
   });
 
-  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается — 184, на 375 — 196.
+  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается.
   it('limits the chat field to eight lines and scrolls it', () => {
-    expect(scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__content')).toMatchObject(
-      { 'max-height': '184px', 'overflow-y': 'auto' },
+    expect(scssDeclarations(rules, chatContent)).toMatchObject({
+      'max-height': 'calc(184px + 2 * var(--bw))',
+      'overflow-y': 'auto',
+    });
+    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
+      'max-height': 'calc(200px + 2 * var(--bw))',
+    });
+  });
+
+  // AMBT-635, CH-4.5.x: поле — коробка от 40 (375 — от 44) на --s2 с рамкой --line, как Textarea.
+  it('draws the chat field as a box from 40, 44 on 375', () => {
+    expect(scssDeclarations(rules, chatContent)).toMatchObject({
+      'box-sizing': 'border-box',
+      'min-height': '40px',
+      padding: '8px 12px',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--ri)',
+      background: 'var(--s2)',
+      'box-shadow': 'var(--shI)',
+    });
+    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
+      'min-height': '44px',
+      padding: '10px 12px',
+    });
+  });
+
+  it('highlights the focused chat field with --accT and the over-limit one with --err', () => {
+    expect(scssDeclarations(rules, `${chatContent}:focus`)).toStrictEqual({
+      'border-color': 'var(--accT)',
+    });
+    const over = `.${richTextClassNames.rootChat}.${richTextClassNames.rootOverLimit} .${richTextClassNames.content}`;
+    expect(scssDeclarations(rules, over)).toStrictEqual({ 'border-color': 'var(--err)' });
+    expect(scssDeclarations(rules, `${over}:focus`)).toStrictEqual({
+      'border-color': 'var(--err)',
+    });
+  });
+
+  it('sets the chat paragraph 14/1.5, 15 on 375, after the tracker block', () => {
+    for (const tag of ['p', 'li']) {
+      expect(scssDeclarations(rules, `${chatContent} ${tag}`)).toMatchObject({
+        'font-size': '14px',
+        'line-height': '1.5',
+      });
+      expect(scssDeclarations(rules, `${narrow} ${chatContent} ${tag}`)).toStrictEqual({
+        'font-size': '15px',
+      });
+    }
+    // Селекторы равны (0-2-1), у чата оба класса: абзац побеждает порядком — после трекера.
+    expect(scssRuleIndex(rules, `${chatContent} p`)).toBeGreaterThan(
+      scssRuleIndex(rules, '.ambt-rich-text--tracker .ambt-rich-text__content p'),
     );
+  });
+
+  // «Существующие профили не задевать»: рамка, фон и высота — только у чата.
+  it('leaves wiki and tracker fields without a box', () => {
+    for (const selector of [
+      '.ambt-rich-text__content',
+      '.ambt-rich-text--tracker .ambt-rich-text__content',
+    ]) {
+      const declarations = scssDeclarations(rules, selector);
+      for (const property of ['border', 'background', 'min-height', 'max-height', 'padding']) {
+        expect(declarations).not.toHaveProperty(property);
+      }
+    }
   });
 
   // CH-4.10.6: панелька над выделением поверх всего, как поповеры кита.

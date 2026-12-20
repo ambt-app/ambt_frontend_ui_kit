@@ -11,6 +11,8 @@ export const richTextClassNames = {
   rootDocked: 'ambt-rich-text--docked',
   /** Строка набора чата: поле растёт до 8 строк и прокручивается (CH-4.10.5, K-64). */
   rootChat: 'ambt-rich-text--chat',
+  /** Поле набора чата выше предела длины: рамка `--err` (CH-4.5.2; AMBT-635). */
+  rootOverLimit: 'ambt-rich-text--over-limit',
   /** Панелька над выделением (1440): всплывает, а не стоит над полем (CH-4.10.6, K-64). */
   toolbarBubble: 'ambt-rich-text__toolbar-bubble',
   /** «?» в конце панели chat — глиф вместо значка (K-64). */

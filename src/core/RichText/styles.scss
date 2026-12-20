@@ -649,16 +649,44 @@ button.ambt-rich-text__image-picture {
   }
 }
 
-/* Строка набора чата (CH-4.10.5): поле растёт до 8 строк — 1440: 184 px, 375: 196 px, —
- * дальше прокручивается; ProseMirror докручивает каретку к ближайшему прокручиваемому
- * предку, то есть к самому полю. */
+/* Строка набора чата (CH-4.5.x, CH-4.10.5; AMBT-635): поле — коробка от 40 (375 — от 44) на
+ * `--s2` с рамкой `--line`, как `Textarea` кита; в фокусе рамка `--accT`, у предела длины (класс
+ * `--over-limit`, его ставит `overLimit`) — `--err`, и в фокусе тоже. Растёт до 8 строк и
+ * прокручивается; ProseMirror докручивает каретку к ближайшему прокручиваемому предку, то есть к
+ * самому полю. `max-height` — 8 строк по 14/1.5 плюс поля 2 × 8 и рамка (на 375 — 15/1.5 и поля
+ * 2 × 10); `box-sizing: border-box` держит `min-height` вместе с рамкой. Кегль и межстрочный абзаца
+ * — в блоке после полей трекера (тот же вес селектора, побеждает порядок). */
 .ambt-rich-text--chat .ambt-rich-text__content {
-  max-height: 184px;
+  box-sizing: border-box;
+  min-height: 40px;
+  max-height: calc(184px + 2 * var(--bw));
+  padding: 8px 12px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
   overflow-y: auto;
   overscroll-behavior: contain;
+  transition: border-color 0.15s ease;
 
-  @media (max-width: 767px) {
-    max-height: 196px;
+  &:focus {
+    border-color: var(--accT);
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-rich-text--chat .ambt-rich-text__content {
+    min-height: 44px;
+    max-height: calc(200px + 2 * var(--bw));
+    padding: 10px 12px;
+  }
+}
+
+.ambt-rich-text--chat.ambt-rich-text--over-limit .ambt-rich-text__content {
+  border-color: var(--err);
+
+  &:focus {
+    border-color: var(--err);
   }
 }
 
@@ -1136,6 +1164,26 @@ button.ambt-rich-text__image-picture {
   th,
   td {
     padding: 6px 10px;
+  }
+}
+
+/* Текст поля набора чата — 14/1.5, на 375 — 15 (CH-4.5.x). Стоит после полей трекера: у чата
+ * оба класса, селекторы равны, и абзац побеждает порядком. Отступ между абзацами у трекера (8)
+ * остаётся — это перенос строки в одном сообщении. */
+.ambt-rich-text--chat .ambt-rich-text__content {
+  p,
+  li {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-rich-text--chat .ambt-rich-text__content {
+    p,
+    li {
+      font-size: 15px;
+    }
   }
 }
 
