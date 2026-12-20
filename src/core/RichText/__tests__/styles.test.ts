@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { messageChipClassNames } from '../../MessageChip';
+import { taskChipClassNames } from '../../TaskChip';
+import { wikiPageChipClassNames } from '../../WikiPageChip';
 
 const rules = readScssRules('src/core/RichText/styles.scss');
 
@@ -44,13 +47,23 @@ describe('RichText styles', () => {
     expect(scssDeclarations(rules, 'button.ambt-rich-text__mention--link')).toStrictEqual({});
   });
 
-  // Чип задачи в тексте — ссылка со своим видом (K-25: --ink, без
-  // подчёркивания) и в чтении, и в правке: правило ссылок текста (0-1-1) его
-  // не красит. `:where` держит специфичность — упоминание-ссылка (0-2-0) сильнее.
-  it('leaves the task chip out of the text links', () => {
+  // Чипы задачи (K-25), страницы и сообщения (K-63) в тексте — ссылки со своим
+  // видом (--ink, без подчёркивания) и в чтении, и в правке: правило ссылок
+  // текста (0-1-1) сильнее их класса (0-1-0) и красило бы их --accT с
+  // подчёркнутыми автором и подписью (AMBT-495, K2). Исключение — `:where`:
+  // специфичность не растёт, упоминание-ссылка (0-2-0) остаётся сильнее.
+  it('leaves every link chip out of the text links', () => {
+    const chips = [
+      taskChipClassNames.root,
+      wikiPageChipClassNames.root,
+      messageChipClassNames.root,
+    ];
     expect(scssDeclarations(rules, '.ambt-rich-text__content a')).toStrictEqual({});
     expect(
-      scssDeclarations(rules, '.ambt-rich-text__content a:where(:not(.ambt-task-chip))'),
+      scssDeclarations(
+        rules,
+        `.ambt-rich-text__content a:where(:not(${chips.map((name) => `.${name}`).join(', ')}))`,
+      ),
     ).toStrictEqual({
       color: 'var(--accT)',
       'text-decoration': 'underline',

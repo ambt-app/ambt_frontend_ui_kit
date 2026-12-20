@@ -14,6 +14,8 @@ import { RichTextView } from './RichTextView';
 
 const PERSON = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11';
 
+const MESSAGE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c44';
+
 const IMAGE = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 const PICTURE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420"><rect width="960" height="420" fill="#e9e6df"/><g fill="none" stroke="#8a8579" stroke-width="3"><rect x="60" y="150" width="200" height="120" rx="10"/><rect x="380" y="150" width="200" height="120" rx="10"/><path d="M260 210h120"/></g></svg>',
@@ -21,7 +23,13 @@ const PICTURE = `data:image/svg+xml,${encodeURIComponent(
 
 const consumer: Pick<
   RichTextViewProps,
-  'resolvePerson' | 'resolveTask' | 'resolvePage' | 'resolveImage' | 'onOpenImage' | 'labels'
+  | 'resolvePerson'
+  | 'resolveTask'
+  | 'resolvePage'
+  | 'resolveMessage'
+  | 'resolveImage'
+  | 'onOpenImage'
+  | 'labels'
 > = {
   resolveImage: (id) => (id === IMAGE ? { src: PICTURE, name: 'вход-502.png' } : null),
   onOpenImage: () => undefined,
@@ -38,6 +46,15 @@ const consumer: Pick<
       : null,
   resolvePage: (number) =>
     number === '128' ? { href: '#wiki-128', title: 'Протокол встречи', space: 'Разработка' } : null,
+  resolveMessage: (id) =>
+    id === MESSAGE
+      ? {
+          href: '#chat-m',
+          author: 'Т. Алиев',
+          text: 'Беру на себя, выкачу к вечеру',
+          note: '#Релиз 1.6',
+        }
+      : null,
   labels: {
     formerPerson: 'Бывший участник',
     codeBlock: 'Блок кода',
@@ -138,6 +155,39 @@ export const Images: Story = {
         figure(IMAGE, 'Меньше — половина колонки', 'small'),
         { type: 'paragraph', content: [{ type: 'text', text: 'Скриншот редиректа удалили:' }] },
         figure('9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6e', 'Редирект после входа', 'full'),
+      ],
+    },
+  },
+};
+
+/**
+ * AMBT-495, K2: чипы задачи (K-25), страницы и сообщения (K-63) в тексте —
+ * цвет --ink и без подчёркивания, как вне текста: правило ссылок текста их не
+ * красит --accT. Обычная ссылка рядом — для сравнения.
+ */
+export const Chips: Story = {
+  args: {
+    profile: 'chat',
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Обычная ' },
+            {
+              type: 'text',
+              text: 'ссылка',
+              marks: [{ type: 'link', attrs: { href: 'https://example.com' } }],
+            },
+            { type: 'text', text: ', задача ' },
+            { type: 'taskRef', attrs: { key: 'DEV-31' } },
+            { type: 'text', text: ', страница ' },
+            { type: 'pageRef', attrs: { number: '128' } },
+            { type: 'text', text: ', сообщение ' },
+            { type: 'messageRef', attrs: { id: MESSAGE } },
+          ],
+        },
       ],
     },
   },
