@@ -174,6 +174,52 @@ describe('Button touch size', () => {
   });
 });
 
+/**
+ * Composer (AMBT-635, кадры CH-4.5.x, 4.6.x): строка набора чата — 40, а ниже 768 — 44. Поля
+ * `0 14`, кегль и вес — Normal (их размер не трогает); кнопка-иконка — квадрат 40 / 44.
+ */
+describe('Button composer size', () => {
+  const narrow = '@media (max-width: 767px)';
+  const composer = `.${buttonClassNames.composer}`;
+  const iconOnly = `.${buttonClassNames.iconOnly}`;
+
+  it('держит 40 и поля 0 14 шире 768', () => {
+    expect(scssDeclarations(rules, composer)).toStrictEqual({
+      'min-height': '40px',
+      padding: '0 14px',
+    });
+    expect(scssDeclarations(rules, `${iconOnly}.${buttonClassNames.composer}`)).toStrictEqual({
+      width: '40px',
+      height: '40px',
+    });
+  });
+
+  it('ниже 768 — тач-цель 44, кнопка-иконка — квадрат 44', () => {
+    expect(scssDeclarations(rules, `${narrow} ${composer}`)).toStrictEqual({
+      'min-height': '44px',
+    });
+    expect(
+      scssDeclarations(rules, `${narrow} ${composer}.${buttonClassNames.iconOnly}`),
+    ).toStrictEqual({ width: '44px', height: '44px' });
+  });
+
+  // Квадрат 40 кнопки-иконки и узкий 44 равны по специфичности (0-2-0): побеждает позже.
+  it('узкое правило стоит после кнопки-иконки, поля — до неё', () => {
+    expect(scssRuleIndex(rules, composer)).toBeLessThan(scssRuleIndex(rules, iconOnly));
+    expect(
+      scssRuleIndex(rules, `${narrow} ${composer}.${buttonClassNames.iconOnly}`),
+    ).toBeGreaterThan(scssRuleIndex(rules, `${iconOnly}.${buttonClassNames.composer}`));
+  });
+
+  it('не меняет прежние размеры', () => {
+    expect(scssDeclarations(rules, `${iconOnly}`)).toMatchObject({ width: '36px', height: '36px' });
+    expect(scssDeclarations(rules, `${iconOnly}.${buttonClassNames.large}`)).toStrictEqual({
+      width: '44px',
+      height: '44px',
+    });
+  });
+});
+
 /** K-49: значок 13 и 15 сильнее значков `--small` и `--large`, спиннер не трогает. */
 describe('Button icon size styles', () => {
   it.each([

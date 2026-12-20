@@ -27,6 +27,7 @@ const sizeClass = {
   normal: buttonClassNames.normal,
   large: buttonClassNames.large,
   touch: buttonClassNames.touch,
+  composer: buttonClassNames.composer,
 } as const;
 
 /**

@@ -31,7 +31,7 @@ const meta = {
     dashed: { control: 'boolean' },
     size: {
       control: 'inline-radio',
-      options: ['small', 'compact', 'normal', 'large', 'touch'],
+      options: ['small', 'compact', 'normal', 'large', 'touch', 'composer'],
     },
     iconPosition: {
       control: 'inline-radio',
@@ -90,6 +90,21 @@ export const AllVariants: Story = {
         <Button variant="ghost">Ghost</Button>
         <Button variant="error">Error</Button>
       </Row>
+    `,
+  }),
+};
+
+/** Строка набора чата (AMBT-635): скрепка 40×40, «Отправить» высотой 40; ниже 768 всё по 44. */
+export const Composer: Story = {
+  render: () => ({
+    components: { Button, HomeIcon },
+    template: `
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <Button size="composer" variant="ghost" icon-only aria-label="Attach"><template #icon><HomeIcon /></template></Button>
+        <Button size="composer" variant="secondary">Cancel</Button>
+        <Button size="composer">Send</Button>
+        <Button size="composer" icon-only aria-label="Send"><template #icon><HomeIcon /></template></Button>
+      </div>
     `,
   }),
 };
