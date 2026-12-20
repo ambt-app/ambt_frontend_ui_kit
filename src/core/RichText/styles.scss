@@ -708,9 +708,10 @@ button.ambt-rich-text__image-picture {
   }
 }
 
-/* 375: восемь целей по 44 — без промежутков они занимают 352 и с полями 8 влезают в 375
+/* 375 (панель — своим классом, а не потомком корня: потребитель может вынести её из поля через
+ * `toolbarContainer`, CH-4.10.x `fmBar`): восемь целей по 44 — без промежутков они занимают 352 и с полями 8 влезают в 375
  * без прокрутки (CH-4.10.20; с зазором 2 вышло бы 382). */
-.ambt-rich-text--chat .ambt-rich-text__toolbar--compact {
+.ambt-rich-text__toolbar--chat.ambt-rich-text__toolbar--compact {
   gap: 0;
 }
 

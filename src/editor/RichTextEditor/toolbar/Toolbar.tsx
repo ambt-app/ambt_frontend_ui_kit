@@ -205,7 +205,11 @@ export const Toolbar = ({
       ref={root}
       role="toolbar"
       aria-label={labels.toolbar}
-      className={[richTextClassNames.toolbar, compact ? richTextClassNames.toolbarCompact : null]
+      className={[
+        richTextClassNames.toolbar,
+        compact ? richTextClassNames.toolbarCompact : null,
+        chat ? richTextClassNames.toolbarChat : null,
+      ]
         .filter(Boolean)
         .join(' ')}
       onKeyDown={onKeyDown}

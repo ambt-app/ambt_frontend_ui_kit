@@ -121,6 +121,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   profile: profileProp = 'wiki',
   overLimit = false,
   counterShown = false,
+  toolbarContainer,
   textStyleMenu = true,
   onSubmit,
   helpOpen = false,
@@ -777,6 +778,14 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         help={chat && onHelp ? { open: helpOpen, onToggle: () => onHelp(!helpOpen) } : undefined}
       />
     ) : null;
+  const toolbarBar = toolbar ? (
+    <div
+      className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
+      style={docked ? { bottom: keyboard } : undefined}
+    >
+      {toolbar}
+    </div>
+  ) : null;
   // Чат от 768: панель всплывает над выделением, а не стоит над полем (CH-4.10.6).
   const bubble = chat && !compact;
 
@@ -812,14 +821,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             {toolbar}
           </SelectionToolbar>
         ) : null}
-        {toolbar && !bubble ? (
-          <div
-            className={docked ? richTextClassNames.toolbarDock : richTextClassNames.toolbarBar}
-            style={docked ? { bottom: keyboard } : undefined}
-          >
-            {toolbar}
-          </div>
-        ) : null}
+        {toolbar && !bubble && toolbarContainer !== null
+          ? toolbarContainer
+            ? createPortal(toolbarBar, toolbarContainer)
+            : toolbarBar
+          : null}
         {toolbar && !compact && !chat && shortcutsHint ? (
           <ShortcutsHint labels={labels} onHide={onHideShortcutsHint} />
         ) : null}

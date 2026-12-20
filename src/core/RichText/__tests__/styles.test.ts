@@ -219,7 +219,7 @@ describe('RichText styles', () => {
   // CH-4.10.20: на 375 восемь кнопок по 44 с зазором 2 дали бы 382 — шире экрана.
   it('packs the eight chat tools of 375 without gaps', () => {
     expect(
-      scssDeclarations(rules, '.ambt-rich-text--chat .ambt-rich-text__toolbar--compact'),
+      scssDeclarations(rules, '.ambt-rich-text__toolbar--chat.ambt-rich-text__toolbar--compact'),
     ).toStrictEqual({ gap: '0' });
   });
 });

@@ -466,6 +466,65 @@ describe('RichTextEditor — chat profile: toolbar', () => {
     expect(tracker.container.querySelector('.ambt-rich-text--counter')).toBeNull();
   });
 
+  // CH-4.10.x `fmBar`: на 375 панель — строка потребителя над рядом «скрепка | поле | отправить»,
+  // а не зажата в ширину поля (AMBT-635). Не задано — в корне, как прежде.
+  describe('toolbarContainer on 375', () => {
+    it('keeps the toolbar over the field without a container', () => {
+      const { container } = setup({ content: TEXT, presentation: 'sheet' });
+
+      expect(within(container).getByRole('toolbar')).toBeInTheDocument();
+    });
+
+    it('puts the toolbar into the consumer node, out of the editor root', () => {
+      const bar = document.createElement('div');
+      document.body.append(bar);
+      const { container } = setup({ content: TEXT, presentation: 'sheet', toolbarContainer: bar });
+
+      expect(within(bar).getByRole('toolbar')).toBeInTheDocument();
+      expect(within(container).queryByRole('toolbar')).toBeNull();
+      expect(within(bar).getByRole('toolbar')).toHaveClass('ambt-rich-text__toolbar--chat');
+      bar.remove();
+    });
+
+    it('waits for a container that is not mounted yet: no toolbar until it arrives', () => {
+      const bar = document.createElement('div');
+      document.body.append(bar);
+      const { container, rerender } = setup({
+        content: TEXT,
+        presentation: 'sheet',
+        toolbarContainer: null,
+      });
+      expect(screen.queryByRole('toolbar')).toBeNull();
+
+      rerender(
+        <RichTextEditor
+          content={EMPTY}
+          label="Сообщение"
+          profile="chat"
+          labels={LABELS}
+          presentation="sheet"
+          toolbarContainer={bar}
+        />,
+      );
+
+      expect(within(bar).getByRole('toolbar')).toBeInTheDocument();
+      expect(within(container).queryByRole('toolbar')).toBeNull();
+      bar.remove();
+    });
+
+    it('keeps the focus of the editor while the toolbar is outside of it', async () => {
+      const bar = document.createElement('div');
+      document.body.append(bar);
+      setup({ content: TEXT, presentation: 'sheet', toolbarContainer: bar });
+
+      act(() => field().focus());
+      await userEvent.click(within(bar).getByRole('button', { name: 'Жирный' }));
+
+      expect(field()).toBeInTheDocument();
+      bar.remove();
+    });
+  });
+
   it('falls back to the default help label when the dictionary has none', async () => {
     setup({ content: TEXT, labels: { formattingHelp: undefined } });
     await selectAll();

@@ -381,6 +381,8 @@ interface ChatFieldProps {
   overLimit?: boolean;
   /** Счётчик виден (с 3500 знаков): поле ужато до 72, на 375 — до 96. */
   counterShown?: boolean;
+  /** Панель — строкой над рядом, а не в корне поля (CH-4.10.x `fmBar`, 375). */
+  barAbove?: boolean;
 }
 
 /** Фрагмент строки набора для кадров ниже: длинный текст ложится в 8 строк и прокручивается. */
@@ -420,12 +422,16 @@ const ChatField = ({
   helpOpen: initialHelp = false,
   overLimit = false,
   counterShown = false,
+  barAbove = false,
 }: ChatFieldProps) => {
   const [help, setHelp] = useState(initialHelp);
   const [sent, setSent] = useState(0);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   return (
     <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {barAbove ? <div ref={setBar} /> : null}
       <RichTextEditor
+        toolbarContainer={barAbove ? bar : undefined}
         content={content}
         label="Сообщение"
         profile="chat"
@@ -475,6 +481,15 @@ export const ChatComposerCounter: StoryObj<typeof ChatField> = {
 export const ChatComposerOverLimit: StoryObj<typeof ChatField> = {
   render: (args) => <ChatField {...args} />,
   args: { width: 640, content: CHAT_LONG, overLimit: true },
+};
+
+/**
+ * AMBT-635 · CH-4.10.x `fmBar`: на 375 панель форматирования — строка над рядом «скрепка | поле |
+ * отправить» во всю ширину (`toolbarContainer`), все восемь целей по 44 и «?» на виду.
+ */
+export const ChatComposerBarAbove: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 375, content: CHAT_LONG, barAbove: true },
 };
 
 /** K-64 · CH-4.10.9…4.10.22: 375 — панель с «?» видна всегда, без нумерованного списка. */

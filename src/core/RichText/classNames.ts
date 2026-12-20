@@ -25,6 +25,8 @@ export const richTextClassNames = {
   toolbarDock: 'ambt-rich-text__toolbar-dock',
   toolbar: 'ambt-rich-text__toolbar',
   toolbarCompact: 'ambt-rich-text__toolbar--compact',
+  /** Панель профиля chat: свой класс, а не потомок корня, — панель может стоять вне его (`toolbarContainer`). */
+  toolbarChat: 'ambt-rich-text__toolbar--chat',
   tool: 'ambt-rich-text__tool',
   toolStyle: 'ambt-rich-text__tool-style',
   toolStyleCaret: 'ambt-rich-text__tool-style-caret',
