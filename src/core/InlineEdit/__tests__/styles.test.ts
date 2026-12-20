@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
 import { drawerClassNames } from '../../Drawer/classNames';
+import { messageChipClassNames } from '../../MessageChip/classNames';
 import { taskChipClassNames } from '../../TaskChip/classNames';
 import { wikiPageChipClassNames } from '../../WikiPageChip/classNames';
 import { inlineEditClassNames } from '../classNames';
@@ -97,7 +98,7 @@ describe('InlineEdit styles', () => {
 
   // Оформленный покой (K-45; TaskDrawer): без чипов и пустой — 13.5/1.55, как
   // простое описание; с чипом в строке — 1.7 (09: «текст без чипов — как было»).
-  it('набирает оформленный покой 13.5/1.55, а с чипом в строке — 1.7 (TaskDrawer)', () => {
+  it('набирает оформленный покой 13.5/1.55, а с чипом задачи, страницы или сообщения в строке — 1.7 (TaskDrawer)', () => {
     expect(scssDeclarations(rules, `.${inlineEditClassNames.rich}`)).toMatchObject({
       'font-size': '13.5px',
       'line-height': '1.55',
@@ -105,7 +106,7 @@ describe('InlineEdit styles', () => {
     expect(
       scssDeclarations(
         rules,
-        `.${inlineEditClassNames.rich}:has(.${wikiPageChipClassNames.root}, .${taskChipClassNames.root})`,
+        `.${inlineEditClassNames.rich}:has(.${wikiPageChipClassNames.root}, .${taskChipClassNames.root}, .${messageChipClassNames.root})`,
       ),
     ).toStrictEqual({ 'line-height': '1.7' });
     expect(scssDeclarations(rules, `.${empty} .${inlineEditClassNames.rich}`)).toStrictEqual({
