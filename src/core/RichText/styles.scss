@@ -652,14 +652,15 @@ button.ambt-rich-text__image-picture {
 /* Строка набора чата (CH-4.5.x, CH-4.10.5; AMBT-635): поле — коробка от 40 (375 — от 44) на
  * `--s2` с рамкой `--line`, как `Textarea` кита; в фокусе рамка `--accT`, у предела длины (класс
  * `--over-limit`, его ставит `overLimit`) — `--err`, и в фокусе тоже. Растёт до 8 строк и
- * прокручивается (184, на 375 — 196, кадр CH-4.10.5); ProseMirror докручивает каретку к
+ * прокручивается — ровно 8 строк (CH-4.10.5): 8 × 21 + поля 2 × 8 + рамка 2 × `--bw` = 186, на 375 — семь
+ * строк по 22,5 плюс высота поля в одну строку 44 = 201,5 (кадр считал 184 / 196 без рамки); ProseMirror докручивает каретку к
  * ближайшему прокручиваемому предку, то есть к самому полю. `box-sizing: border-box` держит
  * `min-height` вместе с рамкой. Кегль и межстрочный абзаца — в блоке после полей трекера
  * (тот же вес селектора, побеждает порядок). */
 .ambt-rich-text--chat .ambt-rich-text__content {
   box-sizing: border-box;
   min-height: 40px;
-  max-height: 184px;
+  max-height: calc(8 * 21px + 16px + 2 * var(--bw));
   padding: 8px 12px;
   border: var(--bw) solid var(--line);
   border-radius: var(--ri);
@@ -677,7 +678,7 @@ button.ambt-rich-text__image-picture {
 @media (max-width: 767px) {
   .ambt-rich-text--chat .ambt-rich-text__content {
     min-height: 44px;
-    max-height: 196px;
+    max-height: calc(7 * 22.5px + 44px);
     /* Одна строка 15/1.5 = 22.5 + поля + рамка — ровно 44, как кнопки ряда (`composer`, 44 на
      * 375). Поля 10 дали бы 44,5: поле и кнопки были бы разной высоты. Считается от `--bw`,
      * чтобы толстая рамка темы не съела половину пикселя. */

@@ -8,6 +8,22 @@ import { richTextClassNames } from '../classNames';
 const rules = readScssRules('src/core/RichText/styles.scss');
 
 const narrow = '@media (max-width: 767px)';
+
+/** Значение длины из исходника: `calc(…)` из чисел, px и `var(--bw)` (1 px) → число px. */
+const px = (value = ''): number => {
+  const expression = value.replace(/var\(--bw\)/g, '1').replace(/calc|px/g, '');
+  if (!/^[\d.\s+\-*/()]+$/.test(expression)) {
+    throw new Error(`unsupported length: ${value}`);
+  }
+  return Function(`return (${expression})`)() as number;
+};
+
+/** Строка абзаца поля чата: кегль × межстрочный из исходника, px. */
+const lineHeightPx = (selector: string): number => {
+  const own = scssDeclarations(rules, selector);
+  const base = scssDeclarations(rules, `${chatContent} p`);
+  return px(own['font-size']) * Number.parseFloat(own['line-height'] ?? base['line-height'] ?? '');
+};
 const chatContent = '.ambt-rich-text--chat .ambt-rich-text__content';
 
 /**
@@ -76,15 +92,26 @@ describe('RichText styles', () => {
     });
   });
 
-  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается.
-  it('limits the chat field to eight lines and scrolls it', () => {
-    expect(scssDeclarations(rules, chatContent)).toMatchObject({
-      'max-height': '184px',
-      'overflow-y': 'auto',
-    });
-    expect(scssDeclarations(rules, `${narrow} ${chatContent}`)).toMatchObject({
-      'max-height': '196px',
-    });
+  // CH-4.10.5, K-64: строка набора растёт до 8 строк и прокручивается — на восьмой строке полосы
+  // ещё нет, на девятой есть (в кадре 184 / 196 считались без рамки и срезали восьмую).
+  it('grows the chat field to exactly eight lines and scrolls from the ninth', () => {
+    const wide = scssDeclarations(rules, chatContent);
+    const narrowBox = scssDeclarations(rules, `${narrow} ${chatContent}`);
+    const wideLine = lineHeightPx(`${chatContent} p`);
+    const narrowLine = lineHeightPx(`${narrow} ${chatContent} p`);
+
+    expect(wide['overflow-y']).toBe('auto');
+    for (const [box, line, padding] of [
+      [wide, wideLine, 8 * 2],
+      [{ ...wide, ...narrowBox }, narrowLine, 44 - narrowLine - 2],
+    ] as const) {
+      const max = px(box['max-height']);
+      const height = (lines: number) => lines * line + padding + 2;
+      expect(height(8)).toBeLessThanOrEqual(max);
+      expect(height(9)).toBeGreaterThan(max);
+    }
+    expect(px(wide['max-height'])).toBe(186);
+    expect(px(narrowBox['max-height'])).toBe(201.5);
   });
 
   // CH-4.5.1…4.5.3: счётчик виден — поле ужато до 72, на 375 — до 96.
