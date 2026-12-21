@@ -5,9 +5,16 @@ export const resolveChipView = ({
   dismissible = false,
   dot = false,
   disabled = false,
+  gone = false,
+  dismissDisabled = false,
   className,
 }: ChipViewInput): ChipView => ({
-  rootClassName: [chipClassNames.root, disabled ? chipClassNames.disabled : null, className]
+  rootClassName: [
+    chipClassNames.root,
+    gone ? chipClassNames.gone : null,
+    disabled ? chipClassNames.disabled : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' '),
   dotClassName: chipClassNames.dot,
@@ -16,4 +23,5 @@ export const resolveChipView = ({
   showDot: dot,
   showDismiss: dismissible,
   isDisabled: disabled,
+  isDismissDisabled: disabled || dismissDisabled,
 });

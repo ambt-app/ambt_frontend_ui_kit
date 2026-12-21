@@ -32,3 +32,20 @@ export const Disabled: Story = {
     onDismiss: () => undefined,
   },
 };
+
+/** Ушедший человек (кадр CH-3.8.3): пунктир и серый, ✕ жив. */
+export const Gone: Story = {
+  args: {
+    gone: true,
+    children: 'Бывший участник · не перейдёт',
+    onDismiss: () => undefined,
+  },
+};
+
+/** Гасится только ✕, чип остаётся как есть. */
+export const DismissDisabled: Story = {
+  args: {
+    dismissDisabled: true,
+    onDismiss: () => undefined,
+  },
+};

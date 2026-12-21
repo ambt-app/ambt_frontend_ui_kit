@@ -80,6 +80,25 @@
   }
 }
 
+/* Ушедший человек (кадр CH-3.8.3 «Новая группа», чип «Бывший участник · не перейдёт»):
+ * рамка пунктиром тем же --line, без заливки, текст --sub. Это не погашенный чип:
+ * прозрачности и pointer-events нет, подпись читается, а кнопка закрытия живая
+ * (гасится отдельно, `dismissDisabled`). */
+.ambt-chip--gone {
+  border-style: dashed;
+  background: transparent;
+  color: var(--sub);
+}
+
+/* Закрытие погашено отдельно от чипа (`dismissDisabled`): та же прозрачность, что у
+ * погашенного чипа, и тот же неактивный курсор. Внутри погашенного чипа правило не
+ * действует: там гаснет весь корень, и вторая прозрачность дала бы 0.55 × 0.55. */
+.ambt-chip:not(.ambt-chip--disabled) .ambt-chip__dismiss:disabled {
+  opacity: 0.55;
+  cursor: default;
+  pointer-events: none;
+}
+
 .ambt-chip--disabled {
   opacity: 0.55;
   pointer-events: none;

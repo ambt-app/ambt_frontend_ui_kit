@@ -5,6 +5,10 @@ export interface ChipViewInput {
   /** Точка состояния перед подписью — так чип участника нарисован в прототипе. */
   dot?: boolean;
   disabled?: boolean;
+  /** Ушедший человек: пунктир и серый цвет, чип остаётся читаемым (кадр CH-3.8.3). */
+  gone?: boolean;
+  /** Гасится только кнопка закрытия, сам чип остаётся как есть. */
+  dismissDisabled?: boolean;
   className?: string;
 }
 
@@ -16,5 +20,8 @@ export interface ChipView {
   dismissClassName: string;
   showDot: boolean;
   showDismiss: boolean;
+  /** Чип погашен целиком (`disabled`). */
   isDisabled: boolean;
+  /** Кнопка закрытия погашена: чип целиком (`disabled`) или только она (`dismissDisabled`). */
+  isDismissDisabled: boolean;
 }

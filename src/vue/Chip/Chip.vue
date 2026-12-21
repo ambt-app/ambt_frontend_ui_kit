@@ -9,6 +9,8 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<ChipProps>(), {
   dot: false,
   disabled: false,
+  gone: false,
+  dismissDisabled: false,
   dismissLabel: 'Remove',
   // Иначе Vue Boolean-проп без значения станет `false`, и «авто»-dismiss сломается.
   dismissible: undefined,
@@ -39,6 +41,8 @@ const view = computed(() => {
     dismissible: showDismiss.value,
     dot: props.dot,
     disabled: props.disabled,
+    gone: props.gone,
+    dismissDisabled: props.dismissDisabled,
     className: consumerClass || undefined,
   });
 });
@@ -52,7 +56,7 @@ const rootAttrs = computed(() => {
 });
 
 const onDismissClick = () => {
-  if (!view.value.isDisabled) {
+  if (!view.value.isDismissDisabled) {
     emit('dismiss');
   }
 };
@@ -68,7 +72,7 @@ const onDismissClick = () => {
       v-if="view.showDismiss"
       type="button"
       :class="view.dismissClassName"
-      :disabled="view.isDisabled"
+      :disabled="view.isDismissDisabled"
       :aria-label="dismissLabel"
       @click.stop="onDismissClick"
     >
