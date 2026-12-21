@@ -9,7 +9,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--rdoGap);
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -47,8 +47,8 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 16px;
-  height: 16px;
+  width: var(--rdoBox);
+  height: var(--rdoBox);
   border: var(--bw) solid var(--line);
   border-radius: var(--rr);
   background: transparent;
