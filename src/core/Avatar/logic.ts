@@ -10,6 +10,7 @@ const sizeClass: Record<AvatarSize, string> = {
   30: avatarClassNames.size30,
   32: avatarClassNames.size32,
   40: avatarClassNames.size40,
+  48: avatarClassNames.size48,
   64: avatarClassNames.size64,
   76: avatarClassNames.size76,
 };

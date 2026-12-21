@@ -38,6 +38,8 @@ describe('Avatar styles', () => {
     [avatarClassNames.size30, '30px', '10px'],
     // K-15: актёр в строке уведомления — 32, инициалы 10.5px.
     [avatarClassNames.size32, '32px', '10.5px'],
+    // AMBT-653: пустое ЛС, кадр emptyDm «ChatFeed» — 48, инициалы 14px.
+    [avatarClassNames.size48, '48px', '14px'],
     [avatarClassNames.size64, '64px', '22px'],
     [avatarClassNames.size76, '76px', '26px'],
   ])('%s — сторона %s, кегль %s', (className, side, fontSize) => {
@@ -45,6 +47,22 @@ describe('Avatar styles', () => {
       width: side,
       height: side,
       'font-size': fontSize,
+    });
+  });
+
+  // Кадр emptyDm держит 48 в малом семействе: радиус --rb (из базы) и вес 600, без
+  // display-гарнитуры. Правило 48 их не переопределяет, и в крупную группу оно не входит.
+  it('плашка 48 не уходит в крупное семейство', () => {
+    expect(scssDeclarations(rules, `.${avatarClassNames.size48}`)).toStrictEqual({
+      width: '48px',
+      height: '48px',
+      'font-size': '14px',
+    });
+    const large = rules.filter((rule) => rule.selector.includes(avatarClassNames.size64));
+    expect(large.some((rule) => rule.selector.includes(avatarClassNames.size48))).toBe(false);
+    expect(scssDeclarations(rules, `.${avatarClassNames.root}`)).toMatchObject({
+      'border-radius': 'var(--rb)',
+      'font-weight': '600',
     });
   });
 

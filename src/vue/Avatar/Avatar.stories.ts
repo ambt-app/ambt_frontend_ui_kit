@@ -10,7 +10,7 @@ const meta = {
   parameters: { layout: 'centered' },
   args: { default: 'КК', size: 24, tone: 'primary' },
   argTypes: {
-    size: { control: 'inline-radio', options: [20, 22, 24, 26, 28, 30, 32, 40, 64, 76] },
+    size: { control: 'inline-radio', options: [20, 22, 24, 26, 28, 30, 32, 40, 48, 64, 76] },
     tone: { control: 'inline-radio', options: ['primary', 'secondary', 'on-color'] },
   },
   render: (args) => ({

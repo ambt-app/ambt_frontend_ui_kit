@@ -130,6 +130,8 @@ describe('chat live signal', () => {
   });
 
   // Потребитель выбирает подпуть /react или /vue: виды должны быть в обоих и в ядре.
+  // Три динамических импорта целых входов пакета: на нагруженной машине холодная трансформация
+  // не укладывается в 5 с (хук коммита падал при load average ~20), поэтому таймаут задан явно.
   it('exports the dm kinds from the core, react and vue entries', async () => {
     const entries = [
       await import('../../index'),
@@ -145,7 +147,7 @@ describe('chat live signal', () => {
         entry.LIVE_CHAT_DM_DELETED,
       ]).toEqual(['dm.created', 'dm.updated', 'dm.members_changed', 'dm.deleted']);
     }
-  });
+  }, 60_000);
 
   it('keeps the kind tokens of the dm frames', () => {
     expect(LIVE_CHAT_DM_CREATED).toBe('dm.created');

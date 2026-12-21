@@ -15,6 +15,8 @@ export const avatarClassNames = {
   /** Строка уведомления (K-15, NF-11): плашка актёра 32. */
   size32: 'ambt-avatar--32',
   size40: 'ambt-avatar--40',
+  /** Пустое ЛС (кадр `emptyDm`, AMBT-653): малое семейство, инициалы 14. */
+  size48: 'ambt-avatar--48',
   size64: 'ambt-avatar--64',
   size76: 'ambt-avatar--76',
   primary: 'ambt-avatar--primary',
