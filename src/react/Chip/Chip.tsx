@@ -9,6 +9,8 @@ export const Chip: FC<ChipProps> = ({
   onDismiss,
   dot = false,
   disabled = false,
+  gone = false,
+  dismissDisabled = false,
   dismissLabel = 'Remove',
   dismissButtonProps,
   className,
@@ -19,6 +21,8 @@ export const Chip: FC<ChipProps> = ({
     dismissible: showDismiss,
     dot,
     disabled,
+    gone,
+    dismissDisabled,
     className,
   });
 
@@ -33,7 +37,7 @@ export const Chip: FC<ChipProps> = ({
           className={[view.dismissClassName, dismissButtonProps?.className]
             .filter(Boolean)
             .join(' ')}
-          disabled={view.isDisabled || dismissButtonProps?.disabled}
+          disabled={view.isDismissDisabled || dismissButtonProps?.disabled}
           aria-label={dismissButtonProps?.['aria-label'] ?? dismissLabel}
           onClick={(event) => {
             // Не всплывать к Select field — иначе dismiss ещё и тоглит open.

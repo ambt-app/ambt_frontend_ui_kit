@@ -13,6 +13,10 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childr
   dot?: boolean;
   /** Отключает чип и кнопку закрытия. */
   disabled?: boolean;
+  /** Ушедший человек: пунктир и серый цвет (кадр CH-3.8.3). Чип и ✕ остаются активными. */
+  gone?: boolean;
+  /** Гасится только кнопка ✕, сам чип остаётся как есть (в отличие от `disabled`). */
+  dismissDisabled?: boolean;
   /** `aria-label` кнопки закрытия. По умолчанию `Remove`. */
   dismissLabel?: string;
   /** Пропы кнопки закрытия (поверх внутренних). */

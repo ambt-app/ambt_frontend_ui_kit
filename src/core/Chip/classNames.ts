@@ -7,6 +7,8 @@
 export const chipClassNames = {
   root: 'ambt-chip',
   disabled: 'ambt-chip--disabled',
+  /** Ушедший человек (кадр CH-3.8.3): пунктир, серый. */
+  gone: 'ambt-chip--gone',
   dot: 'ambt-chip__dot',
   label: 'ambt-chip__label',
   dismiss: 'ambt-chip__dismiss',

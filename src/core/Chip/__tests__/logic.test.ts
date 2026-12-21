@@ -24,6 +24,27 @@ describe('resolveChipView', () => {
     expect(view.isDisabled).toBe(true);
   });
 
+  // AMBT-650: ушедший человек (кадр CH-3.8.3) — модификатор, а не погашенный чип.
+  it('applies the gone modifier without disabling anything', () => {
+    const view = resolveChipView({ gone: true, dismissible: true });
+
+    expect(view.rootClassName).toBe(`${chipClassNames.root} ${chipClassNames.gone}`);
+    expect(view.isDisabled).toBe(false);
+    expect(view.isDismissDisabled).toBe(false);
+  });
+
+  it('disables only the dismiss button with dismissDisabled', () => {
+    const view = resolveChipView({ dismissible: true, dismissDisabled: true });
+
+    expect(view.rootClassName).toBe(chipClassNames.root);
+    expect(view.isDisabled).toBe(false);
+    expect(view.isDismissDisabled).toBe(true);
+  });
+
+  it('disabled disables the dismiss button too', () => {
+    expect(resolveChipView({ disabled: true }).isDismissDisabled).toBe(true);
+  });
+
   it('appends the consumer className last', () => {
     const view = resolveChipView({ className: 'page-chip' });
 

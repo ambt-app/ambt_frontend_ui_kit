@@ -53,3 +53,17 @@ export const Disabled: Story = {
     disabled: true,
   },
 };
+
+/** Ушедший человек (кадр CH-3.8.3): пунктир и серый, ✕ жив. */
+export const Gone: Story = {
+  args: {
+    gone: true,
+  },
+};
+
+/** Гасится только ✕, чип остаётся как есть. */
+export const DismissDisabled: Story = {
+  args: {
+    dismissDisabled: true,
+  },
+};

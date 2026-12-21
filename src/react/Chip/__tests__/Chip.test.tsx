@@ -41,4 +41,36 @@ describe('Chip', () => {
     expect(container.firstChild).toHaveClass(chipClassNames.disabled);
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
   });
+
+  // AMBT-650: кадр CH-3.8.3 — ушедший человек остаётся читаемым, ✕ при этом может быть жив.
+  it('marks a gone chip without disabling it', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const { container } = render(
+      <Chip gone onDismiss={onDismiss}>
+        Option
+      </Chip>,
+    );
+
+    expect(container.firstChild).toHaveClass(chipClassNames.gone);
+    expect(container.firstChild).not.toHaveClass(chipClassNames.disabled);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables only the dismiss button with dismissDisabled', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const { container } = render(
+      <Chip dismissDisabled onDismiss={onDismiss}>
+        Option
+      </Chip>,
+    );
+
+    expect(container.firstChild).not.toHaveClass(chipClassNames.disabled);
+    const button = screen.getByRole('button', { name: 'Remove' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
 });
