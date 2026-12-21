@@ -14,6 +14,13 @@ describe('resolveAvatarView', () => {
     expect(resolveAvatarView({ size: 76 }).className).toContain(avatarClassNames.size76);
   });
 
+  // AMBT-653: пустое ЛС в кадре emptyDm.
+  it('плашка 48 получает свой класс и остаётся в малом семействе', () => {
+    expect(resolveAvatarView({ size: 48 }).className).toBe(
+      `${avatarClassNames.root} ${avatarClassNames.size48} ${avatarClassNames.primary}`,
+    );
+  });
+
   it('applies the 20px size', () => {
     expect(resolveAvatarView({ size: 20 }).className).toContain(avatarClassNames.size20);
   });
