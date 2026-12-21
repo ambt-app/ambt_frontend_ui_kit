@@ -15,7 +15,7 @@
 .ambt-checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--chkGap);
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -42,8 +42,8 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 20px;
-  height: 20px;
+  width: var(--chkBox);
+  height: var(--chkBox);
   border: var(--bw) solid var(--line);
   border-radius: var(--ri);
   background: var(--s2);
@@ -75,6 +75,12 @@
   font-weight: 400;
   line-height: 1.4;
   color: inherit;
+}
+
+/* Подпись включённого — вес 600, как в кадрах (CH-3.11, профиль) и как у выбранного Radio:
+ * состояние читается и по весу, не только по заливке (AMBT-611; с 1.35.0 было 400). */
+.ambt-checkbox--checked .ambt-checkbox__label {
+  font-weight: 600;
 }
 
 .ambt-checkbox--checked .ambt-checkbox__control {
