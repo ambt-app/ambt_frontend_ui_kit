@@ -222,4 +222,18 @@ describe('RichText styles', () => {
       scssDeclarations(rules, '.ambt-rich-text__toolbar--chat.ambt-rich-text__toolbar--compact'),
     ).toStrictEqual({ gap: '0' });
   });
+
+  // AMBT-537: лист меню «/» на узкой ширине лежит над текстом правки, а не над скримом. В «Стекле»
+  // `--sfM` — 7–80 % белого, и строки описания просвечивали сквозь пункты; `--sheet` непрозрачен.
+  it('paints the slash sheet with the opaque sheet token, not the translucent overlay one', () => {
+    const sheet = scssDeclarations(rules, '.ambt-rich-text__slash--sheet');
+
+    expect(sheet.background).toBe('var(--sheet)');
+    // Плавающее меню десктопа — та же поверхность, что у Popover и Menu (`--sfDD` с размытием).
+    expect(scssDeclarations(rules, '.ambt-rich-text__slash').background).toBe('var(--sfDD)');
+    // Лист стоит после базового правила: равная специфичность, побеждает порядок.
+    expect(scssRuleIndex(rules, '.ambt-rich-text__slash--sheet')).toBeGreaterThan(
+      scssRuleIndex(rules, '.ambt-rich-text__slash'),
+    );
+  });
 });
