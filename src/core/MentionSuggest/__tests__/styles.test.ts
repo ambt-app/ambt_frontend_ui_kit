@@ -68,4 +68,9 @@ describe('MentionSuggest styles', () => {
       'line-height': '1.45',
     });
   });
+
+  // AMBT-537: лист упоминаний на 375 лежит над текстом правки — подложка непрозрачная, как у меню «/».
+  it('paints the docked sheet with the opaque sheet token, not the translucent overlay one', () => {
+    expect(scssDeclarations(rules, '.ambt-mention--docked').background).toBe('var(--sheet)');
+  });
 });
