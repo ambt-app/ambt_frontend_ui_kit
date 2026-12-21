@@ -139,6 +139,8 @@ export type { CardProps, CardTitleTag } from './Card';
 export { CardActions, default as Card } from './Card';
 export type { CheckboxProps } from './Checkbox';
 export { default as Checkbox } from './Checkbox';
+export type { ChipProps } from './Chip';
+export { default as Chip } from './Chip';
 export type { ClickableCardProps } from './ClickableCard';
 export { default as ClickableCard } from './ClickableCard';
 export type { CodeBlockProps } from './CodeBlock';

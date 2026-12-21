@@ -190,6 +190,8 @@ export type { CheckboxProps } from './Checkbox';
 export { Checkbox } from './Checkbox';
 export type { ChecklistProgressProps, ChecklistProgressVariant } from './ChecklistProgress';
 export { ChecklistProgress } from './ChecklistProgress';
+export type { ChipProps } from './Chip';
+export { Chip } from './Chip';
 export type { ClickableCardProps } from './ClickableCard';
 export { ClickableCard } from './ClickableCard';
 export type { CodeBlockProps } from './CodeBlock';
