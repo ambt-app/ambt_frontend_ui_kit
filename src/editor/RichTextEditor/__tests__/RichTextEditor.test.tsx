@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Editor } from '@tiptap/core';
+import { useState } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RichTextDocument } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
@@ -412,6 +414,158 @@ describe('RichTextEditor (react) — mentions', () => {
     const last = onChange.mock.calls.at(-1)?.[0] as RichTextDocument;
     expect(JSON.stringify(last)).toContain(`"type":"mention","attrs":{"id":"${PERSON}"}`);
     expect(screen.getByText('@Д. Соколова')).toBeInTheDocument();
+  });
+
+  // AMBT-651: «фамилия имя» — два слова. Раньше подсказка закрывалась на пробеле, и «скворцов вяч»
+  // до фильтра потребителя не доходил.
+  describe('a query with a space', () => {
+    const PEOPLE = [{ value: PERSON, label: 'Вячеслав Скворцов' }];
+    const setup = (
+      props: { options?: typeof PEOPLE; status?: 'ready' | 'loading' | 'error' } = {},
+    ) => {
+      const onMentionQuery = vi.fn();
+      render(
+        <RichTextEditor
+          content={{ type: 'doc', content: [{ type: 'paragraph' }] }}
+          label="Текст страницы"
+          onMentionQuery={onMentionQuery}
+          mentionOptions={props.options ?? PEOPLE}
+          mentionStatus={props.status}
+          labels={{ mentionList: 'Упомянуть', mentionEmpty: 'Никого нет' }}
+          {...resolvers}
+        />,
+      );
+      return onMentionQuery;
+    };
+    const list = () => screen.queryByRole('listbox', { name: 'Упомянуть' });
+
+    it('passes both words to the consumer and keeps the list open', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup();
+      await user.click(field());
+      await user.keyboard('@скворцов вяч');
+
+      expect(onMentionQuery).toHaveBeenLastCalledWith('скворцов вяч');
+      expect(list()).toBeInTheDocument();
+    });
+
+    it('closes at the second space in a row and stays closed', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup();
+      await user.click(field());
+      await user.keyboard('@скворцов ');
+      expect(onMentionQuery).toHaveBeenLastCalledWith('скворцов ');
+
+      await user.keyboard(' ');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+      expect(list()).not.toBeInTheDocument();
+
+      await user.keyboard('и дальше обычный текст');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+      expect(list()).not.toBeInTheDocument();
+    });
+
+    it('does not open for «@» followed by a space', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup();
+      await user.click(field());
+      await user.keyboard('@ ');
+
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+      expect(list()).not.toBeInTheDocument();
+    });
+
+    it('closes once the list is empty after a space and does not stick to plain text', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup({ options: [] });
+      await user.click(field());
+      // Без пробела пустая выдача остаётся подсказкой «никого нет», как была.
+      await user.keyboard('@ничего');
+      expect(onMentionQuery).toHaveBeenLastCalledWith('ничего');
+      expect(screen.getByText('Никого нет')).toBeInTheDocument();
+
+      await user.keyboard(' ещё');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+      expect(screen.queryByText('Никого нет')).not.toBeInTheDocument();
+
+      await user.keyboard(' слово');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+    });
+
+    // Пока выдача грузится или не пришла (ошибка), пустой список — не ответ: подсказка с её
+    // состоянием («Загрузка», «Не удалось») остаётся, а не закрывается как пустая.
+    it.each(['loading', 'error'] as const)(
+      'does not close on an empty list while the consumer status is «%s»',
+      async (status) => {
+        const user = userEvent.setup();
+        const onMentionQuery = setup({ options: [], status });
+        await user.click(field());
+        await user.keyboard('@скворцов вяч');
+
+        expect(onMentionQuery).toHaveBeenLastCalledWith('скворцов вяч');
+        expect(list()).toBeInTheDocument();
+      },
+    );
+
+    // Опечатка во втором слове: «вяв» — выдача пуста, подсказка закрыта. Стирание до «вя» — поправка
+    // запроса, и подсказка возвращается (без этого закрытая над тем же «@» оставалась бы закрытой).
+    it('reopens after Backspace fixes a typo that had emptied the list', async () => {
+      const user = userEvent.setup();
+      const queries: (string | null)[] = [];
+      const Harness = () => {
+        const [query, setQuery] = useState<string | null>(null);
+        return (
+          <RichTextEditor
+            content={{ type: 'doc', content: [{ type: 'paragraph' }] }}
+            label="Текст страницы"
+            onMentionQuery={(next) => {
+              queries.push(next);
+              setQuery(next);
+            }}
+            mentionOptions={query?.includes('вяв') ? [] : PEOPLE}
+            labels={{ mentionList: 'Упомянуть', mentionEmpty: 'Никого нет' }}
+            {...resolvers}
+          />
+        );
+      };
+      render(<Harness />);
+      await user.click(field());
+      await user.keyboard('@скворцов вяв');
+      expect(queries.at(-1)).toBeNull();
+      expect(list()).not.toBeInTheDocument();
+
+      // Backspace из user-event ProseMirror в jsdom не стирает (ввод идёт через DOM, а не клавишу):
+      // стирание задаём транзакцией у самого редактора — ровно то, что делает клавиша.
+      const { editor } = field() as HTMLElement & { editor: Editor };
+      const caret = editor.state.selection.from;
+      act(() => {
+        editor.view.dispatch(editor.state.tr.delete(caret - 1, caret));
+      });
+      expect(field().textContent).toBe('@скворцов вя');
+      await waitFor(() => expect(queries.at(-1)).toBe('скворцов вя'));
+      expect(list()).toBeInTheDocument();
+    });
+
+    it('stays closed while text is typed after the list was emptied', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup({ options: [] });
+      await user.click(field());
+      await user.keyboard('@скворцов вяв');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+
+      await user.keyboard('ы');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+    });
+
+    it('inserts the person chosen after a two-word query', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup();
+      await user.click(field());
+      await user.keyboard('@скворцов вяч{Enter}');
+
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+      expect(screen.getByText('@Д. Соколова')).toBeInTheDocument();
+    });
   });
 });
 
