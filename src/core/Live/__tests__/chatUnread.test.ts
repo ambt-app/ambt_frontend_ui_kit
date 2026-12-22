@@ -10,7 +10,7 @@ import { LIVE_EVENT } from '../model/events';
 import { notifyChatUnread } from '../utils/notifyChatUnread';
 import { requestChatUnread } from '../utils/requestChatUnread';
 
-// ADR-105, решение 9: хост — владелец карты, ремоут монтируется позже и просит снимок.
+// ADR-105, решение 7: хост — владелец карты, ремоут монтируется позже и просит снимок.
 describe('chat unread contract', () => {
   const listener = vi.fn();
 
@@ -100,5 +100,35 @@ describe('chat unread contract', () => {
     };
 
     expect(frame.conversations[0]?.parentChannelId).toBe('c-0');
+  });
+
+  it('accepts a change the kit does not know yet (proto: apply it as plain state)', () => {
+    // `notify` придёт с ADR-106: тип не должен требовать выката кита раньше сервера.
+    const frame: LiveChatUnreadSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_UNREAD,
+      change: 'notify',
+      conversations: [],
+    };
+
+    expect(frame.change).toBe('notify');
+  });
+
+  it('answers the request synchronously: the remote must subscribe before asking', () => {
+    const snapshot: ChatUnreadSnapshot = { conversations: [], total: 0 };
+    const answer = () => notifyChatUnread(snapshot);
+    window.addEventListener(CHAT_UNREAD_REQUEST_EVENT, answer);
+    const early = vi.fn();
+    window.addEventListener(CHAT_UNREAD_EVENT, early);
+
+    requestChatUnread();
+    const late = vi.fn();
+    window.addEventListener(CHAT_UNREAD_EVENT, late);
+    window.removeEventListener(CHAT_UNREAD_REQUEST_EVENT, answer);
+    window.removeEventListener(CHAT_UNREAD_EVENT, early);
+    window.removeEventListener(CHAT_UNREAD_EVENT, late);
+
+    expect(early).toHaveBeenCalledTimes(1);
+    expect(late).not.toHaveBeenCalled();
   });
 });
