@@ -51,6 +51,7 @@ describe('chat unread contract', () => {
           mentions: 0,
           dmUnread: 3,
           atSeq: 10,
+          atVersion: 14,
         },
       ],
       total: 5,
@@ -95,11 +96,58 @@ describe('chat unread contract', () => {
           mentions: 0,
           dmUnread: 0,
           atSeq: 9,
+          atVersion: 12,
         },
       ],
     };
 
     expect(frame.conversations[0]?.parentChannelId).toBe('c-0');
+  });
+
+  // ADR-105, р. 7 (23.12): удаление в ЛС не двигает atSeq, свежесть различает atVersion.
+  it('carries atVersion next to atSeq: a delete keeps atSeq and raises only the version', () => {
+    const before = {
+      id: 'd-1',
+      kind: 'dm',
+      lastReadSeq: 3,
+      unread: true,
+      mentions: 0,
+      dmUnread: 2,
+    } as const;
+    const frame: LiveChatUnreadSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_UNREAD,
+      change: 'dm_message_deleted',
+      conversations: [
+        { ...before, atSeq: 8, atVersion: 9 },
+        { ...before, id: 'd-2', dmUnread: 1, atSeq: 8, atVersion: 10 },
+      ],
+    };
+
+    const [first, second] = frame.conversations;
+    expect(first?.atSeq).toBe(second?.atSeq);
+    expect((second?.atVersion ?? 0) > (first?.atVersion ?? 0)).toBe(true);
+  });
+
+  // Старый svc-chat: шлюз отдаёт atVersion 0, а не пустоту — для потребителя это «неизвестно».
+  it('lets the gateway of an old svc-chat send atVersion 0 or no field at all', () => {
+    const base = {
+      id: 'd-1',
+      kind: 'dm',
+      lastReadSeq: 3,
+      unread: true,
+      mentions: 0,
+      dmUnread: 2,
+    } as const;
+    const snapshot: ChatUnreadSnapshot = {
+      conversations: [
+        { ...base, atVersion: 0 },
+        { ...base, id: 'd-2' },
+      ],
+      total: 4,
+    };
+
+    expect(snapshot.conversations.map(({ atVersion }) => atVersion ?? 0)).toEqual([0, 0]);
   });
 
   it('accepts a change the kit does not know yet (proto: apply it as plain state)', () => {
