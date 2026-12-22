@@ -50,4 +50,13 @@ describe('resolveChipView', () => {
 
     expect(view.rootClassName).toBe(`${chipClassNames.root} page-chip`);
   });
+
+  // AMBT-657: чип людей кадра DmModal «Кому» — размер md, по умолчанию sm без модификатора.
+  it('adds the md modifier only for size md', () => {
+    expect(resolveChipView({}).rootClassName).toBe(chipClassNames.root);
+    expect(resolveChipView({ size: 'sm' }).rootClassName).toBe(chipClassNames.root);
+    expect(resolveChipView({ size: 'md' }).rootClassName).toBe(
+      `${chipClassNames.root} ${chipClassNames.md}`,
+    );
+  });
 });

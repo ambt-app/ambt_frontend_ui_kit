@@ -60,4 +60,61 @@ describe('Chip dismissDisabled', () => {
       scssDeclarations(chipRules, `.${chipClassNames.disabled}`).opacity,
     );
   });
+
+  /**
+   * AMBT-657, WCAG 2.5.8: зона нажатия ✕ — 24×24 при иконке 12×12. jsdom стилей не применяет,
+   * поэтому охраняем литералы исходника.
+   */
+  describe('Chip dismiss hit area', () => {
+    const dismiss = scssDeclarations(chipRules, `.${chipClassNames.dismiss}`);
+
+    it('даёт кнопке ✕ зону 24×24', () => {
+      expect(dismiss.width).toBe('24px');
+      expect(dismiss.height).toBe('24px');
+    });
+
+    it('оставляет иконку 12×12', () => {
+      expect(scssDeclarations(chipRules, `.${chipClassNames.dismiss} svg`)).toStrictEqual({
+        display: 'block',
+        width: '12px',
+        height: '12px',
+      });
+    });
+
+    // Без компенсации высота sm выросла бы с 24,8 до 26: отрицательный отступ = (24 − 12) / 2.
+    it('возвращает чипу sm прежнее место отступом −6px', () => {
+      expect(dismiss.margin).toBe('-6px');
+    });
+
+    it('не обрезает выступающую зону корнем с overflow: clip', () => {
+      expect(scssDeclarations(chipRules, `.${chipClassNames.root}`)['overflow-clip-margin']).toBe(
+        '4px',
+      );
+    });
+  });
+
+  /** AMBT-657, кадр DmModal «Кому»: высота 28, подпись 13, подложка --surface, поля 2px. */
+  describe('Chip size md', () => {
+    const md = `.${chipClassNames.md}`;
+
+    it('задаёт высоту 28, поля 2px и подложку --surface', () => {
+      expect(scssDeclarations(chipRules, md)).toStrictEqual({
+        height: '28px',
+        padding: '0 2px',
+        background: 'var(--surface)',
+      });
+    });
+
+    it('набирает подпись 13px', () => {
+      expect(scssDeclarations(chipRules, `${md} .${chipClassNames.label}`)['font-size']).toBe(
+        '13px',
+      );
+    });
+
+    it('оставляет ✕ 24 без отрицательного отступа: он целиком в 28', () => {
+      expect(scssDeclarations(chipRules, `${md} .${chipClassNames.dismiss}`)).toStrictEqual({
+        margin: '0',
+      });
+    });
+  });
 });

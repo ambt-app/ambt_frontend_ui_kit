@@ -7,6 +7,7 @@ import type { ChipProps } from './model/types';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ChipProps>(), {
+  size: 'sm',
   dot: false,
   disabled: false,
   gone: false,
@@ -38,6 +39,7 @@ const showDismiss = computed(() => {
 const view = computed(() => {
   const consumerClass = normalizeClass(attrs.class as string | Record<string, unknown> | unknown[]);
   return resolveChipView({
+    size: props.size,
     dismissible: showDismiss.value,
     dot: props.dot,
     disabled: props.disabled,
@@ -64,6 +66,9 @@ const onDismissClick = () => {
 
 <template>
   <span v-bind="rootAttrs">
+    <span v-if="$slots.avatar" :class="view.avatarClassName" aria-hidden="true">
+      <slot name="avatar" />
+    </span>
     <span v-if="view.showDot" :class="view.dotClassName" aria-hidden="true" />
     <span :class="view.labelClassName">
       <slot />

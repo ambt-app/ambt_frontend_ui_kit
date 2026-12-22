@@ -9,6 +9,9 @@ export const chipClassNames = {
   disabled: 'ambt-chip--disabled',
   /** Ушедший человек (кадр CH-3.8.3): пунктир, серый. */
   gone: 'ambt-chip--gone',
+  /** Чип людей в 28 (кадр DmModal «Кому»): с заглушкой аватара, подпись 13. */
+  md: 'ambt-chip--md',
+  avatar: 'ambt-chip__avatar',
   dot: 'ambt-chip__dot',
   label: 'ambt-chip__label',
   dismiss: 'ambt-chip__dismiss',

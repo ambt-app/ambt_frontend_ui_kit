@@ -65,4 +65,24 @@ describe('Chip', () => {
     await wrapper.get('button').trigger('click');
     expect(wrapper.emitted('dismiss')).toBeUndefined();
   });
+
+  // AMBT-657: кадр DmModal «Кому» — размер md и слот аватара-заглушки.
+  it('renders size md with the avatar slot before the label', () => {
+    const wrapper = mount(Chip, {
+      props: { size: 'md', dismissible: true },
+      slots: { default: 'Д. Соколова', avatar: '<i data-testid="av">ДС</i>' },
+    });
+
+    expect(wrapper.classes()).toContain(chipClassNames.md);
+    const avatar = wrapper.get(`.${chipClassNames.avatar}`);
+    expect(avatar.find('[data-testid="av"]').exists()).toBe(true);
+    expect(avatar.element.nextElementSibling?.classList.contains(chipClassNames.label)).toBe(true);
+  });
+
+  it('has no avatar wrapper and no md class by default', () => {
+    const wrapper = mount(Chip, { slots: { default: 'Option' } });
+
+    expect(wrapper.classes()).not.toContain(chipClassNames.md);
+    expect(wrapper.find(`.${chipClassNames.avatar}`).exists()).toBe(false);
+  });
 });

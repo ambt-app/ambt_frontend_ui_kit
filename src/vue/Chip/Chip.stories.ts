@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
+import Avatar from '../Avatar/Avatar.vue';
 import Chip from './Chip.vue';
 import type { ChipProps } from './model/types';
 
@@ -66,4 +67,21 @@ export const DismissDisabled: Story = {
   args: {
     dismissDisabled: true,
   },
+};
+
+/** Чип людей кадра DmModal «Кому»: высота 28, подпись 13, аватар 24 и ✕ 24 (AMBT-657). */
+export const People: Story = {
+  args: {
+    size: 'md',
+  },
+  render: (args) => ({
+    components: { Chip, Avatar },
+    setup: () => ({ args }),
+    template: `
+      <Chip v-bind="args" @dismiss="() => undefined">
+        <template #avatar><Avatar :size="24">ДС</Avatar></template>
+        Д. Соколова
+      </Chip>
+    `,
+  }),
 };

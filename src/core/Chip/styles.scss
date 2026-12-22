@@ -17,6 +17,8 @@
   background: var(--s2);
   color: var(--ink);
   overflow: clip;
+  /* ✕ у `sm` выступает за поле чипа (см. ниже): зона нажатия 24 не должна обрезаться. */
+  overflow-clip-margin: 4px;
 }
 
 /* Точка состояния перед подписью: 6px кружок --ok, как у чипа участника в
@@ -46,9 +48,11 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 12px;
-  height: 12px;
-  margin: 0;
+  /* Зона нажатия 24×24 (WCAG 2.5.8) при иконке 12×12: отрицательный отступ возвращает кнопке
+   * место в строке, как у квадрата 12, и высота чипа `sm` не растёт. У `md` отступа нет (ниже). */
+  width: 24px;
+  height: 24px;
+  margin: -6px;
   padding: 0;
   border: 0;
   border-radius: var(--ri);
@@ -106,4 +110,32 @@
   .ambt-chip__dismiss {
     cursor: default;
   }
+}
+
+/* Чип людей кадра DmModal «Кому» (AMBT): высота 28, подпись 13, подложка --surface, поля 2px;
+ * слева аватар 24, справа ✕ 24 — оба укладываются в 28 без отрицательных отступов. */
+.ambt-chip--md {
+  height: 28px;
+  padding: 0 2px;
+  background: var(--surface);
+
+  .ambt-chip__label {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* Подпись без аватара прижалась бы к краю: отступ как у `sm`. */
+  > .ambt-chip__label:first-child {
+    margin-left: 6px;
+  }
+
+  .ambt-chip__dismiss {
+    margin: 0;
+  }
+}
+
+/* Слот аватара: сам размер задаёт вложенный Avatar (24). */
+.ambt-chip__avatar {
+  display: inline-flex;
+  flex: none;
 }

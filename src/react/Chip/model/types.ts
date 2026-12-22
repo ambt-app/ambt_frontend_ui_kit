@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 
+import type { ChipSize } from '../../../core/Chip';
+
 export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** Текст чипа. */
   children?: ReactNode;
@@ -9,6 +11,12 @@ export interface ChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childr
   dismissible?: boolean;
   /** Колбэк удаления; без него кнопка закрытия неактивна/скрыта (см. `dismissible`). */
   onDismiss?: () => void;
+  /**
+   * `md` — чип людей кадра DmModal «Кому»: высота 28, подпись 13, ✕ 24. По умолчанию `sm` (поле мультивыбора).
+   */
+  size?: ChipSize;
+  /** Заглушка аватара перед подписью (у `size="md"` — `Avatar size={24}`); слот размера не задаёт. */
+  avatar?: ReactNode;
   /** Точка состояния перед подписью — так чип участника нарисован в прототипе. */
   dot?: boolean;
   /** Отключает чип и кнопку закрытия. */

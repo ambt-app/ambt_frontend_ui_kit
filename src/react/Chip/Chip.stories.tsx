@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import { Avatar } from '../Avatar';
 import { Chip } from './Chip';
 
 const meta: Meta<typeof Chip> = {
@@ -46,6 +47,27 @@ export const Gone: Story = {
 export const DismissDisabled: Story = {
   args: {
     dismissDisabled: true,
+    onDismiss: () => undefined,
+  },
+};
+
+/** Чип людей кадра DmModal «Кому»: высота 28, подпись 13, аватар 24 и ✕ 24 (AMBT-657). */
+export const People: Story = {
+  args: {
+    size: 'md',
+    children: 'Д. Соколова',
+    avatar: <Avatar size={24}>ДС</Avatar>,
+    onDismiss: () => undefined,
+  },
+};
+
+/** Ушедший человек в размере md: пунктир и серый, заглушка бывшего участника. */
+export const PeopleGone: Story = {
+  args: {
+    size: 'md',
+    gone: true,
+    children: 'Бывший участник · не перейдёт',
+    avatar: <Avatar size={24} tone="former" />,
     onDismiss: () => undefined,
   },
 };
