@@ -13,6 +13,9 @@ export type {
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
+  ChatUnreadConversation,
+  ChatUnreadKind,
+  ChatUnreadSnapshot,
   CopyResult,
   EntityDrawerContentProps,
   EntityDrawerEventDetail,
@@ -21,6 +24,8 @@ export type {
   EntityDrawerTarget,
   EntityLinkTarget,
   LiveChatSignal,
+  LiveChatUnreadChange,
+  LiveChatUnreadSignal,
   LiveClientFrame,
   LiveClientTypingFrame,
   LiveRelated,
@@ -44,6 +49,8 @@ export {
   // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
   addCalendarDays,
   applyAppearance,
+  CHAT_UNREAD_EVENT,
+  CHAT_UNREAD_REQUEST_EVENT,
   // Крошки топбара от ремоута (ADR-070): хвост пути после крошки раздела.
   clearTopbarCrumbs,
   // Шторка сущности поверх раздела (ADR-074): продукт просит, хост открывает.
@@ -70,11 +77,13 @@ export {
   LIVE_CHAT_MESSAGE_DELETED,
   LIVE_CHAT_MESSAGE_UPDATED,
   LIVE_CHAT_TYPING,
+  LIVE_CHAT_UNREAD,
   LIVE_EVENT,
   LIVE_SEND_EVENT,
   LIVE_TRACKER_ACCESS_CHANGED,
   LIVE_WIKI_ACCESS_CHANGED,
   notifyAppearanceChanged,
+  notifyChatUnread,
   notifyGrantsChanged,
   notifyLicense,
   notifyLive,
@@ -85,6 +94,7 @@ export {
   readAppearance,
   readEntityDrawerTarget,
   readEntityLinkTarget,
+  requestChatUnread,
   resolveAppearanceMode,
   resolveSchemeColors,
   sendLive,
@@ -147,6 +157,8 @@ export type { CodeBlockProps } from './CodeBlock';
 export { default as CodeBlock } from './CodeBlock';
 export type { CopyFieldProps } from './CopyField';
 export { default as CopyField } from './CopyField';
+export type { CountBadgeProps } from './CountBadge';
+export { default as CountBadge } from './CountBadge';
 export type { DrawerProps } from './Drawer';
 export { Drawer } from './Drawer';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
@@ -239,3 +251,5 @@ export type {
 export { Toast, ToastProvider, ToastViewport } from './Toast';
 export type { TooltipProps } from './Tooltip';
 export { default as Tooltip } from './Tooltip';
+export type { UnreadDividerProps } from './UnreadDivider';
+export { default as UnreadDivider } from './UnreadDivider';

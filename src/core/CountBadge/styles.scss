@@ -1,0 +1,32 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Значок-счётчик: пилюля --err с числом 1…99 или «99+» (ADR-105, решение 2; CH-10.3).
+ * Рецепт один на все поверхности (`Rail.dc.html`, `Topbar.dc.html`): `min-width:16px;
+ * height:16px;padding:0 4px;box-sizing:border-box;border-radius:var(--rp);background:var(--err);
+ * color:var(--bgS);font-family:var(--fm);font-size:10px;font-weight:500;line-height:16px;
+ * text-align:center`. Место значка — раскладка потребителя: в строке рейла он справа,
+ * у иконки свёрнутого рейла и у колокольчика — поверх неё (`position:absolute` у хоста). */
+.ambt-count-badge {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--rp);
+  background: var(--err);
+  color: var(--bgS);
+  font-family: var(--fm);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Обводка поверх иконки: `box-shadow:0 0 0 2px var(--surface)` у свёрнутого рейла 56 (CH-10.3).
+ * Значок на другой поверхности (колокольчик на шапке — `--bgS`) задаёт обводку своим классом. */
+.ambt-count-badge--ringed {
+  box-shadow: 0 0 0 2px var(--surface);
+}

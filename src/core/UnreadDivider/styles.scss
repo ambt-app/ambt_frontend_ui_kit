@@ -1,0 +1,34 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Разделитель «Новые сообщения» в ленте чата (ADR-105, решение 3; CH-4.7, CH-10.4.1,
+ * CH-10.4.4, CH-10.4.5; `ChatFeed.dc.html`, ветка `isNew`): `display:flex;align-items:center;
+ * gap:12px;padding:6px 0`, линия `flex:1;height:var(--bw);background:var(--err)`, подпись
+ * `font-family:var(--fm);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+ * color:var(--err)`. В отличие от разделителя дня подпись стоит справа от линии, а не
+ * посередине: линия приходит слева и обрывается словом. */
+.ambt-unread-divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 0;
+}
+
+.ambt-unread-divider__line {
+  flex: 1 0 0;
+  min-width: 0;
+  height: var(--bw);
+  background: var(--err);
+}
+
+.ambt-unread-divider__label {
+  flex: none;
+  color: var(--err);
+  font-family: var(--fm);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

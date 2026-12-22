@@ -57,4 +57,17 @@ describe('Banner (vue)', () => {
     expect(wrapper.classes()).toContain(bannerClassNames.notice);
     expect(wrapper.classes()).toContain(bannerClassNames.attention);
   });
+
+  // ADR-105, решение 3: «Новые сообщения с 09:12» с двумя действиями справа.
+  it('renders the unread bar with its actions', () => {
+    const wrapper = mount(Banner, {
+      props: { tone: 'unread', title: 'Новые сообщения с 09:12' },
+      slots: { action: () => 'Перейти' },
+    });
+
+    expect(wrapper.attributes('role')).toBe('status');
+    expect(wrapper.classes()).toContain(bannerClassNames.unread);
+    expect(wrapper.text()).toContain('Новые сообщения с 09:12');
+    expect(wrapper.find(`.${bannerClassNames.action}`).text()).toBe('Перейти');
+  });
 });

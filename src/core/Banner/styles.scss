@@ -208,3 +208,30 @@
   gap: 8px;
   align-items: flex-start;
 }
+
+/* Плашка новых сообщений над лентой чата (ADR-105, решение 3; `ChatFeed.dc.html`,
+ * плашка `newbar`, кадры CH-10.4.2 и CH-10.4.3): `display:flex;align-items:center;
+ * gap:8px 16px;flex-wrap:wrap;padding:10px 14px;background:color-mix(in srgb,
+ * var(--accent) 12%, transparent);border:var(--bw) solid var(--line);
+ * border-radius:var(--rc)`. Подпись — 13/600 с базисом `auto`: она уступает место
+ * действиям справа, а на 375 действия уходят второй строкой. Действия — текстовые
+ * кнопки `link` с зазором 16. От `info` отличается рамкой: акцентного левого края у плашки
+ * нет. Отступ под плашкой — раскладка ленты, а не плашки. Числа повторены у тона целиком,
+ * как у `notice`: база общая с `info`, и её правка не должна сдвигать плашку. */
+.ambt-banner--unread {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--rc);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.ambt-banner--unread .ambt-banner__copy {
+  flex: 1 1 auto;
+}
+
+.ambt-banner--unread .ambt-banner__action {
+  gap: 16px;
+}

@@ -13,6 +13,9 @@ export type {
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
+  ChatUnreadConversation,
+  ChatUnreadKind,
+  ChatUnreadSnapshot,
   CopyResult,
   EntityDrawerContentProps,
   EntityDrawerEventDetail,
@@ -21,6 +24,8 @@ export type {
   EntityDrawerTarget,
   EntityLinkTarget,
   LiveChatSignal,
+  LiveChatUnreadChange,
+  LiveChatUnreadSignal,
   LiveClientFrame,
   LiveClientTypingFrame,
   LiveRelated,
@@ -45,6 +50,8 @@ export {
   // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
   addCalendarDays,
   applyAppearance,
+  CHAT_UNREAD_EVENT,
+  CHAT_UNREAD_REQUEST_EVENT,
   // Реакции на комментарий (ADR-083): набор кодов и «есть ли ряд» — куда
   // ставить слот у `Comment` (`reactionsInActions`).
   COMMENT_REACTION_CODES,
@@ -78,11 +85,13 @@ export {
   LIVE_CHAT_MESSAGE_DELETED,
   LIVE_CHAT_MESSAGE_UPDATED,
   LIVE_CHAT_TYPING,
+  LIVE_CHAT_UNREAD,
   LIVE_EVENT,
   LIVE_SEND_EVENT,
   LIVE_TRACKER_ACCESS_CHANGED,
   LIVE_WIKI_ACCESS_CHANGED,
   notifyAppearanceChanged,
+  notifyChatUnread,
   notifyGrantsChanged,
   notifyLicense,
   notifyLive,
@@ -94,6 +103,7 @@ export {
   readEntityDrawerTarget,
   readEntityLinkTarget,
   readMessageLinkTarget,
+  requestChatUnread,
   resolveAppearanceMode,
   resolveSchemeColors,
   sendLive,
@@ -214,6 +224,8 @@ export type {
 export { CommentReactions } from './CommentReactions';
 export type { CopyFieldProps } from './CopyField';
 export { CopyField } from './CopyField';
+export type { CountBadgeProps } from './CountBadge';
+export { CountBadge } from './CountBadge';
 export type { DrawerContentProps, DrawerProps, DrawerSide, DrawerWidth } from './Drawer';
 export { Drawer, DrawerContent } from './Drawer';
 export type { EntityDrawerFrameProps, EntityDrawerHeadingProps } from './EntityDrawerFrame';
@@ -415,6 +427,8 @@ export type {
   TreeStatus,
 } from './Tree';
 export { Tree } from './Tree';
+export type { UnreadDividerProps } from './UnreadDivider';
+export { UnreadDivider } from './UnreadDivider';
 export type { UploadDropAreaProps, UploadZoneProps } from './UploadZone';
 export { UploadDropArea, UploadZone } from './UploadZone';
 export type { VersionListItem, VersionListProps, VersionListStatus } from './VersionList';

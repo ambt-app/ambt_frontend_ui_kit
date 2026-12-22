@@ -202,6 +202,9 @@ export interface LiveChatSignal {
    * `space.archived`, `space.restored`, `space.deleted`; сообщения, треды и ЛС добавляют свои
    * ADR (`message.created`, `thread.created`, `dm.*`, `typing`); от хаба — `access.changed`.
    * Незнакомый вид слушатель пропускает — новый вид не ждёт выката потребителя.
+   *
+   * Кадр `unread` (`LIVE_CHAT_UNREAD`, ADR-105) сюда не относится: его принимает хост и применяет
+   * к карте непрочитанного, ремоуту он идёт картой (`CHAT_UNREAD_EVENT`), а не сигналом.
    */
   kind: string;
   /** Беседа события: канал, ЛС или группа. У событий пространства её нет. */

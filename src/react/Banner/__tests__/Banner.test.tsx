@@ -58,4 +58,26 @@ describe('Banner', () => {
     expect(screen.getByRole('status')).toHaveClass(bannerClassNames.attention);
     expect(screen.getByRole('button', { name: 'Забрать правку' })).toBeInTheDocument();
   });
+
+  // ADR-105, решение 3: «Новые сообщения с 09:12» с двумя действиями справа.
+  it('renders the unread bar with its actions', () => {
+    render(
+      <Banner
+        tone="unread"
+        title="Новые сообщения с 09:12"
+        action={
+          <>
+            <button type="button">Перейти</button>
+            <button type="button">Отметить прочитанным</button>
+          </>
+        }
+      />,
+    );
+
+    const bar = screen.getByRole('status');
+    expect(bar).toHaveClass(bannerClassNames.unread);
+    expect(screen.getByText('Новые сообщения с 09:12')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Перейти' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отметить прочитанным' })).toBeInTheDocument();
+  });
 });

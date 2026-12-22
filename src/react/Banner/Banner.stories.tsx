@@ -18,7 +18,7 @@ const meta: Meta<typeof Banner> = {
   argTypes: {
     tone: {
       control: 'inline-radio',
-      options: ['info', 'warning', 'danger', 'neutral', 'notice'],
+      options: ['info', 'warning', 'danger', 'neutral', 'notice', 'unread'],
     },
   },
 };
@@ -146,6 +146,29 @@ export const Notice: Story = {
             icon={<ArchiveIcon width={18} height={18} />}
             title="Пространство «Разработка» в архиве — страницы только для чтения"
           />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const unreadActions = (
+  <>
+    <Button variant="link">Перейти</Button>
+    <Button variant="link">Отметить прочитанным</Button>
+  </>
+);
+
+/**
+ * Плашка новых сообщений над лентой чата (ADR-105, решение 3; CH-10.4.2 и CH-10.4.3):
+ * непрочитанных больше окна. Справа текстовые кнопки `link`; на 375 они уходят второй строкой.
+ */
+export const Unread: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      {[720, 343].map((width) => (
+        <div key={width} style={{ width }}>
+          <Banner tone="unread" title="Новые сообщения с 09:12" action={unreadActions} />
         </div>
       ))}
     </div>

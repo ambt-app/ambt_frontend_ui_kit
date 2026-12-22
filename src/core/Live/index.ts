@@ -1,4 +1,14 @@
 export {
+  CHAT_UNREAD_EVENT,
+  CHAT_UNREAD_REQUEST_EVENT,
+  type ChatUnreadConversation,
+  type ChatUnreadKind,
+  type ChatUnreadSnapshot,
+  LIVE_CHAT_UNREAD,
+  type LiveChatUnreadChange,
+  type LiveChatUnreadSignal,
+} from './model/chatUnread';
+export {
   isLiveTrackerAccessChanged,
   LIVE_CHAT_ACCESS_CHANGED,
   LIVE_CHAT_DM_CREATED,
@@ -24,5 +34,7 @@ export {
   type LiveTrackerSignal,
   type LiveWikiSignal,
 } from './model/events';
+export { notifyChatUnread } from './utils/notifyChatUnread';
 export { notifyLive } from './utils/notifyLive';
+export { requestChatUnread } from './utils/requestChatUnread';
 export { sendLive } from './utils/sendLive';
