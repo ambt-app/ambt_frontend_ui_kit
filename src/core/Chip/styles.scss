@@ -46,9 +46,11 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 12px;
-  height: 12px;
-  margin: 0;
+  /* Зона нажатия 24×24 (WCAG 2.5.8) при иконке 12×12: отрицательный отступ возвращает кнопке
+   * место в строке, как у квадрата 12, и высота чипа `sm` не растёт. У `md` отступа нет (ниже). */
+  width: 24px;
+  height: 24px;
+  margin: -6px;
   padding: 0;
   border: 0;
   border-radius: var(--ri);
@@ -70,7 +72,10 @@
    * `--accT`, и это расхождение сводится во всех компонентах разом. */
   &:focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    /* Зона нажатия 24 выступает за поле чипа, а `overflow: clip` корня режет всё за его padding box
+     * (WebKit не знает `overflow-clip-margin`, Chrome режет 0,6px). Поэтому кольцо — внутрь зоны:
+     * −4px даёт те же 2px вокруг иконки 12, что были на 1.57, и целиком в чипе. */
+    outline-offset: -4px;
   }
 
   svg {
@@ -106,4 +111,52 @@
   .ambt-chip__dismiss {
     cursor: default;
   }
+}
+
+/* Чип людей кадра DmModal «Кому» (AMBT): высота 28, подпись 13, подложка --surface, поля 2px;
+ * слева аватар 24, справа ✕ 24 — оба укладываются в 28 без отрицательных отступов. */
+.ambt-chip--md {
+  height: 28px;
+  padding: 0 2px;
+  background: var(--surface);
+
+  .ambt-chip__label {
+    font-size: 13px;
+    /* Чип кадра вес не задаёт — 400; у `sm` подпись 500. */
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  /* Подпись без аватара прижалась бы к краю: отступ как у `sm`. */
+  > .ambt-chip__label:first-child {
+    margin-left: 6px;
+  }
+
+  .ambt-chip__dismiss {
+    margin: 0;
+
+    /* Зона 24 лежит внутри чипа 28: кольцо — по её краю. */
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* Чип «Уже в беседе» того же кадра — md без ✕: справа поле 10 (в кадре `0 10px 0 2px`) и подложка --s2.
+ * Различает его наличие ✕, а не отдельный проп: выбранные люди «Кому» убираются, закреплённые — нет. */
+.ambt-chip--md.ambt-chip--fixed {
+  padding-right: 10px;
+  background: var(--s2);
+}
+
+/* Ушедший в md — без заливки, как у sm. Правило после md и fixed: специфичность у них та же,
+ * и иначе их фон перебил бы прозрачный (кадр «Бывший участник · не перейдёт»). */
+.ambt-chip--md.ambt-chip--gone {
+  background: transparent;
+}
+
+/* Слот аватара: сам размер задаёт вложенный Avatar (24). */
+.ambt-chip__avatar {
+  display: inline-flex;
+  flex: none;
 }

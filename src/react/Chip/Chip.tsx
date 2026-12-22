@@ -5,6 +5,8 @@ import type { ChipProps } from './model/types';
 
 export const Chip: FC<ChipProps> = ({
   children,
+  size = 'sm',
+  avatar,
   dismissible,
   onDismiss,
   dot = false,
@@ -18,6 +20,7 @@ export const Chip: FC<ChipProps> = ({
 }) => {
   const showDismiss = dismissible ?? Boolean(onDismiss);
   const view = resolveChipView({
+    size,
     dismissible: showDismiss,
     dot,
     disabled,
@@ -28,6 +31,11 @@ export const Chip: FC<ChipProps> = ({
 
   return (
     <span {...rest} className={view.rootClassName}>
+      {avatar ? (
+        <span className={view.avatarClassName} aria-hidden="true">
+          {avatar}
+        </span>
+      ) : null}
       {view.showDot ? <span className={view.dotClassName} aria-hidden="true" /> : null}
       <span className={view.labelClassName}>{children}</span>
       {view.showDismiss ? (

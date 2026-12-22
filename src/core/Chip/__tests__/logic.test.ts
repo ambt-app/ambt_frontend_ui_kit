@@ -50,4 +50,27 @@ describe('resolveChipView', () => {
 
     expect(view.rootClassName).toBe(`${chipClassNames.root} page-chip`);
   });
+
+  // «Уже в беседе» кадра DmModal: md без ✕ — fixed; с ✕ (даже погашенным) и sm — нет.
+  it('marks md without a dismiss button as fixed', () => {
+    expect(resolveChipView({ size: 'md' }).rootClassName).toBe(
+      `${chipClassNames.root} ${chipClassNames.md} ${chipClassNames.fixed}`,
+    );
+    expect(resolveChipView({ size: 'md', dismissible: true }).rootClassName).not.toContain(
+      chipClassNames.fixed,
+    );
+    expect(
+      resolveChipView({ size: 'md', dismissible: true, dismissDisabled: true }).rootClassName,
+    ).not.toContain(chipClassNames.fixed);
+    expect(resolveChipView({ size: 'sm' }).rootClassName).not.toContain(chipClassNames.fixed);
+  });
+
+  // AMBT-657: чип людей кадра DmModal «Кому» — размер md, по умолчанию sm без модификатора.
+  it('adds the md modifier only for size md', () => {
+    expect(resolveChipView({}).rootClassName).toBe(chipClassNames.root);
+    expect(resolveChipView({ size: 'sm' }).rootClassName).toBe(chipClassNames.root);
+    expect(resolveChipView({ size: 'md', dismissible: true }).rootClassName).toBe(
+      `${chipClassNames.root} ${chipClassNames.md}`,
+    );
+  });
 });
