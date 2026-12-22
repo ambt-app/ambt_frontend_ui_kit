@@ -85,6 +85,8 @@ describe('Chip', () => {
     expect(container.firstChild).toHaveClass(chipClassNames.md);
     const avatar = screen.getByTestId('av').parentElement;
     expect(avatar).toHaveClass(chipClassNames.avatar);
+    // Инициалы «ДС» — декор: имя читается подписью, диктор не должен читать их перед ней.
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
     expect(avatar?.nextElementSibling).toHaveClass(chipClassNames.label);
   });
 

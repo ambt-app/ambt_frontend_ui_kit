@@ -13,6 +13,7 @@ export const resolveChipView = ({
   rootClassName: [
     chipClassNames.root,
     size === 'md' ? chipClassNames.md : null,
+    size === 'md' && !dismissible ? chipClassNames.fixed : null,
     gone ? chipClassNames.gone : null,
     disabled ? chipClassNames.disabled : null,
     className,

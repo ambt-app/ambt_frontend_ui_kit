@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readScssRules, scssDeclarations } from '../../../../test/scssRules';
+import { readScssRules, scssDeclarations, scssRuleIndex } from '../../../../test/scssRules';
 import { buttonClassNames } from '../../Button/classNames';
 import { chipClassNames } from '../classNames';
 
@@ -129,9 +129,36 @@ describe('Chip size md', () => {
     expect(scssDeclarations(chipRules, `${md} .${chipClassNames.label}`)['font-size']).toBe('13px');
   });
 
+  // Кадр: чип вес не задаёт, в ambit.css у body его тоже нет — 400. У sm подпись 500.
+  it('набирает подпись весом 400, как в кадре', () => {
+    expect(scssDeclarations(chipRules, `${md} .${chipClassNames.label}`)['font-weight']).toBe(
+      '400',
+    );
+    expect(scssDeclarations(chipRules, `.${chipClassNames.label}`)['font-weight']).toBe('500');
+  });
+
   it('оставляет ✕ 24 без отрицательного отступа: он целиком в 28', () => {
     expect(scssDeclarations(chipRules, `${md} .${chipClassNames.dismiss}`)).toStrictEqual({
       margin: '0',
     });
+  });
+
+  // «Уже в беседе» кадра DmModal: чип без ✕ — справа 10 и подложка --s2.
+  it('даёт чипу без ✕ поле справа 10 и подложку --s2', () => {
+    expect(scssDeclarations(chipRules, `${md}.${chipClassNames.fixed}`)).toStrictEqual({
+      'padding-right': '10px',
+      background: 'var(--s2)',
+    });
+  });
+
+  // Правила одной специфичности: порядок решает, кто победит. Ушедший без заливки (CH-3.8.3).
+  it('оставляет ушедшего md без заливки: его правило идёт после md и fixed', () => {
+    const gone = `${md}.${chipClassNames.gone}`;
+
+    expect(scssDeclarations(chipRules, gone)).toStrictEqual({ background: 'transparent' });
+    expect(scssRuleIndex(chipRules, gone)).toBeGreaterThan(scssRuleIndex(chipRules, md));
+    expect(scssRuleIndex(chipRules, gone)).toBeGreaterThan(
+      scssRuleIndex(chipRules, `${md}.${chipClassNames.fixed}`),
+    );
   });
 });

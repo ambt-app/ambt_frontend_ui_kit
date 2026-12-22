@@ -76,6 +76,8 @@ describe('Chip', () => {
     expect(wrapper.classes()).toContain(chipClassNames.md);
     const avatar = wrapper.get(`.${chipClassNames.avatar}`);
     expect(avatar.find('[data-testid="av"]').exists()).toBe(true);
+    // Инициалы «ДС» — декор: имя читается подписью, диктор не должен читать их перед ней.
+    expect(avatar.attributes('aria-hidden')).toBe('true');
     expect(avatar.element.nextElementSibling?.classList.contains(chipClassNames.label)).toBe(true);
   });
 
