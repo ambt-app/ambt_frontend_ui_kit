@@ -50,8 +50,9 @@ export interface ChatUnreadConversation {
   dmUnread: number;
   /**
    * `last_seq` беседы в момент подсчёта: есть у всех ответов (`GET /unread`, `PUT …/read`,
-   * `POST /read-all`) и у кадра `unread`. Признаком свежести он больше не служит — для этого
-   * `atVersion`; остаётся справочным (самое большое `seq` беседы на момент подсчёта).
+   * `POST /read-all`) и у кадра `unread`. Основной признак свежести — `atVersion`; `atSeq` (самое
+   * большое `seq` беседы на момент подсчёта) участвует в сравнении, только когда версия неизвестна
+   * у обеих записей (см. правило у `atVersion`), иначе он справочный.
    */
   atSeq?: number;
   /**
@@ -66,7 +67,9 @@ export interface ChatUnreadConversation {
    * - только у `next` — `next.lastReadSeq` ≥ `saved.lastReadSeq`;
    * - только у `saved` — `next.lastReadSeq` > `saved.lastReadSeq` строго: запись без версии проигрывает
    *   ничью записи с версией, иначе устаревшая без поля затёрла бы свежую;
-   * - ни у одной — `next.lastReadSeq` ≥ `saved.lastReadSeq`.
+   * - ни у одной — если `atSeq` есть у обеих записей, `next.atSeq` ≥ `saved.atSeq` **и**
+   *   `next.lastReadSeq` ≥ `saved.lastReadSeq` (как до 1.60: запоздавший ответ с тем же `lastReadSeq` и
+   *   меньшим `atSeq` не гасит свежий `dm_message`); иначе только `next.lastReadSeq` ≥ `saved.lastReadSeq`.
    *
    * Необязателен в типе ради совместимости со шлюзом без поля.
    */
