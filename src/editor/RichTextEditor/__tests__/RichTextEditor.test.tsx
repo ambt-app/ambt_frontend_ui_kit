@@ -490,14 +490,20 @@ describe('RichTextEditor (react) — mentions', () => {
       expect(onMentionQuery).toHaveBeenLastCalledWith(null);
     });
 
-    it('does not close on an empty list while the consumer is still loading or has failed', async () => {
-      const user = userEvent.setup();
-      const onMentionQuery = setup({ options: [], status: 'loading' });
-      await user.click(field());
-      await user.keyboard('@скворцов вяч');
+    // Пока выдача грузится или не пришла (ошибка), пустой список — не ответ: подсказка с её
+    // состоянием («Загрузка», «Не удалось») остаётся, а не закрывается как пустая.
+    it.each(['loading', 'error'] as const)(
+      'does not close on an empty list while the consumer status is «%s»',
+      async (status) => {
+        const user = userEvent.setup();
+        const onMentionQuery = setup({ options: [], status });
+        await user.click(field());
+        await user.keyboard('@скворцов вяч');
 
-      expect(onMentionQuery).toHaveBeenLastCalledWith('скворцов вяч');
-    });
+        expect(onMentionQuery).toHaveBeenLastCalledWith('скворцов вяч');
+        expect(list()).toBeInTheDocument();
+      },
+    );
 
     it('inserts the person chosen after a two-word query', async () => {
       const user = userEvent.setup();
