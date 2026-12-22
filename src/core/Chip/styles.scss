@@ -17,8 +17,6 @@
   background: var(--s2);
   color: var(--ink);
   overflow: clip;
-  /* ✕ у `sm` выступает за поле чипа (см. ниже): зона нажатия 24 не должна обрезаться. */
-  overflow-clip-margin: 4px;
 }
 
 /* Точка состояния перед подписью: 6px кружок --ok, как у чипа участника в
@@ -74,7 +72,10 @@
    * `--accT`, и это расхождение сводится во всех компонентах разом. */
   &:focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    /* Зона нажатия 24 выступает за поле чипа, а `overflow: clip` корня режет всё за его padding box
+     * (WebKit не знает `overflow-clip-margin`, Chrome режет 0,6px). Поэтому кольцо — внутрь зоны:
+     * −4px даёт те же 2px вокруг иконки 12, что были на 1.57, и целиком в чипе. */
+    outline-offset: -4px;
   }
 
   svg {
@@ -131,6 +132,11 @@
 
   .ambt-chip__dismiss {
     margin: 0;
+
+    /* Зона 24 лежит внутри чипа 28: кольцо — по её краю. */
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 }
 

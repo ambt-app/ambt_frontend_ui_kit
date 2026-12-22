@@ -12,17 +12,42 @@ const buttonRules = readScssRules('src/core/Button/styles.scss');
  * оставил бы CI зелёным (ADR-032, решение 1).
  */
 describe('Chip focus ring', () => {
-  it('даёт крестику то же кольцо, что базовой кнопке (прототип :1621)', () => {
-    expect(scssDeclarations(chipRules, `.${chipClassNames.dismiss}:focus-visible`)).toStrictEqual(
-      scssDeclarations(buttonRules, `.${buttonClassNames.root}:focus-visible`),
-    );
+  const ring = `.${chipClassNames.dismiss}:focus-visible`;
+  const ringMd = `.${chipClassNames.md} .${chipClassNames.dismiss}:focus-visible`;
+  const px = (value: string | undefined): number => Number.parseFloat(value ?? 'NaN');
+
+  it('рисует кольцо 2px цветом кита, как базовая кнопка (прототип :1621)', () => {
+    const { outline } = scssDeclarations(buttonRules, `.${buttonClassNames.root}:focus-visible`);
+
+    expect(scssDeclarations(chipRules, ring).outline).toBe(outline);
+    expect(outline).toBe('2px solid var(--accent)');
   });
 
-  it('держит кольцо 2px с отступом 2px (прототип :1621)', () => {
-    expect(scssDeclarations(chipRules, `.${chipClassNames.dismiss}:focus-visible`)).toStrictEqual({
-      outline: '2px solid var(--accent)',
-      'outline-offset': '2px',
-    });
+  // AMBT-657: зона ✕ 24 выступает за поле чипа, а `overflow: clip` корня режет всё за padding box.
+  // WebKit не знает `overflow-clip-margin`, поэтому кольцо ложится внутрь зоны, а не вокруг неё.
+  it('держит кольцо sm внутри зоны ✕ и на тех же 4px вокруг иконки, что на 1.57', () => {
+    const zone = px(scssDeclarations(chipRules, `.${chipClassNames.dismiss}`).width);
+    const icon = px(scssDeclarations(chipRules, `.${chipClassNames.dismiss} svg`).width);
+    const declared = scssDeclarations(chipRules, ring);
+    const reach = px(declared['outline-offset']) + 2; // внешний край кольца от края зоны, наружу
+
+    expect(declared['outline-offset']).toBe('-4px');
+    expect(reach).toBeLessThanOrEqual(0);
+    // 1.57: иконка 12 была элементом, кольцо 2px с отступом 2px → внешний край в 4px от иконки.
+    expect((zone - icon) / 2 + reach).toBe(4);
+  });
+
+  it('ведёт кольцо md по краю зоны 24, внутри чипа 28', () => {
+    const declared = scssDeclarations(chipRules, ringMd);
+
+    expect(declared['outline-offset']).toBe('-2px');
+    expect(px(declared['outline-offset']) + 2).toBeLessThanOrEqual(0);
+  });
+
+  it('не полагается на overflow-clip-margin: WebKit его не знает', () => {
+    expect(scssDeclarations(chipRules, `.${chipClassNames.root}`)).not.toHaveProperty(
+      'overflow-clip-margin',
+    );
   });
 });
 
@@ -85,12 +110,6 @@ describe('Chip dismiss hit area', () => {
   // Без компенсации высота sm выросла бы с 24,8 до 26: отрицательный отступ = (24 − 12) / 2.
   it('возвращает чипу sm прежнее место отступом −6px', () => {
     expect(dismiss.margin).toBe('-6px');
-  });
-
-  it('не обрезает выступающую зону корнем с overflow: clip', () => {
-    expect(scssDeclarations(chipRules, `.${chipClassNames.root}`)['overflow-clip-margin']).toBe(
-      '4px',
-    );
   });
 });
 
