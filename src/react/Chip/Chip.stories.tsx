@@ -71,3 +71,14 @@ export const PeopleGone: Story = {
     onDismiss: () => undefined,
   },
 };
+
+/** «Уже в беседе» кадра DmModal: md без ✕ — справа поле 10, подложка --s2. */
+export const PeopleFixed: Story = {
+  args: {
+    size: 'md',
+    children: 'Вы',
+    avatar: <Avatar size={24}>КК</Avatar>,
+    dismissible: false,
+    onDismiss: undefined,
+  },
+};

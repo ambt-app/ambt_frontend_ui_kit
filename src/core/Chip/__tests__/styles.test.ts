@@ -161,4 +161,21 @@ describe('Chip size md', () => {
       scssRuleIndex(chipRules, `${md}.${chipClassNames.fixed}`),
     );
   });
+
+  // Подпись без аватара прижалась бы к краю: отступ 6 только у первой (без аватара) подписи.
+  it('отступает подпись md без аватара на 6px и только её', () => {
+    expect(
+      scssDeclarations(chipRules, `${md} > .${chipClassNames.label}:first-child`),
+    ).toStrictEqual({ 'margin-left': '6px' });
+  });
+});
+
+/** Слот аватара не сжимается: инициалы в 24 не должны уезжать при длинной подписи. */
+describe('Chip avatar slot', () => {
+  it('держит слот в строке и не сжимает его', () => {
+    expect(scssDeclarations(chipRules, `.${chipClassNames.avatar}`)).toStrictEqual({
+      display: 'inline-flex',
+      flex: 'none',
+    });
+  });
 });
