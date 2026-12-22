@@ -1,6 +1,7 @@
 import { Banner, MentionSuggest, type MentionSuggestHandle } from '@ambt-app/ui-kit/react';
 import type { EditorState } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
+import { exitSuggestion } from '@tiptap/suggestion';
 import {
   type ChangeEvent,
   type CSSProperties,
@@ -37,7 +38,7 @@ import {
   type RichTextPageSuggestBridge,
   type RichTextSlashBridge,
 } from './extensions';
-import type { RichTextMentionProps } from './extensions/mention';
+import { RICH_TEXT_MENTION_KEY, type RichTextMentionProps } from './extensions/mention';
 import type { RichTextPageSuggestProps } from './extensions/pageSuggest';
 import type { RichTextSlashProps } from './extensions/slash';
 import {
@@ -94,7 +95,7 @@ const enterBelongsToBlock = (state: EditorState): boolean => {
   return false;
 };
 
-type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command'>;
+type MentionState = Pick<RichTextMentionProps, 'clientRect' | 'command' | 'query'>;
 type PageState = Pick<RichTextPageSuggestProps, 'clientRect' | 'command' | 'query'>;
 type SlashState = Pick<RichTextSlashProps, 'clientRect' | 'range' | 'query'>;
 
@@ -284,11 +285,11 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const mentionBridge = useRef<RichTextMentionBridge | null>(null);
   mentionBridge.current = {
     start: ({ clientRect, command, query }) => {
-      setMention({ clientRect, command });
+      setMention({ clientRect, command, query });
       latest.current.onMentionQuery?.(query);
     },
     update: ({ clientRect, command, query }) => {
-      setMention({ clientRect, command });
+      setMention({ clientRect, command, query });
       latest.current.onMentionQuery?.(query);
     },
     exit: () => {
@@ -552,6 +553,18 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   useEffect(() => {
     editor?.setEditable(view.editable, false);
   }, [editor, view.editable]);
+
+  // Запрос с пробелом («скворцов вяч») ещё может быть именем, пока выдача не пуста. Пустая выдача
+  // после пробела — это обычный текст с «@»: подсказку закрываем, и она не залипает над ним (AMBT-651).
+  // Без пробела пустая выдача остаётся подсказкой «никого нет», как была. Пока выдача грузится или
+  // не пришла, не закрываем: пустой список там — отсутствие ответа, а не его содержание.
+  const mentionQuery = mention?.query;
+  const mentionEmpty = mentionOptions.length === 0 && (mentionStatus ?? 'ready') === 'ready';
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && mentionEmpty && mentionQuery && /\s/.test(mentionQuery)) {
+      exitSuggestion(editor.view, RICH_TEXT_MENTION_KEY);
+    }
+  }, [editor, mentionEmpty, mentionQuery]);
 
   // Строка-замок таблиц перерисовывается, когда меняется вид правки.
   const lockLabel = view.editable && compact ? labels.tableLocked : null;
