@@ -53,4 +53,15 @@ describe('resolveBannerView', () => {
     );
     expect(resolveBannerView({ tone: 'notice', attention: true }).role).toBe('status');
   });
+
+  // ADR-105, решение 3: плашка новых сообщений читается вежливо, без «срочно».
+  it('applies the unread tone politely, without the attention border', () => {
+    expect(resolveBannerView({ tone: 'unread' }).rootClassName).toBe(
+      `${bannerClassNames.root} ${bannerClassNames.unread}`,
+    );
+    expect(resolveBannerView({ tone: 'unread', attention: true }).rootClassName).not.toContain(
+      bannerClassNames.attention,
+    );
+    expect(resolveBannerView({ tone: 'unread' }).role).toBe('status');
+  });
 });

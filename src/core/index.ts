@@ -254,6 +254,14 @@ export {
   resolveCopyFieldView,
 } from './CopyField';
 export {
+  COUNT_BADGE_MAX,
+  type CountBadgeView,
+  type CountBadgeViewInput,
+  countBadgeClassNames,
+  formatCountBadge,
+  resolveCountBadgeView,
+} from './CountBadge';
+export {
   type DrawerSide,
   type DrawerView,
   type DrawerViewInput,
@@ -366,6 +374,11 @@ export {
 } from './KeyChip';
 export { LICENSE_EVENT, notifyLicense } from './License';
 export {
+  CHAT_UNREAD_EVENT,
+  CHAT_UNREAD_REQUEST_EVENT,
+  type ChatUnreadConversation,
+  type ChatUnreadKind,
+  type ChatUnreadSnapshot,
   isLiveTrackerAccessChanged,
   LIVE_CHAT_ACCESS_CHANGED,
   LIVE_CHAT_DM_CREATED,
@@ -376,11 +389,14 @@ export {
   LIVE_CHAT_MESSAGE_DELETED,
   LIVE_CHAT_MESSAGE_UPDATED,
   LIVE_CHAT_TYPING,
+  LIVE_CHAT_UNREAD,
   LIVE_EVENT,
   LIVE_SEND_EVENT,
   LIVE_TRACKER_ACCESS_CHANGED,
   LIVE_WIKI_ACCESS_CHANGED,
   type LiveChatSignal,
+  type LiveChatUnreadChange,
+  type LiveChatUnreadSignal,
   type LiveClientFrame,
   type LiveClientTypingFrame,
   type LiveRelated,
@@ -390,7 +406,9 @@ export {
   type LiveTrackerEventSignal,
   type LiveTrackerSignal,
   type LiveWikiSignal,
+  notifyChatUnread,
   notifyLive,
+  requestChatUnread,
   sendLive,
 } from './Live';
 export {
@@ -901,6 +919,12 @@ export {
   type TreeViewInput,
   treeClassNames,
 } from './Tree';
+export {
+  resolveUnreadDividerView,
+  type UnreadDividerView,
+  type UnreadDividerViewInput,
+  unreadDividerClassNames,
+} from './UnreadDivider';
 export {
   hasDraggedFiles,
   resolveUploadZoneView,

@@ -110,3 +110,29 @@ describe('Banner notice styles', () => {
     });
   });
 });
+
+/** Плашка новых сообщений над лентой чата (ADR-105, решение 3; `ChatFeed.dc.html`, `newbar`). */
+describe('Banner unread styles', () => {
+  const root = `.${bannerClassNames.unread}`;
+
+  it('кладёт плашку на акцент 12% с рамкой --line и переносом ряда', () => {
+    expect(scssDeclarations(rules, root)).toStrictEqual({
+      'flex-wrap': 'wrap',
+      gap: '8px 16px',
+      'align-items': 'center',
+      padding: '10px 14px',
+      border: 'var(--bw) solid var(--line)',
+      'border-radius': 'var(--rc)',
+      background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+    });
+  });
+
+  it('отдаёт подписи место по содержимому, а действиям — зазор 16', () => {
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.copy}`)).toStrictEqual({
+      flex: '1 1 auto',
+    });
+    expect(scssDeclarations(rules, `${root} .${bannerClassNames.action}`)).toStrictEqual({
+      gap: '16px',
+    });
+  });
+});

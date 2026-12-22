@@ -14,7 +14,7 @@ const meta = {
     description: 'Потом задачи и доски удаляются без возможности вернуть.',
   },
   argTypes: {
-    tone: { control: 'inline-radio', options: ['info', 'warning', 'danger', 'neutral'] },
+    tone: { control: 'inline-radio', options: ['info', 'warning', 'danger', 'neutral', 'unread'] },
   },
   render: (args) => ({
     components: { Banner },
@@ -112,6 +112,28 @@ export const Neutral: Story = {
           <span style="font-family: var(--fm); font-size: 11px; color: var(--warn)">◷</span>
         </template>
       </Banner>
+    `,
+  }),
+};
+
+/**
+ * Плашка новых сообщений над лентой чата (ADR-105, решение 3; CH-10.4.2 и CH-10.4.3):
+ * непрочитанных больше окна. Справа текстовые кнопки `link`; на 375 они уходят второй строкой.
+ */
+export const Unread: Story = {
+  render: () => ({
+    components: { Banner, Button },
+    template: `
+      <div style="display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap">
+        <div v-for="width in [720, 343]" :key="width" :style="{ width: width + 'px' }">
+          <Banner tone="unread" title="Новые сообщения с 09:12">
+            <template #action>
+              <Button variant="link">Перейти</Button>
+              <Button variant="link">Отметить прочитанным</Button>
+            </template>
+          </Banner>
+        </div>
+      </div>
     `,
   }),
 };
