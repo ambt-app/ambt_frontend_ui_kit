@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Editor } from '@tiptap/core';
+import { useState } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RichTextDocument } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
@@ -504,6 +506,56 @@ describe('RichTextEditor (react) — mentions', () => {
         expect(list()).toBeInTheDocument();
       },
     );
+
+    // Опечатка во втором слове: «вяв» — выдача пуста, подсказка закрыта. Стирание до «вя» — поправка
+    // запроса, и подсказка возвращается (без этого закрытая над тем же «@» оставалась бы закрытой).
+    it('reopens after Backspace fixes a typo that had emptied the list', async () => {
+      const user = userEvent.setup();
+      const queries: (string | null)[] = [];
+      const Harness = () => {
+        const [query, setQuery] = useState<string | null>(null);
+        return (
+          <RichTextEditor
+            content={{ type: 'doc', content: [{ type: 'paragraph' }] }}
+            label="Текст страницы"
+            onMentionQuery={(next) => {
+              queries.push(next);
+              setQuery(next);
+            }}
+            mentionOptions={query?.includes('вяв') ? [] : PEOPLE}
+            labels={{ mentionList: 'Упомянуть', mentionEmpty: 'Никого нет' }}
+            {...resolvers}
+          />
+        );
+      };
+      render(<Harness />);
+      await user.click(field());
+      await user.keyboard('@скворцов вяв');
+      expect(queries.at(-1)).toBeNull();
+      expect(list()).not.toBeInTheDocument();
+
+      // Backspace из user-event ProseMirror в jsdom не стирает (ввод идёт через DOM, а не клавишу):
+      // стирание задаём транзакцией у самого редактора — ровно то, что делает клавиша.
+      const { editor } = field() as HTMLElement & { editor: Editor };
+      const caret = editor.state.selection.from;
+      act(() => {
+        editor.view.dispatch(editor.state.tr.delete(caret - 1, caret));
+      });
+      expect(field().textContent).toBe('@скворцов вя');
+      await waitFor(() => expect(queries.at(-1)).toBe('скворцов вя'));
+      expect(list()).toBeInTheDocument();
+    });
+
+    it('stays closed while text is typed after the list was emptied', async () => {
+      const user = userEvent.setup();
+      const onMentionQuery = setup({ options: [] });
+      await user.click(field());
+      await user.keyboard('@скворцов вяв');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+
+      await user.keyboard('ы');
+      expect(onMentionQuery).toHaveBeenLastCalledWith(null);
+    });
 
     it('inserts the person chosen after a two-word query', async () => {
       const user = userEvent.setup();
