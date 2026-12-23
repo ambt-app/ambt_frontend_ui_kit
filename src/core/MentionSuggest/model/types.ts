@@ -88,7 +88,7 @@ export interface MentionSuggestView {
   statusClassName: string;
   /** Список пунктов: есть выдача и справочник готов. */
   showList: boolean;
-  /** Строка клавиш под списком: от 768 — на листе клавиатуры нет (CH-8.1.5). */
+  /** Строка клавиш под списком: от 768 (CH-8.1.5); на листе (375, CH-8.1.6) клавиатуры нет. */
   showKeys: boolean;
   keysClassName: string;
   /** Строка состояния вместо списка и что в ней. */

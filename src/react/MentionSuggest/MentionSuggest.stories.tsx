@@ -392,7 +392,7 @@ export const Groups: Story = {
   args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS },
 };
 
-/** CH-8.1.5: то же на 375 — лист во всю ширину, строки 44, строки клавиш нет. */
+/** CH-8.1.6, 8.1.7: то же на 375 — лист во всю ширину, строки 44, строки клавиш нет. */
 export const GroupsNarrow: Story = {
   args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS, presentation: 'sheet' },
 };

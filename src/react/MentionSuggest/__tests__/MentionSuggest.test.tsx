@@ -1037,7 +1037,7 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     expect(screen.getByRole('option', { name: /@канал/ })).toHaveAttribute('aria-selected', 'true');
   });
 
-  // CH-8.1.1, 8.1.5: клавиши — подпись панели от 768; на листе клавиатуры нет.
+  // CH-8.1.1, 8.1.5: клавиши — подпись панели от 768; на листе (375, CH-8.1.6) клавиатуры нет.
   it('shows the keys line under the list of the panel only', async () => {
     const user = userEvent.setup();
     const { unmount } = render(
