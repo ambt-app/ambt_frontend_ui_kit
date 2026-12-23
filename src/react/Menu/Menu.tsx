@@ -113,6 +113,7 @@ export const Menu: FC<MenuProps> = ({
   presentation = 'auto',
   variant = 'context',
   align = 'end',
+  alignTo = null,
   closeLabel = 'Close',
   expandLabel = 'Expand',
   collapseLabel = 'Collapse',
@@ -170,6 +171,8 @@ export const Menu: FC<MenuProps> = ({
   variantRef.current = variant;
   const alignRef = useRef(align);
   alignRef.current = align;
+  const alignToRef = useRef(alignTo);
+  alignToRef.current = alignTo;
   /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
   const pinRef = useRef<MenuPlanPin | null>(null);
   /** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
@@ -213,7 +216,7 @@ export const Menu: FC<MenuProps> = ({
       // Лист якорь не мерит, но помнит: на 768 он становится панелью, а якорь к
       // этому коммиту мог уйти из документа вместе со старым деревом страницы.
       pinRef.current = null;
-      rectMemoryRef.current = rememberMenuAnchorRect(anchor, rectMemoryRef.current);
+      rectMemoryRef.current = rememberMenuAnchorRect(anchor, rectMemoryRef.current, alignTo);
       setPlan(null);
       return;
     }
@@ -226,6 +229,7 @@ export const Menu: FC<MenuProps> = ({
       rectMemory: rectMemoryRef.current,
       variant,
       align,
+      alignTo,
     });
     pinRef.current = pin;
     rectMemoryRef.current = rectMemory;
@@ -260,6 +264,7 @@ export const Menu: FC<MenuProps> = ({
         rectMemory: rectMemoryRef.current,
         variant: variantRef.current,
         align: alignRef.current,
+        alignTo: alignToRef.current,
       });
       pinRef.current = measured.pin;
       rectMemoryRef.current = measured.rectMemory;

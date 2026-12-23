@@ -437,8 +437,12 @@ const ReadAllHeaderStart = defineComponent({
   components: { Button, Menu, MenuItem, MoreIcon },
   setup() {
     const header = ref<HTMLElement | null>(null);
-    const open = ref(false);
-    return { header, open };
+    const anchor = ref<HTMLElement | null>(null);
+    const toggle = (event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      anchor.value = anchor.value ? null : target;
+    };
+    return { header, anchor, toggle };
   },
   template: `
     <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
@@ -454,29 +458,30 @@ const ReadAllHeaderStart = defineComponent({
             icon-only
             aria-label="Действия со списком"
             aria-haspopup="menu"
-            :aria-expanded="open"
-            @click="open = !open"
+            :aria-expanded="anchor !== null"
+            @click="toggle"
           ><template #icon><MoreIcon /></template></Button>
         </div>
       </div>
       <Menu
-        :open="open"
-        :anchor="header"
+        :open="anchor !== null"
+        :anchor="anchor"
+        :align-to="header"
         variant="toolbar-wide"
         align="start"
         label="Действия со списком"
         close-label="Закрыть"
-        @close="open = false"
+        @close="anchor = null"
       >
-        <MenuItem key-label="⇧Esc" @click="open = false">Отметить всё прочитанным</MenuItem>
+        <MenuItem key-label="⇧Esc" @click="anchor = null">Отметить всё прочитанным</MenuItem>
       </Menu>
     </div>
   `,
 });
 
 /**
- * `align="start"` — «⋯» шапки списка чата у кадра CH-10.5.3 (AMBT-686): якорь — шапка списка, а не
- * кнопка, панель у её левого края растёт вправо.
+ * `align="start"` и `align-to` — «⋯» шапки списка чата по кадру CH-10.5.3 (AMBT-686): панель у левого
+ * края шапки растёт вправо, якорь («внутри» и возврат фокуса) остаётся кнопкой.
  */
 export const ToolbarWideStart: Story = {
   render: () => ({

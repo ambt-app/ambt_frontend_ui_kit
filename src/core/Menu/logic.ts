@@ -231,6 +231,7 @@ export interface MenuAnchorRectMemory {
 export const readMenuAnchorRect = (
   anchor: MenuAnchor,
   memory: MenuAnchorRectMemory | null = null,
+  alignTo: HTMLElement | null = null,
 ): PopoverAnchor => {
   if (isMenuPoint(anchor)) {
     return { top: anchor.y, bottom: anchor.y, left: anchor.x, right: anchor.x };
@@ -239,14 +240,18 @@ export const readMenuAnchorRect = (
     return memory.rect;
   }
   const rect = anchor.getBoundingClientRect();
-  return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+  // `alignTo` (AMBT-686) — край не у кнопки, а у содержащего её блока: верх, низ и зазор остаются
+  // от якоря, левый и правый край берутся у блока. Снятый с документа блок не мерится (нули).
+  const edges = alignTo?.isConnected ? alignTo.getBoundingClientRect() : rect;
+  return { top: rect.top, bottom: rect.bottom, left: edges.left, right: edges.right };
 };
 
 /** Запомнить прямоугольник источника — снятый с документа якорь оставляет прежний. */
 export const rememberMenuAnchorRect = (
   anchor: MenuAnchor,
   memory: MenuAnchorRectMemory | null,
-): MenuAnchorRectMemory => ({ source: anchor, rect: readMenuAnchorRect(anchor, memory) });
+  alignTo: HTMLElement | null = null,
+): MenuAnchorRectMemory => ({ source: anchor, rect: readMenuAnchorRect(anchor, memory, alignTo) });
 
 /** Совпадают ли источники: элемент — тот же узел, точка — те же координаты. */
 export const isSameMenuAnchor = (a: MenuAnchor, b: MenuAnchor): boolean => {

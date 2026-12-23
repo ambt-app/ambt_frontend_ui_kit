@@ -454,14 +454,14 @@ export const ToolbarWide: Story = {
 };
 
 /**
- * `align="start"` — «⋯» шапки списка чата у кадра CH-10.5.3 (AMBT-686): якорь — шапка списка, а не
- * кнопка, и панель стоит у её левого края и растёт вправо. Без `align` правый край панели шёл бы по
- * шапке и уходил влево за список (на рейл хоста).
+ * `align="start"` и `alignTo` — «⋯» шапки списка чата по кадру CH-10.5.3 (AMBT-686): панель стоит у
+ * левого края шапки списка и растёт вправо, а якорь («внутри» и возврат фокуса) остаётся кнопкой.
+ * Без них правый край панели шёл бы по кнопке и уходил влево за список (на рейл хоста).
  */
 export const ToolbarWideStart: Story = {
   render: () => {
     const [header, setHeader] = useState<HTMLElement | null>(null);
-    const [open, setOpen] = useState(false);
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     return (
       <Stage>
         <div style={{ paddingLeft: 197 }}>
@@ -486,21 +486,22 @@ export const ToolbarWideStart: Story = {
               icon={<MoreIcon />}
               aria-label="Действия со списком"
               aria-haspopup="menu"
-              aria-expanded={open}
-              onClick={() => setOpen((current) => !current)}
+              aria-expanded={anchor !== null}
+              onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
             />
           </div>
         </div>
         <Menu
-          open={open}
-          anchor={header}
+          open={anchor !== null}
+          anchor={anchor}
+          alignTo={header}
           variant="toolbar-wide"
           align="start"
           label="Действия со списком"
           closeLabel="Закрыть"
-          onClose={() => setOpen(false)}
+          onClose={() => setAnchor(null)}
         >
-          <MenuItem keyLabel="⇧Esc" onClick={() => setOpen(false)}>
+          <MenuItem keyLabel="⇧Esc" onClick={() => setAnchor(null)}>
             Отметить всё прочитанным
           </MenuItem>
         </Menu>

@@ -1100,6 +1100,61 @@ describe('Menu (vue)', () => {
       expect((panelOf() as HTMLElement).style.left).toBe(`${600 - 260}px`);
     });
 
+    // AMBT-686: alignTo — позиция по краям блока, а «внутри» и фокус остаются за кнопкой.
+    describe('alignTo', () => {
+      const mountAligned = async () => {
+        const block = document.createElement('div');
+        block.getBoundingClientRect = () =>
+          ({ top: 40, bottom: 120, left: 212, right: 600, width: 388, height: 80 }) as DOMRect;
+        const button = document.createElement('button');
+        button.getBoundingClientRect = () =>
+          ({ top: 60, bottom: 96, left: 560, right: 590, width: 30, height: 36 }) as DOMRect;
+        const sibling = document.createElement('button');
+        block.append(button, sibling);
+        document.body.append(block);
+        const wrapper = mount(Menu, {
+          props: {
+            open: true,
+            anchor: button,
+            alignTo: block,
+            variant: 'toolbar-wide',
+            align: 'start',
+            label: 'A',
+          },
+          slots: { default: () => h(MenuItem, () => 'Один') },
+          attachTo: document.body,
+        });
+        await flushPromises();
+        return { wrapper, button, sibling };
+      };
+
+      it('stands on the left edge of the block under the button', async () => {
+        await mountAligned();
+
+        expect((panelOf() as HTMLElement).style.left).toBe('212px');
+        expect((panelOf() as HTMLElement).style.top).toBe(`${96 + 6}px`);
+      });
+
+      it('closes on a press on the block around the anchor, but not on the anchor', async () => {
+        const { wrapper, button, sibling } = await mountAligned();
+
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        expect(wrapper.emitted('close')).toBeUndefined();
+
+        sibling.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        expect(wrapper.emitted('close')?.[0]).toEqual(['outside']);
+      });
+
+      it('returns the focus to the button on Escape, not to the block', async () => {
+        const { button } = await mountAligned();
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+
+        expect(document.activeElement).toBe(button);
+      });
+    });
+
     // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
     it('draws no title in the panel and names the menu by its label', async () => {
       await mountBoardMore(makeMoreButton());

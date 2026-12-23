@@ -99,6 +99,7 @@ const props = withDefaults(defineProps<MenuProps>(), {
   presentation: 'auto',
   variant: 'context',
   align: 'end',
+  alignTo: null,
   closeLabel: 'Close',
   expandLabel: 'Expand',
   collapseLabel: 'Collapse',
@@ -204,7 +205,7 @@ const measure = (fresh = false): void => {
   if (!panel || resolved.value === 'sheet') {
     // Лист якорь не мерит, но помнит: на 768 он становится панелью, а якорь к
     // этому обновлению мог уйти из документа вместе со старым деревом страницы.
-    rectMemory = rememberMenuAnchorRect(anchor, rectMemory);
+    rectMemory = rememberMenuAnchorRect(anchor, rectMemory, props.alignTo);
     return;
   }
   const measured = measureMenu(anchor, panel, {
@@ -212,6 +213,7 @@ const measure = (fresh = false): void => {
     rectMemory,
     variant: props.variant,
     align: props.align,
+    alignTo: props.alignTo,
   });
   pin = measured.pin;
   rectMemory = measured.rectMemory;
