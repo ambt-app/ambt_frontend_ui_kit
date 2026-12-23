@@ -123,6 +123,26 @@ describe('Menu core', () => {
       ).toBe(true);
     });
 
+    // CH-10.5.3: широкий облик оформлен как `toolbar` (тот же модификатор поверхности),
+    // ширину задаёт план, а не стиль.
+    it('marks the wide toolbar panel as the toolbar one and hides its title in the panel', () => {
+      const view = resolveMenuView({
+        presentation: 'panel',
+        variant: 'toolbar-wide',
+        hasTitle: true,
+      });
+
+      expect(view.panelClassName).toBe(
+        `${popoverClassNames.panel} ${menuClassNames.panel} ${menuClassNames.panelToolbar}`,
+      );
+      expect(view.showTitle).toBe(false);
+      expect(view.showHeader).toBe(false);
+      expect(
+        resolveMenuView({ presentation: 'sheet', variant: 'toolbar-wide', hasTitle: true })
+          .showTitle,
+      ).toBe(true);
+    });
+
     // Заголовок облика `toolbar` — только в листе (:1381): кнопки там не видно.
     it('keeps the toolbar title in the sheet', () => {
       const view = resolveMenuView({ presentation: 'sheet', variant: 'toolbar', hasTitle: true });

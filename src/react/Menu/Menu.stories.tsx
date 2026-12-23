@@ -1,4 +1,4 @@
-import { CheckIcon } from '@ambt-app/icons/react';
+import { CheckIcon, MoreIcon } from '@ambt-app/icons/react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
@@ -414,6 +414,43 @@ const BoardHeader = ({ presentation }: { presentation?: MenuPresentation }) => {
  */
 export const Toolbar: Story = {
   render: () => <BoardHeader />,
+};
+
+/**
+ * Облик `toolbar-wide` — «⋯» шапки списка чата (кадр CH-10.5.3): то же оформление, что у `toolbar`, но панель 260 снаружи (`box-sizing:border-box`), чтобы «Отметить всё прочитанным ⇧Esc» поместилось в строку.
+ */
+export const ToolbarWide: Story = {
+  render: () => {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <Stage>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button
+            variant="secondary"
+            size="small"
+            iconOnly
+            icon={<MoreIcon />}
+            aria-label="Действия со списком"
+            aria-haspopup="menu"
+            aria-expanded={anchor !== null}
+            onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
+          />
+        </div>
+        <Menu
+          open={anchor !== null}
+          anchor={anchor}
+          variant="toolbar-wide"
+          label="Действия со списком"
+          closeLabel="Закрыть"
+          onClose={() => setAnchor(null)}
+        >
+          <MenuItem keyLabel="⇧Esc" onClick={() => setAnchor(null)}>
+            Отметить всё прочитанным
+          </MenuItem>
+        </Menu>
+      </Stage>
+    );
+  },
 };
 
 /** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */

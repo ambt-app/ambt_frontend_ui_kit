@@ -4,6 +4,7 @@ import {
   MENU_ANCHOR_GAP,
   MENU_POINT_GAP,
   MENU_TOOLBAR_ANCHOR_GAP,
+  MENU_TOOLBAR_WIDE_WIDTH,
   MENU_TOOLBAR_WIDTH,
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
@@ -194,6 +195,65 @@ describe('planMenuPosition', () => {
       });
 
       expect(plan.width).toBe(236);
+    });
+
+    // CH-10.5.3: «⋯» шапки списка чата — 260 снаружи (`box-sizing:border-box`), зазор 6,
+    // правый край по кнопке. Ширина внешняя: поля и рамка (panelInset) её не раздувают.
+    describe('облик toolbar-wide (кадр CH-10.5.3)', () => {
+      it('uses the frame numbers', () => {
+        expect(MENU_TOOLBAR_WIDE_WIDTH).toBe(260);
+      });
+
+      it('puts the right edge on the button, 6px below it, 260px outside', () => {
+        const plan = planMenuPosition({
+          rect: more,
+          fromPoint: false,
+          variant: 'toolbar-wide',
+          viewport,
+          contentHeight: 90,
+        });
+
+        expect(plan.width).toBe(260);
+        expect(plan.left).toBe(1256 - 260);
+        expect(plan.top).toBe(96 + 6);
+        expect(plan.placement).toBe('bottom');
+      });
+
+      it('keeps 260 whatever the panel inset', () => {
+        for (const panelInset of [0, 14, 16]) {
+          expect(
+            planMenuPosition({
+              rect: more,
+              fromPoint: false,
+              variant: 'toolbar-wide',
+              panelInset,
+              viewport,
+              contentHeight: 90,
+            }).width,
+          ).toBe(260);
+        }
+      });
+
+      it('clamps to 8px from the window edge and keeps no gap at a point', () => {
+        const clamped = planMenuPosition({
+          rect: { top: 60, bottom: 96, left: 0, right: 90 },
+          fromPoint: false,
+          variant: 'toolbar-wide',
+          viewport,
+          contentHeight: 90,
+        });
+        const atPoint = planMenuPosition({
+          rect: point(500, 300),
+          fromPoint: true,
+          variant: 'toolbar-wide',
+          viewport,
+          contentHeight: 90,
+        });
+
+        expect(clamped.left).toBe(8);
+        expect(atPoint.top).toBe(300);
+        expect(atPoint.width).toBe(260);
+      });
     });
 
     // Отступ от окна — правило роли, общее для обликов (у :450 прижима нет).

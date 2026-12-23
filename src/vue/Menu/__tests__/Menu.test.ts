@@ -1047,6 +1047,33 @@ describe('Menu (vue)', () => {
       expect(panel.style.top).toBe(`${96 + 6}px`);
     });
 
+    // CH-10.5.3: «⋯» шапки списка чата — 260 снаружи при любых полях и рамке; оформление
+    // то же, что у toolbar.
+    it('stands under the button at 260px outside with variant toolbar-wide', async () => {
+      const surface = document.createElement('style');
+      surface.textContent = `.${popoverClassNames.panel}.${menuClassNames.panel} { padding: 6px; border: 1px solid; }`;
+      document.body.append(surface);
+      mount(Menu, {
+        props: {
+          open: true,
+          anchor: makeMoreButton(),
+          variant: 'toolbar-wide',
+          label: 'Действия со списком',
+        },
+        slots: {
+          default: () => h(MenuItem, { keyLabel: '⇧Esc' }, () => 'Отметить всё прочитанным'),
+        },
+        attachTo: document.body,
+      });
+      await flushPromises();
+      const panel = panelOf() as HTMLElement;
+
+      expect(panel.classList.contains(menuClassNames.panelToolbar)).toBe(true);
+      expect(panel.style.width).toBe('260px');
+      expect(panel.style.left).toBe(`${1256 - 260}px`);
+      expect(panel.style.top).toBe(`${96 + 6}px`);
+    });
+
     // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
     it('draws no title in the panel and names the menu by its label', async () => {
       await mountBoardMore(makeMoreButton());
