@@ -8,7 +8,7 @@ import { keepCaretOnMouseDown } from './interactive';
 /**
  * Упоминание `@[uuid]` (K-29, WK-14): «@Д. Соколова» тоном 12 % --accent.
  * Человека нет — «@Бывший участник» на --s2 (WK-14.5): документ хранит id,
- * имя приходит от потребителя.
+ * имя приходит от потребителя. `person.self` — заливка --accent (CH-8.3.1), ушедшему не ставится.
  *
  * В чтении упоминание открывает карточку человека (ADR-074, решение 2): с
  * `href` у человека — ссылка (модификатор или средняя кнопка — новая вкладка,
@@ -44,6 +44,8 @@ export const MentionView: FC<ReactNodeViewProps> = ({ node, editor }) => {
     richTextClassNames.mention,
     former ? richTextClassNames.mentionFormer : null,
     clickable ? richTextClassNames.mentionLink : null,
+    // Упоминание меня (CH-8.3.1) — заливка и в правке, и в чтении, как в `RichTextView`.
+    !former && person.self === true ? richTextClassNames.mentionSelf : null,
   ]
     .filter(Boolean)
     .join(' ');
