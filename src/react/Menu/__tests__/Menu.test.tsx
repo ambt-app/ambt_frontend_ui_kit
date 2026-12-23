@@ -1136,6 +1136,33 @@ describe('Menu (react)', () => {
         expect(onClose).toHaveBeenCalledWith('outside');
       });
 
+      // Итог тот же и без alignTo в перезамере (следующий рендер вернул бы панель), поэтому смотрим
+      // на каждую запись стиля: панель не встаёт хоть на кадр по краю кнопки.
+      it('keeps the block edge when the panel size changes', async () => {
+        const observer = installResizeObserver();
+        mountAligned();
+        const panel = panelOf() as HTMLElement;
+        const seen: string[] = [];
+        const watcher = new MutationObserver((records) => {
+          for (const record of records) {
+            seen.push(record.oldValue ?? '');
+          }
+          seen.push(panel.getAttribute('style') ?? '');
+        });
+        watcher.observe(panel, {
+          attributes: true,
+          attributeFilter: ['style'],
+          attributeOldValue: true,
+        });
+
+        act(() => observer.notify());
+        await Promise.resolve();
+        watcher.disconnect();
+
+        expect(panel.style.left).toBe('212px');
+        expect(seen.filter((style) => style !== '' && !style.includes('left: 212px'))).toEqual([]);
+      });
+
       it('returns the focus to the button on Escape, not to the block', async () => {
         const user = userEvent.setup();
         const { button } = mountAligned();
