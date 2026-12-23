@@ -20,7 +20,8 @@ export const CHAT_UNREAD_REQUEST_EVENT = 'ambt:chat-unread:request:v1';
  * иначе узнал бы только из сигнала `read`. Хост — владелец карты: он применяет `detail` тем же
  * правилом свежести, что кадр, и сразу публикует карту (`CHAT_UNREAD_EVENT`) — счётчик рейла и значок
  * PWA гаснут без ожидания сигнала, а следующая карта хоста не вернёт жирность погашенной беседе.
- * Слушает только хост; отправляет `reportChatUnread`.
+ * «Сразу публикует» — для загруженной карты; до первой загрузки записи копятся, как кадры `unread`,
+ * и карта уходит с первой загрузкой. Слушает только хост; отправляет `reportChatUnread`.
  */
 export const CHAT_UNREAD_APPLY_EVENT = 'ambt:chat-unread:apply:v1';
 
@@ -75,8 +76,8 @@ export interface ChatUnreadConversation {
    * или отсутствующий — «неизвестно» (старый svc-chat шлюз отдаёт 0, а не пустоту):
    * - версия известна у обеих — `next.atVersion` ≥ `saved.atVersion` **и** `next.lastReadSeq` ≥ `saved.lastReadSeq`;
    * - только у `next` — `next.lastReadSeq` ≥ `saved.lastReadSeq`;
-   * - только у `saved` — `next.lastReadSeq` > `saved.lastReadSeq` строго **или** (`next.atSeq` >
-   *   `saved.atSeq` **и** `next.lastReadSeq` ≥ `saved.lastReadSeq`): запись без версии проигрывает
+   * - только у `saved` — `next.lastReadSeq` > `saved.lastReadSeq` строго **или**, если `atSeq` есть у
+   *   обеих записей, (`next.atSeq` > `saved.atSeq` **и** `next.lastReadSeq` ≥ `saved.lastReadSeq`): запись без версии проигрывает
    *   ничью отметки, иначе устаревшая без поля затёрла бы свежую, но не опережающий `atSeq` —
    *   `last_seq` не убывает, а после отката svc-chat на сборку без `at_version` (версия 0) новое
    *   сообщение иначе не прошло бы ни кадром, ни `GET` (AMBT-678);
@@ -143,6 +144,10 @@ export interface ChatUnreadSnapshot {
    * `performance.now()` меньше `loadStartedAt`: жирность, поставленная позже, — сообщение пришло во
    * время запроса и остаётся. Так гаснет жирность канала, прочитанного на другом устройстве или
    * опустевшего после удаления (сигнала там нет).
+   *
+   * Хост публикует снимок с `loadStartedAt` после КАЖДОЙ полной загрузки, в том числе когда карта не
+   * изменилась: удаление в канале карту не меняет, и без такой публикации снимок не ушёл бы, а
+   * жирность ремоута не снялась бы.
    */
   loadStartedAt?: number;
 }
