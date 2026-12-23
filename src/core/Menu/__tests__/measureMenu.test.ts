@@ -93,6 +93,26 @@ describe('measureMenu', () => {
     expect(measureMenu(moreButton(), panel, { variant: 'toolbar' }).plan.width).toBe(210);
   });
 
+  // CH-10.5.3: у `toolbar-wide` 260 — внешняя ширина, поля и рамка в неё входят (у Бетона
+  // с рамкой 2px тоже 260), и панель мерится по ней.
+  it('measures the wide toolbar panel at 260 outside whatever its padding and border', () => {
+    setViewport(1280, 800);
+    let width = '';
+    const panel = panelOf(() => {
+      width = panel.style.width;
+      return 90;
+    });
+    panel.style.padding = '6px';
+    panel.style.borderWidth = '2px';
+
+    const { plan } = measureMenu(moreButton(), panel, { variant: 'toolbar-wide' });
+
+    expect(width).toBe('260px');
+    expect(plan.width).toBe(260);
+    expect(plan.left).toBe(1256 - 260);
+    expect(plan.top).toBe(96 + 6);
+  });
+
   // У `context` 236 — внешняя ширина (:801, `box-sizing:border-box`).
   it('keeps the context panel 236 whatever its padding', () => {
     setViewport(1280, 800);

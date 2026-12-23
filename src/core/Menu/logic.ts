@@ -56,6 +56,18 @@ export const MENU_ANCHOR_GAP = 4;
 export const MENU_TOOLBAR_WIDTH = 210;
 
 /**
+ * Внешняя ширина панели облика `toolbar-wide` — 260 (кадр CH-10.5.3 «⋯» шапки списка
+ * чата: `box-sizing:border-box;width:260px`). В отличие от `toolbar`, ширина внешняя,
+ * как 236 у `context`: поля и рамка в неё входят и `panelInset` не читается — ширина
+ * совпадает с кадром при любой стилистике.
+ */
+export const MENU_TOOLBAR_WIDE_WIDTH = 260;
+
+/** Облики с общим «тулбарным» оформлением: поверхность --surface, зазор 6, без заголовка в панели. */
+const isToolbarFamily = (variant: MenuVariant): boolean =>
+  variant === 'toolbar' || variant === 'toolbar-wide';
+
+/**
  * Зазор между кнопкой и панелью облика `toolbar` — 6 (прототип :450 и :440,
  * `top:calc(100% + 6px)`).
  */
@@ -90,15 +102,19 @@ export const resolveMenuPresentation: (
  *
  * `panelInset` — поля и рамка панели по горизонтали. Нужны только облику
  * `toolbar`: его 210 — ширина содержимого (`MENU_TOOLBAR_WIDTH`), а 236 у
- * `context` — уже внешняя.
+ * `context` и 260 у `toolbar-wide` — уже внешние.
  */
 export const resolveMenuGeometry = (
   variant: MenuVariant = 'context',
   panelInset = 0,
-): { width: number; anchorGap: number } =>
-  variant === 'toolbar'
+): { width: number; anchorGap: number } => {
+  if (variant === 'toolbar-wide') {
+    return { width: MENU_TOOLBAR_WIDE_WIDTH, anchorGap: MENU_TOOLBAR_ANCHOR_GAP };
+  }
+  return variant === 'toolbar'
     ? { width: MENU_TOOLBAR_WIDTH + panelInset, anchorGap: MENU_TOOLBAR_ANCHOR_GAP }
     : { width: MENU_WIDTH, anchorGap: MENU_ANCHOR_GAP };
+};
 
 export const resolveMenuView = ({
   presentation,
@@ -121,7 +137,7 @@ export const resolveMenuView = ({
     panelClassName: [
       popoverClassNames.panel,
       menuClassNames.panel,
-      variant === 'toolbar' ? menuClassNames.panelToolbar : undefined,
+      isToolbarFamily(variant) ? menuClassNames.panelToolbar : undefined,
       className,
     ]
       .filter(Boolean)

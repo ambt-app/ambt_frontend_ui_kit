@@ -1,4 +1,4 @@
-import { CheckIcon } from '@ambt-app/icons/vue';
+import { CheckIcon, MoreIcon } from '@ambt-app/icons/vue';
 import type { Meta, StoryObj } from 'storybook-vue3-rsbuild';
 import { computed, defineComponent, type PropType, ref } from 'vue';
 import Button from '../Button';
@@ -383,6 +383,53 @@ export const Toolbar: Story = {
   render: () => ({
     components: { BoardHeader },
     template: '<BoardHeader />',
+  }),
+};
+
+const ReadAllHeader = defineComponent({
+  components: { Button, Menu, MenuItem, MoreIcon },
+  setup() {
+    const anchor = ref<HTMLElement | null>(null);
+    const toggle = (event: MouseEvent) => {
+      const target = event.currentTarget as HTMLElement;
+      anchor.value = anchor.value ? null : target;
+    };
+    return { anchor, toggle };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <div style="display: flex; justify-content: flex-end">
+        <Button
+          variant="secondary"
+          size="small"
+          icon-only
+          aria-label="Действия со списком"
+          aria-haspopup="menu"
+          :aria-expanded="anchor !== null"
+          @click="toggle"
+        ><template #icon><MoreIcon /></template></Button>
+      </div>
+      <Menu
+        :open="anchor !== null"
+        :anchor="anchor"
+        variant="toolbar-wide"
+        label="Действия со списком"
+        close-label="Закрыть"
+        @close="anchor = null"
+      >
+        <MenuItem key-label="⇧Esc" @click="anchor = null">Отметить всё прочитанным</MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/**
+ * Облик `toolbar-wide` — «⋯» шапки списка чата (кадр CH-10.5.3): то же оформление, что у `toolbar`, но панель 260 снаружи (`box-sizing:border-box`), чтобы «Отметить всё прочитанным ⇧Esc» поместилось в строку.
+ */
+export const ToolbarWide: Story = {
+  render: () => ({
+    components: { ReadAllHeader },
+    template: '<ReadAllHeader />',
   }),
 };
 
