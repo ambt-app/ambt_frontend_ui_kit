@@ -112,8 +112,9 @@ React (и наоборот).
   (`ambt:chat-unread:v1`, `detail` — `ChatUnreadSnapshot`: полная карта и `total`), `CHAT_UNREAD_REQUEST_EVENT`
   (`ambt:chat-unread:request:v1`, ремоут просит карту при монтировании — он стартует позже хоста), хелперы
   `notifyChatUnread` (хост) и `requestChatUnread` (ремоут), `LIVE_CHAT_UNREAD` и `LiveChatUnreadSignal` — кадр хаба
-  `unread`, который хост применяет к карте и ремоутам не отдаёт. `change` кадра — строка: незнакомый повод (`notify`,
-  ADR-106) хост применяет как обычное состояние бесед. Свежесть записи — по `atVersion` и `lastReadSeq` (правило и случаи
+  `unread`, который хост применяет к карте и ремоутам не отдаёт. `change` кадра — строка: известные поводы `mention`, `dm_message`,
+  `thread_message` (ответ в треде для подписчиков, svc-chat AMBT-681), `read`, `read_all`; незнакомый повод (`notify`,
+  ADR-106, `dm_message_deleted`) хост применяет как обычное состояние бесед. Свежесть записи — по `atVersion` и `lastReadSeq` (правило и случаи
   без поля — в «после 1.59.0») — и для кадра, и для ответов `GET /unread`, `PUT …/read`, `POST /read-all`. Ремоут подписывается
   на `CHAT_UNREAD_EVENT` до `requestChatUnread()`: хост отвечает синхронно. Беседы, пришедшие из сигналов `read` и
   `read_all` и из ответов `PUT …/read` и `POST /read-all`, хост держит в карте вместе с `unread: false` и не выбрасывает:

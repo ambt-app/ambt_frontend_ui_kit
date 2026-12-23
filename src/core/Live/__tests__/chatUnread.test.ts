@@ -162,6 +162,31 @@ describe('chat unread contract', () => {
     expect(frame.change).toBe('notify');
   });
 
+  // svc-chat (AMBT-681): ответ в треде — сигнал подписчикам треда; запись — тред, как у read.
+  it('carries a thread_message frame with the state of the thread', () => {
+    const frame: LiveChatUnreadSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_UNREAD,
+      change: 'thread_message',
+      conversations: [
+        {
+          id: 't-1',
+          kind: 'thread',
+          parentChannelId: 'c-1',
+          lastReadSeq: 3,
+          unread: true,
+          mentions: 0,
+          dmUnread: 0,
+          atSeq: 9,
+          atVersion: 11,
+        },
+      ],
+    };
+
+    expect(frame.change).toBe('thread_message');
+    expect(frame.conversations[0]?.kind).toBe('thread');
+  });
+
   it('answers the request synchronously: the remote must subscribe before asking', () => {
     const snapshot: ChatUnreadSnapshot = { conversations: [], total: 0 };
     const answer = () => notifyChatUnread(snapshot);

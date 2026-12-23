@@ -77,12 +77,20 @@ export interface ChatUnreadConversation {
 }
 
 /**
- * Повод кадра: адресату упомянули (`mention`), пришло сообщение в ЛС (`dm_message`), прочитано одно
- * (`read`) или всё (`read_all`). Это строка, а не закрытый перечень (proto
- * `LiveUnreadSignal.change`): новый повод (`notify` — ADR-106) не ждёт выката потребителей.
+ * Повод кадра: адресату упомянули (`mention`), пришло сообщение в ЛС (`dm_message`), пришёл ответ в
+ * треде, на который человек подписан (`thread_message`, svc-chat, AMBT-681), прочитано одно (`read`)
+ * или всё (`read_all`). Это строка, а не закрытый перечень (proto `LiveUnreadSignal.change`): новый
+ * повод (`notify` — ADR-106; `dm_message_deleted` — удаление сообщения в ЛС, AMBT-677) не ждёт
+ * выката потребителей — хост применяет `conversations` как обычное состояние бесед.
  * `(string & {})` оставляет подсказки редактора для известных значений и принимает прочие.
  */
-export type LiveChatUnreadChange = 'mention' | 'dm_message' | 'read' | 'read_all' | (string & {});
+export type LiveChatUnreadChange =
+  | 'mention'
+  | 'dm_message'
+  | 'thread_message'
+  | 'read'
+  | 'read_all'
+  | (string & {});
 
 /**
  * Кадр чата `unread` от хаба (ADR-105, решение 7): доходит только соединениям самого человека в
