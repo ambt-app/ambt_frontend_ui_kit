@@ -1,6 +1,8 @@
 export {
+  CHAT_UNREAD_APPLY_EVENT,
   CHAT_UNREAD_EVENT,
   CHAT_UNREAD_REQUEST_EVENT,
+  type ChatUnreadApply,
   type ChatUnreadConversation,
   type ChatUnreadKind,
   type ChatUnreadSnapshot,
@@ -36,5 +38,6 @@ export {
 } from './model/events';
 export { notifyChatUnread } from './utils/notifyChatUnread';
 export { notifyLive } from './utils/notifyLive';
+export { reportChatUnread } from './utils/reportChatUnread';
 export { requestChatUnread } from './utils/requestChatUnread';
 export { sendLive } from './utils/sendLive';
