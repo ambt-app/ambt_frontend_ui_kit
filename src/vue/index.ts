@@ -173,6 +173,7 @@ export { default as Input } from './Input';
 export type { KeyChipProps, KeyChipSize, KeyChipVariant } from './KeyChip';
 export { default as KeyChip } from './KeyChip';
 export type {
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   MenuGroupProps,

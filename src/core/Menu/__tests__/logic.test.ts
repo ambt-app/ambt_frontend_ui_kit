@@ -133,8 +133,11 @@ describe('Menu core', () => {
       });
 
       expect(view.panelClassName).toBe(
-        `${popoverClassNames.panel} ${menuClassNames.panel} ${menuClassNames.panelToolbar}`,
+        `${popoverClassNames.panel} ${menuClassNames.panel} ${menuClassNames.panelToolbar} ${menuClassNames.panelToolbarWide}`,
       );
+      expect(
+        resolveMenuView({ presentation: 'panel', variant: 'toolbar' }).panelClassName,
+      ).not.toContain(menuClassNames.panelToolbarWide);
       expect(view.showTitle).toBe(false);
       expect(view.showHeader).toBe(false);
       expect(

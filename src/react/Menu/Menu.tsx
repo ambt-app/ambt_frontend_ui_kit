@@ -112,6 +112,7 @@ export const Menu: FC<MenuProps> = ({
   sheetHeader,
   presentation = 'auto',
   variant = 'context',
+  align = 'end',
   closeLabel = 'Close',
   expandLabel = 'Expand',
   collapseLabel = 'Collapse',
@@ -167,6 +168,8 @@ export const Menu: FC<MenuProps> = ({
   sheetRef.current = view.isSheet;
   const variantRef = useRef(variant);
   variantRef.current = variant;
+  const alignRef = useRef(align);
+  alignRef.current = align;
   /** Сторона и верх первого плана открытия — перемеры содержимого их держат. */
   const pinRef = useRef<MenuPlanPin | null>(null);
   /** Последний прямоугольник якоря — план не уводит панель в угол, когда якорь сняли. */
@@ -222,6 +225,7 @@ export const Menu: FC<MenuProps> = ({
       pin: pinRef.current,
       rectMemory: rectMemoryRef.current,
       variant,
+      align,
     });
     pinRef.current = pin;
     rectMemoryRef.current = rectMemory;
@@ -255,6 +259,7 @@ export const Menu: FC<MenuProps> = ({
         pin: fresh ? null : pinRef.current,
         rectMemory: rectMemoryRef.current,
         variant: variantRef.current,
+        align: alignRef.current,
       });
       pinRef.current = measured.pin;
       rectMemoryRef.current = measured.rectMemory;

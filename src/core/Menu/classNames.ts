@@ -8,6 +8,8 @@ export const menuClassNames = {
   panel: 'ambt-menu',
   /** Облик `toolbar`: «Ещё ▾» и фильтр в шапке доски (прототип :450, :440). */
   panelToolbar: 'ambt-menu--toolbar',
+  /** Облик `toolbar-wide` (кадр CH-10.5.3): поверх `toolbar` возвращает фон --sfDD с размытием. */
+  panelToolbarWide: 'ambt-menu--toolbar-wide',
   header: 'ambt-menu__header',
   back: 'ambt-menu__back',
   title: 'ambt-menu__title',

@@ -1074,6 +1074,32 @@ describe('Menu (vue)', () => {
       expect(panel.style.top).toBe(`${96 + 6}px`);
     });
 
+    // AMBT-686: align: 'start' — левый край панели по левому краю якоря (кадр CH-10.5.3).
+    it('puts the left edge on the anchor with align start and keeps the right one by default', async () => {
+      const header = document.createElement('div');
+      header.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+      document.body.append(header);
+      const slots = { default: () => h(MenuItem, () => 'Один') };
+      const first = mount(Menu, {
+        props: { open: true, anchor: header, variant: 'toolbar-wide', align: 'start', label: 'A' },
+        slots,
+        attachTo: document.body,
+      });
+      await flushPromises();
+
+      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+      first.unmount();
+
+      mount(Menu, {
+        props: { open: true, anchor: header, variant: 'toolbar-wide', label: 'A' },
+        slots,
+        attachTo: document.body,
+      });
+      await flushPromises();
+      expect((panelOf() as HTMLElement).style.left).toBe(`${600 - 260}px`);
+    });
+
     // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
     it('draws no title in the panel and names the menu by its label', async () => {
       await mountBoardMore(makeMoreButton());

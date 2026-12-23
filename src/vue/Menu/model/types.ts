@@ -1,4 +1,5 @@
 import type {
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   CheckRole as MenuItemCheckRole,
@@ -9,6 +10,7 @@ import type {
 } from '../../../core';
 
 export type {
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   MenuItemCheckRole,
@@ -61,10 +63,12 @@ export interface MenuProps {
    * Облик панели. `context` (по умолчанию) — меню объекта у «⋯» и в точке:
    * 236, --sfDD, заголовок в шапке (прототип :801). `toolbar` — меню кнопки в
    * шапке экрана, «Ещё ▾» и фильтр исполнителя: 210 содержимого (224 снаружи),
-   * --surface, зазор 6, без заголовка в панели (:450, :440). `toolbar-wide` — тот же облик с панелью 260 снаружи (`box-sizing:border-box`, кадр CH-10.5.3): для пункта с подсказкой клавиши, который не помещается в 224. Лист снизу у
+   * --surface, зазор 6, без заголовка в панели (:450, :440). `toolbar-wide` — тот же облик с панелью 260 снаружи (`box-sizing:border-box`, кадр CH-10.5.3) и фоном --sfDD с размытием, как в кадре: для пункта с подсказкой клавиши, который не помещается в 224. Лист снизу у
    * обликов общий. Имя и значения как в React-адаптере.
    */
   variant?: MenuVariant;
+  /** Край якоря, на котором стоит панель: `end` (по умолчанию) или `start`. Как в React-адаптере. */
+  align?: MenuAlign;
   /** Подпись затемнения листа: оно — кнопка «закрыть». */
   closeLabel?: string;
   /**

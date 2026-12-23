@@ -256,6 +256,66 @@ describe('planMenuPosition', () => {
       });
     });
 
+    // AMBT-686: align 'start' — левый край панели по левому краю якоря (кадр CH-10.5.3: «⋯» шапки
+    // списка стоит у левого края списка и растёт вправо, а не уходит влево на рейл).
+    describe('выравнивание align (AMBT-686)', () => {
+      const header = { top: 60, bottom: 96, left: 212, right: 600 };
+
+      it('puts the right edge on the anchor by default and with align end', () => {
+        const input = {
+          rect: more,
+          fromPoint: false,
+          variant: 'toolbar-wide' as const,
+          viewport,
+          contentHeight: 90,
+        };
+
+        expect(planMenuPosition(input).left).toBe(1256 - 260);
+        expect(planMenuPosition({ ...input, align: 'end' }).left).toBe(1256 - 260);
+      });
+
+      it('puts the left edge on the anchor with align start and keeps width and gap', () => {
+        const plan = planMenuPosition({
+          rect: header,
+          fromPoint: false,
+          variant: 'toolbar-wide',
+          align: 'start',
+          viewport,
+          contentHeight: 90,
+        });
+
+        expect(plan.left).toBe(212);
+        expect(plan.width).toBe(260);
+        expect(plan.top).toBe(96 + 6);
+      });
+
+      it('still clamps a start-aligned panel to 8px from the right window edge', () => {
+        const plan = planMenuPosition({
+          rect: more,
+          fromPoint: false,
+          variant: 'toolbar-wide',
+          align: 'start',
+          viewport,
+          contentHeight: 90,
+        });
+
+        expect(plan.left).toBe(1280 - 8 - 260);
+      });
+
+      it('ignores align at a point: the left edge is always at x', () => {
+        const input = {
+          rect: point(500, 300),
+          fromPoint: true,
+          variant: 'toolbar-wide' as const,
+          viewport,
+          contentHeight: 90,
+        };
+
+        expect(planMenuPosition({ ...input, align: 'end' }).left).toBe(500);
+        expect(planMenuPosition({ ...input, align: 'start' }).left).toBe(500);
+      });
+    });
+
     // Отступ от окна — правило роли, общее для обликов (у :450 прижима нет).
     it('clamps to 8px from the window edge like the context panel', () => {
       const plan = planMenuPosition({

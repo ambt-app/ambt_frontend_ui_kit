@@ -98,6 +98,7 @@ const props = withDefaults(defineProps<MenuProps>(), {
   note: undefined,
   presentation: 'auto',
   variant: 'context',
+  align: 'end',
   closeLabel: 'Close',
   expandLabel: 'Expand',
   collapseLabel: 'Collapse',
@@ -210,6 +211,7 @@ const measure = (fresh = false): void => {
     pin: fresh ? null : pin,
     rectMemory,
     variant: props.variant,
+    align: props.align,
   });
   pin = measured.pin;
   rectMemory = measured.rectMemory;

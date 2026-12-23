@@ -14,6 +14,7 @@ import { MENU_BACK_ATTRIBUTE, menuClassNames } from './classNames';
 import type {
   ContextMenuEventLike,
   ContextMenuInput,
+  MenuAlign,
   MenuAnchor,
   MenuGroupView,
   MenuGroupViewInput,
@@ -138,6 +139,7 @@ export const resolveMenuView = ({
       popoverClassNames.panel,
       menuClassNames.panel,
       isToolbarFamily(variant) ? menuClassNames.panelToolbar : undefined,
+      variant === 'toolbar-wide' ? menuClassNames.panelToolbarWide : undefined,
       className,
     ]
       .filter(Boolean)
@@ -261,6 +263,8 @@ export interface MenuPlanInput {
   fromPoint: boolean;
   /** Облик: ширина и зазор от якоря (`resolveMenuGeometry`). По умолчанию `context`. */
   variant?: MenuVariant;
+  /** Край якоря, на котором стоит панель (`MenuAlign`). От точки не действует. По умолчанию `end`. */
+  align?: MenuAlign;
   /**
    * Поля и рамка панели по горизонтали, ЗАМЕРЕННЫЕ (`measureMenu`). Облик
    * `toolbar` прибавляет их к ширине содержимого 210; `context` их не читает.
@@ -307,7 +311,7 @@ export const pinMenuPlan = (
  *
  * - от якоря: правый край панели по правому краю якоря, зазор 4 (прототип
  *   :2207–2208); у облика `toolbar` — зазор 6 и ширина 210 плюс `panelInset`
- *   (:450, `right:0`);
+ *   (:450, `right:0`); с `align: 'start'` — левый край по левому краю якоря;
  * - от точки: левый край в `x`, верх в `y`, зазор 0 (:2216–2217).
  *
  * В обоих случаях отступ от окна 8 и переворот «вверх, как только не влезает
@@ -327,6 +331,7 @@ export const planMenuPosition = ({
   rect,
   fromPoint,
   variant = 'context',
+  align = 'end',
   panelInset = 0,
   viewport,
   contentHeight,
@@ -340,7 +345,7 @@ export const planMenuPosition = ({
     contentHeight,
     gap: fromPoint ? MENU_POINT_GAP : geometry.anchorGap,
     margin: MENU_VIEWPORT_MARGIN,
-    align: fromPoint ? 'start' : 'end',
+    align: fromPoint ? 'start' : align,
     flip: 'overflow',
   });
   if (pin === null) {

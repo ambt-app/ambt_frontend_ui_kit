@@ -2,6 +2,7 @@ export { Menu } from './Menu';
 export { MenuGroup } from './MenuGroup';
 export { MenuItem } from './MenuItem';
 export type {
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   MenuGroupProps,

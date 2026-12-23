@@ -113,6 +113,21 @@ describe('measureMenu', () => {
     expect(plan.top).toBe(96 + 6);
   });
 
+  // AMBT-686: align доходит до плана и в замере.
+  it('passes align to the plan', () => {
+    setViewport(1280, 800);
+    const anchor = document.createElement('button');
+    anchor.getBoundingClientRect = () =>
+      ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+    document.body.append(anchor);
+    const panel = panelOf(() => 90);
+
+    expect(measureMenu(anchor, panel, { variant: 'toolbar-wide' }).plan.left).toBe(600 - 260);
+    expect(measureMenu(anchor, panel, { variant: 'toolbar-wide', align: 'start' }).plan.left).toBe(
+      212,
+    );
+  });
+
   // У `context` 236 — внешняя ширина (:801, `box-sizing:border-box`).
   it('keeps the context panel 236 whatever its padding', () => {
     setViewport(1280, 800);
