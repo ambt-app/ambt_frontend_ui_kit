@@ -542,6 +542,52 @@ describe('planMenuPosition', () => {
       expect(readMenuAnchorRect(button).top).toBe(0);
     });
 
+    // AMBT-686: alignTo — левый и правый край у блока, верх и низ остаются у якоря.
+    describe('alignTo', () => {
+      const makeBlock = (left: number, right: number): HTMLDivElement => {
+        const block = document.createElement('div');
+        block.getBoundingClientRect = () =>
+          (block.isConnected
+            ? { top: 10, bottom: 300, left, right, width: right - left, height: 290 }
+            : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect;
+        document.body.append(block);
+        return block;
+      };
+
+      it('takes the horizontal edges from the block and the vertical ones from the anchor', () => {
+        const button = makeButton(100, 422);
+
+        expect(readMenuAnchorRect(button, null, makeBlock(212, 600))).toStrictEqual({
+          top: 100,
+          bottom: 122,
+          left: 212,
+          right: 600,
+        });
+      });
+
+      it('reads the anchor alone without the block or with a detached one', () => {
+        const button = makeButton(100, 422);
+        const block = makeBlock(212, 600);
+        block.remove();
+
+        expect(readMenuAnchorRect(button, null, null)).toStrictEqual(dots(100, 422));
+        expect(readMenuAnchorRect(button, null, block)).toStrictEqual(dots(100, 422));
+      });
+
+      it('ignores the block at a point and remembers the rect with the block edges', () => {
+        const block = makeBlock(212, 600);
+
+        expect(readMenuAnchorRect({ x: 5, y: 7 }, null, block)).toStrictEqual({
+          top: 7,
+          bottom: 7,
+          left: 5,
+          right: 5,
+        });
+        const button = makeButton(100, 422);
+        expect(rememberMenuAnchorRect(button, null, block).rect.left).toBe(212);
+      });
+    });
+
     it('reads a connected anchor afresh', () => {
       const button = makeButton(100, 422);
 

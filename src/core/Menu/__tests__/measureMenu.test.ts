@@ -128,6 +128,30 @@ describe('measureMenu', () => {
     );
   });
 
+  // AMBT-686: alignTo доходит до замера — панель стоит по краю блока, а не кнопки.
+  it('puts the panel on the edge of alignTo, not of the anchor', () => {
+    setViewport(1280, 800);
+    const button = document.createElement('button');
+    button.getBoundingClientRect = () =>
+      ({ top: 60, bottom: 96, left: 560, right: 600, width: 40, height: 36 }) as DOMRect;
+    const block = document.createElement('div');
+    block.getBoundingClientRect = () =>
+      ({ top: 40, bottom: 120, left: 212, right: 612, width: 400, height: 80 }) as DOMRect;
+    document.body.append(block, button);
+    const panel = panelOf(() => 90);
+
+    const start = measureMenu(button, panel, {
+      variant: 'toolbar-wide',
+      align: 'start',
+      alignTo: block,
+    }).plan;
+    const end = measureMenu(button, panel, { variant: 'toolbar-wide', alignTo: block }).plan;
+
+    expect(start.left).toBe(212);
+    expect(start.top).toBe(96 + 6);
+    expect(end.left).toBe(612 - 260);
+  });
+
   // У `context` 236 — внешняя ширина (:801, `box-sizing:border-box`).
   it('keeps the context panel 236 whatever its padding', () => {
     setViewport(1280, 800);

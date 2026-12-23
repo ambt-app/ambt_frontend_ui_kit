@@ -26,6 +26,11 @@ export interface MenuMeasureOptions {
   variant?: MenuVariant;
   /** Край якоря, на котором стоит панель (`MenuAlign`). По умолчанию `end`. */
   align?: MenuAlign;
+  /**
+   * Блок, по левому и правому краю которого считается положение вместо краёв якоря (AMBT-686).
+   * Верх, низ и «внутри» остаются за якорем.
+   */
+  alignTo?: HTMLElement | null;
 }
 
 /** Ширина стороны рамки: без стиля рамки её нет. */
@@ -69,7 +74,13 @@ export interface MenuMeasurement {
 export const measureMenu = (
   anchor: MenuAnchor,
   panel: HTMLElement,
-  { pin = null, rectMemory = null, variant = 'context', align = 'end' }: MenuMeasureOptions = {},
+  {
+    pin = null,
+    rectMemory = null,
+    variant = 'context',
+    align = 'end',
+    alignTo = null,
+  }: MenuMeasureOptions = {},
 ): MenuMeasurement => {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   // Поля и рамку читает только `toolbar`: у `context` ширина 236 уже внешняя.
@@ -79,7 +90,7 @@ export const measureMenu = (
     viewport.width,
     MENU_VIEWPORT_MARGIN,
   );
-  const remembered = rememberMenuAnchorRect(anchor, rectMemory);
+  const remembered = rememberMenuAnchorRect(anchor, rectMemory, alignTo);
   const kept = pin !== null && isSameMenuAnchor(pin.source, anchor) ? pin : null;
   const plan = planMenuPosition({
     rect: remembered.rect,

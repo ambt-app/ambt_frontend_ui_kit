@@ -1089,6 +1089,63 @@ describe('Menu (react)', () => {
       });
     });
 
+    // AMBT-686: alignTo — позиция по краям блока, а «внутри» и фокус остаются за кнопкой.
+    describe('alignTo', () => {
+      const mountAligned = () => {
+        const block = document.createElement('div');
+        block.getBoundingClientRect = () =>
+          ({ top: 40, bottom: 120, left: 212, right: 600, width: 388, height: 80 }) as DOMRect;
+        const button = document.createElement('button');
+        button.getBoundingClientRect = () =>
+          ({ top: 60, bottom: 96, left: 560, right: 590, width: 30, height: 36 }) as DOMRect;
+        block.append(button);
+        const sibling = document.createElement('button');
+        block.append(sibling);
+        document.body.append(block);
+        const onClose = vi.fn();
+        render(
+          <Menu
+            open
+            anchor={button}
+            alignTo={block}
+            variant="toolbar-wide"
+            align="start"
+            label="A"
+            onClose={onClose}
+          >
+            <MenuItem>Один</MenuItem>
+          </Menu>,
+        );
+        return { block, button, sibling, onClose };
+      };
+
+      it('stands on the left edge of the block under the button', () => {
+        mountAligned();
+
+        expect((panelOf() as HTMLElement).style.left).toBe('212px');
+        expect((panelOf() as HTMLElement).style.top).toBe(`${96 + 6}px`);
+      });
+
+      it('closes on a press on the block around the anchor, but not on the anchor', () => {
+        const { button, sibling, onClose } = mountAligned();
+
+        fireEvent.mouseDown(button);
+        expect(onClose).not.toHaveBeenCalled();
+
+        fireEvent.mouseDown(sibling);
+        expect(onClose).toHaveBeenCalledWith('outside');
+      });
+
+      it('returns the focus to the button on Escape, not to the block', async () => {
+        const user = userEvent.setup();
+        const { button } = mountAligned();
+
+        await user.keyboard('{Escape}');
+
+        expect(button).toHaveFocus();
+      });
+    });
+
     // 375: лист снизу выравнивания не имеет — align на него не действует.
     it('does not move the sheet with align start', () => {
       const header = document.createElement('div');
