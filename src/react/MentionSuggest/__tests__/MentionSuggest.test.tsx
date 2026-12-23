@@ -918,3 +918,193 @@ describe('MentionSuggest (react) — pages', () => {
     expect(status).toHaveClass(mentionSuggestClassNames.statusHidden);
   });
 });
+
+/**
+ * Группы подсказки «@» (AMBT-695, K7b; CH-8.1): люди, отделы, @канал. Заголовки, вид строки отдела и
+ * @канал, строка клавиш и пустая выдача с пояснением.
+ */
+describe('MentionSuggest (react) — departments and @channel', () => {
+  const MIXED: MentionOption[] = [
+    PEOPLE[0] as MentionOption,
+    PEOPLE[1] as MentionOption,
+    { value: 'd-be', label: '@Бэкенд', kind: 'department', hint: 'увидят 5 из 6' },
+    {
+      value: 'd-an',
+      label: '@Аналитика',
+      kind: 'department',
+      hint: 'Уведомляются те, кто уже открывал чат',
+    },
+    { value: 'all', label: '@канал', kind: 'channel', hint: 'уведомит 11 человек' },
+  ];
+  const GROUPS = { person: 'Люди', department: 'Отделы', channel: 'Все' };
+
+  it('shows the group captions and names each group for a screen reader', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+
+    expect(screen.getByRole('group', { name: 'Люди' })).toContainElement(
+      screen.getByRole('option', { name: /Д\. Соколова/ }),
+    );
+    expect(screen.getByRole('group', { name: 'Отделы' })).toContainElement(
+      screen.getByRole('option', { name: /@Бэкенд/ }),
+    );
+    expect(screen.getByRole('group', { name: 'Все' })).toContainElement(
+      screen.getByRole('option', { name: /@канал/ }),
+    );
+    // Заголовок — не пункт: выбирается пять строк, а не восемь.
+    expect(screen.getAllByRole('option')).toHaveLength(5);
+  });
+
+  it('keeps the list flat without groups: no captions, no group wrappers', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} />);
+    await typeMention(user);
+
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(document.querySelector(`.${mentionSuggestClassNames.group}`)).toBeNull();
+    expect(screen.getAllByRole('option')).toHaveLength(5);
+  });
+
+  it('drops the caption of a kind without a label and keeps its rows', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} groups={{ department: 'Отделы' }} />);
+    await typeMention(user);
+
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getAllByRole('option')).toHaveLength(5);
+  });
+
+  // CH-8.1.1: у отдела и @канал — плашка со значком вместо лица и пояснение обычным шрифтом.
+  it('draws a department and @channel with a plate and a plain description, not a face', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+
+    const [person, , department, , channel] = screen.getAllByRole('option');
+    expect(person?.querySelector(`.${avatarClassNames.size26}`)).not.toBeNull();
+    expect(person?.querySelector(`.${mentionSuggestClassNames.plate}`)).toBeNull();
+    for (const row of [department, channel]) {
+      expect(row?.querySelector(`.${avatarClassNames.size26}`)).toBeNull();
+      expect(row?.querySelector(`.${mentionSuggestClassNames.plate} svg`)).not.toBeNull();
+    }
+    expect(department?.querySelector(`.${mentionSuggestClassNames.description}`)).toHaveTextContent(
+      'увидят 5 из 6',
+    );
+    expect(channel?.querySelector(`.${mentionSuggestClassNames.hint}`)).toBeNull();
+    expect(channel).toHaveAccessibleName(expect.stringContaining('уведомит 11 человек'));
+  });
+
+  it('hands the chosen option over with its kind', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Composer options={MIXED} groups={GROUPS} onSelect={onSelect} />);
+    await typeMention(user);
+
+    await user.click(screen.getByRole('option', { name: /@Бэкенд/ }));
+    expect(onSelect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ value: 'd-be', kind: 'department' }),
+    );
+  });
+
+  // Выбор стрелками идёт по строкам всех групп: заголовок в круг не входит.
+  it('walks the arrows through the rows of every group', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('option', { name: /@Бэкенд/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+    expect(screen.getByRole('option', { name: /@канал/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  // CH-8.1.1, 8.1.5: клавиши — подпись панели от 768; на листе клавиатуры нет.
+  it('shows the keys line under the list of the panel only', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Composer
+        options={MIXED}
+        presentation="panel"
+        keysHint="↑↓ выбрать · ↵ вставить · Esc закрыть"
+      />,
+    );
+    await typeMention(user);
+    const keys = screen.getByText('↑↓ выбрать · ↵ вставить · Esc закрыть');
+    expect(keys).toHaveClass(mentionSuggestClassNames.keys);
+    expect(keys).toHaveAttribute('aria-hidden', 'true');
+    expect(keys.previousElementSibling?.getAttribute('role')).toBe('status');
+    unmount();
+    cleanup();
+
+    render(
+      <Composer
+        options={MIXED}
+        presentation="sheet"
+        keysHint="↑↓ выбрать · ↵ вставить · Esc закрыть"
+      />,
+    );
+    await typeMention(userEvent.setup());
+    expect(screen.queryByText('↑↓ выбрать · ↵ вставить · Esc закрыть')).toBeNull();
+  });
+
+  // Под списком строка клавиш: прокручивается список, а не вся панель — строка остаётся на виду.
+  it('scrolls the list, not the panel, while the keys line is under it', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} keysHint="↑↓ выбрать" />);
+    await typeMention(user);
+
+    expect(screen.getByRole('listbox')).toHaveClass(mentionSuggestClassNames.listScroll);
+    cleanup();
+
+    render(<Composer options={MIXED} />);
+    await typeMention(userEvent.setup());
+    expect(screen.getByRole('listbox')).not.toHaveClass(mentionSuggestClassNames.listScroll);
+  });
+
+  it('has no keys line without a hint, and none over an empty list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Composer options={MIXED} />);
+    await typeMention(user);
+    expect(document.querySelector(`.${mentionSuggestClassNames.keys}`)).toBeNull();
+
+    rerender(<Composer options={[]} keysHint="↑↓ выбрать" />);
+    expect(document.querySelector(`.${mentionSuggestClassNames.keys}`)).toBeNull();
+  });
+
+  // CH-8.1.3: «Никого не нашли» с пояснением — заголовок и строка под ним, одним живым регионом.
+  it('adds the description under the empty line, inside the live region', async () => {
+    const user = userEvent.setup();
+    render(
+      <Composer
+        options={[]}
+        emptyText="Никого не нашли"
+        emptyDescription="Подсказываются только те, кто видит канал."
+      />,
+    );
+    await typeMention(user);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveClass(
+      mentionSuggestClassNames.status,
+      mentionSuggestClassNames.statusRich,
+    );
+    expect(status.querySelector(`.${mentionSuggestClassNames.statusTitle}`)).toHaveTextContent(
+      'Никого не нашли',
+    );
+    expect(status).toHaveTextContent('Подсказываются только те, кто видит канал.');
+  });
+
+  it('keeps the empty line single without a description', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={[]} emptyText="Никого не нашли" />);
+    await typeMention(user);
+
+    const status = await screen.findByRole('status');
+    expect(status).not.toHaveClass(mentionSuggestClassNames.statusRich);
+    expect(status.querySelector(`.${mentionSuggestClassNames.statusTitle}`)).toBeNull();
+  });
+});

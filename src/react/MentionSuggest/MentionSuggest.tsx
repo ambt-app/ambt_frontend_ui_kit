@@ -1,7 +1,8 @@
-import { PageIcon } from '@ambt-app/icons/react';
+import { ChatIcon, OrganizationIcon, PageIcon } from '@ambt-app/icons/react';
 import {
   type FC,
   type MouseEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -12,6 +13,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  groupMentionOptions,
+  MENTION_GROUPED_VISIBLE_OPTIONS,
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   type MentionFieldRect,
@@ -37,7 +40,7 @@ import {
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
-import type { MentionSuggestProps, MentionVirtualAnchor } from './model/types';
+import type { MentionOption, MentionSuggestProps, MentionVirtualAnchor } from './model/types';
 
 const samePlan = (a: MentionPlan | null, b: MentionPlan): boolean =>
   a !== null &&
@@ -86,6 +89,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   status = 'ready',
   label = 'Mention',
   emptyText = 'No matches',
+  emptyDescription,
+  groups,
+  keysHint,
   errorText = 'Could not load the list',
   loadingText = 'Loading…',
   presentation = 'auto',
@@ -113,6 +119,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     presentation: resolved,
     status,
     count: options.length,
+    hasKeys: Boolean(keysHint),
     docked: dock !== null,
     className,
   });
@@ -125,6 +132,10 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const [listLimit, setListLimit] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const withNote = view.showList && Boolean(note);
+  /** Под списком сноска или строка клавиш: прокручивается список, а не вся панель. */
+  const withFooter = withNote || view.showKeys;
+  /** Сколько пунктов видно без прокрутки: с группами — кадр CH-8.1.1 целиком. */
+  const visibleOptions = groups === undefined ? undefined : MENTION_GROUPED_VISIBLE_OPTIONS;
   /** Ширина панели по содержимому — прижим у правого края окна. */
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
 
@@ -305,10 +316,14 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     // потолка, сжимается внутри его высоты (ревью #113, #126). Предел панели по
     // месту (план) сжимает всё целиком.
     const rowsLimited = shown && dock === null;
-    setLimit(rowsLimited && !withNote ? measureMentionLimit(panelRef.current) : null);
-    setListLimit(rowsLimited && withNote ? measureMentionListLimit(listRef.current) : null);
+    setLimit(
+      rowsLimited && !withFooter ? measureMentionLimit(panelRef.current, visibleOptions) : null,
+    );
+    setListLimit(
+      rowsLimited && withFooter ? measureMentionListLimit(listRef.current, visibleOptions) : null,
+    );
     setPanelWidth(shown ? measureMentionWidth(panelRef.current) : null);
-  }, [shown, options, status, plan, liveReady, dock, withNote]);
+  }, [shown, options, status, plan, liveReady, dock, withFooter, visibleOptions]);
 
   // Активная строка — в видимой части списка.
   useLayoutEffect(() => {
@@ -410,6 +425,84 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
    * региона скринридер его не услышал бы.
    */
   const liveText = statusText ?? (withNote ? note : null);
+  /** Пустая выдача с пояснением (CH-8.1.3): заголовок и строка под ним. */
+  const richEmpty = view.statusKind === 'empty' && Boolean(emptyDescription);
+
+  /** Строка подсказки: человек, отдел или @канал (`MentionOption.kind`). */
+  const renderOption = (option: MentionOption, index: number): ReactNode => {
+    const optionView = resolveMentionOptionView({
+      active: index === active,
+      hasHint: Boolean(option.hint),
+      hasMeta: Boolean(option.meta),
+      kind: option.kind,
+    });
+
+    const parts = kind === 'pages' ? splitMentionMatch(option.label, query) : null;
+    return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
+      <div
+        key={`${option.kind ?? 'person'}:${option.value}`}
+        id={optionId(index)}
+        role="option"
+        aria-selected={index === active}
+        className={optionView.className}
+        onMouseMove={() => setActiveValue(option.value)}
+        onClick={() => onSelect(option)}
+      >
+        {parts ? (
+          <span className={optionView.iconClassName} aria-hidden="true">
+            <PageIcon width={14} height={14} />
+          </span>
+        ) : optionView.isGroup ? (
+          <span className={optionView.plateClassName} aria-hidden="true">
+            {option.kind === 'channel' ? (
+              <ChatIcon width={15} height={15} />
+            ) : (
+              <OrganizationIcon width={15} height={15} />
+            )}
+          </span>
+        ) : (
+          <Avatar size={dock === null ? 26 : 28} src={option.avatarSrc} aria-hidden="true">
+            {option.initials}
+          </Avatar>
+        )}
+        <span className={optionView.textClassName}>
+          {(() => {
+            const label = (
+              <span className={optionView.labelClassName}>
+                {parts ? (
+                  <>
+                    {parts.before}
+                    {parts.match ? (
+                      <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
+                    ) : null}
+                    {parts.after}
+                  </>
+                ) : (
+                  option.label
+                )}
+              </span>
+            );
+            // Бейдж «Гость» сразу за именем (NF-33.4); без него разметка прежняя.
+            return option.badge ? (
+              <span className={mentionSuggestClassNames.line}>
+                {label}
+                <Badge status="neutral">{option.badge}</Badge>
+              </span>
+            ) : (
+              label
+            );
+          })()}
+          {optionView.showHint ? (
+            <span className={optionView.hintClassName}>{option.hint}</span>
+          ) : null}
+        </span>
+        {parts && optionView.showMeta ? (
+          <span className={optionView.metaClassName}>{option.meta}</span>
+        ) : null}
+      </div>
+    );
+  };
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: нажатие только удерживает фокус в поле, своего действия у панели нет
@@ -428,81 +521,35 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         role="listbox"
         aria-label={label}
         className={
-          withNote
+          withFooter
             ? `${view.listClassName} ${mentionSuggestClassNames.listScroll}`
             : view.listClassName
         }
         style={listLimit === null ? undefined : { maxHeight: `${listLimit}px` }}
       >
         {view.showList
-          ? options.map((option, index) => {
-              const optionView = resolveMentionOptionView({
-                active: index === active,
-                hasHint: Boolean(option.hint),
-                hasMeta: Boolean(option.meta),
-              });
-              const parts = kind === 'pages' ? splitMentionMatch(option.label, query) : null;
-              return (
-                // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/useFocusableInteractive: строка в фокус не встаёт — фокус в поле, активную строку называет `aria-activedescendant`, выбирают Enter и Tab в поле (APG)
-                <div
-                  key={option.value}
-                  id={optionId(index)}
-                  role="option"
-                  aria-selected={index === active}
-                  className={optionView.className}
-                  onMouseMove={() => setActiveValue(option.value)}
-                  onClick={() => onSelect(option)}
-                >
-                  {parts ? (
-                    <span className={optionView.iconClassName} aria-hidden="true">
-                      <PageIcon width={14} height={14} />
+          ? groups === undefined
+            ? options.map(renderOption)
+            : groupMentionOptions(options, groups).map((run) => {
+                const first = run.items[0];
+                if (run.label === null || !first) {
+                  return run.items.map(({ option, index }) => renderOption(option, index));
+                }
+                const captionId = `${id}-group-${first.index}`;
+                return (
+                  // biome-ignore lint/a11y/useSemanticElements: <fieldset> в listbox — не вариант: у него своя рамка и роль, группа нужна только ради имени «Люди / Отделы / Все»
+                  <div
+                    key={`${run.kind}:${first.option.value}`}
+                    role="group"
+                    aria-labelledby={captionId}
+                  >
+                    <span id={captionId} className={mentionSuggestClassNames.group}>
+                      {run.label}
                     </span>
-                  ) : (
-                    <Avatar
-                      size={dock === null ? 26 : 28}
-                      src={option.avatarSrc}
-                      aria-hidden="true"
-                    >
-                      {option.initials}
-                    </Avatar>
-                  )}
-                  <span className={optionView.textClassName}>
-                    {(() => {
-                      const label = (
-                        <span className={optionView.labelClassName}>
-                          {parts ? (
-                            <>
-                              {parts.before}
-                              {parts.match ? (
-                                <mark className={mentionSuggestClassNames.mark}>{parts.match}</mark>
-                              ) : null}
-                              {parts.after}
-                            </>
-                          ) : (
-                            option.label
-                          )}
-                        </span>
-                      );
-                      // Бейдж «Гость» сразу за именем (NF-33.4); без него разметка прежняя.
-                      return option.badge ? (
-                        <span className={mentionSuggestClassNames.line}>
-                          {label}
-                          <Badge status="neutral">{option.badge}</Badge>
-                        </span>
-                      ) : (
-                        label
-                      );
-                    })()}
-                    {optionView.showHint ? (
-                      <span className={optionView.hintClassName}>{option.hint}</span>
-                    ) : null}
-                  </span>
-                  {parts && optionView.showMeta ? (
-                    <span className={optionView.metaClassName}>{option.meta}</span>
-                  ) : null}
-                </div>
-              );
-            })
+                    {run.items.map(({ option, index }) => renderOption(option, index))}
+                  </div>
+                );
+              })
           : null}
       </div>
       {/* Скелет загрузки подсказки страниц (NF-17.8): три строки иконка и две
@@ -538,12 +585,29 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
           liveReady && liveText
             ? statusText === null || (kind === 'pages' && view.statusKind === 'loading')
               ? mentionSuggestClassNames.statusHidden
-              : view.statusClassName
+              : richEmpty
+                ? `${view.statusClassName} ${mentionSuggestClassNames.statusRich}`
+                : view.statusClassName
             : undefined
         }
       >
-        {liveReady ? liveText : null}
+        {liveReady ? (
+          richEmpty ? (
+            <>
+              <span className={mentionSuggestClassNames.statusTitle}>{emptyText}</span>
+              <span>{emptyDescription}</span>
+            </>
+          ) : (
+            liveText
+          )
+        ) : null}
       </div>
+      {/* Строка клавиш — подсказка для глаз: скринридер получает связь поля со списком (APG). */}
+      {view.showKeys ? (
+        <div className={view.keysClassName} aria-hidden="true">
+          {keysHint}
+        </div>
+      ) : null}
     </div>,
     portalTarget,
   );

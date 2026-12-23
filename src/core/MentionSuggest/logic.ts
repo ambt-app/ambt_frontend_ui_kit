@@ -3,9 +3,11 @@ import type { TextCaretPosition } from './caret';
 import { mentionSuggestClassNames } from './classNames';
 import type {
   MentionFieldRect,
+  MentionGroupLabels,
   MentionKeyAction,
   MentionKeyInput,
   MentionOption,
+  MentionOptionRun,
   MentionOptionView,
   MentionPanelStyle,
   MentionPlan,
@@ -38,6 +40,14 @@ export const MENTION_PAGES_MAX_WIDTH = 380;
 export const MENTION_VISIBLE_OPTIONS = 5;
 
 /**
+ * Пунктов на высоту панели с группами «Люди / Отделы / Все» (CH-8.1.1): кадр показывает четырёх людей,
+ * два отдела и «@канал» целиком — семь, без прокрутки; «@канал» стоит последним и при пяти строках
+ * уезжал бы за край. Заголовки групп в счёт не идут, но входят в высоту. Выше — прокрутка, а по месту
+ * панель всё равно ограничивает план (`maxHeight`).
+ */
+export const MENTION_GROUPED_VISIBLE_OPTIONS = 7;
+
+/**
  * Места над полем меньше этого — подсказка встаёт под ним: две строки
  * подсказки и поле 4 (NF-07.5, строка 44 на таче).
  */
@@ -48,6 +58,7 @@ export const resolveMentionSuggestView = ({
   presentation = 'panel',
   status = 'ready',
   count,
+  hasKeys = false,
   docked = false,
   className,
 }: MentionSuggestViewInput): MentionSuggestView => {
@@ -67,6 +78,8 @@ export const resolveMentionSuggestView = ({
     listClassName: mentionSuggestClassNames.list,
     statusClassName: mentionSuggestClassNames.status,
     showList: statusKind === null,
+    showKeys: hasKeys && !isSheet && statusKind === null,
+    keysClassName: mentionSuggestClassNames.keys,
     statusKind,
     isSheet,
   };
@@ -76,22 +89,52 @@ export const resolveMentionOptionView = ({
   active,
   hasHint,
   hasMeta = false,
+  kind = 'person',
 }: {
   active: boolean;
   hasHint: boolean;
   hasMeta?: boolean;
+  kind?: MentionOption['kind'];
 }): MentionOptionView => ({
+  isGroup: kind !== 'person',
+  plateClassName: mentionSuggestClassNames.plate,
   className: [mentionSuggestClassNames.option, active && mentionSuggestClassNames.optionActive]
     .filter(Boolean)
     .join(' '),
   textClassName: mentionSuggestClassNames.text,
   labelClassName: mentionSuggestClassNames.label,
-  hintClassName: mentionSuggestClassNames.hint,
+  // Почта человека — моно в одну строку; пояснение отдела и @канал — обычным шрифтом, переносится.
+  hintClassName:
+    kind === 'person' ? mentionSuggestClassNames.hint : mentionSuggestClassNames.description,
   showHint: hasHint,
   iconClassName: mentionSuggestClassNames.icon,
   metaClassName: mentionSuggestClassNames.meta,
   showMeta: hasMeta,
 });
+
+/**
+ * Пункты подряд по виду — группы подсказки «@» (CH-8.1.1): «Люди», «Отделы», «Все». Порядок задаёт
+ * потребитель, кит ничего не переставляет: заголовок встаёт перед каждой полосой пунктов одного
+ * вида, и только если для вида есть подпись. `labels` не передан — заголовков нет вовсе (запрос,
+ * ЛС и группа ЛС — плоский список, CH-8.1.2, 8.5). `index` — место пункта в выдаче целиком:
+ * по нему ведут выбор и `aria-activedescendant`.
+ */
+export const groupMentionOptions = (
+  options: readonly MentionOption[],
+  labels?: MentionGroupLabels,
+): MentionOptionRun[] => {
+  const runs: MentionOptionRun[] = [];
+  options.forEach((option, index) => {
+    const kind = option.kind ?? 'person';
+    const last = runs.at(-1);
+    if (last && last.kind === kind) {
+      last.items.push({ option, index });
+    } else {
+      runs.push({ kind, label: labels?.[kind] ?? null, items: [{ option, index }] });
+    }
+  });
+  return runs;
+};
 
 /**
  * Куски названия для подсветки совпадения (K-44): первое вхождение набранного
@@ -350,14 +393,18 @@ export const resolveMentionPanelStyle = (
 /**
  * Высота панели под пять пунктов (`MENTION_VISIBLE_OPTIONS`): от верха панели
  * до низа пятого пункта плюс нижнее поле и рамка. Пунктов меньше — предела нет,
- * панель по содержимому. Без раскладки (jsdom) — тоже нет.
+ * панель по содержимому. Без раскладки (jsdom) — тоже нет. `visible` — сколько пунктов видно:
+ * пять, с группами — `MENTION_GROUPED_VISIBLE_OPTIONS`.
  */
-export const measureMentionLimit = (panel: HTMLElement | null): number | null => {
+export const measureMentionLimit = (
+  panel: HTMLElement | null,
+  visible: number = MENTION_VISIBLE_OPTIONS,
+): number | null => {
   const rows = panel?.querySelectorAll<HTMLElement>('[role="option"]');
-  if (!panel || !rows || rows.length <= MENTION_VISIBLE_OPTIONS) {
+  if (!panel || !rows || rows.length <= visible) {
     return null;
   }
-  const last = rows[MENTION_VISIBLE_OPTIONS - 1] as HTMLElement;
+  const last = rows[visible - 1] as HTMLElement;
   const style = getComputedStyle(panel);
   const bottom =
     (Number.parseFloat(style.paddingBottom) || 0) +
@@ -370,14 +417,18 @@ export const measureMentionLimit = (panel: HTMLElement | null): number | null =>
 /**
  * Высота списка под пять пунктов — когда под списком сноска (K-44, «первые
  * 20»): прокручивается только список, сноска видна под ним. От верха списка до
- * низа пятого пункта; пунктов меньше или нет раскладки (jsdom) — предела нет.
+ * низа пятого пункта; пунктов меньше или нет раскладки (jsdom) — предела нет. То же, когда под
+ * списком строка клавиш (CH-8.1.1): она остаётся на виду, прокручивается список.
  */
-export const measureMentionListLimit = (list: HTMLElement | null): number | null => {
+export const measureMentionListLimit = (
+  list: HTMLElement | null,
+  visible: number = MENTION_VISIBLE_OPTIONS,
+): number | null => {
   const rows = list?.querySelectorAll<HTMLElement>('[role="option"]');
-  if (!list || !rows || rows.length <= MENTION_VISIBLE_OPTIONS) {
+  if (!list || !rows || rows.length <= visible) {
     return null;
   }
-  const last = rows[MENTION_VISIBLE_OPTIONS - 1] as HTMLElement;
+  const last = rows[visible - 1] as HTMLElement;
   const reach =
     last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
   return reach > 0 ? Math.ceil(reach) : null;

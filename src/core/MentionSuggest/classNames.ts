@@ -23,6 +23,17 @@ export const mentionSuggestClassNames = {
   hint: 'ambt-mention__hint',
   /** «Никого не нашли…», «Список участников не загрузился…», загрузка. */
   status: 'ambt-mention__status',
+  /** Пустая выдача с пояснением (CH-8.1.3): заголовок 13/500 и строка --sub. */
+  statusRich: 'ambt-mention__status--rich',
+  statusTitle: 'ambt-mention__status-title',
+  /** Заголовок группы «Люди / Отделы / Все» (CH-8.1.1). */
+  group: 'ambt-mention__group',
+  /** Плашка отдела и @канал: значок на --s2 вместо лица (CH-8.1.1). */
+  plate: 'ambt-mention__plate',
+  /** Вторая строка отдела и @канал: «увидят 5 из 6», «уведомит 11 человек». */
+  description: 'ambt-mention__description',
+  /** Строка клавиш под списком, от 768 (CH-8.1.1). */
+  keys: 'ambt-mention__keys',
   /** Подсказка страниц вики «[[» (K-44): строка с иконкой, пространством и номером. */
   rootPages: 'ambt-mention--pages',
   icon: 'ambt-mention__icon',

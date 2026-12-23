@@ -1,12 +1,31 @@
 import type { SheetResolvedPresentation } from '../../shared/sheet';
 
 /**
+ * Кого называет пункт подсказки (AMBT-695, K7b; ADR-104, решение 1): человека (по умолчанию),
+ * отдел или всю беседу. Кит различает их видом строки (плашка с лицом или значком) и группой;
+ * что положить в текст — решает потребитель по этому полю (редактор ставит узел).
+ */
+export type MentionOptionKind = 'person' | 'department' | 'channel';
+
+/**
+ * Заголовки групп подсказки по виду пункта («Люди», «Отделы», «Все»). Группа без подписи
+ * заголовка не получает; весь объект не передан — список плоский. Подписи — из i18n потребителя.
+ */
+export type MentionGroupLabels = Partial<Record<MentionOptionKind, string>>;
+
+/**
  * Участник в подсказке упоминаний (K-14). Формат упоминания в тексте и разбор
  * «@» — дело потребителя: кит только показывает список и сообщает выбор.
  */
 export interface MentionOption {
   /** Идентификатор, который потребитель положит в упоминание. */
   value: string;
+  /**
+   * Вид пункта (CH-8.1): `department` и `channel` — плашка 26 со значком вместо лица, вторая строка
+   * (`hint`) обычным шрифтом и переносится — «увидят 5 из 6», «уведомит 11 человек»; у @канал
+   * `value` — любая метка (в узле её нет). Без поля — человек.
+   */
+  kind?: MentionOptionKind;
   /** Имя строкой: «Д. Соколова». */
   label: string;
   /** Вторая строка — почта: различает тёзок. */
@@ -56,6 +75,8 @@ export interface MentionSuggestViewInput {
   status?: MentionSuggestStatus;
   /** Сколько участников в выдаче. */
   count: number;
+  /** Передана строка клавиш: она показывается только у панели и только над выдачей (CH-8.1.1). */
+  hasKeys?: boolean;
   /** Лист прижат к низу окна во всю ширину (`MentionPlanInput.dock`, WK-14.6). */
   docked?: boolean;
   className?: string;
@@ -67,12 +88,18 @@ export interface MentionSuggestView {
   statusClassName: string;
   /** Список пунктов: есть выдача и справочник готов. */
   showList: boolean;
+  /** Строка клавиш под списком: от 768 — на листе клавиатуры нет (CH-8.1.5). */
+  showKeys: boolean;
+  keysClassName: string;
   /** Строка состояния вместо списка и что в ней. */
   statusKind: 'loading' | 'error' | 'empty' | null;
   isSheet: boolean;
 }
 
 export interface MentionOptionView {
+  /** Отдел или @канал: плашка со значком, вторая строка обычным шрифтом. */
+  isGroup: boolean;
+  plateClassName: string;
   className: string;
   textClassName: string;
   labelClassName: string;
@@ -81,6 +108,14 @@ export interface MentionOptionView {
   iconClassName: string;
   metaClassName: string;
   showMeta: boolean;
+}
+
+/** Подряд идущие пункты одного вида под своим заголовком (CH-8.1.1). */
+export interface MentionOptionRun {
+  kind: MentionOptionKind;
+  /** Заголовок группы; `null` — без заголовка (список плоский или подписи для вида нет). */
+  label: string | null;
+  items: { option: MentionOption; index: number }[];
 }
 
 /** Нажатие, которое подсказка забирает у поля. */

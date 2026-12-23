@@ -112,6 +112,20 @@ export interface RichTextLabels {
   mentionEmpty: string;
   mentionLoading: string;
   mentionError: string;
+  /**
+   * Группы подсказки «@» в чате (AMBT-695, K7b; CH-8.1.1): заголовки при `mentionGrouped`. Умолчания
+   * английские — «People», «Departments», «Everyone».
+   */
+  mentionGroupPeople: string;
+  mentionGroupDepartments: string;
+  mentionGroupAll: string;
+  /**
+   * Строка клавиш под подсказкой, от 768: «↑↓ выбрать · ↵ вставить · Esc закрыть» (CH-8.1.1). Пустая —
+   * строки нет (умолчание).
+   */
+  mentionKeys: string;
+  /** Пояснение под «Никого не нашли» (CH-8.1.3). Пустое — одна строка (умолчание). */
+  mentionEmptyHint: string;
   /** Подсказка страниц «[[» (K-44): имя списка и состояния. */
   pageList: string;
   pageEmpty: string;
@@ -310,6 +324,14 @@ export interface RichTextEditorProps
   onMentionQuery?: (query: string | null) => void;
   mentionOptions?: readonly MentionOption[];
   mentionStatus?: MentionSuggestStatus;
+  /**
+   * Заголовки групп «Люди / Отделы / Все» в подсказке «@» (AMBT-695, K7b; CH-8.1.1) — по виду пунктов
+   * `mentionOptions` (`MentionOption.kind`), порядок задаёт потребитель. Включает потребитель: только
+   * пока запрос пуст в канале и треде; набранный запрос, ЛС и группа ЛС — плоский список. Подписи —
+   * `labels.mentionGroup*`. Отдел и @канал в выдаче кладут в текст узлы `departmentMention` и
+   * `channelMention` — только профиль `chat`.
+   */
+  mentionGrouped?: boolean;
 
   /**
    * Набранное после «[[» (ADR-074, решение 6): потребитель ищет страницы и
