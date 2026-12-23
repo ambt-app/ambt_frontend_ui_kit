@@ -6,6 +6,7 @@
 export type { RichTextIssue, RichTextJSON, RichTextProfile } from '../core/RichText';
 export { checkRichTextDocument } from '../core/RichText';
 export type {
+  RichTextDepartment,
   RichTextDocument,
   RichTextEditorProps,
   RichTextEmptyHintNode,

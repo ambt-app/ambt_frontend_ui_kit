@@ -346,6 +346,152 @@ describe('RichTextView — image (ADR-090, decision 7)', () => {
     expect(container.querySelectorAll('a')).toHaveLength(1);
   });
 
+  // ADR-104, решение 1; CH-8.3: упоминание отдела и @канал в тексте сообщения.
+  describe('group mentions', () => {
+    const DEPARTMENT = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+    const GONE = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c99';
+    const group = (...content: RichTextJSON[]) => doc(p(...content));
+    const dept = (id: string, marks?: RichTextJSON['marks']): RichTextJSON =>
+      marks
+        ? { type: 'departmentMention', attrs: { id }, marks }
+        : { type: 'departmentMention', attrs: { id } };
+    const resolveDepartment: RichTextViewProps['resolveDepartment'] = (id) =>
+      id === DEPARTMENT ? { label: 'Бэкенд', ariaLabel: 'Участники отдела: Бэкенд' } : null;
+
+    it('opens the department list from the chip, with the id and the chip itself', async () => {
+      const onOpenDepartment = vi.fn();
+      render(
+        <RichTextView
+          profile="chat"
+          content={group(dept(DEPARTMENT))}
+          resolveDepartment={resolveDepartment}
+          onOpenDepartment={onOpenDepartment}
+        />,
+      );
+
+      const chip = screen.getByRole('button', { name: 'Участники отдела: Бэкенд' });
+      expect(chip).toHaveTextContent('@Бэкенд');
+      expect(chip).toHaveClass('ambt-rich-text__mention', 'ambt-rich-text__mention--link');
+      await userEvent.click(chip);
+      expect(onOpenDepartment).toHaveBeenCalledWith(DEPARTMENT, chip);
+    });
+
+    it('shows a department without a card as plain text, not a button', () => {
+      render(
+        <RichTextView
+          profile="chat"
+          content={group(dept(DEPARTMENT))}
+          resolveDepartment={resolveDepartment}
+        />,
+      );
+
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.getByText('@Бэкенд')).not.toHaveClass('ambt-rich-text__mention--link');
+    });
+
+    it('shows a deleted department on --s2 without a transition', () => {
+      const onOpenDepartment = vi.fn();
+      render(
+        <RichTextView
+          profile="chat"
+          content={group(dept(GONE), { type: 'text', text: ' ' }, dept(DEPARTMENT))}
+          resolveDepartment={(id) =>
+            id === DEPARTMENT ? { label: 'Бэкенд', deleted: true } : resolveDepartment(id)
+          }
+          onOpenDepartment={onOpenDepartment}
+          labels={{ deletedDepartment: 'Удалённый отдел' }}
+        />,
+      );
+
+      // Нет у резолвера и помеченный deleted — один вид: подпись кита, --s2, не кнопка.
+      const chips = screen.getAllByText('@Удалённый отдел');
+      expect(chips).toHaveLength(2);
+      for (const chip of chips) {
+        expect(chip).toHaveClass('ambt-rich-text__mention--former');
+      }
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('draws @channel as text, in English by default and in the language of the labels', () => {
+      const { container, rerender } = render(
+        <RichTextView profile="chat" content={group({ type: 'channelMention' })} />,
+      );
+      expect(screen.getByText('@channel')).toHaveClass('ambt-rich-text__mention');
+      expect(container.querySelector('[data-channel-mention]')).not.toBeNull();
+
+      rerender(
+        <RichTextView
+          profile="chat"
+          content={group({ type: 'channelMention' })}
+          labels={{ channelMention: 'канал' }}
+          onOpenDepartment={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('@канал')).not.toHaveClass('ambt-rich-text__mention--link');
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('shows a department under a link as text', () => {
+      const linked: RichTextJSON['marks'] = [{ type: 'link', attrs: { href: 'https://ambt.app' } }];
+      render(
+        <RichTextView
+          profile="chat"
+          content={group(dept(DEPARTMENT, linked))}
+          resolveDepartment={resolveDepartment}
+          onOpenDepartment={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.getByText('@Бэкенд')).not.toHaveClass('ambt-rich-text__mention--link');
+    });
+  });
+
+  // CH-8.3.1: упоминание меня — заливка --accent; в своём пузыре остальные без подложки.
+  describe('me and the own bubble', () => {
+    const mention: RichTextJSON = { type: 'mention', attrs: { id: PERSON } };
+
+    it('fills the mention of me and only it', () => {
+      const { rerender } = render(
+        <RichTextView
+          profile="chat"
+          content={doc(p(mention))}
+          resolvePerson={() => ({ label: 'К. Кузнецова', self: true })}
+        />,
+      );
+      expect(screen.getByText('@К. Кузнецова')).toHaveClass('ambt-rich-text__mention--self');
+
+      rerender(
+        <RichTextView
+          profile="chat"
+          content={doc(p(mention))}
+          resolvePerson={() => ({ label: 'Т. Алиев' })}
+        />,
+      );
+      expect(screen.getByText('@Т. Алиев')).not.toHaveClass('ambt-rich-text__mention--self');
+
+      // Ушедшему заливки нет, даже если признак пришёл.
+      rerender(
+        <RichTextView
+          profile="chat"
+          content={doc(p(mention))}
+          resolvePerson={() => ({ label: 'x', former: true, self: true })}
+        />,
+      );
+      expect(screen.getByText('@Former member')).not.toHaveClass('ambt-rich-text__mention--self');
+    });
+
+    it('marks the text of the own bubble, and only when asked', () => {
+      const { container, rerender } = render(
+        <RichTextView profile="chat" content={doc(p(mention))} ownBubble />,
+      );
+      expect(container.firstElementChild).toHaveClass('ambt-rich-text--own-bubble');
+
+      rerender(<RichTextView profile="chat" content={doc(p(mention))} />);
+      expect(container.firstElementChild).not.toHaveClass('ambt-rich-text--own-bubble');
+    });
+  });
+
   it('gives the chat profile the compact text of the tracker', () => {
     const { container } = render(
       <RichTextView profile="chat" content={doc(p({ type: 'text', text: 'привет' }))} />,

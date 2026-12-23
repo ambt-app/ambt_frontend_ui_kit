@@ -1,0 +1,58 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "channelMention"
+        },
+        {
+          "type": "text",
+          "text": ", выкладка в 18:00. "
+        },
+        {
+          "type": "departmentMention",
+          "attrs": {
+            "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22"
+          }
+        },
+        {
+          "type": "text",
+          "text": " и "
+        },
+        {
+          "type": "mention",
+          "attrs": {
+            "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11"
+          }
+        },
+        {
+          "type": "text",
+          "text": " — на связи."
+        }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "departmentMention",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ],
+              "attrs": {
+                "id": "0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c33"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

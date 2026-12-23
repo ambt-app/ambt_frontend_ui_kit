@@ -117,6 +117,12 @@ const BLOCKS = new Set([
   'image',
 ]);
 const INLINE = new Set(['text', 'hardBreak', 'mention', 'taskRef', 'pageRef', 'messageRef']);
+/**
+ * Строчные узлы профиля `chat`: сверх общего набора — групповые упоминания `departmentMention`
+ * (`@[dept:<uuid>]`) и `channelMention` (`@[channel]`, ADR-104, решение 1). Вне чата групповых адресатов
+ * нет: у задачи и страницы их не бывает, сервер такой JSON отвергает (`doc.chatOnly`).
+ */
+const CHAT_INLINE = new Set([...INLINE, 'departmentMention', 'channelMention']);
 const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link']);
 
 type Check = (node: RichTextJSON, path: string, depth: number) => void;
@@ -156,6 +162,7 @@ export const checkRichTextDocument = (
   { profile = 'wiki' }: { profile?: RichTextProfile } = {},
 ): RichTextIssue[] => {
   const blocks = PROFILE_BLOCKS[profile];
+  const inlineTypes = profile === 'chat' ? CHAT_INLINE : INLINE;
   const issues: RichTextIssue[] = [];
   const fail = (path: string, construct: string): void => {
     issues.push({ path, construct });
@@ -226,7 +233,7 @@ export const checkRichTextDocument = (
         fail(path, `codeBlock.${node.type}`);
         return;
       }
-      if (!INLINE.has(node.type)) {
+      if (!inlineTypes.has(node.type)) {
         fail(path, node.type);
         return;
       }
@@ -262,6 +269,18 @@ export const checkRichTextDocument = (
           noContent(node, path);
           return;
         }
+        case 'departmentMention': {
+          const { id } = attrsOnly(node, path, ['id']);
+          if (typeof id !== 'string' || !UUID.test(id)) {
+            fail(`${path}.attrs.id`, 'departmentMention.id');
+          }
+          noContent(node, path);
+          return;
+        }
+        case 'channelMention':
+          attrsOnly(node, path, []);
+          noContent(node, path);
+          return;
         case 'taskRef': {
           const { key } = attrsOnly(node, path, ['key']);
           if (typeof key !== 'string' || !TASK_KEY_PATTERN.test(key)) {
@@ -488,7 +507,8 @@ export const checkRichTextDocument = (
 
   // У блоков, строк и ячеек меток не бывает вовсе.
   const blockMarks = (node: RichTextJSON, path: string): void => {
-    if (INLINE.has(node.type)) {
+    // Строчные узлы чата вне чата — отказ в `inline`, один раз: метки на них не второй отказ.
+    if (CHAT_INLINE.has(node.type)) {
       return;
     }
     if (node.marks !== undefined && node.marks.length > 0) {

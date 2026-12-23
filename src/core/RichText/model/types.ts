@@ -13,6 +13,11 @@ export interface RichTextViewInput {
   profile?: RichTextProfile;
   /** Только `chat` в правке: текст длиннее предела потребителя — рамка поля `--err`. */
   overLimit?: boolean;
+  /**
+   * Текст в своём пузыре чата (фон `--accSoft`): упоминания без подложки 12 % — на ней контраст
+   * `--accT` падает до 4,3 : 1 (CH-8.3). Упоминание меня остаётся заливкой.
+   */
+  ownBubble?: boolean;
   /** Только `chat` в правке: потребитель показывает счётчик — поле ужато (с `overLimit` — тоже). */
   counterShown?: boolean;
 }

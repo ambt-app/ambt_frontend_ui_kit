@@ -47,6 +47,8 @@ export interface RichTextMarkdownPasteOptions {
   profile: RichTextProfile;
   /** Знает ли потребитель человека — `resolvePerson`; читается на каждой вставке. */
   knowsPerson: (id: string) => boolean;
+  /** Знает ли потребитель отдел — `resolveDepartment`; только `chat`, читается на каждой вставке. */
+  knowsDepartment: (id: string) => boolean;
   /** Знает ли потребитель вложение этой страницы — `resolveImage`; только `wiki`. */
   knowsAttachment: (id: string) => boolean;
 }
@@ -66,6 +68,7 @@ export interface RichTextMarkdownPasteOptions {
 export const createRichTextMarkdownPaste = ({
   profile,
   knowsPerson,
+  knowsDepartment,
   knowsAttachment,
 }: RichTextMarkdownPasteOptions) =>
   Extension.create({
@@ -80,6 +83,8 @@ export const createRichTextMarkdownPaste = ({
         try {
           const json = parseRichTextMarkdown(text, {
             knowsPerson,
+            // Групповые упоминания — только профиль чата (ADR-104, решение 1).
+            ...(profile === 'chat' ? { knowsDepartment, channelMention: true } : {}),
             // Картинка — только файл этой страницы или задачи (ADR-090, р. 7).
             knowsAttachment,
           });

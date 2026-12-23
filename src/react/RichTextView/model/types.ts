@@ -9,9 +9,22 @@ export interface RichTextViewPerson {
   label: string;
   /** Ушёл: «@Бывший участник» на --s2, не ссылка. */
   former?: boolean;
+  /**
+   * Это я (CH-8.3.1): упоминание меня — заливка --accent, текст --accInk. Признак человека, а не
+   * отдела и не @канал; бывшему участнику не ставится.
+   */
+  self?: boolean;
   /** Адрес карточки человека: упоминание — ссылка (ADR-074, решение 2). */
   href?: string;
   /** Доступное имя упоминания-ссылки: «Открыть карточку: Д. Соколова». */
+  ariaLabel?: string;
+}
+
+/** Отдел упоминания `@[dept:<uuid>]` (ADR-104): название; `deleted` или `null` — «@Удалённый отдел». */
+export interface RichTextViewDepartment {
+  label: string;
+  deleted?: boolean;
+  /** Доступное имя чипа-кнопки: «Участники отдела: Бэкенд». */
   ariaLabel?: string;
 }
 
@@ -44,6 +57,10 @@ export interface RichTextViewImage {
 export interface RichTextViewLabels {
   /** Упоминание человека, которого нет: «Бывший участник». */
   formerPerson: string;
+  /** Упоминание удалённого отдела: «Удалённый отдел» (без «@»). */
+  deletedDepartment: string;
+  /** `@канал`: «канал» / «channel» (без «@»). */
+  channelMention: string;
   /** Имя области блока кода с прокруткой: «Блок кода». */
   codeBlock: string;
   /** Имя флажка пустого пункта, к нему — номер пункта: «Пустой пункт» → «Пустой пункт 5». */
@@ -68,6 +85,13 @@ export interface RichTextViewProps
    */
   profile?: RichTextProfile;
   resolvePerson?: (id: string) => RichTextViewPerson | null;
+  /** Отдел по `id` упоминания `@[dept:<uuid>]` (профиль `chat`); `null` — «@Удалённый отдел». */
+  resolveDepartment?: (id: string) => RichTextViewDepartment | null;
+  /**
+   * Нажатие на упоминание отдела — список участников (поповер у чипа на 1440 и 768, лист на 375):
+   * `anchor` — сам чип. Удалённый отдел и `@канал` не кликаются.
+   */
+  onOpenDepartment?: (id: string, anchor: HTMLElement) => void;
   resolveTask?: (key: string) => RichTextViewTask | null;
   resolvePage?: (number: string) => RichTextViewPage | null;
   resolveMessage?: (id: string) => RichTextViewMessage | null;
@@ -97,4 +121,9 @@ export interface RichTextViewProps
    */
   taskItemsNote?: string;
   labels?: Partial<RichTextViewLabels>;
+  /**
+   * Текст в своём пузыре чата (фон --accSoft): упоминания без подложки 12 % — на ней контраст --accT
+   * падает до 4,3 : 1 (CH-8.3). Упоминание меня остаётся заливкой.
+   */
+  ownBubble?: boolean;
 }

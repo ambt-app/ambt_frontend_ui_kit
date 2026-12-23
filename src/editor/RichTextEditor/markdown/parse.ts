@@ -18,7 +18,7 @@ import {
  * (markdown-it, как goldmark, держит спецификацию), из GFM — таблицы и
  * зачёркнутый, чек-лист — маркированный список, все пункты которого начинаются
  * с `[ ]` / `[x]`; linkify выключен. Свои записи: `@[<uuid>]`, `[[task:KEY]]`,
- * `[[wiki:N]]`, `[[chat:<uuid>]]`; экранированные `\[[task:`, `\[[wiki:` и `\[[chat:` — текст. Голый ключ
+ * `[[wiki:N]]`, `[[chat:<uuid>]]`, в чате ещё `@[dept:<uuid>]` и `@[channel]`; экранированные `\[[task:`, `\[[wiki:` и `\[[chat:` — текст. Голый ключ
  * задачи остаётся текстом: чипом его делает правило вставки редактора, как у
  * простого текста.
  *
@@ -30,6 +30,8 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const REF = /^\[\[(task|wiki|chat):([^\]\s]{1,40})\]\]/;
 const MENTION = /^@\[([0-9a-f-]{36})\]/;
+const DEPARTMENT = /^@\[dept:([0-9a-f-]{36})\]/;
+const CHANNEL = '@[channel]';
 const CODE_LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 const TASK_PREFIX = /^\[([ xX])\](?:[ \t]+|$)/;
 const BREAK_TAG = /^<br\s*\/?>$/i;
@@ -44,6 +46,14 @@ export interface RichTextMarkdownOptions {
    * документа.
    */
   knowsPerson?: (id: string) => boolean;
+  /**
+   * Знает ли потребитель отдел (`resolveDepartment`), профиль `chat`. Незнакомый `@[dept:<uuid>]`
+   * остаётся текстом, как незнакомый человек: сервер проверит новые упоминания по доступу, а чужой отдел
+   * сорвал бы отправку.
+   */
+  knowsDepartment?: (id: string) => boolean;
+  /** `@[channel]` становится узлом `channelMention` — профиль `chat`; иначе остаётся текстом. */
+  channelMention?: boolean;
   /**
    * Знает ли потребитель вложение этой страницы (`resolveImage`). Только тогда
    * `![подпись](attachment:<uuid>)`, стоящая одна в абзаце, становится узлом
@@ -88,6 +98,20 @@ const refRule = (state: StateInline, silent: boolean): boolean => {
     token.content = value;
     token.markup = whole;
     state.pos += whole.length;
+    return true;
+  }
+  if (rest.startsWith(CHANNEL)) {
+    const token = state.push('ambt_channel', '', 0);
+    token.markup = CHANNEL;
+    state.pos += CHANNEL.length;
+    return true;
+  }
+  const department = DEPARTMENT.exec(rest);
+  if (department && UUID.test(department[1] ?? '')) {
+    const token = state.push('ambt_department', '', 0);
+    token.content = department[1] ?? '';
+    token.markup = department[0];
+    state.pos += department[0].length;
     return true;
   }
   const mention = MENTION.exec(rest);
@@ -257,6 +281,20 @@ const convertInline = (
           inLink()
             ? text(token.markup, marks)
             : withAtomMarks({ type: 'messageRef', attrs: { id: token.content } }, marks),
+        );
+        break;
+      case 'ambt_channel':
+        out.push(
+          options.channelMention && !inLink()
+            ? withAtomMarks({ type: 'channelMention' }, marks)
+            : text(token.markup, marks),
+        );
+        break;
+      case 'ambt_department':
+        out.push(
+          options.knowsDepartment?.(token.content) && !inLink()
+            ? withAtomMarks({ type: 'departmentMention', attrs: { id: token.content } }, marks)
+            : text(token.markup, marks),
         );
         break;
       case 'ambt_mention':

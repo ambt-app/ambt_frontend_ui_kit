@@ -1,4 +1,5 @@
 export type {
+  RichTextViewDepartment,
   RichTextViewImage,
   RichTextViewLabels,
   RichTextViewMessage,

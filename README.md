@@ -91,6 +91,30 @@ React (и наоборот).
   ремоут (чат) применяет то же правило 678 к своей копии (`isUnreadNotOlder`), хранит метку времени у своей жирности, читает `loadStartedAt` и вызывает `reportChatUnread`. Ремоут переживает
   отсутствие имён на ките хоста ниже этой версии: без события и поля прежнее поведение.
 
+## Что нового после 1.64.0
+
+Минор (AMBT-499 «Упоминания», K7a: узлы и чипы отдела и @канал; группы подсказки «@» — следующим PR, K7b). Кадры CH-8.1…8.6.
+
+- **Узлы `departmentMention` и `channelMention`** — только профиль `chat` схемы (ADR-104, решение 1). `{ "type": "departmentMention",
+  "attrs": { "id": "<uuid>" } }` — Markdown `@[dept:<uuid>]`; `{ "type": "channelMention" }` без атрибутов — `@[channel]`. В
+  профилях `wiki` и `tracker` оба — отказ `checkRichTextDocument` (путь и имя узла). Метки на них допустимы, как у человека.
+  Подпись в документ не пишется: название отдела и «@канал» рисует клиент. Форма `getJSON` — фикстура
+  `src/editor/fixtures/chat/group_mentions.json`, копия `doc/testdata/chat` из `ambt_proto`.
+- **Проекция и простой текст.** `richTextProjection` печатает узлы токенами; набранный человеком `@[channel]` и
+  `@[dept:<uuid>]` обезвреживается скобкой «［» (близнец `doc.Projection`, фикстура
+  `tracker/projection/neutralize_group_mentions.json`). `richTextFromPlainText` узлов не делает: токены остаются текстом.
+- **Редактор.** Профиль `chat` получает два узла; чип — тон 12 % --accent, как у человека. Новые свойства: `resolveDepartment(id) →
+  { label, deleted?, ariaLabel? } | null` (`null` или `deleted` — «@Удалённый отдел» на --s2, без перехода), `onOpenDepartment(id, anchor)`
+  — нажатие на чип в чтении (`anchor` — сам чип: у потребителя от него встаёт поповер списка участников; в правке — только с
+  `linksWhileEditing`). Подписи `labels.deletedDepartment` и `labels.channelMention` (без «@», его ставит кит; по умолчанию
+  английские). Вставка Markdown: `@[channel]` — узел, `@[dept:<uuid>]` — узел, если `resolveDepartment` знает отдел, иначе текст.
+- **`RichTextView`.** Те же чипы: `resolveDepartment`, `onOpenDepartment`, подписи `labels.deletedDepartment` и
+  `labels.channelMention`. @канал и удалённый отдел — текст, не кнопка. Человеку — `RichTextViewPerson.self` и
+  `RichTextPerson.self`: упоминание меня — заливка --accent, текст --accInk (CH-8.3.1; только у человека, у отдела и @канал заливки нет).
+  Свойство `ownBubble` — текст в своём пузыре (`--accSoft`): упоминания без подложки 12 %, контраст --accT 4,9 : 1 вместо 4,3 : 1.
+- **Потребителю.** Новые экспорты `/react` и `/editor` (`RichTextViewDepartment`, `RichTextDepartment`) — в
+  `KIT_EXPORTS_SINCE_FLOOR` ремоута чата (R20). Подсветка строки «меня упомянули» — ремоут, не кит.
+
 ## Что нового после 1.63.0
 
 Минор (AMBT-686, хвост: «⋯» шапки списка чата, кадр CH-10.5.3).

@@ -17,13 +17,18 @@ import type { RichTextViewLabels, RichTextViewProps } from './model/types';
 
 const DEFAULT_LABELS: RichTextViewLabels = {
   formerPerson: 'Former member',
+  deletedDepartment: 'Deleted department',
+  channelMention: 'channel',
   codeBlock: 'Code block',
   emptyTaskItem: 'Empty item',
   imageMissing: 'Image deleted',
   openImage: 'Open image',
 };
 
-type Context = Omit<RichTextViewProps, 'content' | 'labels' | 'profile' | 'className'> & {
+type Context = Omit<
+  RichTextViewProps,
+  'content' | 'labels' | 'profile' | 'className' | 'ownBubble'
+> & {
   labels: RichTextViewLabels;
   /** Номер пункта чек-листа по узлу — порядок обхода, как у `richTextTaskItems`. */
   itemIndex: Map<RichTextJSON, number>;
@@ -66,6 +71,7 @@ const Mention: FC<{ id: string; inLink: boolean; ctx: Context }> = ({ id, inLink
     richTextClassNames.mention,
     former ? richTextClassNames.mentionFormer : null,
     clickable ? richTextClassNames.mentionLink : null,
+    !former && person.self === true ? richTextClassNames.mentionSelf : null,
   ]
     .filter(Boolean)
     .join(' ');
@@ -97,6 +103,45 @@ const Mention: FC<{ id: string; inLink: boolean; ctx: Context }> = ({ id, inLink
   );
 };
 
+/**
+ * Упоминание отдела `@[dept:<uuid>]` (ADR-104): кнопка со списком участников или текст. Отдела нет —
+ * «@Удалённый отдел» на --s2, без перехода.
+ */
+const DepartmentMention: FC<{ id: string; inLink: boolean; ctx: Context }> = ({
+  id,
+  inLink,
+  ctx,
+}) => {
+  const department = ctx.resolveDepartment?.(id) ?? null;
+  const deleted = department === null || department.deleted === true;
+  const text = `@${deleted ? ctx.labels.deletedDepartment : department.label}`;
+  const { onOpenDepartment } = ctx;
+  const clickable = !deleted && !inLink && Boolean(onOpenDepartment);
+  const className = [
+    richTextClassNames.mention,
+    deleted ? richTextClassNames.mentionFormer : null,
+    clickable ? richTextClassNames.mentionLink : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <span data-department-id={id}>
+      {clickable && onOpenDepartment ? (
+        <button
+          type="button"
+          className={className}
+          aria-label={department?.ariaLabel}
+          onClick={(event) => onOpenDepartment(id, event.currentTarget)}
+        >
+          {text}
+        </button>
+      ) : (
+        <span className={className}>{text}</span>
+      )}
+    </span>
+  );
+};
+
 /** Строчный узел. `inLink` — под меткой ссылки: чипы и упоминания — текстом. */
 const inlineNode = (node: RichTextJSON, key: number, ctx: Context, inLink: boolean): ReactNode => {
   switch (node.type) {
@@ -106,6 +151,16 @@ const inlineNode = (node: RichTextJSON, key: number, ctx: Context, inLink: boole
       return <br key={key} />;
     case 'mention':
       return <Mention key={key} id={String(node.attrs?.id ?? '')} inLink={inLink} ctx={ctx} />;
+    case 'departmentMention':
+      return (
+        <DepartmentMention key={key} id={String(node.attrs?.id ?? '')} inLink={inLink} ctx={ctx} />
+      );
+    case 'channelMention':
+      return (
+        <span key={key} data-channel-mention="">
+          <span className={richTextClassNames.mention}>{`@${ctx.labels.channelMention}`}</span>
+        </span>
+      );
     case 'taskRef': {
       const taskKey = String(node.attrs?.key ?? '');
       // Ключ в ссылке или коде — текст: так его хранит каноническая форма.
@@ -361,6 +416,8 @@ export const RichTextView: FC<RichTextViewProps> = ({
   content,
   profile = 'wiki',
   resolvePerson,
+  resolveDepartment,
+  onOpenDepartment,
   resolveTask,
   resolvePage,
   resolveMessage,
@@ -371,10 +428,17 @@ export const RichTextView: FC<RichTextViewProps> = ({
   taskItems,
   taskItemsNote,
   labels,
+  ownBubble,
   className,
   ...rest
 }) => {
-  const view = resolveRichTextView({ editable: false, invalid: false, className, profile });
+  const view = resolveRichTextView({
+    editable: false,
+    invalid: false,
+    className,
+    profile,
+    ownBubble,
+  });
   const { itemIndex, itemText } = useMemo(() => {
     const indexes = new Map<RichTextJSON, number>();
     const walk = (node: RichTextJSON): void => {
@@ -394,6 +458,8 @@ export const RichTextView: FC<RichTextViewProps> = ({
   }, [content]);
   const ctx: Context = {
     resolvePerson,
+    resolveDepartment,
+    onOpenDepartment,
     resolveTask,
     resolvePage,
     resolveMessage,

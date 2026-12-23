@@ -69,6 +69,10 @@ export const richTextClassNames = {
   mentionFormer: 'ambt-rich-text__mention--former',
   /** Упоминание в чтении открывает карточку человека: ссылка или кнопка. */
   mentionLink: 'ambt-rich-text__mention--link',
+  /** Упоминание меня (CH-8.3.1): заливка --accent, текст --accInk. Только у человека. */
+  mentionSelf: 'ambt-rich-text__mention--self',
+  /** Текст в своём пузыре чата (`--accSoft`): упоминания без подложки (CH-8.3). */
+  rootOwnBubble: 'ambt-rich-text--own-bubble',
   taskRef: 'ambt-rich-text__task',
   /** Узел страницы вики (`pageRef`) — чип K-38. */
   pageRef: 'ambt-rich-text__page',
