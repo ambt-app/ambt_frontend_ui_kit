@@ -23,10 +23,12 @@ const create = (
   {
     profile = 'wiki',
     knowsPerson,
+    knowsDepartment,
     knowsAttachment,
   }: {
     profile?: RichTextProfile;
     knowsPerson?: (id: string) => boolean;
+    knowsDepartment?: (id: string) => boolean;
     knowsAttachment?: (id: string) => boolean;
   } = {},
 ): Editor => {
@@ -36,6 +38,7 @@ const create = (
       profile,
       mention: { current: null },
       knowsPerson,
+      knowsDepartment,
       knowsAttachment,
     }),
     content,
@@ -385,6 +388,47 @@ describe('typed markdown link', () => {
       const editor = create();
       type(editor, text);
       expect(plain(editor)).toBe(text);
+    }
+  });
+});
+
+// ADR-104, решение 1; AMBT-695: групповые упоминания во вставке — только профиль чата.
+describe('markdown paste — group mentions', () => {
+  const DEPARTMENT = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+  const STRANGER = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c99';
+  const knowsDepartment = (id: string): boolean => id === DEPARTMENT;
+  const inline = (editor: Editor): RichTextJSON[] => json(editor).content?.[0]?.content ?? [];
+
+  it('turns @[channel] and a known department into nodes in the chat', () => {
+    const editor = create(null, { profile: 'chat', knowsDepartment });
+    paste(editor, `**важно** @[channel] и @[dept:${DEPARTMENT}]`);
+
+    expect(inline(editor).map((node) => node.type)).toEqual([
+      'text',
+      'text',
+      'channelMention',
+      'text',
+      'departmentMention',
+    ]);
+    expect(inline(editor)[4]?.attrs).toEqual({ id: DEPARTMENT });
+  });
+
+  it('keeps a department the consumer does not know as text', () => {
+    const editor = create(null, { profile: 'chat', knowsDepartment });
+    paste(editor, `**важно** @[dept:${STRANGER}]`);
+
+    expect(inline(editor).map((node) => node.type)).toEqual(['text', 'text']);
+    expect(plain(editor)).toContain(`@[dept:${STRANGER}]`);
+  });
+
+  it('keeps the Markdown of a page and a task and the tokens as text outside the chat', () => {
+    for (const profile of ['wiki', 'tracker'] as const) {
+      const editor = create(null, { profile, knowsDepartment });
+      paste(editor, `# Заголовок\n\n**важно** @[channel] и @[dept:${DEPARTMENT}]`);
+
+      // Узла нет в схеме: будь он разобран, вставка целиком упала бы в простой текст.
+      expect(types(editor)).toEqual(['heading', 'paragraph']);
+      expect(plain(editor)).toContain(`@[channel] и @[dept:${DEPARTMENT}]`);
     }
   });
 });

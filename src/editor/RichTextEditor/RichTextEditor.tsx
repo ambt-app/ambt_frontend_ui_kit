@@ -132,6 +132,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   errorTitle = 'Could not open the document',
   errorText = 'It contains blocks this version cannot show. Nothing was changed.',
   resolvePerson,
+  resolveDepartment,
+  onOpenDepartment,
   resolveTask,
   resolvePage,
   resolveMessage,
@@ -252,6 +254,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     emptyHints,
     entityLinkOrigin,
     resolvePerson,
+    resolveDepartment,
     resolveImage,
   });
   latest.current = {
@@ -278,6 +281,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     emptyHints,
     entityLinkOrigin,
     resolvePerson,
+    resolveDepartment,
     resolveImage,
   };
 
@@ -379,6 +383,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
         cellMenu,
         entityLinkOrigin: () => latest.current.entityLinkOrigin,
         knowsPerson: (id) => latest.current.resolvePerson?.(id) != null,
+        knowsDepartment: (id) => latest.current.resolveDepartment?.(id) != null,
         knowsAttachment: (id) => latest.current.resolveImage?.(id) != null,
       }),
     // `profile` — из `useState` и не меняется: схема собирается один раз.
@@ -734,6 +739,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const context = useMemo<RichTextContextValue>(
     () => ({
       resolvePerson,
+      resolveDepartment,
+      onOpenDepartment,
       resolveTask,
       resolvePage,
       resolveMessage,
@@ -747,6 +754,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
     }),
     [
       resolvePerson,
+      resolveDepartment,
+      onOpenDepartment,
       resolveTask,
       resolvePage,
       resolveMessage,

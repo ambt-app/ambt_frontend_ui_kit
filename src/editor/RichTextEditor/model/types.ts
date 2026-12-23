@@ -26,6 +26,11 @@ export interface RichTextPerson {
   label: string;
   former?: boolean;
   /**
+   * Это я (CH-8.3.1): упоминание меня — заливка --accent вместо подложки. Признак человека, не
+   * отдела и не @канал; бывшему участнику не ставится.
+   */
+  self?: boolean;
+  /**
    * Адрес карточки человека — упоминание в чтении становится ссылкой (ADR-074,
    * решение 2): `entityDrawerHref({ kind: 'user', ref: id })`. Ctrl/Cmd/Shift и
    * средняя кнопка открывают его в новой вкладке, обычный клик — `onOpenPerson`.
@@ -35,6 +40,17 @@ export interface RichTextPerson {
    * Доступное имя упоминания-ссылки: «Открыть карточку: Д. Соколова» (K-41).
    * Без него читается видимый текст «@Д. Соколова».
    */
+  ariaLabel?: string;
+}
+
+/**
+ * Отдел для упоминания `@[dept:<uuid>]` (ADR-104): название строкой. `deleted` — отдела больше нет:
+ * «@Удалённый отдел» на --s2, без перехода (так же, как `null` от `resolveDepartment`).
+ */
+export interface RichTextDepartment {
+  label: string;
+  deleted?: boolean;
+  /** Доступное имя чипа-кнопки: «Участники отдела: Бэкенд». Без него читается видимый текст. */
   ariaLabel?: string;
 }
 
@@ -79,6 +95,10 @@ export type RichTextEmptyHints = Partial<Record<RichTextEmptyHintNode, string>>;
 export interface RichTextLabels {
   /** Упоминание человека, которого больше нет: «Бывший участник». */
   formerPerson: string;
+  /** Упоминание удалённого отдела: «Удалённый отдел» (без «@», его ставит кит). */
+  deletedDepartment: string;
+  /** `@канал` (ADR-104): «канал» / «channel» (без «@», его ставит кит). */
+  channelMention: string;
   /** Имя группы ширины картинки: «Ширина картинки». */
   imageWidth: string;
   imageWidthFull: string;
@@ -227,6 +247,17 @@ export interface RichTextEditorProps
 
   /** Имя человека по `id` упоминания. Справочник ещё грузится — верните заглушку. */
   resolvePerson?: (id: string) => RichTextPerson | null;
+  /**
+   * Название отдела по `id` упоминания `@[dept:<uuid>]` (профиль `chat`, ADR-104). `null` — отдела нет:
+   * «@Удалённый отдел». Незнакомый `@[dept:…]` во вставке Markdown остаётся текстом.
+   */
+  resolveDepartment?: (id: string) => RichTextDepartment | null;
+  /**
+   * Нажатие на упоминание отдела в чтении — список участников отдела (ADR-104; поповер у чипа на 1440 и
+   * 768, лист на 375): `anchor` — сам чип. Удалённый отдел не кликается; в правке — только с
+   * `linksWhileEditing`.
+   */
+  onOpenDepartment?: (id: string, anchor: HTMLElement) => void;
   /** Сводка задачи по ключу; `null` — задачи нет, ключ остаётся текстом (WK-09.1). */
   resolveTask?: (key: string) => RichTextTask | null;
   /** Сводка страницы вики по номеру (узел `pageRef`); `null` — токен текстом. */

@@ -150,6 +150,8 @@ describe('RichTextEditor — chat profile: schema', () => {
         'taskRef',
         'pageRef',
         'messageRef',
+        'departmentMention',
+        'channelMention',
       ]),
     );
     for (const absent of [

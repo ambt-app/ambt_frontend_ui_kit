@@ -2,6 +2,8 @@ import type { Extensions } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { type RichTextProfile, richTextClassNames } from '../../../core/RichText';
 import type { RichTextEmptyHints } from '../model/types';
+import { RichTextChannelMention } from './channelMention';
+import { RichTextDepartmentMention } from './departmentMention';
 import { createRichTextEntityLinks } from './entityLinks';
 import { RichTextHeading } from './heading';
 import { RichTextImage } from './image';
@@ -44,7 +46,7 @@ export type {
  * Узлы и метки редактора — белый список ADR-067 (решение 6), и только он:
  * StarterKit без подчёркивания, без своей ссылки и заголовка и без
  * нумерованного списка с `type`; сверх него — чек-лист, таблица, картинка,
- * упоминание, ключ задачи, страница вики и сообщение чата. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
+ * упоминание, ключ задачи, страница вики и сообщение чата; у профиля `chat` ещё отдел и @канал. Сокращения `#`, `##`, `###`, `-`, `1.`, `[]`,
  * ` ``` `, `>` дают сами узлы.
  *
  * Профиль `tracker` — тот же список, с картинкой (ADR-090, решение 7; раньше её
@@ -84,6 +86,11 @@ export interface RichTextExtensionsInput {
    */
   knowsPerson?: (id: string) => boolean;
   /**
+   * Знает ли потребитель отдел (`resolveDepartment`): `@[dept:<uuid>]` во вставке Markdown становится
+   * упоминанием только тогда, как у человека; только `chat`. Читается на каждой вставке.
+   */
+  knowsDepartment?: (id: string) => boolean;
+  /**
    * Знает ли потребитель вложение этой страницы или задачи (`resolveImage`):
    * `![подпись](attachment:<uuid>)` во вставке Markdown становится картинкой
    * только тогда; в трекере ещё и HTML-вставка срезает картинку с незнакомым id.
@@ -107,6 +114,7 @@ export const createRichTextExtensions = ({
   cellMenu = { current: null },
   entityLinkOrigin = () => undefined,
   knowsPerson = () => false,
+  knowsDepartment = () => false,
   knowsAttachment = () => false,
 }: RichTextExtensionsInput): Extensions => {
   const chat = profile === 'chat';
@@ -150,13 +158,15 @@ export const createRichTextExtensions = ({
     RichTextTaskRef,
     RichTextPageRef,
     RichTextMessageRef,
+    // Групповые упоминания — только чат (ADR-104, решение 1): у задачи и страницы их нет.
+    ...(chat ? [RichTextDepartmentMention, RichTextChannelMention] : []),
     // После ссылки и ключа задачи: видит метку `link` автоссылки и правил вставки.
     createRichTextEntityLinks(entityLinkOrigin),
     RichTextSanitize,
     ...(profile === 'tracker' ? [createRichTextForeignImages(knowsAttachment)] : []),
     // Вставка Markdown: после ссылки (её вставка адреса поверх выделения — раньше)
     // и до прочих — её второй шаг сам помечен вставкой для правил ключа и ссылок.
-    createRichTextMarkdownPaste({ profile, knowsPerson, knowsAttachment }),
+    createRichTextMarkdownPaste({ profile, knowsPerson, knowsDepartment, knowsAttachment }),
     ...(chat ? [] : [createRichTextSlash(slash)]),
     // «Введите «/», чтобы выбрать блок» — на пустой строке с кареткой, своя
     // подсказка узла — и без неё (WK-21.5); только в правке.

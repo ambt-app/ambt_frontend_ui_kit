@@ -1,4 +1,5 @@
 export type {
+  RichTextDepartment,
   RichTextDocument,
   RichTextEditorProps,
   RichTextEmptyHintNode,

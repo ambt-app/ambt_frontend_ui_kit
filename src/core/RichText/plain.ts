@@ -20,6 +20,12 @@ const TOKEN = new RegExp(
 );
 
 /**
+ * Групповые упоминания чата (ADR-104, решение 1): «@[dept:<uuid>]» и «@[channel]». В простой текст
+ * (`richTextFromPlainText`) они узлами не становятся — узлы только в профиле `chat`, — но в тексте
+ * человека обезвреживаются, как `@[<uuid>]`: проекция не должна выдать набранное за токен.
+ */
+
+/**
  * Текст, совпадающий с токеном, обезвреживается полноширинным знаком (решение 1,
  * как `toMarkup` трекера): у `[[wiki:` и `[[task:` двоеточие — «：» (U+FF1A), у
  * `@[` скобка — «［» (U+FF3B). `at` — сдвиг заменяемого знака от начала совпадения.
@@ -30,6 +36,10 @@ const NEUTRALIZE = [
   // ADR-099, решение 7: набранный `[[chat:<uuid>]]` не отличить от чипа сообщения.
   { find: new RegExp(`\\[\\[chat:(?=${UUID}\\]\\])`, 'g'), at: 6, to: '\uFF1A' },
   { find: new RegExp(`@\\[(?=${UUID}\\])`, 'g'), at: 1, to: '\uFF3B' },
+  // ADR-104, решение 1: набранные «@[dept:<uuid>]» и «@[channel]» — тоже не токены (фикстура
+  // `tracker/projection/neutralize_group_mentions.json` Go-пакета).
+  { find: new RegExp(`@\\[(?=dept:${UUID}\\])`, 'g'), at: 1, to: '\uFF3B' },
+  { find: /@\[(?=channel\])/g, at: 1, to: '\uFF3B' },
 ] as const;
 
 /**
@@ -253,6 +263,10 @@ const inlinePiece = (node: RichTextJSON): Piece => {
       return { text: `[[wiki:${String(node.attrs?.number ?? '')}]]`, plain: false };
     case 'messageRef':
       return { text: `[[chat:${String(node.attrs?.id ?? '')}]]`, plain: false };
+    case 'departmentMention':
+      return { text: `@[dept:${String(node.attrs?.id ?? '')}]`, plain: false };
+    case 'channelMention':
+      return { text: '@[channel]', plain: false };
     case 'taskRef':
       return { text: String(node.attrs?.key ?? ''), plain: false };
     default:
@@ -374,7 +388,7 @@ const finalize = (text: string): string => text.replace(/\n{3,}/g, '\n\n').trim(
  *   `---`; строка таблицы — ячейки через ` | `;
  * - метки не печатаются; ссылка с подписью, равной адресу, — адрес, иначе
  *   `подпись (адрес)`;
- * - `mention` — `@[<uuid>]`, `pageRef` — `[[wiki:<номер>]]`, `messageRef` — `[[chat:<uuid>]]`, `taskRef` — голый ключ;
+ * - `mention` — `@[<uuid>]`, `departmentMention` — `@[dept:<uuid>]`, `channelMention` — `@[channel]`, `pageRef` — `[[wiki:<номер>]]`, `messageRef` — `[[chat:<uuid>]]`, `taskRef` — голый ключ;
  * - текст, совпадающий с токеном, обезврежен полноширинным знаком — и в коде;
  * - три и больше переводов строки подряд — два, края текста без пробелов.
  */

@@ -4,6 +4,8 @@ import type { RichTextEditorProps, RichTextLabels, RichTextLabelsInput } from '.
 /** Умолчания подписей — английские: свои потребитель передаёт из i18n. */
 export const RICH_TEXT_DEFAULT_LABELS: RichTextLabels = {
   formerPerson: 'Former member',
+  deletedDepartment: 'Deleted department',
+  channelMention: 'channel',
   imageWidth: 'Image width',
   imageWidthFull: 'Full width',
   imageWidthSmall: 'Smaller',
@@ -109,6 +111,8 @@ export interface RichTextContextValue
   extends Pick<
     RichTextEditorProps,
     | 'resolvePerson'
+    | 'resolveDepartment'
+    | 'onOpenDepartment'
     | 'resolveTask'
     | 'resolvePage'
     | 'resolveMessage'

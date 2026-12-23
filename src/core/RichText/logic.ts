@@ -27,6 +27,7 @@ export const resolveRichTextView = ({
   profile = 'wiki',
   overLimit = false,
   counterShown = false,
+  ownBubble = false,
 }: RichTextViewInput): RichTextView => {
   const canEdit = editable && !invalid;
   return {
@@ -42,6 +43,7 @@ export const resolveRichTextView = ({
       profile === 'chat' && canEdit && (counterShown || overLimit)
         ? richTextClassNames.rootCounter
         : undefined,
+      ownBubble ? richTextClassNames.rootOwnBubble : undefined,
       className,
     ]
       .filter(Boolean)

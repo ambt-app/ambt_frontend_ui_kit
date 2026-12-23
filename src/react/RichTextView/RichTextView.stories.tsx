@@ -192,3 +192,59 @@ export const Chips: Story = {
     },
   },
 };
+
+const DEPARTMENT = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22';
+const DELETED_DEPARTMENT = '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c99';
+
+const groupMentions: RichTextJSON = {
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'channelMention' },
+        { type: 'text', text: ', кто завтра дежурит? ' },
+        { type: 'mention', attrs: { id: PERSON } },
+        { type: 'text', text: ', ' },
+        { type: 'departmentMention', attrs: { id: DEPARTMENT } },
+        { type: 'text', text: ', проверьте миграции. Писали ' },
+        { type: 'mention', attrs: { id: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c55' } },
+        { type: 'text', text: ' и ' },
+        { type: 'departmentMention', attrs: { id: DELETED_DEPARTMENT } },
+        { type: 'text', text: '.' },
+      ],
+    },
+  ],
+};
+
+/**
+ * AMBT-695 (K7a), CH-8.3: @канал, отдел и человек. Упоминание меня — заливка --accent, остальные —
+ * тон 12 %; «@Бэкенд» нажимается (список участников), «@канал» и удалённый отдел — текст.
+ */
+export const GroupMentions: Story = {
+  args: {
+    profile: 'chat',
+    content: groupMentions,
+    resolvePerson: (id) =>
+      id === PERSON
+        ? { label: 'К. Кузнецова', self: true }
+        : (consumer.resolvePerson?.(id) ?? null),
+    resolveDepartment: (id) =>
+      id === DEPARTMENT ? { label: 'Бэкенд', ariaLabel: 'Участники отдела: Бэкенд' } : null,
+    onOpenDepartment: () => undefined,
+    labels: { ...consumer.labels, deletedDepartment: 'Удалённый отдел', channelMention: 'канал' },
+  },
+};
+
+/** CH-8.3: в своём пузыре (--accSoft) — без подложки 12 %, заливка «меня» остаётся. */
+export const GroupMentionsOwnBubble: Story = {
+  ...GroupMentions,
+  args: { ...GroupMentions.args, ownBubble: true },
+  decorators: [
+    (Story) => (
+      <div style={{ background: 'var(--accSoft)', padding: '8px 12px', borderRadius: 12 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

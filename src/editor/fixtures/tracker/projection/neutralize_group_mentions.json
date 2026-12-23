@@ -1,0 +1,22 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "@[channel] и @[dept:0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22] — текст, а не узлы"
+          }
+        ]
+      }
+    ]
+  },
+  "projection": "@［channel] и @［dept:0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22] — текст, а не узлы",
+  "checklist": {
+    "total": 0,
+    "done": 0,
+    "items": []
+  }
+}
