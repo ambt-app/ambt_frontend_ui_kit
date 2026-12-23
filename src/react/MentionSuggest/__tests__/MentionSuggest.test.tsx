@@ -995,6 +995,21 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     expect(channel).toHaveAccessibleName(expect.stringContaining('уведомит 11 человек'));
   });
 
+  // Отдел и @канал различимы с первого взгляда: значок отдела — не значок беседы.
+  it('draws different icons for a department and for @channel', async () => {
+    const user = userEvent.setup();
+    render(<Composer options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+
+    const icon = (row: HTMLElement | undefined) =>
+      row?.querySelector(`.${mentionSuggestClassNames.plate} svg`)?.innerHTML;
+    const [, , department, otherDepartment, channel] = screen.getAllByRole('option');
+    expect(icon(department)).toBeTruthy();
+    expect(icon(department)).toBe(icon(otherDepartment));
+    expect(icon(channel)).toBeTruthy();
+    expect(icon(channel)).not.toBe(icon(department));
+  });
+
   it('hands the chosen option over with its kind', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();

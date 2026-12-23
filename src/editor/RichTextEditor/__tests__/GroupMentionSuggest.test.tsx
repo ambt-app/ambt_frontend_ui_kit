@@ -113,7 +113,9 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     await user.click(field());
 
     await user.keyboard('@бэ{ArrowDown}{Enter}');
-    // Узла нет в схеме wiki: в документ не попало ни узла, ни чужого `mention` с id отдела.
+    // Узла нет в схеме wiki: в документ не попало ни узла, ни чужого `mention` с id отдела, а набранное
+    // «@бэ» на месте — выбор ничего не заменил.
+    expect(field()).toHaveTextContent('@бэ');
     expect(JSON.stringify(onChange.mock.calls.at(-1)?.[0] ?? '')).not.toContain(DEPARTMENT);
     expect(JSON.stringify(onChange.mock.calls.at(-1)?.[0] ?? '')).not.toContain(
       'departmentMention',
