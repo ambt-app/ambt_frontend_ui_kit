@@ -45,6 +45,14 @@ describe('Menu styles', () => {
     ).toStrictEqual({ background: 'var(--surface)', animation: 'none' });
   });
 
+  // CH-10.5.3 (ChatReadMenu): фон --sfDD с размытием, в Инее и Линзе панель не непрозрачна. Только
+  // фон: появления нет и ширина — от плана, а не от стиля.
+  it('gives the wide toolbar the --sfDD surface of the frame', () => {
+    expect(
+      scssDeclarations(rules, `.${popoverClassNames.panel}.${menuClassNames.panelToolbarWide}`),
+    ).toStrictEqual({ background: 'var(--sfDD)' });
+  });
+
   // :802 и :804.
   it('draws the header of the prototype', () => {
     expect(scssDeclarations(rules, `.${menuClassNames.header}`)).toMatchObject({

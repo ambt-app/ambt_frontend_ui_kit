@@ -12,7 +12,7 @@ import {
   rememberMenuAnchorRect,
   resolveMenuGeometry,
 } from '../logic';
-import type { MenuAnchor, MenuVariant } from '../model/types';
+import type { MenuAlign, MenuAnchor, MenuVariant } from '../model/types';
 
 export interface MenuMeasureOptions {
   /**
@@ -24,6 +24,8 @@ export interface MenuMeasureOptions {
   rectMemory?: MenuAnchorRectMemory | null;
   /** Облик панели: от него ширина, по которой мерится высота, и зазор. */
   variant?: MenuVariant;
+  /** Край якоря, на котором стоит панель (`MenuAlign`). По умолчанию `end`. */
+  align?: MenuAlign;
 }
 
 /** Ширина стороны рамки: без стиля рамки её нет. */
@@ -67,7 +69,7 @@ export interface MenuMeasurement {
 export const measureMenu = (
   anchor: MenuAnchor,
   panel: HTMLElement,
-  { pin = null, rectMemory = null, variant = 'context' }: MenuMeasureOptions = {},
+  { pin = null, rectMemory = null, variant = 'context', align = 'end' }: MenuMeasureOptions = {},
 ): MenuMeasurement => {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   // Поля и рамку читает только `toolbar`: у `context` ширина 236 уже внешняя.
@@ -83,6 +85,7 @@ export const measureMenu = (
     rect: remembered.rect,
     fromPoint: isMenuPoint(anchor),
     variant,
+    align,
     panelInset,
     viewport,
     contentHeight: readPanelContentHeight(panel, width),

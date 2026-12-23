@@ -478,6 +478,7 @@ export {
   MENU_TOOLBAR_WIDTH,
   MENU_VIEWPORT_MARGIN,
   MENU_WIDTH,
+  type MenuAlign,
   type MenuAnchor,
   type MenuAnchorRectMemory,
   type MenuCloseReason,

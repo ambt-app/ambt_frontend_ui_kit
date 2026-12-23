@@ -37,6 +37,7 @@ export type {
   ContextMenuEventLike,
   ContextMenuInput,
   ContextMenuInputTracker,
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   MenuGroupView,

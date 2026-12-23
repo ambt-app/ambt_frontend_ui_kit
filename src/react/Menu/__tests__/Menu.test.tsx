@@ -1003,6 +1003,72 @@ describe('Menu (react)', () => {
       expect(panel.style.top).toBe(`${96 + 6}px`);
     });
 
+    // AMBT-686: align="start" — левый край панели по левому краю якоря (кадр CH-10.5.3).
+    it('puts the left edge on the anchor with align start and keeps the right one by default', () => {
+      const header = document.createElement('div');
+      header.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+      document.body.append(header);
+      const first = render(
+        <Menu open anchor={header} variant="toolbar-wide" align="start" label="A" onClose={vi.fn()}>
+          <MenuItem>Один</MenuItem>
+        </Menu>,
+      );
+
+      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+      first.unmount();
+
+      render(
+        <Menu open anchor={header} variant="toolbar-wide" label="A" onClose={vi.fn()}>
+          <MenuItem>Один</MenuItem>
+        </Menu>,
+      );
+      expect((panelOf() as HTMLElement).style.left).toBe(`${600 - 260}px`);
+    });
+
+    // AMBT-686: перезамер на resize держит align — левый край остаётся у якоря.
+    it('keeps align start when the window is resized', () => {
+      const header = document.createElement('div');
+      header.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+      document.body.append(header);
+      render(
+        <Menu open anchor={header} variant="toolbar-wide" align="start" label="A" onClose={vi.fn()}>
+          <MenuItem>Один</MenuItem>
+        </Menu>,
+      );
+      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+
+      setViewport(1100, 800);
+      fireEvent(window, new Event('resize'));
+
+      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+    });
+
+    // 375: лист снизу выравнивания не имеет — align на него не действует.
+    it('does not move the sheet with align start', () => {
+      const header = document.createElement('div');
+      header.getBoundingClientRect = () =>
+        ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+      document.body.append(header);
+      render(
+        <Menu
+          open
+          anchor={header}
+          variant="toolbar-wide"
+          align="start"
+          presentation="sheet"
+          label="A"
+          onClose={vi.fn()}
+        >
+          <MenuItem>Один</MenuItem>
+        </Menu>,
+      );
+
+      expect(document.querySelector(`.${menuClassNames.sheetLayer}`)).not.toBeNull();
+      expect(panelOf()).toBeNull();
+    });
+
     // Заголовка в панели нет (:450): чьё меню, говорит кнопка. Имя — `label`.
     it('draws no title in the panel and names the menu by its label', () => {
       render(<BoardMore anchor={makeMoreButton()} />);

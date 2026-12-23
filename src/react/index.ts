@@ -286,6 +286,7 @@ export type {
 } from './MentionSuggest';
 export { MentionSuggest } from './MentionSuggest';
 export type {
+  MenuAlign,
   MenuAnchor,
   MenuCloseReason,
   MenuGroupProps,
