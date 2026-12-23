@@ -125,6 +125,41 @@ describe('RichTextEditor — group mentions: chips', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
+  // CH-8.3.1: заливка «меня» — и в чтении, и в правке сообщения, как в RichTextView.
+  it('fills the mention of me, in reading and while editing, and only for a person who stayed', async () => {
+    const content: RichTextDocument = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: PERSON } }] }],
+    };
+    const view = (
+      person: { label: string; former?: boolean; self?: boolean },
+      editable: boolean,
+    ) => (
+      <RichTextEditor
+        content={content}
+        profile="chat"
+        label="Сообщение"
+        editable={editable}
+        resolvePerson={() => person}
+      />
+    );
+
+    for (const editable of [false, true]) {
+      const { unmount } = render(view({ label: 'К. Кузнецова', self: true }, editable));
+      expect(await screen.findByText('@К. Кузнецова')).toHaveClass('ambt-rich-text__mention--self');
+      unmount();
+    }
+
+    const { unmount } = render(view({ label: 'Т. Алиев' }, false));
+    expect(await screen.findByText('@Т. Алиев')).not.toHaveClass('ambt-rich-text__mention--self');
+    unmount();
+
+    render(view({ label: 'x', former: true, self: true }, false));
+    expect(await screen.findByText('@Former member')).not.toHaveClass(
+      'ambt-rich-text__mention--self',
+    );
+  });
+
   it('keeps the chips as text while editing unless links are on', async () => {
     const onOpenDepartment = vi.fn();
     const { unmount } = render(
