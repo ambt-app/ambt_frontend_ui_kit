@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CHAT_UNREAD_APPLY_EVENT,
   CHAT_UNREAD_EVENT,
   CHAT_UNREAD_REQUEST_EVENT,
+  type ChatUnreadApply,
   type ChatUnreadSnapshot,
   LIVE_CHAT_UNREAD,
   type LiveChatUnreadSignal,
 } from '../model/chatUnread';
 import { LIVE_EVENT } from '../model/events';
 import { notifyChatUnread } from '../utils/notifyChatUnread';
+import { reportChatUnread } from '../utils/reportChatUnread';
 import { requestChatUnread } from '../utils/requestChatUnread';
 
 // ADR-105, решение 7: хост — владелец карты, ремоут монтируется позже и просит снимок.
@@ -22,6 +25,7 @@ describe('chat unread contract', () => {
   afterEach(() => {
     window.removeEventListener(CHAT_UNREAD_EVENT, listener);
     window.removeEventListener(CHAT_UNREAD_REQUEST_EVENT, listener);
+    window.removeEventListener(CHAT_UNREAD_APPLY_EVENT, listener);
     window.removeEventListener(LIVE_EVENT, listener);
     listener.mockReset();
   });
@@ -185,6 +189,59 @@ describe('chat unread contract', () => {
 
     expect(frame.change).toBe('thread_message');
     expect(frame.conversations[0]?.kind).toBe('thread');
+  });
+
+  // AMBT-680: ремоут сообщает хосту ответ своей отметки; хост применяет и публикует карту.
+  it('reports the answer of a read to the host with the apply event', () => {
+    expect(CHAT_UNREAD_APPLY_EVENT).toBe('ambt:chat-unread:apply:v1');
+    const conversation = {
+      id: 'c-1',
+      kind: 'topic',
+      lastReadSeq: 9,
+      unread: false,
+      mentions: 0,
+      dmUnread: 0,
+      atSeq: 9,
+      atVersion: 12,
+    } as const;
+    window.addEventListener(CHAT_UNREAD_APPLY_EVENT, listener);
+    const liveListener = vi.fn();
+    window.addEventListener(LIVE_EVENT, liveListener);
+
+    reportChatUnread([conversation]);
+    window.removeEventListener(LIVE_EVENT, liveListener);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    const apply = detailOf(0) as ChatUnreadApply;
+    expect(apply.conversations).toStrictEqual([conversation]);
+    expect(liveListener).not.toHaveBeenCalled();
+  });
+
+  it('does not report an empty list and copies the one it got', () => {
+    window.addEventListener(CHAT_UNREAD_APPLY_EVENT, listener);
+    reportChatUnread([]);
+    expect(listener).not.toHaveBeenCalled();
+
+    const list = [
+      { id: 'c-1', kind: 'topic', lastReadSeq: 1, unread: false, mentions: 0, dmUnread: 0 },
+    ] as const;
+    const source = [...list];
+    reportChatUnread(source);
+    source.length = 0;
+    expect((detailOf(0) as ChatUnreadApply).conversations).toHaveLength(1);
+  });
+
+  // AMBT-683: признак свежего снимка — только у снимка полной загрузки.
+  it('carries loadStartedAt only on the snapshot of a full load', () => {
+    const fresh: ChatUnreadSnapshot = { conversations: [], total: 0, loadStartedAt: 1234.5 };
+    const plain: ChatUnreadSnapshot = { conversations: [], total: 0 };
+    window.addEventListener(CHAT_UNREAD_EVENT, listener);
+
+    notifyChatUnread(fresh);
+    notifyChatUnread(plain);
+
+    expect((detailOf(0) as ChatUnreadSnapshot).loadStartedAt).toBe(1234.5);
+    expect((detailOf(1) as ChatUnreadSnapshot).loadStartedAt).toBeUndefined();
   });
 
   it('answers the request synchronously: the remote must subscribe before asking', () => {

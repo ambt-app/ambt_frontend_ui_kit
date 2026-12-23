@@ -374,8 +374,10 @@ export {
 } from './KeyChip';
 export { LICENSE_EVENT, notifyLicense } from './License';
 export {
+  CHAT_UNREAD_APPLY_EVENT,
   CHAT_UNREAD_EVENT,
   CHAT_UNREAD_REQUEST_EVENT,
+  type ChatUnreadApply,
   type ChatUnreadConversation,
   type ChatUnreadKind,
   type ChatUnreadSnapshot,
@@ -408,6 +410,7 @@ export {
   type LiveWikiSignal,
   notifyChatUnread,
   notifyLive,
+  reportChatUnread,
   requestChatUnread,
   sendLive,
 } from './Live';

@@ -15,6 +15,16 @@ export const CHAT_UNREAD_EVENT = 'ambt:chat-unread:v1';
 export const CHAT_UNREAD_REQUEST_EVENT = 'ambt:chat-unread:request:v1';
 
 /**
+ * Событие окна «ремоут сообщает хосту ответ своей отметки» (ADR-105, решение 7; AMBT-680): ремоут
+ * чата сам отправляет `PUT …/read` и `POST /read-all`, и их ответ — состояние бесед, которое хост
+ * иначе узнал бы только из сигнала `read`. Хост — владелец карты: он применяет `detail` тем же
+ * правилом свежести, что кадр, и сразу публикует карту (`CHAT_UNREAD_EVENT`) — счётчик рейла и значок
+ * PWA гаснут без ожидания сигнала, а следующая карта хоста не вернёт жирность погашенной беседе.
+ * Слушает только хост; отправляет `reportChatUnread`.
+ */
+export const CHAT_UNREAD_APPLY_EVENT = 'ambt:chat-unread:apply:v1';
+
+/**
  * Вид кадра чата `unread` (ADR-105, решение 7): состояние бесед одного человека после изменения
  * отметки. Хост перехватывает его до раздачи ремоутам и применяет к карте — ремоуту он идёт только
  * картой (`CHAT_UNREAD_EVENT`), в `LiveSignal` такого кадра нет.
@@ -65,8 +75,11 @@ export interface ChatUnreadConversation {
    * или отсутствующий — «неизвестно» (старый svc-chat шлюз отдаёт 0, а не пустоту):
    * - версия известна у обеих — `next.atVersion` ≥ `saved.atVersion` **и** `next.lastReadSeq` ≥ `saved.lastReadSeq`;
    * - только у `next` — `next.lastReadSeq` ≥ `saved.lastReadSeq`;
-   * - только у `saved` — `next.lastReadSeq` > `saved.lastReadSeq` строго: запись без версии проигрывает
-   *   ничью записи с версией, иначе устаревшая без поля затёрла бы свежую;
+   * - только у `saved` — `next.lastReadSeq` > `saved.lastReadSeq` строго **или** (`next.atSeq` >
+   *   `saved.atSeq` **и** `next.lastReadSeq` ≥ `saved.lastReadSeq`): запись без версии проигрывает
+   *   ничью отметки, иначе устаревшая без поля затёрла бы свежую, но не опережающий `atSeq` —
+   *   `last_seq` не убывает, а после отката svc-chat на сборку без `at_version` (версия 0) новое
+   *   сообщение иначе не прошло бы ни кадром, ни `GET` (AMBT-678);
    * - ни у одной — если `atSeq` есть у обеих записей, `next.atSeq` ≥ `saved.atSeq` **и**
    *   `next.lastReadSeq` ≥ `saved.lastReadSeq` (как до 1.60: запоздавший ответ с тем же `lastReadSeq` и
    *   меньшим `atSeq` не гасит свежий `dm_message`); иначе только `next.lastReadSeq` ≥ `saved.lastReadSeq`.
@@ -118,6 +131,29 @@ export interface LiveChatUnreadSignal {
 export interface ChatUnreadSnapshot {
   conversations: ChatUnreadConversation[];
   total: number;
+  /**
+   * Признак свежего снимка (AMBT-683): снимок опубликован сразу после ПОЛНОГО `GET /api/chat/unread`,
+   * значение — `performance.now()` на старте этого запроса (хост и ремоут живут в одном документе,
+   * начало отсчёта у них общее). Поля нет у снимков после кадра, сигнала, ответа `PUT …/read` и
+   * `POST /read-all` и у ответа на `CHAT_UNREAD_REQUEST_EVENT` — только у снимка полной загрузки.
+   *
+   * Ответ `GET /unread` разрежён и посчитан на момент старта запроса: беседа, которой в снимке нет
+   * или у которой `unread: false`, на тот момент не была непрочитанной. Ремоут по такому снимку
+   * снимает свою жирность (`message.created`) у бесед без `unread: true` в снимке, если её метка
+   * `performance.now()` меньше `loadStartedAt`: жирность, поставленная позже, — сообщение пришло во
+   * время запроса и остаётся. Так гаснет жирность канала, прочитанного на другом устройстве или
+   * опустевшего после удаления (сигнала там нет).
+   */
+  loadStartedAt?: number;
+}
+
+/**
+ * Что ремоут сообщает хосту событием `CHAT_UNREAD_APPLY_EVENT` (AMBT-680): состояние бесед из
+ * ответов `PUT …/read` и `POST /read-all`. Применяется как кадр `unread`, по тому же правилу
+ * свежести `ChatUnreadConversation.atVersion`.
+ */
+export interface ChatUnreadApply {
+  conversations: ChatUnreadConversation[];
 }
 
 declare global {
@@ -132,5 +168,10 @@ declare global {
      * `ambt:chat-unread:v1` с полной картой; без гранта чата не отвечает.
      */
     'ambt:chat-unread:request:v1': CustomEvent<null>;
+    /**
+     * Ремоут сообщает хосту состояние бесед из ответов своей отметки (AMBT-680); слушает только
+     * host, применяет по правилу свежести и сразу публикует карту.
+     */
+    'ambt:chat-unread:apply:v1': CustomEvent<ChatUnreadApply>;
   }
 }

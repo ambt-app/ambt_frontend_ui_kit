@@ -13,6 +13,7 @@ export type {
   AppearanceShadows,
   AppearanceStyle,
   AppearanceStyleDefinition,
+  ChatUnreadApply,
   ChatUnreadConversation,
   ChatUnreadKind,
   ChatUnreadSnapshot,
@@ -49,6 +50,7 @@ export {
   // от своего «сегодня»; сдвиг без часового пояса — тот же, что считает сетку.
   addCalendarDays,
   applyAppearance,
+  CHAT_UNREAD_APPLY_EVENT,
   CHAT_UNREAD_EVENT,
   CHAT_UNREAD_REQUEST_EVENT,
   // Крошки топбара от ремоута (ADR-070): хвост пути после крошки раздела.
@@ -94,6 +96,7 @@ export {
   readAppearance,
   readEntityDrawerTarget,
   readEntityLinkTarget,
+  reportChatUnread,
   requestChatUnread,
   resolveAppearanceMode,
   resolveSchemeColors,
