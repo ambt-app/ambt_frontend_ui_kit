@@ -453,6 +453,62 @@ export const ToolbarWide: Story = {
   },
 };
 
+/**
+ * `align="start"` — «⋯» шапки списка чата у кадра CH-10.5.3 (AMBT-686): якорь — шапка списка, а не
+ * кнопка, и панель стоит у её левого края и растёт вправо. Без `align` правый край панели шёл бы по
+ * шапке и уходил влево за список (на рейл хоста).
+ */
+export const ToolbarWideStart: Story = {
+  render: () => {
+    const [header, setHeader] = useState<HTMLElement | null>(null);
+    const [open, setOpen] = useState(false);
+    return (
+      <Stage>
+        <div style={{ paddingLeft: 197 }}>
+          <div
+            ref={setHeader}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: 388,
+              boxSizing: 'border-box',
+              padding: '0 12px 0 15px',
+              height: 44,
+              border: '1px solid var(--line)',
+            }}
+          >
+            <span>Чат</span>
+            <Button
+              variant="secondary"
+              size="small"
+              iconOnly
+              icon={<MoreIcon />}
+              aria-label="Действия со списком"
+              aria-haspopup="menu"
+              aria-expanded={open}
+              onClick={() => setOpen((current) => !current)}
+            />
+          </div>
+        </div>
+        <Menu
+          open={open}
+          anchor={header}
+          variant="toolbar-wide"
+          align="start"
+          label="Действия со списком"
+          closeLabel="Закрыть"
+          onClose={() => setOpen(false)}
+        >
+          <MenuItem keyLabel="⇧Esc" onClick={() => setOpen(false)}>
+            Отметить всё прочитанным
+          </MenuItem>
+        </Menu>
+      </Stage>
+    );
+  },
+};
+
 /** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
 export const ToolbarSheet: Story = {
   render: () => <BoardHeader presentation="sheet" />,

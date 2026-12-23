@@ -1026,23 +1026,67 @@ describe('Menu (react)', () => {
       expect((panelOf() as HTMLElement).style.left).toBe(`${600 - 260}px`);
     });
 
-    // AMBT-686: перезамер на resize держит align — левый край остаётся у якоря.
-    it('keeps align start when the window is resized', () => {
-      const header = document.createElement('div');
-      header.getBoundingClientRect = () =>
-        ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
-      document.body.append(header);
-      render(
-        <Menu open anchor={header} variant="toolbar-wide" align="start" label="A" onClose={vi.fn()}>
-          <MenuItem>Один</MenuItem>
-        </Menu>,
-      );
-      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+    // AMBT-686: повторный замер (смена размера панели, ресайз окна) держит align. Итог тот же и
+    // без align в перезамере — следующий рендер вернул бы панель, — поэтому смотрим на каждую запись
+    // стиля: панель не должна хоть на кадр встать правым краем по якорю (600 − 260 = 340).
+    describe('повторный замер держит align start (AMBT-686)', () => {
+      const mountStart = () => {
+        const observer = installResizeObserver();
+        const header = document.createElement('div');
+        header.getBoundingClientRect = () =>
+          ({ top: 60, bottom: 96, left: 212, right: 600, width: 388, height: 36 }) as DOMRect;
+        document.body.append(header);
+        render(
+          <Menu
+            open
+            anchor={header}
+            variant="toolbar-wide"
+            align="start"
+            label="A"
+            onClose={vi.fn()}
+          >
+            <MenuItem>Один</MenuItem>
+          </Menu>,
+        );
+        const panel = panelOf() as HTMLElement;
+        expect(panel.style.left).toBe('212px');
+        const seen: string[] = [];
+        const watcher = new MutationObserver((records) => {
+          for (const record of records) {
+            seen.push(record.oldValue ?? '');
+          }
+          seen.push(panel.getAttribute('style') ?? '');
+        });
+        watcher.observe(panel, {
+          attributes: true,
+          attributeFilter: ['style'],
+          attributeOldValue: true,
+        });
+        return { observer, panel, watcher, seen };
+      };
 
-      setViewport(1100, 800);
-      fireEvent(window, new Event('resize'));
+      it('on a size change of the panel', async () => {
+        const { observer, panel, watcher, seen } = mountStart();
 
-      expect((panelOf() as HTMLElement).style.left).toBe('212px');
+        act(() => observer.notify());
+        await Promise.resolve();
+        watcher.disconnect();
+
+        expect(panel.style.left).toBe('212px');
+        expect(seen.filter((style) => style.includes('left: 340px'))).toEqual([]);
+      });
+
+      it('on a window resize', async () => {
+        const { panel, watcher, seen } = mountStart();
+
+        setViewport(1100, 800);
+        fireEvent(window, new Event('resize'));
+        await Promise.resolve();
+        watcher.disconnect();
+
+        expect(panel.style.left).toBe('212px');
+        expect(seen.filter((style) => style.includes('left: 340px'))).toEqual([]);
+      });
     });
 
     // 375: лист снизу выравнивания не имеет — align на него не действует.

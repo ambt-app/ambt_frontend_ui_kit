@@ -433,6 +433,58 @@ export const ToolbarWide: Story = {
   }),
 };
 
+const ReadAllHeaderStart = defineComponent({
+  components: { Button, Menu, MenuItem, MoreIcon },
+  setup() {
+    const header = ref<HTMLElement | null>(null);
+    const open = ref(false);
+    return { header, open };
+  },
+  template: `
+    <div style="min-height: 100vh; box-sizing: border-box; padding: 24px">
+      <div style="padding-left: 197px">
+        <div
+          ref="header"
+          style="display: flex; align-items: center; justify-content: space-between; width: 388px; box-sizing: border-box; padding: 0 12px 0 15px; height: 44px; border: 1px solid var(--line)"
+        >
+          <span>Чат</span>
+          <Button
+            variant="secondary"
+            size="small"
+            icon-only
+            aria-label="Действия со списком"
+            aria-haspopup="menu"
+            :aria-expanded="open"
+            @click="open = !open"
+          ><template #icon><MoreIcon /></template></Button>
+        </div>
+      </div>
+      <Menu
+        :open="open"
+        :anchor="header"
+        variant="toolbar-wide"
+        align="start"
+        label="Действия со списком"
+        close-label="Закрыть"
+        @close="open = false"
+      >
+        <MenuItem key-label="⇧Esc" @click="open = false">Отметить всё прочитанным</MenuItem>
+      </Menu>
+    </div>
+  `,
+});
+
+/**
+ * `align="start"` — «⋯» шапки списка чата у кадра CH-10.5.3 (AMBT-686): якорь — шапка списка, а не
+ * кнопка, панель у её левого края растёт вправо.
+ */
+export const ToolbarWideStart: Story = {
+  render: () => ({
+    components: { ReadAllHeaderStart },
+    template: '<ReadAllHeaderStart />',
+  }),
+};
+
 /** Облик `toolbar` на узком экране — лист с заголовком доски (прототип :1381). */
 export const ToolbarSheet: Story = {
   render: () => ({
