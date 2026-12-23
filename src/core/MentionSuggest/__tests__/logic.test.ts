@@ -3,9 +3,12 @@ import { POPOVER_GAP, POPOVER_VIEWPORT_MARGIN } from '../../Popover/logic';
 import { measureTextareaCaret } from '../caret';
 import { mentionSuggestClassNames } from '../classNames';
 import {
+  groupMentionOptions,
+  MENTION_GROUPED_VISIBLE_OPTIONS,
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   measureFixedOrigin,
+  measureMentionLimit,
   measureMentionListLimit,
   planMentionSuggest,
   resolveMentionActiveIndex,
@@ -47,6 +50,94 @@ describe('resolveMentionSuggestView', () => {
     expect(
       resolveMentionSuggestView({ count: 1, presentation: 'sheet', className: 'x' }).rootClassName,
     ).toBe(`${mentionSuggestClassNames.root} ${mentionSuggestClassNames.rootSheet} x`);
+  });
+});
+
+// AMBT-695, K7b; CH-8.1.1: строка клавиш — только у панели над выдачей.
+describe('resolveMentionSuggestView — keys line', () => {
+  it('shows the keys line on the panel over a list, once a hint is given', () => {
+    expect(resolveMentionSuggestView({ count: 2, hasKeys: true }).showKeys).toBe(true);
+    expect(resolveMentionSuggestView({ count: 2 }).showKeys).toBe(false);
+  });
+
+  it('drops it on the sheet — no keyboard on 375 — and under any status line', () => {
+    expect(
+      resolveMentionSuggestView({ count: 2, hasKeys: true, presentation: 'sheet' }).showKeys,
+    ).toBe(false);
+    expect(
+      resolveMentionSuggestView({ count: 2, hasKeys: true, presentation: 'sheet', docked: true })
+        .showKeys,
+    ).toBe(false);
+    expect(resolveMentionSuggestView({ count: 0, hasKeys: true }).showKeys).toBe(false);
+    expect(resolveMentionSuggestView({ count: 2, hasKeys: true, status: 'loading' }).showKeys).toBe(
+      false,
+    );
+  });
+});
+
+describe('resolveMentionOptionView — department and channel', () => {
+  it('keeps the person row as before and gives the group rows a plate and a plain description', () => {
+    const person = resolveMentionOptionView({ active: false, hasHint: true });
+    expect(person.isGroup).toBe(false);
+    expect(person.hintClassName).toBe(mentionSuggestClassNames.hint);
+    for (const kind of ['department', 'channel'] as const) {
+      const row = resolveMentionOptionView({ active: false, hasHint: true, kind });
+      expect(row.isGroup).toBe(true);
+      expect(row.plateClassName).toBe(mentionSuggestClassNames.plate);
+      expect(row.hintClassName).toBe(mentionSuggestClassNames.description);
+    }
+  });
+});
+
+describe('groupMentionOptions', () => {
+  const MIXED: MentionOption[] = [
+    ...PEOPLE.slice(0, 2),
+    { value: 'd1', label: '@Бэкенд', kind: 'department', hint: 'увидят 5 из 6' },
+    { value: 'd2', label: '@Аналитика', kind: 'department' },
+    { value: 'all', label: '@канал', kind: 'channel', hint: 'уведомит 11 человек' },
+  ];
+  const LABELS = { person: 'Люди', department: 'Отделы', channel: 'Все' };
+
+  // CH-8.1.1: заголовок перед каждой полосой пунктов одного вида.
+  it('opens a run under its caption at every change of kind', () => {
+    const runs = groupMentionOptions(MIXED, LABELS);
+
+    expect(runs.map((run) => [run.kind, run.label, run.items.map((item) => item.index)])).toEqual([
+      ['person', 'Люди', [0, 1]],
+      ['department', 'Отделы', [2, 3]],
+      ['channel', 'Все', [4]],
+    ]);
+  });
+
+  // Выбор и aria-activedescendant ведут по месту в выдаче целиком, а не в группе.
+  it('keeps the place of every option in the whole list', () => {
+    const runs = groupMentionOptions(MIXED, LABELS);
+
+    expect(runs.flatMap((run) => run.items.map((item) => item.option))).toEqual(MIXED);
+    expect(runs[1]?.items[0]).toEqual({ option: MIXED[2], index: 2 });
+  });
+
+  it('gives no captions without labels, and none for a kind without one', () => {
+    expect(groupMentionOptions(MIXED).map((run) => run.label)).toEqual([null, null, null]);
+    expect(groupMentionOptions(MIXED, { department: 'Отделы' }).map((run) => run.label)).toEqual([
+      null,
+      'Отделы',
+      null,
+    ]);
+  });
+
+  // Порядок задаёт потребитель: кит ничего не переставляет, вид вернулся — новая полоса.
+  it('does not reorder: a kind that comes back starts a new run', () => {
+    const runs = groupMentionOptions(
+      [MIXED[2] as MentionOption, PEOPLE[0] as MentionOption, MIXED[3] as MentionOption],
+      LABELS,
+    );
+
+    expect(runs.map((run) => run.kind)).toEqual(['department', 'person', 'department']);
+  });
+
+  it('is empty for an empty list', () => {
+    expect(groupMentionOptions([], LABELS)).toEqual([]);
   });
 });
 
@@ -641,6 +732,50 @@ describe('planMentionSuggest — max width', () => {
       const list = document.createElement('div');
       list.innerHTML = '<div role="option"></div>'.repeat(5);
       expect(measureMentionListLimit(list)).toBeNull();
+    });
+
+    // CH-8.1.1: с группами — семь пунктов кадра; заголовки групп между ними входят в высоту.
+    it('reaches the bottom of the seventh option when the list has groups', () => {
+      const list = document.createElement('div');
+      Array.from({ length: 9 }, (_, index) => {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'option');
+        // Три заголовка по 25 до седьмой строки: высота растёт и от них.
+        row.getBoundingClientRect = () => ({ bottom: 100 + 25 * 3 + (index + 1) * 36 }) as DOMRect;
+        list.append(row);
+        return row;
+      });
+      list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+
+      expect(MENTION_GROUPED_VISIBLE_OPTIONS).toBe(7);
+      expect(measureMentionListLimit(list, MENTION_GROUPED_VISIBLE_OPTIONS)).toBe(75 + 7 * 36);
+      expect(measureMentionListLimit(list)).toBe(75 + 5 * 36);
+    });
+
+    it('has no limit for seven options when the groups are on', () => {
+      const list = document.createElement('div');
+      list.innerHTML = '<div role="option"></div>'.repeat(7);
+      expect(measureMentionListLimit(list, MENTION_GROUPED_VISIBLE_OPTIONS)).toBeNull();
+    });
+  });
+
+  describe('measureMentionLimit (groups)', () => {
+    it('counts the panel to the seventh option with groups and to the fifth without', () => {
+      const panel = document.createElement('div');
+      panel.style.padding = '6px';
+      panel.style.border = '0';
+      panel.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+      for (let index = 0; index < 9; index += 1) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'option');
+        row.getBoundingClientRect = () => ({ bottom: (index + 1) * 40 }) as DOMRect;
+        panel.append(row);
+      }
+      document.body.append(panel);
+
+      expect(measureMentionLimit(panel)).toBe(206);
+      expect(measureMentionLimit(panel, MENTION_GROUPED_VISIBLE_OPTIONS)).toBe(286);
+      panel.remove();
     });
   });
 });

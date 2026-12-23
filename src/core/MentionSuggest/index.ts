@@ -1,6 +1,8 @@
 export { measureTextareaCaret, type TextCaretPosition } from './caret';
 export { mentionSuggestClassNames } from './classNames';
 export {
+  groupMentionOptions,
+  MENTION_GROUPED_VISIBLE_OPTIONS,
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
@@ -21,9 +23,12 @@ export {
 export type {
   MentionAnchorMode,
   MentionFieldRect,
+  MentionGroupLabels,
   MentionKeyAction,
   MentionKeyInput,
   MentionOption,
+  MentionOptionKind,
+  MentionOptionRun,
   MentionOptionView,
   MentionPanelStyle,
   MentionPlan,

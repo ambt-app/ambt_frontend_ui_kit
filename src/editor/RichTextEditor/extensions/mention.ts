@@ -6,8 +6,11 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { withInteractiveEvents } from '../views/interactive';
 import { MentionView } from '../views/MentionView';
 
+/** Выбор в подсказке: `id` и вид пункта (`MentionOption.kind`, AMBT-695, K7b). */
+export type MentionChoice = MentionNodeAttrs & { kind?: string };
+
 // biome-ignore lint/suspicious/noExplicitAny: выдачу подсказки ведёт потребитель, у TipTap она пустая
-export type RichTextMentionProps = SuggestionProps<any, MentionNodeAttrs>;
+export type RichTextMentionProps = SuggestionProps<any, MentionChoice>;
 
 /** Связь подсказки TipTap с `MentionSuggest` кита: состояние держит компонент. */
 export interface RichTextMentionBridge {
@@ -16,6 +19,22 @@ export interface RichTextMentionBridge {
   exit: () => void;
   keyDown: (event: KeyboardEvent) => boolean;
 }
+
+/**
+ * Что встаёт на месте набранного «@…» по виду пункта подсказки (AMBT-695, K7b): человек —
+ * `mention`, отдел — `departmentMention`, «@канал» — `channelMention`. Последние два есть в
+ * схеме только профиля `chat`; в другом профиле выбор такого пункта ничего не вставляет (отдел
+ * или @канал в выдаче подсказки — ошибка потребителя, молчаливый `mention` с чужим id хуже пустоты).
+ */
+const mentionNodeFor = (kind: unknown, id: unknown): { type: string; attrs?: { id: unknown } } => {
+  if (kind === 'department') {
+    return { type: 'departmentMention', attrs: { id } };
+  }
+  if (kind === 'channel') {
+    return { type: 'channelMention' };
+  }
+  return { type: 'mention', attrs: { id } };
+};
 
 /** Ключ плагина подсказки: редактор закрывает её сам, когда выдача пуста (`exitSuggestion`). */
 export const RICH_TEXT_MENTION_KEY = new PluginKey('richTextMention');
@@ -75,6 +94,24 @@ export const createRichTextMention = (bridge: { current: RichTextMentionBridge |
     suggestion: {
       pluginKey: RICH_TEXT_MENTION_KEY,
       char: '@',
+      // Та же вставка, что у TipTap по умолчанию (пробел после узла, слитый соседний пробел), но узел —
+      // по виду пункта: `props` — `{ id, kind }` из `MentionSuggest`.
+      command: ({ editor, range, props }) => {
+        const node = mentionNodeFor((props as MentionChoice).kind, props.id);
+        if (!editor.schema.nodes[node.type]) {
+          return;
+        }
+        const nodeAfter = editor.view.state.selection.$to.nodeAfter;
+        if (nodeAfter?.text?.startsWith(' ')) {
+          range.to += 1;
+        }
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(range, [node, { type: 'text', text: ' ' }])
+          .run();
+        editor.view.dom.ownerDocument.defaultView?.getSelection()?.collapseToEnd();
+      },
       allowSpaces: true,
       shouldShow: ({ query }) => isMentionQueryOpen(query),
       shouldResetDismissed: ({ transaction }) => deletesText(transaction),

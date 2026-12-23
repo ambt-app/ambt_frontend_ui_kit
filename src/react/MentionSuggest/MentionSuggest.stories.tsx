@@ -14,10 +14,31 @@ const PEOPLE: MentionOption[] = [
   { value: 'u6', label: 'М. Орлов', hint: 'm.orlov@taiga.team', initials: 'МО' },
 ];
 
+const GROUPS = { person: 'Люди', department: 'Отделы', channel: 'Все' };
+
+/** CH-8.1.1: четыре человека, два отдела (известный чату — «увидят N из M», неизвестный — пояснение) и @канал. */
+const CHAT_OPTIONS: MentionOption[] = [
+  ...PEOPLE.slice(0, 4),
+  { value: 'd-be', label: '@Бэкенд', kind: 'department', hint: 'увидят 5 из 6' },
+  {
+    value: 'd-an',
+    label: '@Аналитика',
+    kind: 'department',
+    hint: 'Уведомляются те, кто уже открывал чат',
+  },
+  { value: 'all', label: '@канал', kind: 'channel', hint: 'уведомит 11 человек' },
+];
+
 interface DemoProps {
   status?: MentionSuggestStatus;
   people?: MentionOption[];
   presentation?: 'auto' | 'panel' | 'sheet';
+  /** Группы «Люди / Отделы / Все» — пока запрос пуст (CH-8.1.1); набранный запрос — плоский список. */
+  grouped?: boolean;
+  /** Строка клавиш — только у панели (CH-8.1.1). */
+  keysHint?: string;
+  /** Пояснение под «Никого не нашли» (CH-8.1.3). */
+  emptyDescription?: string;
 }
 
 /**
@@ -25,7 +46,14 @@ interface DemoProps {
  * после него фильтрует по имени и почте. Разбор «@» и формат упоминания —
  * дело трекера, здесь он нарочно простой: имя вставляется текстом.
  */
-const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: DemoProps) => {
+const Composer = ({
+  status = 'ready',
+  people = PEOPLE,
+  presentation = 'auto',
+  grouped = false,
+  keysHint,
+  emptyDescription,
+}: DemoProps) => {
   const [field, setField] = useState<HTMLTextAreaElement | null>(null);
   const [value, setValue] = useState('Посмотрю конфиг после обеда, ');
   const [at, setAt] = useState<number | null>(null);
@@ -67,7 +95,14 @@ const Composer = ({ status = 'ready', people = PEOPLE, presentation = 'auto' }: 
         status={status}
         presentation={presentation}
         label="Упомянуть участника"
-        emptyText="Никого не нашли. Человек появится здесь, когда впервые откроет трекер"
+        groups={grouped && query === '' ? GROUPS : undefined}
+        keysHint={keysHint}
+        emptyDescription={emptyDescription}
+        emptyText={
+          emptyDescription
+            ? 'Никого не нашли'
+            : 'Никого не нашли. Человек появится здесь, когда впервые откроет трекер'
+        }
         errorText="Список участников не загрузился — упомянуть можно позже"
         loadingText="Загрузка…"
         onSelect={(option) => {
@@ -345,3 +380,28 @@ export const VirtualAnchorNarrow: Story = {
  * строкой курсора, а не над высоким полем (`anchorMode="caret"`).
  */
 export const UnderCaret: Story = { render: (args) => <DescriptionDemo {...args} /> };
+
+const KEYS = '↑↓ выбрать · ↵ вставить · Esc закрыть';
+
+/**
+ * AMBT-695 (K7b), CH-8.1.1: «@» в канале при пустом запросе — группы «Люди / Отделы / Все», строка
+ * отдела («увидят 5 из 6» или «Уведомляются те, кто уже открывал чат»), «@канал» с числом адресатов
+ * и строка клавиш. Наберите «@со» — список плоский (CH-8.1.2): группы потребитель выключает сам.
+ */
+export const Groups: Story = {
+  args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS },
+};
+
+/** CH-8.1.6, 8.1.7: то же на 375 — лист во всю ширину, строки 44, строки клавиш нет. */
+export const GroupsNarrow: Story = {
+  args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS, presentation: 'sheet' },
+};
+
+/** CH-8.1.3: «Никого не нашли» с пояснением — заголовок 13/500 и строка --sub. */
+export const EmptyWithDescription: Story = {
+  args: {
+    people: [],
+    emptyDescription: 'Подсказываются только те, кто видит канал.',
+    keysHint: KEYS,
+  },
+};

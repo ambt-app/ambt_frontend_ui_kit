@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   CHAT_UNREAD_APPLY_EVENT,
   CHAT_UNREAD_EVENT,
@@ -6,6 +6,7 @@ import {
   type ChatUnreadApply,
   type ChatUnreadSnapshot,
   LIVE_CHAT_UNREAD,
+  type LiveChatUnreadChange,
   type LiveChatUnreadSignal,
 } from '../model/chatUnread';
 import { LIVE_EVENT } from '../model/events';
@@ -131,6 +132,21 @@ describe('chat unread contract', () => {
     const [first, second] = frame.conversations;
     expect(first?.atSeq).toBe(second?.atSeq);
     expect((second?.atVersion ?? 0) > (first?.atVersion ?? 0)).toBe(true);
+  });
+
+  // AMBT-499 (proto v0.63.0): удалено сообщение с упоминанием выше отметки — повод `mention_deleted`
+  // назван в союзе литералом, а не только растворён в `string`: подсказки редактора его знают.
+  it('names mention_deleted in the union of reasons', () => {
+    expectTypeOf<
+      Extract<LiveChatUnreadChange, 'mention_deleted'>
+    >().toEqualTypeOf<'mention_deleted'>();
+    const frame: LiveChatUnreadSignal = {
+      type: 'chat',
+      kind: LIVE_CHAT_UNREAD,
+      change: 'mention_deleted',
+      conversations: [],
+    };
+    expect(frame.change).toBe('mention_deleted');
   });
 
   // Старый svc-chat: шлюз отдаёт atVersion 0, а не пустоту — для потребителя это «неизвестно».

@@ -145,6 +145,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   onMentionQuery,
   mentionOptions = [],
   mentionStatus,
+  mentionGrouped = false,
   onPageQuery,
   pageOptions = [],
   pageStatus,
@@ -888,12 +889,23 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             status={mentionStatus}
             label={labels.mentionList}
             emptyText={labels.mentionEmpty}
+            emptyDescription={labels.mentionEmptyHint || undefined}
             loadingText={labels.mentionLoading}
             errorText={labels.mentionError}
+            groups={
+              mentionGrouped
+                ? {
+                    person: labels.mentionGroupPeople,
+                    department: labels.mentionGroupDepartments,
+                    channel: labels.mentionGroupAll,
+                  }
+                : undefined
+            }
+            keysHint={labels.mentionKeys || undefined}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
             sheetBottom={compact ? keyboard + dockBottom : undefined}
             presentation={presentation}
-            onSelect={(option) => mention?.command({ id: option.value })}
+            onSelect={(option) => mention?.command({ id: option.value, kind: option.kind })}
             onClose={() => setMention(null)}
           />
         ) : null}

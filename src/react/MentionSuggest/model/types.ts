@@ -2,7 +2,9 @@ import type { Ref } from 'react';
 import type {
   MentionAnchorMode,
   MentionFieldRect,
+  MentionGroupLabels,
   MentionOption,
+  MentionOptionKind,
   MentionSuggestCloseReason,
   MentionSuggestKind,
   MentionSuggestStatus,
@@ -12,7 +14,9 @@ import type {
 export type {
   MentionAnchorMode,
   MentionFieldRect,
+  MentionGroupLabels,
   MentionOption,
+  MentionOptionKind,
   MentionSuggestCloseReason,
   MentionSuggestKind,
   MentionSuggestStatus,
@@ -109,6 +113,23 @@ export interface MentionSuggestProps {
   label?: string;
   /** Пустая выдача (NF-07.16). По умолчанию: `No matches`. */
   emptyText?: string;
+  /**
+   * Пояснение под `emptyText` (CH-8.1.3: «Подсказываются только те, кто видит канал»): заголовок
+   * 13/500 и строка --sub. Без него пустая выдача — одна строка, как прежде.
+   */
+  emptyDescription?: string;
+  /**
+   * Заголовки групп по виду пункта (`MentionOption.kind`): «Люди», «Отделы», «Все» (CH-8.1.1).
+   * Порядок пунктов задаёт потребитель, заголовок встаёт перед каждой полосой одного вида. Не
+   * передан — плоский список: запрос, ЛС и группа ЛС (CH-8.1.2, 8.5). Когда показывать группы —
+   * решает потребитель.
+   */
+  groups?: MentionGroupLabels;
+  /**
+   * Строка клавиш под списком — «↑↓ выбрать · ↵ вставить · Esc закрыть» (CH-8.1.1): только у
+   * панели от 768 и только над выдачей, на листе (375, CH-8.1.6) клавиатуры нет; панель от 768 — CH-8.1.5. Не передана — строки нет.
+   */
+  keysHint?: string;
   /** Справочник не загрузился (NF-07.17). По умолчанию: `Could not load the list`. */
   errorText?: string;
   /** Справочник грузится. По умолчанию: `Loading…`. */

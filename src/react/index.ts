@@ -276,7 +276,9 @@ export { MemberBadge, MemberPicker, MemberRow } from './MemberPicker';
 export type {
   MentionAnchorMode,
   MentionFieldRect,
+  MentionGroupLabels,
   MentionOption,
+  MentionOptionKind,
   MentionSuggestCloseReason,
   MentionSuggestHandle,
   MentionSuggestKind,
