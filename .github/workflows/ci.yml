@@ -90,6 +90,8 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          # Отчёт нужен только на время прогона: общее хранилище орга маленькое
+          retention-days: 1
 
       - name: Coverage summary
         if: always()
