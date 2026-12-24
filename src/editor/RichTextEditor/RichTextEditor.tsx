@@ -902,6 +902,8 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
                 : undefined
             }
             keysHint={labels.mentionKeys || undefined}
+            // Панель чата — 340 во всех режимах кадра (CH-8.1.1…8.1.5), а не по содержимому.
+            fixedWidth={chat}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
             sheetBottom={compact ? keyboard + dockBottom : undefined}
             presentation={presentation}

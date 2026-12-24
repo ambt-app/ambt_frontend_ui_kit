@@ -155,6 +155,42 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     expect(screen.queryAllByRole('group')).toHaveLength(0);
   });
 
+  // AMBT-699: панель чата — 340 и над набранным запросом, и над пустым «@» (CH-8.1.1, 8.1.2, 8.1.3).
+  it('keeps the chat panel at 340 while a query is typed, and the tracker panel by content', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>('.ambt-mention')?.style.width;
+    const chat = render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Сообщение 1"
+        profile="chat"
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+      />,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Сообщение 1' }));
+    await user.keyboard('@');
+    expect(panelWidth()).toBe('340px');
+    await user.keyboard('со');
+    expect(panelWidth()).toBe('340px');
+    chat.unmount();
+
+    render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Сообщение 2"
+        profile="tracker"
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+      />,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Сообщение 2' }));
+    await user.keyboard('@со');
+    expect(document.querySelector('.ambt-mention')).not.toBeNull();
+    expect(panelWidth()).toBe('');
+  });
+
   it('draws the keys line from the labels, and the empty line with its description', async () => {
     const user = userEvent.setup();
     setup();

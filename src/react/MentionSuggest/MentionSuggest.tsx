@@ -91,6 +91,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   emptyText = 'No matches',
   emptyDescription,
   groups,
+  fixedWidth = false,
   keysHint,
   errorText = 'Could not load the list',
   loadingText = 'Loading…',
@@ -136,8 +137,6 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   const withFooter = withNote || view.showKeys;
   /** Сколько пунктов видно без прокрутки: с группами — кадр CH-8.1.1 целиком. */
   const visibleOptions = groups === undefined ? undefined : MENTION_GROUPED_VISIBLE_OPTIONS;
-  /** Панель с группами — чат (CH-8.1.1): ширина кадра фиксирована, не по содержимому. */
-  const fixedWidth = groups !== undefined && kind !== 'pages';
   /** Ширина панели по содержимому — прижим у правого края окна. */
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
 
