@@ -1010,6 +1010,21 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     expect(icon(channel)).not.toBe(icon(department));
   });
 
+  // AMBT-699, CH-8.1.1: панель с группами — ширина кадра, без групп — по содержимому.
+  it('fixes the panel at 340 with groups and leaves it by content without', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`)?.style.width;
+    const { unmount } = render(<Composer presentation="panel" options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('340px');
+    unmount();
+
+    render(<Composer presentation="panel" options={MIXED} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('');
+  });
+
   it('hands the chosen option over with its kind', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
