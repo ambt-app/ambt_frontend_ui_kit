@@ -37,6 +37,8 @@ interface DemoProps {
   grouped?: boolean;
   /** Строка клавиш — только у панели (CH-8.1.1). */
   keysHint?: string;
+  /** Панель чата ровно 340 во всех режимах (CH-8.1.1…8.1.5), а не по содержимому. */
+  fixedWidth?: boolean;
   /** Пояснение под «Никого не нашли» (CH-8.1.3). */
   emptyDescription?: string;
 }
@@ -52,6 +54,7 @@ const Composer = ({
   presentation = 'auto',
   grouped = false,
   keysHint,
+  fixedWidth,
   emptyDescription,
 }: DemoProps) => {
   const [field, setField] = useState<HTMLTextAreaElement | null>(null);
@@ -97,6 +100,7 @@ const Composer = ({
         label="Упомянуть участника"
         groups={grouped && query === '' ? GROUPS : undefined}
         keysHint={keysHint}
+        fixedWidth={fixedWidth}
         emptyDescription={emptyDescription}
         emptyText={
           emptyDescription
@@ -386,15 +390,22 @@ const KEYS = '↑↓ выбрать · ↵ вставить · Esc закрыт�
 /**
  * AMBT-695 (K7b), CH-8.1.1: «@» в канале при пустом запросе — группы «Люди / Отделы / Все», строка
  * отдела («увидят 5 из 6» или «Уведомляются те, кто уже открывал чат»), «@канал» с числом адресатов
- * и строка клавиш. Наберите «@со» — список плоский (CH-8.1.2): группы потребитель выключает сам.
+ * и строка клавиш. Наберите «@со» — список плоский (CH-8.1.2): группы потребитель выключает сам, а панель
+ * остаётся 340 (`fixedWidth`).
  */
 export const Groups: Story = {
-  args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS },
+  args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS, fixedWidth: true },
 };
 
 /** CH-8.1.6, 8.1.7: то же на 375 — лист во всю ширину, строки 44, строки клавиш нет. */
 export const GroupsNarrow: Story = {
-  args: { people: CHAT_OPTIONS, grouped: true, keysHint: KEYS, presentation: 'sheet' },
+  args: {
+    people: CHAT_OPTIONS,
+    grouped: true,
+    keysHint: KEYS,
+    fixedWidth: true,
+    presentation: 'sheet',
+  },
 };
 
 /** CH-8.1.3: «Никого не нашли» с пояснением — заголовок 13/500 и строка --sub. */
@@ -403,5 +414,6 @@ export const EmptyWithDescription: Story = {
     people: [],
     emptyDescription: 'Подсказываются только те, кто видит канал.',
     keysHint: KEYS,
+    fixedWidth: true,
   },
 };

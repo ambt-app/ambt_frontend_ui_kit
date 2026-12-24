@@ -1010,6 +1010,30 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     expect(icon(channel)).not.toBe(icon(department));
   });
 
+  // AMBT-699, CH-8.1.1…8.1.5: ширина кадра — по явному `fixedWidth`, а не по группам:
+  // запрос и ЛС идут плоским списком, а панель у них те же 340.
+  it('fixes the panel at 340 by fixedWidth, with groups or without', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`)?.style.width;
+    const flat = render(<Composer presentation="panel" options={MIXED} fixedWidth />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('340px');
+    flat.unmount();
+
+    const grouped = render(
+      <Composer presentation="panel" options={MIXED} groups={GROUPS} fixedWidth />,
+    );
+    await typeMention(user);
+    expect(panelWidth()).toBe('340px');
+    grouped.unmount();
+
+    // Без `fixedWidth` — по содержимому, и с группами тоже.
+    render(<Composer presentation="panel" options={MIXED} groups={GROUPS} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('');
+  });
+
   it('hands the chosen option over with its kind', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();

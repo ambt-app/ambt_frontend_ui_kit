@@ -91,6 +91,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   emptyText = 'No matches',
   emptyDescription,
   groups,
+  fixedWidth = false,
   keysHint,
   errorText = 'Could not load the list',
   loadingText = 'Loading…',
@@ -266,6 +267,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         origin,
         panelWidth,
         maxWidth: kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH,
+        fixedWidth,
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
         // Описание задачи — под строкой каретки (NF-17.5). Поле комментария —
         // над полем, как прежде (K-14, NF-07.5).
@@ -299,7 +301,19 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
       viewport?.removeEventListener('resize', measure);
       viewport?.removeEventListener('scroll', measure);
     };
-  }, [shown, portalTarget, anchor, element, caretIndex, resolved, panelWidth, dock, kind, atCaret]);
+  }, [
+    shown,
+    portalTarget,
+    anchor,
+    element,
+    caretIndex,
+    resolved,
+    panelWidth,
+    dock,
+    kind,
+    atCaret,
+    fixedWidth,
+  ]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
   // меряются по отрисованной выдаче. Текст строки состояния приходит коммитом

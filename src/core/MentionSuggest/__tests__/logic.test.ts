@@ -329,6 +329,54 @@ describe('planMentionSuggest', () => {
     expect(plan.left).toBe(viewport.width - POPOVER_VIEWPORT_MARGIN - MENTION_MAX_WIDTH);
   });
 
+  // AMBT-699, CH-8.1.1: панель чата — ровно 340, а не по замеру содержимого.
+  it('keeps a fixed-width panel at its full width whatever the content measures', () => {
+    const plan = planMentionSuggest({
+      field,
+      caretLeft: 150,
+      viewport,
+      presentation: 'panel',
+      panelWidth: 295,
+      fixedWidth: true,
+    });
+
+    expect(plan).toMatchObject({
+      left: 750,
+      width: MENTION_MAX_WIDTH,
+      maxWidth: MENTION_MAX_WIDTH,
+    });
+    // У правого края прижим — по 340, а не по замеру.
+    expect(
+      planMentionSuggest({
+        field,
+        caretLeft: 800,
+        viewport,
+        presentation: 'panel',
+        panelWidth: 295,
+        fixedWidth: true,
+      }).left,
+    ).toBe(viewport.width - POPOVER_VIEWPORT_MARGIN - MENTION_MAX_WIDTH);
+    // В окне уже 340 — по окну; лист фиксированную ширину не читает.
+    expect(
+      planMentionSuggest({
+        field: { left: 8, top: 700, bottom: 760, width: 300 },
+        caretLeft: 0,
+        viewport: { width: 320, height: 800 },
+        presentation: 'panel',
+        fixedWidth: true,
+      }),
+    ).toMatchObject({ width: 320 - POPOVER_VIEWPORT_MARGIN * 2 });
+    expect(
+      planMentionSuggest({
+        field: { left: 16, top: 300, bottom: 322, width: 343 },
+        caretLeft: 0,
+        viewport: { width: 375, height: 812 },
+        presentation: 'sheet',
+        fixedWidth: true,
+      }),
+    ).toMatchObject({ width: 343, maxWidth: null });
+  });
+
   // Узкая панель у края прижимается по своей ширине, а не по наибольшей 340:
   // иначе «@» оставался бы правее неё.
   it('presses a narrow panel to the edge by its own width', () => {

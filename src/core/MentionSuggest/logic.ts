@@ -242,7 +242,7 @@ const clamp = (value: number, min: number, max: number): number =>
  * Где стоит подсказка.
  *
  * От 768 — у каретки: левый край панели под «@», над полем с зазором поповера
- * (6, `POPOVER_GAP`), ширина по содержимому до 340, к краю окна не ближе 12.
+ * (6, `POPOVER_GAP`), ширина по содержимому до 340 (с `fixedWidth` — ровно 340, это чат), к краю окна не ближе 12.
  * Ниже 768 — над полем во всю его ширину (NF-07.5): палец и экранная клавиатура,
  * а каретка там не прицел. Мало места над полем — под ним. У редактора
  * (`prefer: 'bottom'`, WK-14.1) наоборот: под строкой «@», а над ней — только
@@ -263,6 +263,7 @@ export const planMentionSuggest = ({
   prefer = 'top',
   dock = null,
   maxWidth: maxWidthInput = MENTION_MAX_WIDTH,
+  fixedWidth = false,
 }: MentionPlanInput): MentionPlan => {
   if (presentation === 'sheet' && dock !== null) {
     // Над листом — только видимая полоса: iOS сдвигает видимую область вниз
@@ -317,10 +318,12 @@ export const planMentionSuggest = ({
     return { left: field.left - origin.x, width: field.width, maxWidth: null, ...vertical };
   }
   const maxWidth = Math.min(maxWidthInput, Math.max(viewport.width - margin * 2, 0));
-  const width = panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
+  // Фиксированная панель — ровно `maxWidth` (в окне уже — по окну), а не по содержимому.
+  const width =
+    !fixedWidth && panelWidth && panelWidth > 0 ? Math.min(panelWidth, maxWidth) : maxWidth;
   return {
     left: clamp(field.left + caretLeft, margin, viewport.width - margin - width) - origin.x,
-    width: null,
+    width: fixedWidth ? maxWidth : null,
     maxWidth,
     ...vertical,
   };
