@@ -419,6 +419,42 @@ describe('CommentReactions — фокус после своего щелчка',
       expect(document.activeElement).toBe(document.body);
     });
 
+    // Ревью m5 к kit#202: уход в чужой комментарий снимает запрос и тогда, когда цель — тоже
+    // реакция (чип комментария B): «реакция» по узлу — не «своя область».
+    it('фокус на чипе чужого комментария снимает запрос: кеш позже фокус не крадёт', async () => {
+      const hold = { release: () => {} };
+      const now = { value: T0 };
+      vi.spyOn(Date, 'now').mockImplementation(() => now.value);
+      render(
+        <>
+          <Live
+            initial={[]}
+            onHold={(release) => {
+              hold.release = release;
+            }}
+          />
+          <Live initial={[{ code: 'eyes', count: 1, reactedByMe: false }]} />
+        </>,
+      );
+
+      // У комментария A реакций нет — одна кнопка (в B уже есть ряд, и его «Add reaction» — в группе).
+      await userEvent.click(
+        screen.getAllByRole('button', { name: 'Add reaction' }).at(0) as HTMLElement,
+      );
+      await userEvent.keyboard('{Enter}');
+      // Чип комментария B: фокус встал на реакции, но не в области комментария A.
+      screen.getByRole('button', { name: 'Looking: 1' }).focus();
+      (document.activeElement as HTMLElement).blur();
+
+      now.value += 5000;
+      act(() => hold.release());
+
+      await waitFor(() =>
+        expect(screen.getAllByRole('group', { name: 'Reactions' })).toHaveLength(2),
+      );
+      expect(document.activeElement).toBe(document.body);
+    });
+
     it('нажатие по тексту комментария снимает запрос: кеш позже фокус не крадёт', async () => {
       const { hold, now } = setup('bare');
       await pickFirstFromMenu(now);
