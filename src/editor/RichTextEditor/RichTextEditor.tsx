@@ -204,6 +204,12 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   const docked = view.editable && compact && !chat && focused && keyboard > 0;
   /** Высота сокращённой панели над клавиатурой; без стыковки — 0. */
   const dockBottom = docked ? COMPACT_TOOLBAR : 0;
+  /**
+   * Низ листа подсказок («@», «[[») на 375: над сокращённой панелью и клавиатурой, плоским листом
+   * (WK-14.6, строки 52). У чата панели-дока нет, и его кадры (CH-8.1.6, CH-8.1.9) — обычная панель
+   * во всю ширину поля над ним со строками 44, а не лист у низа окна (AMBT-707).
+   */
+  const sheetBottom = compact && !chat ? keyboard + dockBottom : undefined;
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<RichTextUpload[]>([]);
   const uploadElements = useRef(new Map<string, HTMLElement>());
@@ -907,7 +913,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             // AMBT-702): не по содержимому. Трекер — по содержимому до 340 (NF-07.5).
             fixedWidth={chat ? true : profile === 'wiki' ? MENTION_WIKI_WIDTH : false}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
-            sheetBottom={compact ? keyboard + dockBottom : undefined}
+            sheetBottom={sheetBottom}
             presentation={presentation}
             onSelect={(option) => mention?.command({ id: option.value, kind: option.kind })}
             onClose={() => setMention(null)}
@@ -927,7 +933,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             emptyText={labels.pageEmpty}
             loadingText={labels.pageLoading}
             errorText={labels.pageError}
-            sheetBottom={compact ? keyboard + dockBottom : undefined}
+            sheetBottom={sheetBottom}
             presentation={presentation}
             onSelect={(option) => page?.command({ number: option.value })}
             onClose={() => setPage(null)}
