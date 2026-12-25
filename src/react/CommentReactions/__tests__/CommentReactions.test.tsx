@@ -256,10 +256,13 @@ describe('CommentReactions — фокус после своего щелчка',
   const Live = ({
     initial,
     delay = false,
+    onHold,
     addAppearance,
   }: {
     initial: CommentReactionSummary[];
     delay?: boolean;
+    /** Кеш не придёт сам: тест получает «отпускание» и отпускает его, когда решит. */
+    onHold?: (release: () => void) => void;
     addAppearance?: 'bare' | 'button';
   }) => {
     const [reactions, setReactions] = useState(initial);
@@ -267,7 +270,9 @@ describe('CommentReactions — фокус после своего щелчка',
       const next = reacted
         ? [...reactions, { code, count: 1, reactedByMe: true }]
         : reactions.filter((item) => item.code !== code);
-      if (delay) {
+      if (onHold) {
+        onHold(() => setReactions(next));
+      } else if (delay) {
         setTimeout(() => setReactions(next), 0);
       } else {
         setReactions(next);
@@ -335,6 +340,98 @@ describe('CommentReactions — фокус после своего щелчка',
       );
     },
   );
+
+  // AMBT-703, AMBT-704: кеш потребителя и перерисовка на медленном устройстве идут
+  // дольше секунды (в dev-Storybook под нагрузкой — 1,3–1,8 с, на dev-стенде со свопом —
+  // 3–7 с); jsdom такого не показывает. Время подменено, а не ожидание: тест не ждёт.
+  describe('перерисовка дольше секунды', () => {
+    const T0 = 1_800_000_000_000;
+
+    const pickFirstFromMenu = async (now: { value: number }) => {
+      vi.spyOn(Date, 'now').mockImplementation(() => now.value);
+      await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
+      await userEvent.keyboard('{Enter}');
+    };
+
+    const setup = (appearance: 'bare' | 'button') => {
+      const hold = { release: () => {} };
+      const now = { value: T0 };
+      render(
+        <Live
+          initial={[]}
+          addAppearance={appearance}
+          onHold={(release) => {
+            hold.release = release;
+          }}
+        />,
+      );
+      return { hold, now };
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each(['bare', 'button'] as const)(
+      'кеш пришёл через 5 с — фокус на кнопке в конце ряда (вид %s)',
+      async (appearance) => {
+        const { hold, now } = setup(appearance);
+        await pickFirstFromMenu(now);
+
+        now.value += 5000;
+        act(() => hold.release());
+
+        const group = await screen.findByRole('group', { name: 'Reactions' });
+        expect(document.activeElement).toBe(
+          within(group).getByRole('button', { name: 'Add reaction' }),
+        );
+      },
+    );
+
+    it('снятая последняя реакция, кеш через 5 с — фокус на кнопке без ряда', async () => {
+      const hold = { release: () => {} };
+      const now = { value: T0 };
+      vi.spyOn(Date, 'now').mockImplementation(() => now.value);
+      render(
+        <Live
+          initial={[{ code: 'eyes', count: 1, reactedByMe: true }]}
+          onHold={(release) => {
+            hold.release = release;
+          }}
+        />,
+      );
+
+      screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
+      await userEvent.keyboard('{Enter}');
+      now.value += 5000;
+      act(() => hold.release());
+
+      await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Add reaction'));
+      expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull();
+    });
+
+    it('запрос не вечен: кеш через минуту фокус не возвращает', async () => {
+      const { hold, now } = setup('bare');
+      await pickFirstFromMenu(now);
+
+      now.value += 60_000;
+      act(() => hold.release());
+
+      await screen.findByRole('group', { name: 'Reactions' });
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('нажатие по тексту комментария снимает запрос: кеш позже фокус не крадёт', async () => {
+      const { hold, now } = setup('bare');
+      await pickFirstFromMenu(now);
+
+      // Нажатие по тексту фокуса не ставит, но уводит его в body — и человек ушёл сам.
+      fireEvent.pointerDown(screen.getByText('Текст'));
+      now.value += 5000;
+      act(() => hold.release());
+
+      await screen.findByRole('group', { name: 'Reactions' });
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 
   // Фокус встал внутри комментария не на реакции (поле правки, «Изменить») —
   // запрос снят и не перебивает чужой возврат фокуса.
