@@ -1049,6 +1049,10 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     await typeMention(user);
     expect(panelWidth()).toBe('');
     off.unmount();
+
+    render(<Composer presentation="panel" options={MIXED} fixedWidth={0} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('');
   });
 
   it('hands the chosen option over with its kind', async () => {
