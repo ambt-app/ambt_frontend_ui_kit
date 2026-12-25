@@ -26,7 +26,11 @@ import { Button } from '../Button';
 import { Popover } from '../Popover';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { Tooltip } from '../Tooltip';
-import { requestReactionRefocus, takeReactionRefocus } from './lib/reactionRefocus';
+import {
+  REACTION_ADD_ATTR,
+  requestReactionRefocus,
+  takeReactionRefocus,
+} from './lib/reactionRefocus';
 import type { CommentReactionPeopleSource, CommentReactionsProps } from './model/types';
 
 /** Свёрнутый лист — первый смысловой ряд и «+N» (NF-22.3). */
@@ -234,6 +238,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
       iconOnly
       iconSize={15}
       icon={<ReactionAddIcon aria-hidden="true" />}
+      {...{ [REACTION_ADD_ATTR]: '' }}
       className={className}
       aria-label={labels.add}
       aria-haspopup="menu"

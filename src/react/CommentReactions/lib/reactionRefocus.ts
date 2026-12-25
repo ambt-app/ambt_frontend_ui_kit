@@ -21,9 +21,17 @@ const release = (): void => {
   document.removeEventListener('pointerdown', onOutside, true);
 };
 
+/**
+ * Метка кнопки «Добавить реакцию» вида `button` (AMBT-700): это `Button` кита, у него
+ * нет классов ряда. Без стилей — только чтобы запрос возврата фокуса узнал кнопку.
+ */
+export const REACTION_ADD_ATTR = 'data-ambt-reaction-add';
+
 /** Ряд реакций или его кнопка — туда фокус и возвращает запрос. */
 const isReactionNode = (node: Element): boolean =>
-  node.closest(`.${commentReactionsClassNames.root}, .${commentReactionsClassNames.add}`) !== null;
+  node.closest(
+    `.${commentReactionsClassNames.root}, .${commentReactionsClassNames.add}, [${REACTION_ADD_ATTR}]`,
+  ) !== null;
 
 /**
  * Человек ушёл из комментария сам или фокус встал внутри него не на реакции

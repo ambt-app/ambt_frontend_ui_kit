@@ -256,9 +256,11 @@ describe('CommentReactions — фокус после своего щелчка',
   const Live = ({
     initial,
     delay = false,
+    addAppearance,
   }: {
     initial: CommentReactionSummary[];
     delay?: boolean;
+    addAppearance?: 'bare' | 'button';
   }) => {
     const [reactions, setReactions] = useState(initial);
     const apply = (code: string, reacted: boolean) => {
@@ -281,6 +283,7 @@ describe('CommentReactions — фокус после своего щелчка',
           <CommentReactions
             reactions={reactions}
             presentation="panel"
+            addAppearance={addAppearance}
             onToggle={(code, reacted) => apply(code, reacted)}
           />
         }
@@ -290,10 +293,23 @@ describe('CommentReactions — фокус после своего щелчка',
     );
   };
 
-  it.each([false, true])(
-    'снятая последняя реакция — фокус на кнопке без ряда (кеш через тик: %s)',
-    async (delay) => {
-      render(<Live initial={[{ code: 'eyes', count: 1, reactedByMe: true }]} delay={delay} />);
+  const VIEWS: ['bare' | 'button', boolean][] = [
+    ['bare', false],
+    ['bare', true],
+    ['button', false],
+    ['button', true],
+  ];
+
+  it.each(VIEWS)(
+    'снятая последняя реакция — фокус на кнопке без ряда (вид %s, кеш через тик: %s)',
+    async (appearance, delay) => {
+      render(
+        <Live
+          initial={[{ code: 'eyes', count: 1, reactedByMe: true }]}
+          delay={delay}
+          addAppearance={appearance}
+        />,
+      );
 
       screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
       await userEvent.keyboard('{Enter}');
@@ -303,10 +319,10 @@ describe('CommentReactions — фокус после своего щелчка',
     },
   );
 
-  it.each([false, true])(
-    'первая реакция из меню — фокус на кнопке в конце ряда (кеш через тик: %s)',
-    async (delay) => {
-      render(<Live initial={[]} delay={delay} />);
+  it.each(VIEWS)(
+    'первая реакция из меню — фокус на кнопке в конце ряда (вид %s, кеш через тик: %s)',
+    async (appearance, delay) => {
+      render(<Live initial={[]} delay={delay} addAppearance={appearance} />);
 
       await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
       await userEvent.keyboard('{Enter}');
