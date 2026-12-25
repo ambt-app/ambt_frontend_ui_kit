@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import type {
   ButtonIconPosition,
   ButtonIconSize,
@@ -11,6 +11,11 @@ export type { ButtonIconPosition, ButtonIconSize, ButtonSize, ButtonTone, Button
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children?: ReactNode;
+  /**
+   * Узел `<button>` (React 19: `ref` — обычный проп). У кнопки-ссылки (`to`) не
+   * действует: там рисуется `Link`.
+   */
+  ref?: Ref<HTMLButtonElement>;
   loading?: boolean;
   /** Выбранное / «нажатое» состояние из макета (не CSS `:active`). */
   active?: boolean;

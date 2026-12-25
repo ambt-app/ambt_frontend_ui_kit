@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { commentReactionsClassNames, hasCommentReactionChips } from '../../../core';
+import {
+  buttonClassNames,
+  commentReactionsClassNames,
+  hasCommentReactionChips,
+} from '../../../core';
 import { Comment } from '../../Comment';
 import { CommentReactions } from '../CommentReactions';
 import type { CommentReactionSummary } from '../model/types';
@@ -795,5 +799,154 @@ describe('CommentReactions — лист «кто» у чипа только чт
     await userEvent.click(chip);
     expect(onToggle).toHaveBeenCalledWith('thumbs_up', false);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+// AMBT-700, CH-6.4.1: кнопка реакции чата — квадрат кита, как кнопки треда и «⋯».
+describe('CommentReactions — addAppearance="button"', () => {
+  afterEach(cleanup);
+
+  it('keeps the bare add button by default', () => {
+    render(<CommentReactions reactions={[]} labels={ru} onToggle={() => {}} />);
+
+    const add = screen.getByRole('button', { name: 'Добавить реакцию' });
+    expect(add).toHaveClass(commentReactionsClassNames.addBare);
+    expect(add).not.toHaveClass(buttonClassNames.root);
+  });
+
+  it('draws a kit icon-only secondary small Button without reactions', () => {
+    render(
+      <CommentReactions
+        reactions={[]}
+        labels={ru}
+        addAppearance="button"
+        onToggle={() => {}}
+        data-x="1"
+        className="mine"
+      />,
+    );
+
+    expect(screen.queryByRole('group')).toBeNull();
+    const add = screen.getByRole('button', { name: 'Добавить реакцию' });
+    expect(add).toHaveClass(
+      buttonClassNames.root,
+      buttonClassNames.secondary,
+      buttonClassNames.small,
+      buttonClassNames.iconOnly,
+      buttonClassNames.iconSize15,
+      'mine',
+    );
+    expect(add).not.toHaveClass(commentReactionsClassNames.addBare);
+    expect(add).not.toHaveClass(commentReactionsClassNames.add);
+    expect(add).toHaveAttribute('data-x', '1');
+    expect(add).toHaveAttribute('type', 'button');
+    expect(add).toHaveAttribute('aria-haspopup', 'menu');
+    expect(add).toHaveAttribute('aria-expanded', 'false');
+    expect(add.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('opens the same menu under the button and reports expanded', async () => {
+    render(
+      <CommentReactions
+        reactions={[]}
+        labels={ru}
+        addAppearance="button"
+        presentation="panel"
+        onToggle={() => {}}
+      />,
+    );
+
+    const add = screen.getByRole('button', { name: 'Добавить реакцию' });
+    await userEvent.click(add);
+    expect(add).toHaveAttribute('aria-expanded', 'true');
+    const menu = screen.getByRole('menu', { name: 'Добавить реакцию' });
+    expect(within(menu).getAllByRole('menuitemcheckbox')).toHaveLength(18);
+
+    await userEvent.keyboard('{Escape}');
+    expect(add).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(add);
+  });
+
+  it('opens the sheet on a narrow screen', async () => {
+    render(
+      <CommentReactions
+        reactions={[]}
+        labels={ru}
+        addAppearance="button"
+        presentation="sheet"
+        onToggle={() => {}}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    const menu = screen.getByRole('menu', { name: 'Добавить реакцию' });
+    expect(within(menu).getAllByRole('menuitemcheckbox')).toHaveLength(6);
+  });
+
+  it('picks a reaction by the button', async () => {
+    const onToggle = vi.fn();
+    render(
+      <CommentReactions
+        reactions={[]}
+        labels={ru}
+        addAppearance="button"
+        presentation="panel"
+        onToggle={onToggle}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить реакцию' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Нравится' }));
+    expect(onToggle).toHaveBeenCalledWith('thumbs_up', true);
+  });
+
+  it('draws nothing read-only, as before', () => {
+    const { container } = render(
+      <CommentReactions reactions={[]} labels={ru} addAppearance="button" />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('keeps the round add button at the end of the chip row', () => {
+    render(
+      <CommentReactions
+        reactions={reactions}
+        labels={ru}
+        addAppearance="button"
+        onToggle={() => {}}
+      />,
+    );
+
+    const add = within(screen.getByRole('group')).getByRole('button', {
+      name: 'Добавить реакцию',
+    });
+    expect(add).toHaveClass(commentReactionsClassNames.add);
+    expect(add).not.toHaveClass(buttonClassNames.root);
+  });
+
+  it('returns the focus to the button when the last reaction is gone', async () => {
+    const Live = () => {
+      const [list, setList] = useState<CommentReactionSummary[]>([
+        { code: 'eyes', count: 1, reactedByMe: true },
+      ]);
+      return (
+        <CommentReactions
+          reactions={list}
+          addAppearance="button"
+          presentation="panel"
+          onToggle={(code, reacted) =>
+            setList((items) => (reacted ? [...items, { code, count: 1, reactedByMe: true }] : []))
+          }
+        />
+      );
+    };
+    render(<Live />);
+
+    screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    const add = await screen.findByRole('button', { name: 'Add reaction' });
+    expect(add).toHaveClass(buttonClassNames.root);
+    await waitFor(() => expect(document.activeElement).toBe(add));
   });
 });
