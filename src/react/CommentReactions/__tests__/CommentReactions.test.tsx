@@ -971,9 +971,17 @@ describe('CommentReactions — addAppearance="button"', () => {
 describe('CommentReactions — область возврата фокуса', () => {
   afterEach(cleanup);
 
-  const Bubble = ({ withScope }: { withScope: boolean }) => {
+  const Bubble = ({
+    buttonScope = false,
+    rowScope = false,
+    initial = [],
+  }: {
+    buttonScope?: boolean;
+    rowScope?: boolean;
+    initial?: CommentReactionSummary[];
+  }) => {
     const scopeRef = useRef<HTMLDivElement>(null);
-    const [list, setList] = useState<CommentReactionSummary[]>([]);
+    const [list, setList] = useState<CommentReactionSummary[]>(initial);
     // Тик между щелчком и кешем потребителя, как у чата (TanStack).
     const apply = (code: string, reacted: boolean) =>
       setTimeout(
@@ -989,14 +997,19 @@ describe('CommentReactions — область возврата фокуса', ()
               reactions={list}
               addAppearance="button"
               presentation="panel"
-              refocusScopeRef={withScope ? scopeRef : undefined}
+              refocusScopeRef={buttonScope ? scopeRef : undefined}
               onToggle={apply}
             />
           ) : null}
         </div>
         <div data-testid="under">
           {list.length > 0 ? (
-            <CommentReactions reactions={list} presentation="panel" onToggle={apply} />
+            <CommentReactions
+              reactions={list}
+              presentation="panel"
+              refocusScopeRef={rowScope ? scopeRef : undefined}
+              onToggle={apply}
+            />
           ) : null}
         </div>
       </div>
@@ -1004,7 +1017,7 @@ describe('CommentReactions — область возврата фокуса', ()
   };
 
   it('returns the focus to the row that stands in another parent than the button', async () => {
-    render(<Bubble withScope />);
+    render(<Bubble buttonScope />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
     await userEvent.keyboard('{Enter}');
@@ -1019,12 +1032,36 @@ describe('CommentReactions — область возврата фокуса', ()
   });
 
   it('keeps the old area without the prop: the row in another parent is not found', async () => {
-    render(<Bubble withScope={false} />);
+    render(<Bubble />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
     await userEvent.keyboard('{Enter}');
 
     await screen.findByRole('group', { name: 'Reactions' });
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+  });
+
+  // Обратный путь: щёлкнули в ряду — запрос ставит ряд, и область нужна ему тоже.
+  it('returns the focus to the button when the last reaction is removed in the row', async () => {
+    render(
+      <Bubble buttonScope rowScope initial={[{ code: 'eyes', count: 1, reactedByMe: true }]} />,
+    );
+
+    screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    const add = await screen.findByRole('button', { name: 'Add reaction' });
+    expect(within(screen.getByTestId('panel')).getByRole('button')).toBe(add);
+    await waitFor(() => expect(document.activeElement).toBe(add));
+  });
+
+  it('needs the scope on the row too: the instance that was clicked sets the request', async () => {
+    render(<Bubble buttonScope initial={[{ code: 'eyes', count: 1, reactedByMe: true }]} />);
+
+    screen.getByRole('button', { name: 'Looking: 1, including you' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    await screen.findByRole('button', { name: 'Add reaction' });
     await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 });
