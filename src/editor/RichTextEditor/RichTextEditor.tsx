@@ -124,6 +124,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
   overLimit = false,
   counterShown = false,
   toolbarContainer,
+  mentionContainer,
   textStyleMenu = true,
   onSubmit,
   helpOpen = false,
@@ -914,6 +915,7 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
             fixedWidth={chat ? true : profile === 'wiki' ? MENTION_WIKI_WIDTH : false}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
             sheetBottom={sheetBottom}
+            sheetField={mentionContainer}
             presentation={presentation}
             onSelect={(option) => mention?.command({ id: option.value, kind: option.kind })}
             onClose={() => setMention(null)}

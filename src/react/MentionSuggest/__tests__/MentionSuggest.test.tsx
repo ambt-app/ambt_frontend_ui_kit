@@ -677,6 +677,46 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     expect(panel?.style.width).toBe('343px');
   });
 
+  // 375 в чате (CH-8.1.6, AMBT-707): узел редактора — только поле между скрепкой и «Отправить»,
+  // а панель в кадре идёт по ряду целиком и стоит над ним с зазором, а не над строкой каретки.
+  it('stands over the row of the consumer on a narrow screen, not over the caret line', async () => {
+    const user = userEvent.setup();
+    const row = document.createElement('div');
+    row.getBoundingClientRect = () =>
+      ({ left: 16, top: 700, bottom: 748, right: 359, width: 343, height: 48 }) as DOMRect;
+    document.body.append(row);
+    render(<Editor presentation="sheet" sheetField={row} />);
+    editor().getBoundingClientRect = () =>
+      ({ left: 68, top: 708, bottom: 740, right: 307, width: 239, height: 32 }) as DOMRect;
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel).toHaveClass(mentionSuggestClassNames.rootSheet);
+    expect(panel?.style.left).toBe('16px');
+    expect(panel?.style.width).toBe('343px');
+    expect(panel?.style.bottom).toBe(`${window.innerHeight - 700 + POPOVER_GAP}px`);
+    expect(panel?.style.top).toBe('');
+    row.remove();
+  });
+
+  // Док важнее: лист у низа окна ряда не читает (WK-14.6).
+  it('ignores the row of the consumer when the sheet is docked', async () => {
+    const user = userEvent.setup();
+    const row = document.createElement('div');
+    row.getBoundingClientRect = () =>
+      ({ left: 16, top: 700, bottom: 748, right: 359, width: 343, height: 48 }) as DOMRect;
+    document.body.append(row);
+    render(<Editor presentation="sheet" sheetBottom={348} sheetField={row} />);
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel?.style.left).toBe('0px');
+    expect(panel?.style.bottom).toBe('348px');
+    row.remove();
+  });
+
   // 375 в редакторе (WK-14.6, AMBT-134): лист во всю ширину окна над
   // сокращённой панелью и клавиатурой, строки 52.
   it('docks the sheet above the toolbar with sheetBottom', async () => {

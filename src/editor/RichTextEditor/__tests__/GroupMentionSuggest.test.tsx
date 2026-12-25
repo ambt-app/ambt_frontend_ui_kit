@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { MentionOption, SheetPresentation } from '../../../core';
@@ -266,11 +266,42 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     expect(panel).not.toHaveClass('ambt-mention--docked');
     chat.unmount();
 
-    // Вики на листе — прежний, прижатый к низу (WK-14.6).
-    setup({ profile: 'wiki', presentation: 'sheet' });
+    // Вики и трекер на листе — прежний, прижатый к низу (WK-14.6).
+    for (const profile of ['wiki', 'tracker'] as const) {
+      setup({ profile, presentation: 'sheet' });
+      await user.click(field());
+      await user.keyboard('@');
+      await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+      expect(document.querySelector('.ambt-mention')).toHaveClass('ambt-mention--docked');
+      cleanup();
+    }
+  });
+
+  // AMBT-707, CH-8.1.6: панель чата на 375 — по ряду «скрепка | поле | отправить», его передаёт потребитель.
+  it('puts the chat sheet over the row the consumer passes', async () => {
+    const user = userEvent.setup();
+    const row = document.createElement('div');
+    row.getBoundingClientRect = () =>
+      ({ left: 16, top: 700, bottom: 748, right: 359, width: 343, height: 48 }) as DOMRect;
+    document.body.append(row);
+    render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Сообщение"
+        profile="chat"
+        presentation="sheet"
+        mentionContainer={row}
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+      />,
+    );
     await user.click(field());
     await user.keyboard('@');
     await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
-    expect(document.querySelector('.ambt-mention')).toHaveClass('ambt-mention--docked');
+    const panel = document.querySelector<HTMLElement>('.ambt-mention');
+    expect(panel?.style.left).toBe('16px');
+    expect(panel?.style.width).toBe('343px');
+    expect(panel?.style.bottom).toBe(`${window.innerHeight - 700 + 6}px`);
+    row.remove();
   });
 });

@@ -453,52 +453,70 @@ const ChatField = ({
   const [help, setHelp] = useState(initialHelp);
   const [sent, setSent] = useState(0);
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  /** Ряд «скрепка | поле | отправить» чата (CH-8.1.6): по нему встаёт лист «@» на 375 (AMBT-707). */
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  const editor = (
+    <RichTextEditor
+      mentionContainer={mention ? row : undefined}
+      toolbarContainer={barAbove ? bar : undefined}
+      content={content}
+      label="Сообщение"
+      profile="chat"
+      overLimit={overLimit}
+      counterShown={counterShown}
+      presentation={width <= 375 ? 'sheet' : 'panel'}
+      onSubmit={() => setSent((count) => count + 1)}
+      helpOpen={help}
+      onHelp={setHelp}
+      {...consumer}
+      {...(mention
+        ? {
+            onMentionQuery: () => undefined,
+            mentionOptions: CHAT_MENTION_OPTIONS,
+            mentionGrouped: true,
+          }
+        : {})}
+      labels={{
+        ...consumer.labels,
+        ...(mention
+          ? {
+              mentionList: 'Упомянуть',
+              mentionGroupPeople: 'Люди',
+              mentionGroupDepartments: 'Отделы',
+              mentionGroupAll: 'Все',
+            }
+          : {}),
+        toolbar: 'Форматирование',
+        formattingHelp: 'Справка по форматированию · ⌘/',
+        actions: {
+          bold: 'Жирный',
+          italic: 'Курсив',
+          strike: 'Зачёркнутый',
+          code: 'Код в строке',
+          link: 'Ссылка',
+          blockquote: 'Цитата',
+          bulletList: 'Маркированный список',
+          orderedList: 'Нумерованный список',
+        },
+      }}
+    />
+  );
   return (
     <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {barAbove ? <div ref={setBar} /> : null}
-      <RichTextEditor
-        toolbarContainer={barAbove ? bar : undefined}
-        content={content}
-        label="Сообщение"
-        profile="chat"
-        overLimit={overLimit}
-        counterShown={counterShown}
-        presentation={width <= 375 ? 'sheet' : 'panel'}
-        onSubmit={() => setSent((count) => count + 1)}
-        helpOpen={help}
-        onHelp={setHelp}
-        {...consumer}
-        {...(mention
-          ? {
-              onMentionQuery: () => undefined,
-              mentionOptions: CHAT_MENTION_OPTIONS,
-              mentionGrouped: true,
-            }
-          : {})}
-        labels={{
-          ...consumer.labels,
-          ...(mention
-            ? {
-                mentionList: 'Упомянуть',
-                mentionGroupPeople: 'Люди',
-                mentionGroupDepartments: 'Отделы',
-                mentionGroupAll: 'Все',
-              }
-            : {}),
-          toolbar: 'Форматирование',
-          formattingHelp: 'Справка по форматированию · ⌘/',
-          actions: {
-            bold: 'Жирный',
-            italic: 'Курсив',
-            strike: 'Зачёркнутый',
-            code: 'Код в строке',
-            link: 'Ссылка',
-            blockquote: 'Цитата',
-            bulletList: 'Маркированный список',
-            orderedList: 'Нумерованный список',
-          },
-        }}
-      />
+      {mention ? (
+        <div ref={setRow} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+          <Button variant="secondary" aria-label="Прикрепить файл">
+            +
+          </Button>
+          <div style={{ flex: 1, minWidth: 0 }}>{editor}</div>
+          <Button variant="primary" aria-label="Отправить">
+            →
+          </Button>
+        </div>
+      ) : (
+        editor
+      )}
       <span style={{ font: '12px var(--fm)', color: 'var(--sub)' }}>
         Отправлено: {sent} · справка: {help ? 'открыта' : 'закрыта'}
       </span>
@@ -542,8 +560,8 @@ export const ChatComposerNarrow: StoryObj<typeof ChatField> = {
 };
 
 /**
- * AMBT-707 · CH-8.1.6: «@» на 375 — панель над полем во всю его ширину, строки 44 (лист у низа
- * окна со строками 52 — только у вики, WK-14.6).
+ * AMBT-707 · CH-8.1.6: «@» на 375 — панель по ряду «скрепка | поле | отправить» во всю его
+ * ширину, на 6 выше ряда, строки 44 (лист у низа окна со строками 52 — только у вики, WK-14.6).
  */
 export const ChatComposerMentionNarrow: StoryObj<typeof ChatField> = {
   render: (args) => <ChatField {...args} />,

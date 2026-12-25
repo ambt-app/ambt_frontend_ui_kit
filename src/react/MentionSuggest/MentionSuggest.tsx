@@ -97,6 +97,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
   loadingText = 'Loading…',
   presentation = 'auto',
   sheetBottom,
+  sheetField = null,
   className,
   id: idProp,
   ref,
@@ -160,6 +161,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
    * место есть всегда.
    */
   const placed = virtual === null || plan !== null;
+  /** Лист без дока по рамке узла потребителя (ряд набора чата), а не по полю. */
+  const byContainer = resolved === 'sheet' && dock === null && sheetField !== null;
   const latest = useRef({ shown, placed: false, options, active, count: 0, onSelect, onClose });
   latest.current = {
     shown,
@@ -237,6 +240,11 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     }
     /** Поле для плана; `null` — «@» негде поставить. */
     const place = (): { field: MentionFieldRect; caretLeft: number } | null => {
+      if (byContainer && sheetField) {
+        // Лист чата: рамка ряда потребителя целиком, строка каретки не нужна (AMBT-707).
+        const row = sheetField.getBoundingClientRect();
+        return { field: row, caretLeft: 0 };
+      }
       if (isVirtualAnchor(anchor)) {
         const caret = anchor.getRect();
         return caret ? resolveMentionVirtualField(element.getBoundingClientRect(), caret) : null;
@@ -280,7 +288,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
         // Описание задачи — под строкой каретки (NF-17.5). Поле комментария —
         // над полем, как прежде (K-14, NF-07.5).
-        prefer: isVirtualAnchor(anchor) || atCaret ? 'bottom' : 'top',
+        prefer: !byContainer && (isVirtualAnchor(anchor) || atCaret) ? 'bottom' : 'top',
         dock,
       });
       setPlan((previous) => (samePlan(previous, next) ? previous : next));
@@ -289,6 +297,9 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     const viewport = window.visualViewport;
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(element);
+    if (byContainer && sheetField) {
+      observer?.observe(sheetField);
+    }
     // Строка «под кареткой» — там, где каретка: стрелки и щелчок внутри запроса
     // переводят её на другую строку без ввода. `selectionchange` поля
     // всплывает до документа, а прежние движки шлют его только документу.
@@ -322,6 +333,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     kind,
     atCaret,
     fixedPx,
+    byContainer,
+    sheetField,
   ]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
