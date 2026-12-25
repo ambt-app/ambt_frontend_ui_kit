@@ -22,10 +22,15 @@ import {
   resolveCommentReactionsLabels,
   resolveReactionGridTarget,
 } from '../../core';
+import { Button } from '../Button';
 import { Popover } from '../Popover';
 import { useSheetPresentation } from '../shared/useSheetPresentation';
 import { Tooltip } from '../Tooltip';
-import { requestReactionRefocus, takeReactionRefocus } from './lib/reactionRefocus';
+import {
+  REACTION_ADD_ATTR,
+  requestReactionRefocus,
+  takeReactionRefocus,
+} from './lib/reactionRefocus';
 import type { CommentReactionPeopleSource, CommentReactionsProps } from './model/types';
 
 /** Свёрнутый лист — первый смысловой ряд и «+N» (NF-22.3). */
@@ -40,7 +45,8 @@ const PANEL_WIDTH = 202;
 /**
  * Реакции на комментарий (ADR-083; кадры NF-22.1…22.12): ряд чипов «эмодзи ·
  * число» под текстом и «Добавить реакцию» в конце ряда; реакций нет — одна кнопка
- * без рамки (её место — строка действий `Comment`, `reactionsInActions`).
+ * без рамки (её место — строка действий `Comment`, `reactionsInActions`). Чат
+ * рисует её квадратом с рамкой — `addAppearance="button"` (AMBT-700, CH-6.4.1).
  *
  * Чип — кнопка с `aria-pressed` (своя реакция нажата); щелчок ставит или снимает
  * свою. Подсказка «кто» — при наведении и фокусе (`Tooltip`), на таче её нет.
@@ -63,6 +69,8 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   onPeopleRequest,
   onSheetOpenChange,
   whoOnTap = false,
+  addAppearance = 'bare',
+  refocusScopeRef,
   labels: labelsInput,
   presentation = 'auto',
   className,
@@ -197,7 +205,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   };
 
   const toggle = (code: CommentReactionCode, reacted: boolean): void => {
-    requestReactionRefocus(rootRef.current);
+    requestReactionRefocus(rootRef.current, refocusScopeRef?.current);
     onToggle?.(code, reacted);
   };
 
@@ -216,7 +224,29 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
     cellsRef.current[target]?.focus();
   };
 
-  const addButton = readOnly ? null : (
+  const addAsButton = chips.length === 0 && addAppearance === 'button';
+  const addButton = readOnly ? null : addAsButton ? (
+    // Реакций нет, вид «кнопка» (AMBT-700): квадрат кита, как кнопки треда и «⋯»; атрибуты и
+    // класс потребителя — на нём, он же корень для возврата фокуса.
+    <Button
+      {...rest}
+      ref={(node) => {
+        addRef.current = node;
+        rootRef.current = node;
+      }}
+      variant="secondary"
+      size="small"
+      iconOnly
+      iconSize={15}
+      icon={<ReactionAddIcon aria-hidden="true" />}
+      {...{ [REACTION_ADD_ATTR]: '' }}
+      className={className}
+      aria-label={labels.add}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={openPicker}
+    />
+  ) : (
     <button
       {...(chips.length === 0 ? rest : {})}
       ref={(node) => {

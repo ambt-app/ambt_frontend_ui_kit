@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, RefObject } from 'react';
 import type {
   CommentReactionCode,
   CommentReactionSummary,
@@ -7,6 +7,13 @@ import type {
 } from '../../../core';
 
 export type { CommentReactionCode, CommentReactionSummary, CommentReactionsLabels };
+
+/**
+ * Вид «Добавить реакцию», когда реакций нет (AMBT-700): `bare` — значок без рамки в
+ * строке действий комментария (трекер, вики), `button` — квадрат с рамкой, как
+ * соседние кнопки действий сообщения чата (CH-6.4.1).
+ */
+export type CommentReactionsAddAppearance = 'bare' | 'button';
 
 /**
  * Откуда просят имена: `tooltip` — наведение и фокус с клавиатуры на чип (подсказка
@@ -65,6 +72,26 @@ export interface CommentReactionsProps
    * действует: чип ставит или снимает свою реакцию, «кто» — под сеткой меню.
    */
   whoOnTap?: boolean;
+  /**
+   * Вид кнопки «Добавить реакцию», когда реакций нет (AMBT-700). `bare` — значок без
+   * рамки в строке действий комментария. `button` — `Button` кита `secondary`,
+   * `small`, только значок, квадрат 28 в линию с кнопками треда и «⋯»; ария та же
+   * (подпись, `aria-haspopup="menu"`, `aria-expanded`), меню открывается панелью под
+   * кнопкой, на узкой ширине — листом. Когда реакции есть, кнопка в конце ряда
+   * чипов одна и та же при любом виде.
+   *
+   * По умолчанию: `bare`.
+   */
+  addAppearance?: CommentReactionsAddAppearance;
+  /**
+   * Область, в которой кит возвращает фокус после своего щелчка (AMBT-700). Свой щелчок
+   * убирает элемент с фокусом (кнопку, когда пришла первая реакция; чип с последней), а
+   * ряд встаёт заново — запрос ищет его в области. По умолчанию область — комментарий
+   * (`Comment`) или родитель корня: этого хватает, пока кнопка и ряд лежат рядом. Чат
+   * рисует кнопку в панели пузыря, а ряд чипов после пузыря: общий предок обоих задаёт
+   * потребитель. Читается в момент щелчка.
+   */
+  refocusScopeRef?: RefObject<HTMLElement | null>;
   /** Подписи: кит без i18n, умолчания английские (ADR-083, решение 9). */
   labels?: CommentReactionsLabelsInput;
   /**

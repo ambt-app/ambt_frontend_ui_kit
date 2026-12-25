@@ -21,9 +21,17 @@ const release = (): void => {
   document.removeEventListener('pointerdown', onOutside, true);
 };
 
+/**
+ * Метка кнопки «Добавить реакцию» вида `button` (AMBT-700): это `Button` кита, у него
+ * нет классов ряда. Без стилей — только чтобы запрос возврата фокуса узнал кнопку.
+ */
+export const REACTION_ADD_ATTR = 'data-ambt-reaction-add';
+
 /** Ряд реакций или его кнопка — туда фокус и возвращает запрос. */
 const isReactionNode = (node: Element): boolean =>
-  node.closest(`.${commentReactionsClassNames.root}, .${commentReactionsClassNames.add}`) !== null;
+  node.closest(
+    `.${commentReactionsClassNames.root}, .${commentReactionsClassNames.add}, [${REACTION_ADD_ATTR}]`,
+  ) !== null;
 
 /**
  * Человек ушёл из комментария сам или фокус встал внутри него не на реакции
@@ -47,14 +55,17 @@ function onOutside(event: Event): void {
  * монтируется заново. Фокус падал в `body`: следующий Esc закрывал шторку, Tab
  * начинался с начала страницы. Запрос помнится вне компонента — его заберёт ряд,
  * смонтированный заново.
+ *
+ * Область запроса — `scopeEl` потребителя (AMBT-700: кнопка в пузыре, ряд чипов после
+ * него), иначе комментарий или родитель узла.
  */
-export const requestReactionRefocus = (from: Element | null): void => {
+export const requestReactionRefocus = (from: Element | null, scopeEl?: Element | null): void => {
   if (!from) {
     return;
   }
   release();
   pending = {
-    scope: from.closest(`.${commentClassNames.root}`) ?? from.parentElement ?? from,
+    scope: scopeEl ?? from.closest(`.${commentClassNames.root}`) ?? from.parentElement ?? from,
     expires: Date.now() + REFOCUS_TTL_MS,
   };
   document.addEventListener('focusin', onOutside, true);

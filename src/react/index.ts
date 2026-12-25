@@ -220,6 +220,7 @@ export type {
   CommentReactionCode,
   CommentReactionPeopleSource,
   CommentReactionSummary,
+  CommentReactionsAddAppearance,
   CommentReactionsLabels,
   CommentReactionsLabelsInput,
   CommentReactionsProps,

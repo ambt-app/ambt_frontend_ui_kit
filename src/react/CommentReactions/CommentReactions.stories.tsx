@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import type { CommentReactionCode, CommentReactionSummary } from '../../core';
+import { Button } from '../Button';
 import { Comment } from '../Comment';
 import { CommentReactions } from './CommentReactions';
-import type { CommentReactionsLabelsInput } from './model/types';
+import type { CommentReactionsAddAppearance, CommentReactionsLabelsInput } from './model/types';
 
 /** Тексты ADR-083 (решение 9) — так их передаёт трекер из своего i18n. */
 const ru: CommentReactionsLabelsInput = {
@@ -96,10 +97,12 @@ const Live = ({
   initial,
   archived = false,
   layout,
+  addAppearance,
 }: {
   initial: CommentReactionSummary[];
   archived?: boolean;
   layout?: 'wide' | 'narrow';
+  addAppearance?: CommentReactionsAddAppearance;
 }) => {
   const [reactions, setReactions] = useState(initial);
   const empty = reactions.length === 0;
@@ -119,6 +122,7 @@ const Live = ({
         <CommentReactions
           reactions={reactions}
           labels={ru}
+          addAppearance={addAppearance}
           onToggle={
             archived
               ? undefined
@@ -246,6 +250,41 @@ export const ReadOnlyWho: Story = {
       >
         Канал только для чтения: нажмите на чип, чтобы увидеть, кто поставил.
       </Comment>
+    </div>
+  ),
+};
+
+/**
+ * AMBT-700, CH-6.4.1: кнопка реакции чата — Button кита secondary small iconOnly, тот же
+ * квадрат 28, что у кнопки треда (справа для сравнения); меню — панелью под кнопкой.
+ * Сверху вид по умолчанию (`bare`) — трекер и вики.
+ */
+export const AddAsButton: Story = {
+  render: () => (
+    <div
+      style={{ width: 700, padding: '0 30px', display: 'flex', flexDirection: 'column', gap: 16 }}
+    >
+      <Live initial={[]} addAppearance="bare" />
+      <Live initial={[]} addAppearance="button" />
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <Button
+          variant="secondary"
+          size="small"
+          iconOnly
+          aria-label="В тред"
+          icon={<span>↩</span>}
+        />
+        <span style={{ fontSize: 12 }}>— кнопка треда, тот же квадрат</span>
+      </div>
+    </div>
+  ),
+};
+
+/** AMBT-700: на 375 меню открывается листом, кнопка того же размера. */
+export const AddAsButtonNarrow: Story = {
+  render: () => (
+    <div style={{ width: 343, padding: '0 16px' }}>
+      <Live initial={[]} layout="narrow" addAppearance="button" />
     </div>
   ),
 };
