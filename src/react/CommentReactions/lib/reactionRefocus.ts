@@ -55,14 +55,17 @@ function onOutside(event: Event): void {
  * монтируется заново. Фокус падал в `body`: следующий Esc закрывал шторку, Tab
  * начинался с начала страницы. Запрос помнится вне компонента — его заберёт ряд,
  * смонтированный заново.
+ *
+ * Область запроса — `scopeEl` потребителя (AMBT-700: кнопка в пузыре, ряд чипов после
+ * него), иначе комментарий или родитель узла.
  */
-export const requestReactionRefocus = (from: Element | null): void => {
+export const requestReactionRefocus = (from: Element | null, scopeEl?: Element | null): void => {
   if (!from) {
     return;
   }
   release();
   pending = {
-    scope: from.closest(`.${commentClassNames.root}`) ?? from.parentElement ?? from,
+    scope: scopeEl ?? from.closest(`.${commentClassNames.root}`) ?? from.parentElement ?? from,
     expires: Date.now() + REFOCUS_TTL_MS,
   };
   document.addEventListener('focusin', onOutside, true);

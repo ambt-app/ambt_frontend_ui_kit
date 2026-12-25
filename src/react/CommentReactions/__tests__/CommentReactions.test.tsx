@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buttonClassNames,
@@ -964,5 +964,67 @@ describe('CommentReactions — addAppearance="button"', () => {
     const add = await screen.findByRole('button', { name: 'Add reaction' });
     expect(add).toHaveClass(buttonClassNames.root);
     await waitFor(() => expect(document.activeElement).toBe(add));
+  });
+});
+
+// AMBT-700: чат рисует кнопку в панели пузыря, а ряд чипов — после пузыря, в другом родителе.
+describe('CommentReactions — область возврата фокуса', () => {
+  afterEach(cleanup);
+
+  const Bubble = ({ withScope }: { withScope: boolean }) => {
+    const scopeRef = useRef<HTMLDivElement>(null);
+    const [list, setList] = useState<CommentReactionSummary[]>([]);
+    // Тик между щелчком и кешем потребителя, как у чата (TanStack).
+    const apply = (code: string, reacted: boolean) =>
+      setTimeout(
+        () =>
+          setList((items) => (reacted ? [...items, { code, count: 1, reactedByMe: true }] : [])),
+        0,
+      );
+    return (
+      <div ref={scopeRef} data-testid="scope">
+        <div data-testid="panel">
+          {list.length === 0 ? (
+            <CommentReactions
+              reactions={list}
+              addAppearance="button"
+              presentation="panel"
+              refocusScopeRef={withScope ? scopeRef : undefined}
+              onToggle={apply}
+            />
+          ) : null}
+        </div>
+        <div data-testid="under">
+          {list.length > 0 ? (
+            <CommentReactions reactions={list} presentation="panel" onToggle={apply} />
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  it('returns the focus to the row that stands in another parent than the button', async () => {
+    render(<Bubble withScope />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
+    await userEvent.keyboard('{Enter}');
+
+    const group = await screen.findByRole('group', { name: 'Reactions' });
+    expect(within(screen.getByTestId('under')).getByRole('group')).toBe(group);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(group).getByRole('button', { name: 'Add reaction' }),
+      ),
+    );
+  });
+
+  it('keeps the old area without the prop: the row in another parent is not found', async () => {
+    render(<Bubble withScope={false} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
+    await userEvent.keyboard('{Enter}');
+
+    await screen.findByRole('group', { name: 'Reactions' });
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 });

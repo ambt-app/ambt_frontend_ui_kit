@@ -70,6 +70,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   onSheetOpenChange,
   whoOnTap = false,
   addAppearance = 'bare',
+  refocusScopeRef,
   labels: labelsInput,
   presentation = 'auto',
   className,
@@ -204,7 +205,7 @@ export const CommentReactions: FC<CommentReactionsProps> = ({
   };
 
   const toggle = (code: CommentReactionCode, reacted: boolean): void => {
-    requestReactionRefocus(rootRef.current);
+    requestReactionRefocus(rootRef.current, refocusScopeRef?.current);
     onToggle?.(code, reacted);
   };
 

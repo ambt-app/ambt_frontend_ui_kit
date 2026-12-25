@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, RefObject } from 'react';
 import type {
   CommentReactionCode,
   CommentReactionSummary,
@@ -83,6 +83,15 @@ export interface CommentReactionsProps
    * По умолчанию: `bare`.
    */
   addAppearance?: CommentReactionsAddAppearance;
+  /**
+   * Область, в которой кит возвращает фокус после своего щелчка (AMBT-700). Свой щелчок
+   * убирает элемент с фокусом (кнопку, когда пришла первая реакция; чип с последней), а
+   * ряд встаёт заново — запрос ищет его в области. По умолчанию область — комментарий
+   * (`Comment`) или родитель корня: этого хватает, пока кнопка и ряд лежат рядом. Чат
+   * рисует кнопку в панели пузыря, а ряд чипов после пузыря: общий предок обоих задаёт
+   * потребитель. Читается в момент щелчка.
+   */
+  refocusScopeRef?: RefObject<HTMLElement | null>;
   /** Подписи: кит без i18n, умолчания английские (ADR-083, решение 9). */
   labels?: CommentReactionsLabelsInput;
   /**
