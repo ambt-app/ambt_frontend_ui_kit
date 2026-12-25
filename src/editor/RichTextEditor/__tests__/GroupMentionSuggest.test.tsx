@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { MentionOption } from '../../../core';
@@ -189,6 +189,34 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     await user.keyboard('@со');
     expect(document.querySelector('.ambt-mention')).not.toBeNull();
     expect(panelWidth()).toBe('');
+  });
+
+  // AMBT-702, WikiEditBits: панель «@» вики — 290 и над списком, и над «никого не нашли».
+  it('keeps the wiki panel at 290 with a list and with none found', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>('.ambt-mention')?.style.width;
+    const wiki = (options: MentionOption[]) => (
+      <RichTextEditor
+        content={EMPTY}
+        label="Страница"
+        onMentionQuery={() => undefined}
+        mentionOptions={options}
+      />
+    );
+    const view = render(wiki(OPTIONS));
+    await user.click(screen.getByRole('textbox', { name: 'Страница' }));
+    await user.keyboard('@');
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+    expect(panelWidth()).toBe('290px');
+    await user.keyboard('со');
+    expect(panelWidth()).toBe('290px');
+
+    // Потребитель ответил пустым списком — «никого не нашли», панель те же 290.
+    view.rerender(wiki([]));
+    await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0));
+    expect(document.querySelector('.ambt-mention')).not.toBeNull();
+    expect(panelWidth()).toBe('290px');
   });
 
   it('draws the keys line from the labels, and the empty line with its description', async () => {

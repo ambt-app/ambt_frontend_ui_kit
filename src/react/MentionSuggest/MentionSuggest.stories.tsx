@@ -37,8 +37,8 @@ interface DemoProps {
   grouped?: boolean;
   /** Строка клавиш — только у панели (CH-8.1.1). */
   keysHint?: string;
-  /** Панель чата ровно 340 во всех режимах (CH-8.1.1…8.1.5), а не по содержимому. */
-  fixedWidth?: boolean;
+  /** Панель ровно такой ширины, а не по содержимому: `true` — 340 чата (CH-8.1.1…8.1.5), число — своя (вики, 290). */
+  fixedWidth?: boolean | number;
   /** Пояснение под «Никого не нашли» (CH-8.1.3). */
   emptyDescription?: string;
 }
@@ -406,6 +406,11 @@ export const GroupsNarrow: Story = {
     fixedWidth: true,
     presentation: 'sheet',
   },
+};
+
+/** AMBT-702, WikiEditBits: «@» вики — ровно 290 во всех состояниях; трекер — по содержимому до 340. */
+export const WikiWidth: Story = {
+  args: { fixedWidth: 290 },
 };
 
 /** CH-8.1.3: «Никого не нашли» с пояснением — заголовок 13/500 и строка --sub. */

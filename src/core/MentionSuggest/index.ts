@@ -6,6 +6,7 @@ export {
   MENTION_MAX_WIDTH,
   MENTION_PAGES_MAX_WIDTH,
   MENTION_VISIBLE_OPTIONS,
+  MENTION_WIKI_WIDTH,
   measureFixedOrigin,
   measureMentionLimit,
   measureMentionListLimit,

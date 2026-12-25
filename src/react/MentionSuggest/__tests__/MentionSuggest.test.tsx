@@ -1034,6 +1034,27 @@ describe('MentionSuggest (react) — departments and @channel', () => {
     expect(panelWidth()).toBe('');
   });
 
+  // AMBT-702, WikiEditBits: панель «@» вики — `width:290px`; число в `fixedWidth` — своя ширина.
+  it('fixes the panel at the given width in pixels, 290 for the wiki', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`)?.style.width;
+    const wiki = render(<Composer presentation="panel" options={MIXED} fixedWidth={290} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('290px');
+    wiki.unmount();
+
+    // `false` и ноль — по содержимому, как без пропа.
+    const off = render(<Composer presentation="panel" options={MIXED} fixedWidth={false} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('');
+    off.unmount();
+
+    render(<Composer presentation="panel" options={MIXED} fixedWidth={0} />);
+    await typeMention(user);
+    expect(panelWidth()).toBe('');
+  });
+
   it('hands the chosen option over with its kind', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
