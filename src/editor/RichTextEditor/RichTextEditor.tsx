@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { MENTION_WIKI_WIDTH } from '../../core/MentionSuggest';
 import {
   checkRichTextDocument,
   filterRichTextSlashBlocks,
@@ -902,8 +903,9 @@ export const RichTextEditor: FC<RichTextEditorProps> = ({
                 : undefined
             }
             keysHint={labels.mentionKeys || undefined}
-            // Панель чата — 340 во всех режимах кадра (CH-8.1.1…8.1.5), а не по содержимому.
-            fixedWidth={chat}
+            // Панель чата — 340 во всех режимах кадра (CH-8.1.1…8.1.5), панель вики — 290 (WikiEditBits,
+            // AMBT-702): не по содержимому. Трекер — по содержимому до 340 (NF-07.5).
+            fixedWidth={chat ? true : profile === 'wiki' ? MENTION_WIKI_WIDTH : false}
             // На 375 — лист над сокращённой панелью и клавиатурой, как «/» (WK-14.6).
             sheetBottom={compact ? keyboard + dockBottom : undefined}
             presentation={presentation}

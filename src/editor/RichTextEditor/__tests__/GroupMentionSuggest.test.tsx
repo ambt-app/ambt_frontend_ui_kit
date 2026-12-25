@@ -191,6 +191,26 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     expect(panelWidth()).toBe('');
   });
 
+  // AMBT-702, WikiEditBits: панель «@» вики — 290 и над списком, и над «никого не нашли».
+  it('keeps the wiki panel at 290 with a list and with none found', async () => {
+    const user = userEvent.setup();
+    const panelWidth = (): string | undefined =>
+      document.querySelector<HTMLElement>('.ambt-mention')?.style.width;
+    render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Страница"
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+      />,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Страница' }));
+    await user.keyboard('@');
+    expect(panelWidth()).toBe('290px');
+    await user.keyboard('со');
+    expect(panelWidth()).toBe('290px');
+  });
+
   it('draws the keys line from the labels, and the empty line with its description', async () => {
     const user = userEvent.setup();
     setup();

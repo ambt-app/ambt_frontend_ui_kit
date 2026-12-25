@@ -124,6 +124,15 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     docked: dock !== null,
     className,
   });
+  /** Ширина панели от 768, когда она не по содержимому: `true` — предел вида, число — своя (вики, AMBT-702). */
+  const fixedPx =
+    fixedWidth === true
+      ? kind === 'pages'
+        ? MENTION_PAGES_MAX_WIDTH
+        : MENTION_MAX_WIDTH
+      : typeof fixedWidth === 'number' && fixedWidth > 0
+        ? fixedWidth
+        : null;
   const [activeValue, setActiveValue] = useState<string | null>(null);
   const active = view.showList ? resolveMentionActiveIndex(options, activeValue) : -1;
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -266,8 +275,8 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
         visible,
         origin,
         panelWidth,
-        maxWidth: kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH,
-        fixedWidth,
+        maxWidth: fixedPx ?? (kind === 'pages' ? MENTION_PAGES_MAX_WIDTH : MENTION_MAX_WIDTH),
+        fixedWidth: fixedPx !== null,
         // Редактор — под строкой «@» (WK-14.1): над ней заголовок и панель.
         // Описание задачи — под строкой каретки (NF-17.5). Поле комментария —
         // над полем, как прежде (K-14, NF-07.5).
@@ -312,7 +321,7 @@ export const MentionSuggest: FC<MentionSuggestProps> = ({
     dock,
     kind,
     atCaret,
-    fixedWidth,
+    fixedPx,
   ]);
 
   // Предел высоты — пять строк, и ширина по содержимому для прижима у края окна;
