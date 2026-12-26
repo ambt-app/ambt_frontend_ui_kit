@@ -700,6 +700,25 @@ describe('MentionSuggest (react) — virtual anchor', () => {
     row.remove();
   });
 
+  // Чат передаёт ряд на всех ширинах: от 768 панель остаётся у каретки (CH-8.1.1).
+  it('keeps the panel at the caret from 768 even when the row is passed', async () => {
+    const user = userEvent.setup();
+    const row = document.createElement('div');
+    row.getBoundingClientRect = () =>
+      ({ left: 16, top: 700, bottom: 748, right: 359, width: 343, height: 48 }) as DOMRect;
+    document.body.append(row);
+    render(<Editor presentation="panel" sheetField={row} />);
+    editor().getBoundingClientRect = () =>
+      ({ left: 320, top: -600, bottom: 2400, right: 1040, width: 720, height: 3000 }) as DOMRect;
+    await user.click(editor());
+    fireEvent(window, new Event('resize'));
+
+    const panel = document.querySelector<HTMLElement>(`.${mentionSuggestClassNames.root}`);
+    expect(panel?.style.left).toBe('512px');
+    expect(panel?.style.top).toBe(`${CARET.bottom + POPOVER_GAP}px`);
+    row.remove();
+  });
+
   // Док важнее: лист у низа окна ряда не читает (WK-14.6).
   it('ignores the row of the consumer when the sheet is docked', async () => {
     const user = userEvent.setup();
