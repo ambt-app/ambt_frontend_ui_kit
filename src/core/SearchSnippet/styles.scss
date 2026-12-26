@@ -1,0 +1,27 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Фрагмент строки выдачи (`ChatSearch.dc.html`, CH-12.2): `font-size:13.5px;line-height:1.5;
+ * overflow-wrap:anywhere`; совпадение — `background:color-mix(in srgb, var(--accent) 12%,
+ * transparent);font-weight:600;border-radius:var(--rb)`. Чипы задач, страниц и сообщений внутри
+ * строки ставит потребитель узлом (кадр: `DEV-41 Сборка 1.6-rc2` — вровень с текстом, это TaskChip).
+ * `sm` — «во вложении: релиз-ноты-1.6.png» (12.5, там совпадение тот же). */
+.ambt-search-snippet {
+  color: inherit;
+  font-family: var(--fb);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ambt-search-snippet--sm {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.ambt-search-snippet__hit {
+  border-radius: var(--rb);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: inherit;
+  font-weight: 600;
+}

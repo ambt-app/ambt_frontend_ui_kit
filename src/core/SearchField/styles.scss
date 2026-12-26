@@ -1,0 +1,130 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Строка поиска панели чата (`ChatSearch.dc.html`, `role="searchbox"`, CH-12): `display:flex;
+ * align-items:center;gap:8px;height:36px;padding:0 10px;box-sizing:border-box;background:var(--s2);
+ * border:var(--bw) solid var(--accT);border-radius:var(--ri);box-shadow:var(--shI)`, лупа 16 `--sub`,
+ * текст 14, кнопка очистки 20 с иконкой 12. Рамка в кадре — `--accT`: кадр нарисован в фокусе; без
+ * фокуса рамка `--line`, как у Input (фокус — только цвет рамки, ADR-026). На 375 высота 44.
+ *
+ * `sm` — то же поле в строке быстрого поиска (`ChatFind.dc.html`, CH-13): высота 32 (40 на 375),
+ * лупа 15, текст 13.5. */
+.ambt-search-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: var(--bw) solid var(--line);
+  border-radius: var(--ri);
+  background: var(--s2);
+  box-shadow: var(--shI);
+  color: var(--ink);
+  font-family: var(--fb);
+  transition: border-color 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--accT);
+  }
+}
+
+.ambt-search-field--sm {
+  height: 32px;
+}
+
+.ambt-search-field--disabled {
+  opacity: 0.55;
+}
+
+.ambt-search-field__icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--sub);
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ambt-search-field--sm .ambt-search-field__icon {
+  width: 15px;
+  height: 15px;
+}
+
+.ambt-search-field__control {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--sub);
+    opacity: 1;
+  }
+
+  /* `type="search"` без собственного крестика WebKit: очистку рисует поле. */
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    display: none;
+    appearance: none;
+  }
+}
+
+.ambt-search-field--sm .ambt-search-field__control {
+  font-size: 13.5px;
+}
+
+.ambt-search-field__clear {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  appearance: none;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-search-field {
+    height: 44px;
+  }
+
+  .ambt-search-field--sm {
+    height: 40px;
+  }
+}

@@ -118,6 +118,10 @@ export {
   withEntityDrawerParam,
   writeAppearance,
 } from '../core';
+// Клавиши строки быстрого поиска (⌘F / Ctrl+F, Enter, ⇧Enter, Esc): ремоут чата
+// перехватывает ⌘F и листает совпадения сам, пакет отдаёт наружу только `./react`.
+export type { FindKeyAction, FindKeyEvent } from '../core/FindBar';
+export { isFindShortcut, resolveFindKey } from '../core/FindBar';
 // Документ и простой текст трекера (ADR-078, решения 1 и 3): без TipTap —
 // проекция, длина и старый текст нужны и показу, и полю правки.
 // Адрес внешней ссылки задачи (ADR-080, решение 6) — правило сервера `ValidExternalHref`.
@@ -244,6 +248,10 @@ export type { FavoriteToggleProps, FavoriteToggleVariant } from './FavoriteToggl
 export { FavoriteToggle } from './FavoriteToggle';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
+export type { FilterChipPopup, FilterChipProps } from './FilterChip';
+export { FilterChip } from './FilterChip';
+export type { FindBarProps, FindBarStatusTone, FindBarVariant } from './FindBar';
+export { FindBar } from './FindBar';
 export type {
   GroupMoreButtonProps,
   GroupToggleDot,
@@ -352,6 +360,16 @@ export type {
   RichTextViewTaskItems,
 } from './RichTextView';
 export { RichTextView } from './RichTextView';
+export type { SearchFieldProps, SearchFieldSize } from './SearchField';
+export { SearchField } from './SearchField';
+export type {
+  SearchSnippetNodeSegment,
+  SearchSnippetProps,
+  SearchSnippetSegment,
+  SearchSnippetSize,
+  SearchSnippetTextSegment,
+} from './SearchSnippet';
+export { SearchSnippet } from './SearchSnippet';
 export type {
   SelectDropdownAlign,
   SelectDropdownWidth,
