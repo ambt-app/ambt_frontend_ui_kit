@@ -318,6 +318,25 @@ export {
   fieldButtonClassNames,
   resolveFieldButtonView,
 } from './FieldButton';
+export {
+  type FilterChipPopup,
+  type FilterChipView,
+  type FilterChipViewInput,
+  filterChipClassNames,
+  resolveFilterChipView,
+} from './FilterChip';
+export {
+  type FindBarStatusTone,
+  type FindBarVariant,
+  type FindBarView,
+  type FindBarViewInput,
+  type FindKeyAction,
+  type FindKeyEvent,
+  findBarClassNames,
+  isFindShortcut,
+  resolveFindBarView,
+  resolveFindKey,
+} from './FindBar';
 export { GRANTS_CHANGED_EVENT, notifyGrantsChanged } from './Grants';
 export {
   type GroupToggleDot,
@@ -654,6 +673,21 @@ export {
   radioClassNames,
   resolveRadioView,
 } from './Radio';
+export {
+  resolveSearchFieldView,
+  type SearchFieldSize,
+  type SearchFieldView,
+  type SearchFieldViewInput,
+  searchFieldClassNames,
+} from './SearchField';
+export {
+  resolveSearchSnippetView,
+  type SearchSnippetSize,
+  type SearchSnippetTextSegment,
+  type SearchSnippetView,
+  type SearchSnippetViewInput,
+  searchSnippetClassNames,
+} from './SearchSnippet';
 export {
   filterSelectOptions,
   findSelectOption,

@@ -244,6 +244,10 @@ export type { FavoriteToggleProps, FavoriteToggleVariant } from './FavoriteToggl
 export { FavoriteToggle } from './FavoriteToggle';
 export type { FieldButtonHaspopup, FieldButtonProps, FieldButtonTone } from './FieldButton';
 export { FieldButton } from './FieldButton';
+export type { FilterChipPopup, FilterChipProps } from './FilterChip';
+export { FilterChip } from './FilterChip';
+export type { FindBarProps, FindBarStatusTone, FindBarVariant } from './FindBar';
+export { FindBar } from './FindBar';
 export type {
   GroupMoreButtonProps,
   GroupToggleDot,
@@ -352,6 +356,16 @@ export type {
   RichTextViewTaskItems,
 } from './RichTextView';
 export { RichTextView } from './RichTextView';
+export type { SearchFieldProps, SearchFieldSize } from './SearchField';
+export { SearchField } from './SearchField';
+export type {
+  SearchSnippetNodeSegment,
+  SearchSnippetProps,
+  SearchSnippetSegment,
+  SearchSnippetSize,
+  SearchSnippetTextSegment,
+} from './SearchSnippet';
+export { SearchSnippet } from './SearchSnippet';
 export type {
   SelectDropdownAlign,
   SelectDropdownWidth,

@@ -1,0 +1,166 @@
+/* Обычные глобальные классы, а не CSS-модуль: имена нужны ядру (classNames.ts)
+ * без импорта стилей. От классов приложения-потребителя изолирует префикс `ambt-`. */
+
+/* Строка быстрого поиска в беседе (`ChatFind.dc.html`, CH-13): `display:flex;align-items:center;
+ * gap:8px;padding:8px 24px;background:var(--surface);border-bottom:var(--bw) solid var(--line)`.
+ * Поле `flex:1;max-width:360px`, дальше ряд с прижатой к полю россыпью: счётчик (моно 12 `--sub`),
+ * ↑ ↓ 28×28 с рамкой, «Расширенный поиск» ссылкой 12.5, ✕ 28×28. В панели треда (`panel`) поля 16,
+ * поле без предела, ссылки нет.
+ *
+ * На 375 (≤ 767) — две строки: поле и ✕ сверху, под ними счётчик слева и «Расширенный поиск», ↑ ↓
+ * справа; поле 40, кнопки 40, поля `8px 12px 8px 16px`, зазор между строками 8. Один набор элементов,
+ * строки раскладывает сетка: порядок табуляции — поле, ↑, ↓, ссылка, ✕ (на 375 ссылка стоит
+ * визуально левее ↑ ↓). */
+.ambt-find-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 8px 24px;
+  border-bottom: var(--bw) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--fb);
+}
+
+.ambt-find-bar--panel {
+  padding: 8px 16px;
+}
+
+.ambt-find-bar__field {
+  flex: 1;
+  max-width: 360px;
+}
+
+.ambt-find-bar--panel .ambt-find-bar__field {
+  max-width: none;
+}
+
+.ambt-find-bar__status {
+  flex: none;
+  color: var(--sub);
+  font-family: var(--fm);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambt-find-bar__status--error {
+  color: var(--err);
+}
+
+.ambt-find-bar__nav,
+.ambt-find-bar__close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rb);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+
+  svg {
+    display: block;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.ambt-find-bar__nav {
+  border: var(--bw) solid var(--line);
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+.ambt-find-bar__close {
+  color: var(--sub);
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.ambt-find-bar__advanced {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accT);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ambt-find-bar,
+  .ambt-find-bar--panel {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    grid-template-areas:
+      'field field field close'
+      'status advanced prev next';
+    gap: 8px;
+    padding: 8px 12px 8px 16px;
+  }
+
+  .ambt-find-bar__field {
+    grid-area: field;
+    max-width: none;
+  }
+
+  .ambt-find-bar__status {
+    grid-area: status;
+  }
+
+  .ambt-find-bar__advanced {
+    grid-area: advanced;
+  }
+
+  .ambt-find-bar__nav--prev {
+    grid-area: prev;
+  }
+
+  .ambt-find-bar__nav--next {
+    grid-area: next;
+  }
+
+  .ambt-find-bar__close {
+    grid-area: close;
+  }
+
+  .ambt-find-bar__nav,
+  .ambt-find-bar__close {
+    width: 40px;
+    height: 40px;
+  }
+}
