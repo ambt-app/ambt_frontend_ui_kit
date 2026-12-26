@@ -118,6 +118,10 @@ export {
   withEntityDrawerParam,
   writeAppearance,
 } from '../core';
+// Клавиши строки быстрого поиска (⌘F / Ctrl+F, Enter, ⇧Enter, Esc): ремоут чата
+// перехватывает ⌘F и листает совпадения сам, пакет отдаёт наружу только `./react`.
+export type { FindKeyAction, FindKeyEvent } from '../core/FindBar';
+export { isFindShortcut, resolveFindKey } from '../core/FindBar';
 // Документ и простой текст трекера (ADR-078, решения 1 и 3): без TipTap —
 // проекция, длина и старый текст нужны и показу, и полю правки.
 // Адрес внешней ссылки задачи (ADR-080, решение 6) — правило сервера `ValidExternalHref`.
