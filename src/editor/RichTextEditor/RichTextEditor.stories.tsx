@@ -1,6 +1,7 @@
 import { Button, Drawer, Modal, RICH_TEXT_TRACKER_MAX_LENGTH } from '@ambt-app/ui-kit/react';
 import { useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
+import type { MentionOption } from '../../core';
 import all from '../fixtures/all.json';
 import trackerBlocks from '../fixtures/tracker/projection/kit_blocks.json';
 import type { RichTextDocument, RichTextEditorProps } from './model/types';
@@ -383,7 +384,31 @@ interface ChatFieldProps {
   counterShown?: boolean;
   /** Панель — строкой над рядом, а не в корне поля (CH-4.10.x `fmBar`, 375). */
   barAbove?: boolean;
+  /** Подсказка «@» с людьми, отделами и @канал (CH-8.1.x). */
+  mention?: boolean;
 }
+
+const CHAT_MENTION_OPTIONS: MentionOption[] = [
+  {
+    value: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c11',
+    label: 'Д. Соколова',
+    hint: 'd.sokolova@taiga.team',
+    initials: 'ДС',
+  },
+  {
+    value: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c12',
+    label: 'Т. Алиев',
+    hint: 't.aliev@taiga.team',
+    initials: 'ТА',
+  },
+  {
+    value: '0192f1c4-7a1e-7c3e-9d2b-5b1f0e3a9c22',
+    label: '@Бэкенд',
+    kind: 'department',
+    hint: 'увидят 5 из 6',
+  },
+  { value: 'channel', label: '@канал', kind: 'channel', hint: 'уведомит 11 человек' },
+];
 
 /** Фрагмент строки набора для кадров ниже: длинный текст ложится в 8 строк и прокручивается. */
 const CHAT_LONG: RichTextDocument = {
@@ -423,41 +448,75 @@ const ChatField = ({
   overLimit = false,
   counterShown = false,
   barAbove = false,
+  mention = false,
 }: ChatFieldProps) => {
   const [help, setHelp] = useState(initialHelp);
   const [sent, setSent] = useState(0);
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  /** Ряд «скрепка | поле | отправить» чата (CH-8.1.6): по нему встаёт лист «@» на 375 (AMBT-707). */
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  const editor = (
+    <RichTextEditor
+      mentionContainer={mention ? row : undefined}
+      toolbarContainer={barAbove ? bar : undefined}
+      content={content}
+      label="Сообщение"
+      profile="chat"
+      overLimit={overLimit}
+      counterShown={counterShown}
+      presentation={width <= 375 ? 'sheet' : 'panel'}
+      onSubmit={() => setSent((count) => count + 1)}
+      helpOpen={help}
+      onHelp={setHelp}
+      {...consumer}
+      {...(mention
+        ? {
+            onMentionQuery: () => undefined,
+            mentionOptions: CHAT_MENTION_OPTIONS,
+            mentionGrouped: true,
+          }
+        : {})}
+      labels={{
+        ...consumer.labels,
+        ...(mention
+          ? {
+              mentionList: 'Упомянуть',
+              mentionGroupPeople: 'Люди',
+              mentionGroupDepartments: 'Отделы',
+              mentionGroupAll: 'Все',
+            }
+          : {}),
+        toolbar: 'Форматирование',
+        formattingHelp: 'Справка по форматированию · ⌘/',
+        actions: {
+          bold: 'Жирный',
+          italic: 'Курсив',
+          strike: 'Зачёркнутый',
+          code: 'Код в строке',
+          link: 'Ссылка',
+          blockquote: 'Цитата',
+          bulletList: 'Маркированный список',
+          orderedList: 'Нумерованный список',
+        },
+      }}
+    />
+  );
   return (
     <div style={{ width, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {barAbove ? <div ref={setBar} /> : null}
-      <RichTextEditor
-        toolbarContainer={barAbove ? bar : undefined}
-        content={content}
-        label="Сообщение"
-        profile="chat"
-        overLimit={overLimit}
-        counterShown={counterShown}
-        presentation={width <= 375 ? 'sheet' : 'panel'}
-        onSubmit={() => setSent((count) => count + 1)}
-        helpOpen={help}
-        onHelp={setHelp}
-        {...consumer}
-        labels={{
-          ...consumer.labels,
-          toolbar: 'Форматирование',
-          formattingHelp: 'Справка по форматированию · ⌘/',
-          actions: {
-            bold: 'Жирный',
-            italic: 'Курсив',
-            strike: 'Зачёркнутый',
-            code: 'Код в строке',
-            link: 'Ссылка',
-            blockquote: 'Цитата',
-            bulletList: 'Маркированный список',
-            orderedList: 'Нумерованный список',
-          },
-        }}
-      />
+      {mention ? (
+        <div ref={setRow} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+          <Button variant="secondary" aria-label="Прикрепить файл">
+            +
+          </Button>
+          <div style={{ flex: 1, minWidth: 0 }}>{editor}</div>
+          <Button variant="primary" aria-label="Отправить">
+            →
+          </Button>
+        </div>
+      ) : (
+        editor
+      )}
       <span style={{ font: '12px var(--fm)', color: 'var(--sub)' }}>
         Отправлено: {sent} · справка: {help ? 'открыта' : 'закрыта'}
       </span>
@@ -498,6 +557,15 @@ export const ChatComposerBarAbove: StoryObj<typeof ChatField> = {
 export const ChatComposerNarrow: StoryObj<typeof ChatField> = {
   render: (args) => <ChatField {...args} />,
   args: { width: 375, content: CHAT_LONG, helpOpen: true },
+};
+
+/**
+ * AMBT-707 · CH-8.1.6: «@» на 375 — панель по ряду «скрепка | поле | отправить» во всю его
+ * ширину, на 6 выше ряда, строки 44 (лист у низа окна со строками 52 — только у вики, WK-14.6).
+ */
+export const ChatComposerMentionNarrow: StoryObj<typeof ChatField> = {
+  render: (args) => <ChatField {...args} />,
+  args: { width: 375, content: { type: 'doc', content: [{ type: 'paragraph' }] }, mention: true },
 };
 
 interface TrackerFooterProps {

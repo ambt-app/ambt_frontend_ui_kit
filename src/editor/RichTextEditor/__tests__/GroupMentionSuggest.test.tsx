@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { MentionOption } from '../../../core';
+import type { MentionOption, SheetPresentation } from '../../../core';
 import type { RichTextJSON, RichTextProfile } from '../../../core/RichText';
 import type { RichTextDocument } from '../model/types';
 import { RichTextEditor } from '../RichTextEditor';
@@ -52,7 +52,12 @@ const OPTIONS: MentionOption[] = [
 const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Сообщение' });
 
 const setup = (
-  props: { profile?: RichTextProfile; grouped?: boolean; options?: MentionOption[] } = {},
+  props: {
+    profile?: RichTextProfile;
+    grouped?: boolean;
+    options?: MentionOption[];
+    presentation?: SheetPresentation;
+  } = {},
 ) => {
   const onChange = vi.fn();
   render(
@@ -60,6 +65,7 @@ const setup = (
       content={EMPTY}
       label="Сообщение"
       profile={props.profile ?? 'chat'}
+      presentation={props.presentation}
       onChange={onChange}
       onMentionQuery={() => undefined}
       mentionOptions={props.options ?? OPTIONS}
@@ -235,5 +241,67 @@ describe('RichTextEditor — suggestion of departments and @channel', () => {
     expect(
       await screen.findByText('Подсказываются только те, кто видит канал.'),
     ).toBeInTheDocument();
+  });
+
+  // AMBT-707: на 375 лист у низа окна (WK-14.6, строки 52) — для редакторов с панелью-доком; у чата
+  // панель над полем, как в кадрах CH-8.1.6 и CH-8.1.9 (строки 44).
+  it('keeps the chat sheet over the field with 44 rows, not the docked sheet of the wiki', async () => {
+    const user = userEvent.setup();
+    const chat = render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Сообщение"
+        profile="chat"
+        presentation="sheet"
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+        mentionGrouped
+      />,
+    );
+    await user.click(field());
+    await user.keyboard('@');
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+    const panel = document.querySelector('.ambt-mention');
+    expect(panel).toHaveClass('ambt-mention--sheet');
+    expect(panel).not.toHaveClass('ambt-mention--docked');
+    chat.unmount();
+
+    // Вики и трекер на листе — прежний, прижатый к низу (WK-14.6).
+    for (const profile of ['wiki', 'tracker'] as const) {
+      setup({ profile, presentation: 'sheet' });
+      await user.click(field());
+      await user.keyboard('@');
+      await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+      expect(document.querySelector('.ambt-mention')).toHaveClass('ambt-mention--docked');
+      cleanup();
+    }
+  });
+
+  // AMBT-707, CH-8.1.6: панель чата на 375 — по ряду «скрепка | поле | отправить», его передаёт потребитель.
+  it('puts the chat sheet over the row the consumer passes', async () => {
+    const user = userEvent.setup();
+    const row = document.createElement('div');
+    row.getBoundingClientRect = () =>
+      ({ left: 16, top: 700, bottom: 748, right: 359, width: 343, height: 48 }) as DOMRect;
+    document.body.append(row);
+    render(
+      <RichTextEditor
+        content={EMPTY}
+        label="Сообщение"
+        profile="chat"
+        presentation="sheet"
+        mentionContainer={row}
+        onMentionQuery={() => undefined}
+        mentionOptions={OPTIONS}
+      />,
+    );
+    await user.click(field());
+    await user.keyboard('@');
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+    const panel = document.querySelector<HTMLElement>('.ambt-mention');
+    expect(panel?.style.left).toBe('16px');
+    expect(panel?.style.width).toBe('343px');
+    expect(panel?.style.bottom).toBe(`${window.innerHeight - 700 + 6}px`);
+    row.remove();
   });
 });
