@@ -47,6 +47,20 @@ describe('FilterChip', () => {
     expect(caret).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('keeps aria-pressed on a chip with a menu: the state is the applied filter', () => {
+    const { rerender } = render(<FilterChip popup="dialog">Автор</FilterChip>);
+    expect(screen.getByRole('button', { name: 'Автор', pressed: false })).toBeInTheDocument();
+
+    rerender(
+      <FilterChip popup="dialog" pressed>
+        Автор: Т. Алиев
+      </FilterChip>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Автор: Т. Алиев', pressed: true }),
+    ).toBeInTheDocument();
+  });
+
   it('has no ▾ and no haspopup without a menu', () => {
     const { container } = render(<FilterChip>Есть файл</FilterChip>);
 

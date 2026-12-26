@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -44,10 +44,32 @@ describe('FindBar', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^1 из 20\+$/);
   });
 
-  it('omits the status without text', () => {
-    setup({ status: undefined });
+  it('keeps the live region mounted without text, so the first state is announced', () => {
+    const { rerender } = setup({ status: undefined });
+    const region = screen.getByRole('status');
+    expect(region).toBeEmptyDOMElement();
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    rerender(
+      <FindBar
+        label="Поиск"
+        value="в"
+        onValueChange={() => undefined}
+        status="Введите хотя бы 2 символа"
+      />,
+    );
+
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent('Введите хотя бы 2 символа');
+  });
+
+  it('takes Enter and Esc from the browser: the default is prevented', () => {
+    setup();
+    const field = screen.getByRole('searchbox');
+
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: 'Enter', shiftKey: true })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: 'Escape' })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: 'a' })).toBe(true);
   });
 
   it('paints "no matches" with the error tone', () => {

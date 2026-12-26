@@ -44,6 +44,12 @@
   white-space: nowrap;
 }
 
+/* Пустое состояние остаётся в разметке (живая область объявляет первый текст), но места не
+ * занимает: минус зазор слева гасит зазор строки. */
+.ambt-find-bar__status:empty {
+  margin-right: -8px;
+}
+
 .ambt-find-bar__status--error {
   color: var(--err);
 }
@@ -125,7 +131,7 @@
   .ambt-find-bar,
   .ambt-find-bar--panel {
     display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       'field field field close'
       'status advanced prev next';
@@ -138,8 +144,12 @@
     max-width: none;
   }
 
+  /* Длинное состояние («Введите хотя бы 2 символа») переносится в две строки, а не растягивает
+   * колонку: ✕ и ↑ ↓ остаются в строке (CH-13.2.9). */
   .ambt-find-bar__status {
     grid-area: status;
+    min-width: 0;
+    white-space: normal;
   }
 
   .ambt-find-bar__advanced {

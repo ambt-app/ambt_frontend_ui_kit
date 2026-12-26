@@ -68,11 +68,11 @@ export const FindBar: FC<FindBarProps> = ({
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      {status ? (
-        <span className={view.statusClassName} role="status">
-          {status}
-        </span>
-      ) : null}
+      {/* Живая область есть всегда: объявляется текст, появившийся в уже стоящем узле, а узел,
+          возникший вместе с текстом, скринридеры обычно пропускают. */}
+      <span className={view.statusClassName} role="status">
+        {status}
+      </span>
       <button
         type="button"
         className={view.prevClassName}

@@ -75,13 +75,27 @@ describe('FindBar styles', () => {
   it('на 375 — две строки: поле и ✕, под ними счётчик, ссылка, ↑ ↓', () => {
     expect(scssDeclarations(rules, `${NARROW} .${c.root}`)).toMatchObject({
       display: 'grid',
-      'grid-template-columns': '1fr auto auto auto',
+      'grid-template-columns': 'minmax(0, 1fr) auto auto auto',
       gap: '8px',
       padding: '8px 12px 8px 16px',
     });
     expect(scssDeclarations(rules, `${NARROW} .${c.root}`)['grid-template-areas']).toBe(
       "'field field field close' 'status advanced prev next'",
     );
+  });
+
+  it('на 375 длинное состояние переносится и не растягивает колонку', () => {
+    expect(scssDeclarations(rules, `${NARROW} .${c.status}`)).toStrictEqual({
+      'grid-area': 'status',
+      'min-width': '0',
+      'white-space': 'normal',
+    });
+  });
+
+  it('пустое состояние не занимает места: гасит зазор строки', () => {
+    expect(scssDeclarations(rules, `.${c.status}:empty`)).toStrictEqual({
+      'margin-right': '-8px',
+    });
   });
 
   it('на 375 поле 40 (через SearchField), кнопки 40, предела ширины нет', () => {
